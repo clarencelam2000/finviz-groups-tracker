@@ -24,12 +24,12 @@ and that every dated study is listed. R = a trade under the study's exits, next 
 | Off the list, back above the 9 or 21EMA after 1-10 closes under | +0.25R | same day +0.08R | `reclaim-study-2026-12.md` | `analyze_reclaim_watch.py` | Today card `reclaimTodayHtml` |
 | Top 20 by the prior day's RS | +0.25R | universe −0.04R | `picks-sources-study-2026-12.md` | `analyze_picks_sources.py` | Picks bucket `top_rs` |
 | The app's exits against the older ones | +0.23R | +0.05R | `entries-exits-study-2026-12.md` | `analyze_entries_exits.py` | Positions engine `advance.js` |
+| 5 or 6 of the 6 Top RS checks (counted out of 6, U&R days) | +1.44R | 4 or fewer −0.06R | `buried-findings-2026-12.md` | `check_buried_findings.py` | Picks pill and Checklist `topRsChecksTestedText` |
 
 ## Not in the app the way it should be yet
 
 | Finding | R | Beside | Study | Script | What the app has now | Task |
 |---|---|---|---|---|---|---|
-| 5 or 6 of the 6 Top RS checks | +1.44R | −0.06R | `buried-findings-2026-12.md` | `check_buried_findings.py` | The n/6 pill, no result | CHECKS-RESULT |
 | Low near a gap zone without testing it | −0.01R | +0.54R | `gap-zones-study-2026-12.md` | `analyze_gap_zones.py` | The ▭ chip, no result | GAP-NEAR-CARD |
 | Follow-through day only, no uptrend | −0.27R | +0.54R | `buried-findings-2026-12.md` | `check_buried_findings.py` | An amber line, no result | BILLBOARD-FTD-ONLY |
 | Also top 20 by close ÷ 40-day average | +1.18R | +0.26R | `stockbee-momentum-rank-2026-12.md` | `analyze_momentum_rank.py` | The M40 chip, no result | M40-RESULT |

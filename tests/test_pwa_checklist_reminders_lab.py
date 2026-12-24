@@ -117,6 +117,25 @@ def test_block_lists_each_line_and_links_to_lab():
     assert "Facts at the last close; the stop check counts only on a U&amp;R day." in h
 
 
+
+def test_block_and_chip_show_the_tested_result():
+    """CHECKS-RESULT (FINDINGS-AUDIT, 2026-12-24): the count's tested result sits beside it, with the payoff shape,
+    the years, the losing years and the tested entry, stop and exit (working agreement rule 15), and no advice."""
+    row = {"Ticker": "AAA", "list_category": "top_rs", "date": "2026-12-16", "group": "Semis"}
+    h = _js("topRsChecklistBlockHtml", row, **_ctx(GOOD, [row]))
+    assert h.count("top-rs-checks-tested") == 1
+    for frag in ("+1.44R a trade (3,108)", "4 or fewer −0.06R (6,033)", "15% won", "Since 2022 +0.97R against +0.21R",
+                 "Ahead in 7 of 9 years", "lost money in 4 of the 9 (2018, 2021, 2022, 2026)",
+                 "without its best 3 trades +1.27R", "9 and 21EMA rising", "no wider than 1 ATR",
+                 "stop at that day&#39;s low", "close under the 50-day", "picked on these same years",
+                 "count out of 5 (no U&amp;R today, so no stop to read) wasn&#39;t tested"):
+        assert frag.replace("&#39;", "'") in h.replace("&#39;", "'"), frag
+    low = h.lower()
+    assert "skip" not in low and "size" not in low and "avoid" not in low          # facts, no advice
+    chip = _js("topRsChipHtml", row, **_ctx(GOOD, [row]))
+    assert "+1.44R a trade" in chip and "pick-topchk-chip" in chip
+
+
 def test_industry_count_uses_todays_top_rs_rows_only():
     rows = [{"Ticker": t, "list_category": "top_rs", "date": "D1", "group": "Semis"} for t in ("A", "B", "C")]
     rows += [{"Ticker": "Z", "list_category": "top_rs", "date": "D0", "group": "Semis"},

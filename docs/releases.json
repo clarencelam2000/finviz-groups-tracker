@@ -1,6 +1,18 @@
 {
-  "current": "2026.12.24.6",
+  "current": "2026.12.24.7",
   "releases": [
+    {
+      "version": "2026.12.24.7",
+      "date": "2026-12-24",
+      "title": "Picks: what the Top RS checks made in testing",
+      "tag": "feature",
+      "tab": "picks",
+      "why": "See what 5 or 6 checks met made in testing, not just the count, right on the chip and the Checklist.",
+      "notes": [
+        "Picks: the n/6 checks chip and Checklist show the tested result: 5 or 6 met +1.44R a trade vs −0.06R for 4 or fewer, 2018–26",
+        "Picks: the same line says how it was tested, its losing years, and that a count out of 5 wasn't tested"
+      ]
+    },
     {
       "version": "2026.12.24.6",
       "date": "2026-12-24",

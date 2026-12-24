@@ -2960,6 +2960,22 @@
     const TOP_RS_CHECK_CLUSTER_MAX = 2;
     const TOP_RS_CHECK_STALE_DAYS = 17;
     const TOP_RS_CHECK_CAPTION = 'Facts at the last close; the stop check counts only on a U&R day.';
+    // CHECKS-RESULT (FINDINGS-AUDIT, 2026-12-24; knowledge/buried-findings-2026-12.md, rows "checklist 5+ of 6"):
+    // the tested result of the checklist count, shown beside it (working agreement rule 15 and 17). Top 30 RS
+    // undercut-and-rally buys, 2018-26, from data/research/lab_trades.json (scripts/check_buried_findings.py).
+    // Update when that study is rerun. hi = 5 or 6 of 6, lo = 4 or fewer; y22 = since 2022.
+    const TOP_RS_CHECKS_HISTORY = { hi: { n: 3108, r: 1.44, win: 15, avgWin: 16.5, avgLoss: 1.2, r22: 0.97, noBest3: 1.27 },
+      lo: { n: 6033, r: -0.06, r22: 0.21 }, yearsBetter: 7, years: 9, losingYears: '2018, 2021, 2022, 2026' };
+    // Pure: the tested-result line under the checklist (no advice: what was tested and what it made).
+    // Figures: data/research/lab_trades.json via scripts/check_buried_findings.py load(), rk1 <= 30, pts >= 5 vs <= 4.
+    function topRsChecksTestedText() {
+      const H = TOP_RS_CHECKS_HISTORY, R = v => (v < 0 ? '−' : '+') + Math.abs(v).toFixed(2) + 'R', n = x => x.toLocaleString('en-US');
+      return `Tested on Top 30 U&R buys, Feb 2018 to Jun 2026, counted out of 6: 5 or 6 checks met made ${R(H.hi.r)} a trade (${n(H.hi.n)}), 4 or fewer ${R(H.lo.r)} (${n(H.lo.n)}). `
+        + `${H.hi.win}% won, +${H.hi.avgWin}R on average; the rest lost ${H.hi.avgLoss}R; without its best 3 trades ${R(H.hi.noBest3)}. Since 2022 ${R(H.hi.r22)} against ${R(H.lo.r22)}. `
+        + `Ahead in ${H.yearsBetter} of ${H.years} years; 5 or 6 lost money in 4 of the ${H.years} (${H.losingYears}). `
+        + `As tested: 9 and 21EMA rising, bought at the U&R day's close, stop at that day's low and no wider than 1 ATR, sold on a close under the 50-day. `
+        + `The cutoffs were picked on these same years. A count out of 5 (no U&R today, so no stop to read) wasn't tested.`;
+    }
     // Pure: (picks row, trend_latest ticker entry, Top RS rows today in the row's industry) →
     // {checks:[{key,label,pass:true|false|null,value,detail}], passed, available}; null without a trend entry.
     function topRsChecks(row, trend, sameIndustryCount) {
@@ -3072,7 +3088,7 @@
       return res.checks.map(c => `<span class="inline-block rounded-full align-middle ${c.pass === true ? 'bg-slate-200' : (c.pass === false ? 'border border-slate-400' : 'border border-dashed border-slate-500 opacity-60')}" style="width:0.4rem;height:0.4rem" title="${escapeHtml(c.label)}"></span>`).join('');
     }
     function topRsTipText(res) {
-      return res.checks.map(c => `${c.pass === true ? '✓' : (c.pass === false ? '✗' : '–')} ${c.detail}`).join('\n') + '\n' + TOP_RS_CHECK_CAPTION;
+      return res.checks.map(c => `${c.pass === true ? '✓' : (c.pass === false ? '✗' : '–')} ${c.detail}`).join('\n') + '\n' + TOP_RS_CHECK_CAPTION + '\n\n' + topRsChecksTestedText();
     }
     // Picks row chip, Top RS rows only: "✓ 5/6 checks" + one dot per check ("4/5" when the stop check is n/a).
     function topRsChipHtml(r) {
@@ -3094,7 +3110,8 @@
         <div class="flex items-center justify-between mb-1"><span class="text-slate-400 font-semibold">Checklist · ${res.passed}/${res.available}</span>
           <button class="tap text-slate-500 hover:text-slate-300 underline" onclick="event.stopPropagation();openLab('checklist')">What is this? → Lab</button></div>
         <div class="space-y-0.5">${lines}</div>${tbBlock}
-        <div class="text-[0.65rem] text-slate-500 mt-1">${escapeHtml(TOP_RS_CHECK_CAPTION)}</div></div>`;
+        <div class="text-[0.65rem] text-slate-500 mt-1">${escapeHtml(TOP_RS_CHECK_CAPTION)}</div>
+        <div class="top-rs-checks-tested text-[0.65rem] text-slate-300 leading-snug mt-1">${escapeHtml(topRsChecksTestedText())}</div></div>`;
     }
 
     // ── MARKET-REMINDERS (owner ask 2026-12-17): the market's state as facts on Picks / Morning / ticket / Today ──
