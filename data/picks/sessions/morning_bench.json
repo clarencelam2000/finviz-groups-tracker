@@ -1,15 +1,15 @@
 {
- "date": "2026-12-23",
+ "date": "2026-12-24",
  "session": "morning",
- "collected_at": "2026-12-23T15:08:47Z",
+ "collected_at": "2026-12-24T15:08:25Z",
  "tickers": {
   "QQQ": {
-   "change": 0.52,
-   "price": 672.7
+   "change": 0.8,
+   "price": 682.71
   },
   "SPY": {
-   "change": 0.23,
-   "price": 730.35
+   "change": 0.7,
+   "price": 739.57
   }
  }
 }
