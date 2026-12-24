@@ -24,8 +24,10 @@
 ### 🔴 Backlog
 - ✅ Done 2026-12-23 (#697, owner ask) **RS-HIGH-PAIR**: the same mark for highs: SPY higher high, stock lower high (orange).
 - ✅ Done 2026-12-23 (owner yes) **RS-PAIR-GROUPS**: Themes → Ranks / ETFs: mark groups that held a higher low while SPY made a lower one (and the reverse). `rsDivergence` on the basket `idx` (130 sessions) and ETF board closes (84); no new data.
-- **RS-PAIR-SCREEN** (backlog; owner 2026-12-23: "track those for later"): the same as a Leaders filter and group count across ~2,300 stocks; needs a radar field per name (nightly).
-- **RS-PAIR-STUDY** (backlog; owner 2026-12-23: "track those for later"): does the pair change a trade? U&R / prior-day-high entries on Top 30 RS with and without it, in R, by year and tape; the orange pair as avoid / exit. Not in the setup ledger today.
+- ✅ Done 2026-12-24 (owner yes) **RS-PAIR-SCREEN**: not built, the list test failed (joined the Top 30 within 65 sessions: 13.5 vs 13.9%, 341 names on a typical break).
+- ✅ Done 2026-12-24 (owner yes) **RS-PAIR-STUDY**: the pair doesn't change a trade (Top 30 undercuts +0.13 vs +0.21R); 16 swing / wick / weekly versions no better. `knowledge/spy-pairs-study-2026-12.md`.
+- ⬜ **OWN-MOVES-2008** (owner's decision): the "Moves on its own" Picks chip and Today line fail on 2008–18 (Top 30 undercuts +0.44 vs +0.21R). Take the mark off (recommended) or keep it with the earlier years stated.
+- ⬜ **MARKS-2008** (from RS-PAIR-STUDY): run the other live marks (#1 in industry, off-list reclaims, rested leg, Top RS checklist, exits) on 2008–18 with `analyze_spy_pairs.py early-fetch` bars; no study here has used those years.
 - ✅ Done 2026-12-23 (owner yes) **RS-PAIR-EARLY**: dashed line while SPY is under its earlier low and the stock holds, before the 2-session confirmation.
 - ✅ Done 2026-12-23 (owner yes) **RS-PAIR-LEVEL**: price tag on the stock's first low / high (the level that ends the read), offered as a stop in Entry & stop.
 - ✅ Done 2026-12-23 (owner yes) **RS-PAIR-HISTORY**: every pair in view, faint, with the newest solid; tap one to read what followed.

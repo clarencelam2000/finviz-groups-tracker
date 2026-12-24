@@ -58,3 +58,33 @@ def test_missing_bars_and_short_history():
     assert ps and min(w["sa"] for w in ps) >= 200
     assert sp.pairs(np.array([1.0, 2.0]), []) == [] and not sp.swings(np.array([1.0, 2.0])).any()
     assert (sp.held([], 3) == -1).all() and sp.last_known([1], 3).tolist() == [-1, 1, 1]
+
+
+def test_weekly_bars_use_finished_weeks():
+    import pandas as pd
+    import analyze_spy_pairs as a
+    days = pd.bdate_range("2024-01-01", "2024-01-31").drop(pd.Timestamp("2024-01-19"))     # a week that ends on Thursday; the last one on Wednesday
+    ends = a.week_ends(days)
+    assert [f"{days[e]:%m-%d}" for e in ends] == ["01-05", "01-12", "01-18", "01-26"]
+    c = np.arange(len(days), dtype=float)
+    o = {"close": c, "low": c - 1, "high": c + 1}
+    assert a.series(o, ("w", "close", 1), ends).tolist() == ends.tolist()
+    assert a.series(o, ("w", "wick", 1), ends).tolist() == [-1, 4, 9, 13]
+    assert a.series(o, ("w", "wick", -1), ends).tolist() == [-(e + 1) for e in ends]
+    assert a.series(o, ("d", "wick", 1), ends).tolist() == (c - 1).tolist()
+
+
+def test_weekly_pairs_come_back_as_sessions():
+    import analyze_spy_pairs as a
+    b, c = _walk(7)
+    o, ends = {"close": c, "low": c * .99, "high": c * 1.01}, np.arange(4, 400, 5)
+    ps, h = a.reading(o, a.VAR["wk1c"], 1, sp.events(b[ends], 1), ends, 400)
+    assert ps and all(p["k"] in ends and p["a"] < p["y"] < p["k"] for p in ps)
+    assert (h >= 0).any() and all(ps[i]["k"] <= t and c[ps[i]["sa"]] < c[ps[i]["k"]] for t, i in enumerate(h) if i >= 0)
+
+
+def test_span_is_the_age_of_the_low_that_broke():
+    import pandas as pd
+    import analyze_spy_pairs as a
+    q = pd.Series([10, 9, 8, 9, 10, 11, 10, 9, 7, 8, 9, 10.0], pd.bdate_range("2024-01-01", periods=12))
+    assert a.span({"SPY": q.to_frame("close")}, q.index).tolist() == [0] * 10 + [6, 6]

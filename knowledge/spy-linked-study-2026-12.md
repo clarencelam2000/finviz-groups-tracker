@@ -5,6 +5,9 @@ stocks no study here had used: ranked 51-100 by RS.
 
 **Linked** = the stock's daily moves had a correlation of 0.5 or more with SPY's over the last 60 sessions, read the evening before.
 
+> **Checked later the same day on 2008 to Feb 2018 (`spy-pairs-study-2026-12.md`): it does not repeat.** Under 0.2, Top 30 undercuts made +0.44 vs +0.21R and breaks +0.21 vs +0.10R;
+> 0.5 or more made +0.15 vs +0.23R and +0.03 vs +0.12R. The mark's future is the owner's call (sprint OWN-MOVES-2008).
+
 ## Headline
 
 1. **It passed the bar written beforehand on ranks 51-100: clearly on undercuts, narrowly on breakouts.** Undercuts +0.32R linked against −0.02R; prior-day-high breaks
