@@ -88,3 +88,12 @@ def test_span_is_the_age_of_the_low_that_broke():
     import analyze_spy_pairs as a
     q = pd.Series([10, 9, 8, 9, 10, 11, 10, 9, 7, 8, 9, 10.0], pd.bdate_range("2024-01-01", periods=12))
     assert a.span({"SPY": q.to_frame("close")}, q.index).tolist() == [0] * 10 + [6, 6]
+
+
+def test_within_takes_out_when_the_trades_came():
+    import pandas as pd
+    import analyze_spy_pairs as a
+    # marked trades 1R behind in both years, but most of them in the good year: plain says ahead, same year says behind
+    d = pd.DataFrame({a.APP: [9, 9, 9, 10, -1, 0, 0, 0.0], "y": [1, 1, 1, 1, 2, 2, 2, 2]})
+    m = np.array([1, 1, 1, 0, 1, 0, 0, 0], bool)
+    assert d[a.APP][m].mean() > d[a.APP][~m].mean() and a.within(d, m, d.y) == -1
