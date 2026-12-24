@@ -239,6 +239,7 @@ line when it passes all the floors and most of the checklist:
 - Floors: both halves (2017–21 / 2022–26 or the study's own split) point the same way; it clears the
   shuffled-noise line (or the study's own noise test); it does not rest on one or two trades (drop the top
   1 and top 3 and say what's left).
+  For a market-wide sign, drop its best 1 and best 3 *stretches* too (`by_stretch` in `scripts/analyze_leaders_linked.py`): it is one decision per stretch (LEADERS-LINKED, 2026-12-24).
   When several cuts were tried, rank each cut against its **own** shuffles and let the best rank count (`luck(fair=True)` in
   `scripts/analyze_reclaim_watch.py`). Comparing raw R gaps lets a cut with a few trades on one side set the line for all: it
   turned a 3% into a 47% (2026-12-23). A share of 10% means luck gets this far one time in ten, not a 10% chance it's luck.
