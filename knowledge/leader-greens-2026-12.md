@@ -1,0 +1,247 @@
+# Leader green flags: resumes after a pullback, early emergence, groups, second waves, entries (LEADER-GREENS, 2026-12-24)
+
+The long-only flip of the leader-tops study (quant-2 channel, 2026-12-24: signs a top RS leader has topped). Research only:
+nothing here changes the app. Every definition, threshold, list size and tuning is **ours** unless marked **owner**.
+
+**Owner's framing (rule 16 of `alpha-study-working-agreement.md`, his words):** evaluation metrics and success criteria are
+*"very very important"*, *"our results are heavily dependent on how good these are"*, the patterns we test are *"only
+heuristics of what appears on charts / alpha"*, and he does not want results *"marked as false negative because of our own
+criteria / lack of creativity / our own understanding or limitations"*. So every option was measured on eight metric
+families (path, R through entries under 9 stops x 4 exits, distribution, time and opportunity cost, leadership
+persistence, trader side, ranking quality, and the coverage rule), and no "no edge" claim is made unless every family is
+flat.
+
+Owner rules used: the U&R stop 0.1 ATR under the entry day's low; the prior-day low as a stop option (his ask 2026-12-24);
+risk under 0.5% of account per trade in any portfolio sim.
+
+## Headline
+
+1. **Option 1, a leader's 15% pullback: four green flags, the tops study's red flags flipped at its own thresholds
+   (untuned here), split resumers from final tops on every family.** 4,989 breaks (1,453 tickers, 2018–26).
+   With all 4 green vs none: new high within 120 sessions 72% vs 37%; the break was the final top 14% vs 44%;
+   a 2x leg within a year 33% vs 9%; still RS ≥ 90 three months later 58% vs 7%; median 32 vs 132 sessions to a new high;
+   first honest U&R of the prior-day low after the break +0.96R vs +0.27R. Both halves hold (new high 75% / 71% vs 38% / 37%).
+   The flags: close > 10% above the 200SMA; 6-month return ≥ 30%; break-day volume < 2x the 50-day average; industry
+   peers' median RS ≥ 75.
+2. **The stop decides the trade more than the flag.** On the same U&R after the break, a stop ≤ 0.5 ATR made +1.26R and a
+   wider one −0.23R. Three or more green flags and a stop ≤ 0.5 ATR: **+1.63R, n 1,346, 9 of 9 years positive, halves
+   +2.39 / +1.31R, 10R+ 4.2%.** Option 5 found the same 0.5 ATR line on every level entry, confirmed on hourly bars.
+3. **Option 2, early emergence:** a walk-forward model flags future 2x leaders a median 64 sessions before their first
+   RS ≥ 90 day (fired early on 91% of 57 such runs). Flagged names beat same-RS-bucket names on every entry: prior-day-high
+   break +0.51R vs +0.29R (honest fill), close-bought +0.18R vs −0.06R. Buying the close of the first RS ≥ 90 day ≈ 0R.
+4. **Option 3, group ignition:** groups do turn up together. In-group breadth thrusts (members above the 50SMA from ≤ 40% to
+   ≥ 80% in 10 sessions) lift member entries for 63 sessions (+0.31R same-date gap, +0.62R in the first 5 sessions), up
+   tape only. Late "already leading" milestones (first top-10 group rank, a year-long base breakout) hurt entries.
+5. **Option 4, second waves:** ex-leaders that fell 35%+ come back as leaders more often than names that never led
+   (47.6% vs 36.1% per episode; 2x legs 14.8% vs 7.0%). Buying the 200SMA reclaim +0.45R (n 1,612, halves +0.46 / +0.45)
+   vs −0.11 to +0.10R for never-leaders on the same trigger.
+6. **Option 5, best entry inside a leader:** the edge comes from where the entry fills (a level: prior-day low, 21EMA,
+   50SMA, prior-day high, inside/NR7 high), not from the pattern. Hourly-checked: U&R +0.97R, PDH +0.68R, any close +0.18R.
+
+**Surprise (high confidence): the daily-bar U&R fill used in many studies overstates R about 2x.** "Close back above the
+prior low, filled at the prior low" made +2.0R on the 2024–26 Top 30 days where an hourly walk of the same days made +0.97R:
+21% of undercut days never trade back to the level, and 22% of fills stop out the same day. The daily stand-in that
+matches hourly within ±0.2R is "every day that trades under and over the level is a fill" (our "p" rule). Earlier
+studies' absolute U&R R may be about double the real figure; comparisons inside one study (flag vs control) mostly hold.
+`SPRINT` item to open: recheck the published U&R R figures (Lab, rested leg, ledger) with the "p" fill.
+
+## Data, universe, look-ahead
+
+- 10-year daily Yahoo bars (split-adjusted o/h/l/c/v), 2016-12-19 → 2026-12-18, for today's 2,308 radar names incl. SPY/QQQ
+  (the quant channel's `bars10y.tar.gz` cache). **Survivorship:** today's members only; names that died are missing, so
+  comeback and resume rates lean high. Stated once (rule 9).
+- Liquid (ours): 50-day average dollar volume ≥ $20M and price ≥ $5. RS = the app's `theme_radar.rs_rating`
+  (63/126/189/252-session returns weighted 2/1/1/1, ranked 1–99 across the panel). ATR = Wilder 14.
+- Decisions at a session's close use rows ≤ t only; fills at t's close or later, outcomes from t+1. Slippage 0.02 ATR per
+  side (repo `SLIPPAGE_ATR`). Halves 2017–21 / 2022–26 (option 1 events start 2018: a year of history is needed).
+- Features: 135 generic stock-day features (`lg_features.py`: RS, trend, volatility, volume, candle, market, relative),
+  6 industry-peer features, the repo's shared 160-feature list (`scripts/feature_library.py`), plus each option's own
+  event features (option 1: 35 pullback-shape features). 334–384 features per option.
+
+### Stop and exit menu (`lg_core.r_menu`)
+
+Stops: 0.1 ATR under the entry day's low (**owner**), the prior-day low (**owner ask**), the day's low with no buffer,
+the 10-session swing low − 0.1 ATR, 7% and 8% under entry (O'Neil style), 1 / 1.5 / 2 ATR under entry (ours).
+Exits: close below the 21EMA, close below the 50SMA, 3-ATR chandelier on closes, 60-session time exit (ours); plus
+breakeven after +1R and a 10-session no-progress time stop on three of the stops. A stop gapped through fills at the open.
+
+**What "0.1 ATR stop" means (the owner asked):** ATR is the stock's average daily range (14 sessions). If a stock trades
+at $100 with a $4 ATR and the U&R day's low is $97, the stop is $97 − 0.1 × $4 = $96.60, so the risk on a $98 entry is
+$1.40 (0.35 ATR). One R is that $1.40; a move to $112 is +10R.
+
+## Option 1: pullback health check
+
+**Event (ours):** a liquid name with RS ≥ 90 closes at a 252-session closing high (a "qualifying high"); later, within 126
+sessions of it, it closes DEPTH% below its highest close since then. One event per depth per qualifying run, re-armed
+by the next qualifying high. Depth 15% is the main read (the tops study's break), 10% and 20% are checks.
+n: 6,816 (10%), 4,989 (15%), 3,751 (20%).
+
+**Base rates (15%):** new high in 20 / 60 / 120 / 250 sessions 17.5% / 41% / 58% / 72%; final top (no new high in 250)
+28%; half the drop won back in 60 sessions 64%; +2 ATR before −1 ATR in 20 sessions 37%; still RS ≥ 90 at +63 36%;
+a 2x leg in 250 sessions 20%. Median 120-session excess vs QQQ about −5%: the typical 15% leader pullback lags the index
+over the next six months, though most make a new high.
+
+**Entries after the break (first within 40 sessions), owner stop, 50SMA exit:**
+
+| Entry | n | R/trade | median | win | avg win | avg loss | 10R+ | max | halves | years + |
+|---|---|---|---|---|---|---|---|---|---|---|
+| E0 buy the break close | 4,989 | −0.04 | −1.00 | 29% | | | | 77 | +0.16 / −0.15 | |
+| E2 first close back above the 21EMA | 4,710 | +0.07 | −0.40 | 31% | | | | 81 | +0.07 / +0.07 | |
+| **E5 U&R of the prior-day low, "p" fill** | 4,986 | **+0.56** | −1.00 | 35% | +3.54 | −1.02 | 2.0% | 230 | +0.68 / +0.49 | 9 / 9 |
+| E6 prior-day-high break, fill max(open, prior high) | 4,988 | +0.28 | −0.77 | 33% | +3.84 | −1.03 | 2.2% | 231 | +0.38 / +0.23 | 7 / 9 |
+| E1 U&R, old daily fill (close above prior low) | 4,985 | +1.38 | | 49% | | | | 297 | | (overstated, see Surprise) |
+
+Best exit on E5: the 60-session time exit +0.83R, chandelier +0.76R, 50SMA +0.56R, 21EMA +0.38R (the 21EMA exit is worst,
+as option 5 found). E5 with the day-low stop (no buffer) reads +1.25R, but a daily bar can't show whether the low printed
+before the fill, so it is optimistic. E5 trades end at the stop 52% (−1.18R) and on a 50SMA close 47% (+2.46R); median
+hold 1 session, 10R+ winners a median 60 sessions. Median stop 0.47 ATR. Tape: QQQ above its 200SMA +0.57R (n 4,111),
+below +0.49R (n 875).
+
+**Stop width (E5, owner stop, 50SMA exit):** 0.1–0.25 ATR +2.40R (n 1,020, 10R+ 4.9%); 0.25–0.5 +0.54 (1,611); 0.5–1
+−0.14 (1,756); 1+ −0.49 (599). The owner stop is never under 0.1 ATR, so the ≥ 0.1 ATR check run equals the main run.
+
+**The green-flag count** (`scripts/leader_greens/opt1_green_flags.py`, csv in `knowledge/leader_greens/`):
+
+| Green flags (of 4) | n | new high ≤ 120 | final top | 2x leg | RS ≥ 90 at +63 | days to new high | median excess vs leaders, 120 | E5 R | E5 R halves |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | 368 | 37% | 44% | 9% | 7% | 132 | −4.1% | +0.27 | +0.15 / +0.35 |
+| 1 | 1,039 | 48% | 37% | 8% | 11% | 104 | −1.6% | +0.35 | +0.30 / +0.38 |
+| 2 | 1,060 | 56% | 31% | 22% | 32% | 65 | −0.9% | +0.28 | +0.37 / +0.23 |
+| 3 | 1,774 | 65% | 23% | 27% | 49% | 41 | −1.4% | +0.74 | +1.22 / +0.49 |
+| 4 | 748 | 72% | 14% | 33% | 58% | 32 | +5.4% | +0.96 | +0.90 / +0.98 |
+
+Each flag alone, on vs off (new high ≤ 120 / E5 R): G1 above 200SMA by 10% 64% / 45%, +0.64 / +0.37; G2 6-month return
+≥ 30% 64% / 50%, +0.72 / +0.34; G3 volume < 2x 61% / 50%, +0.63 / +0.32; G4 peers' median RS ≥ 75 66% / 55%, +0.79 / +0.47.
+Two new flags (thresholds ours, near the median): the pullback gave back ≤ 30% of the run from the 252-day low, and RS
+still ≥ 85 at the break; with all six the new-high rate is 72% and the final-top rate 13%. At the 10% depth the 4-flag
+split is 78% vs 46% new highs.
+
+**Single features (scan of 334):** the strongest, stable in both halves (|AUC − 0.5| ≥ 0.04 each half): share of the
+run given back (AUC 0.39 for a new high, low is good), distance above the 200SMA in ATR (0.61), RS points lost since the
+peak (0.40), RSI 50 (0.60), distance above the 50EMA (0.60). 129 features are stable for the 120-session new high,
+229 for the 2x leg, 208 for RS ≥ 90 at +63. Short-run return features predict reaching new highs but not excess return
+(IC with 120-session excess vs QQQ near 0), the same split option 2 found.
+
+**Ranking quality (walk-forward LightGBM, train on earlier years, test each year 2019–26):** new high ≤ 60 AUC 0.60
+(0.57–0.64 every year); ≤ 120 0.58; final top 0.56 with 1.36x lift in its top decile; RS ≥ 90 at +63 0.80 (2.3x lift);
+2x leg 0.66. Through E5: the 20% each year the model rates least likely to be final made +0.97R vs +0.34R for the 20% it
+rates most likely. A points score from 8 features picked on one half: AUC 0.63 / 0.65 for new high ≤ 60 on the other half.
+The model adds little over the four flags; the flags are the readable version.
+
+**Hill climb (1–3 threshold rules, train one half, test the other):** machine-found rules shrink hard out of sample
+(e.g. E2 +1.86R train → +0.37R test, base +0.07). Reported in `opt1/an15*/results.json`; none is proposed.
+
+## Option 2: early emergence
+
+`knowledge/leader_greens/opt2_REPORT.md`. Stock-weeks 2018–26 (248,996; liquid, RS 40–89, no RS ≥ 90 in the prior 63
+sessions), 347 features, labels: reaches RS ≥ 90 / a leader high within 63 sessions / then a 2x within a year.
+- Walk-forward AUC for the 2x model-book leader 0.83 (raw RS alone 0.66; 0.80 within one RS bucket). For merely reaching
+  RS 90, raw RS is as good at the top of the list.
+- Through entries, flag = top 10% a week vs unflagged in the same RS buckets and weeks: PDH break +0.51R vs +0.29R,
+  21EMA reclaim +0.16 vs +0.03, close at the flag +0.18 vs −0.06. On the old daily U&R fill +1.66 vs +1.26R (absolute
+  levels overstated, see Surprise; the gap holds). By year the flag led in 4 of 7 on U&R.
+- Early: fired before the first RS ≥ 90 day in 91% of 57 2x runs, median 64 sessions early, median +39.5% still ahead.
+  NVDA 2023-01-11 (19 early), PLTR 2023-02-16 (63), HOOD 2023-08-17 (124), DELL 2023-05-30 (66), MU 2025-06-11 (68),
+  HPE 2025-11-24 (123). SNDK can't be scored (listed 2026). APP/PLTR/HOOD 2024–25 were already leaders (option 1's ground).
+- What predicts reaching RS 90 does not predict returns: short-term momentum and volatility raise the odds but not the
+  forward excess. The return tells are group strength and an RS line holding up better than price.
+
+## Option 3: group ignition
+
+`knowledge/leader_greens/opt3_REPORT.md`. 162 groups (122 Finviz industries, 40 themes), today's members.
+- Best group-level forecaster: slope of the group index's 200-day average (rank IC +0.115 at 63 sessions, +0.154 at 126,
+  positive on 73–75% of weeks, both halves). The walk-forward model ranked groups worse than that one feature.
+- First 252-day index high after a 63-session base: new high in 63 sessions 60% vs 36% for same-return groups.
+- In-group breadth thrust: member entries in the next 63 sessions +1.83R vs +1.09R outside (old U&R fill), +0.31R matched
+  by date, +0.62R in the first 5 sessions; up tape only; by year positive 4 of 9 (2024–25 big).
+- Late milestones hurt: first top-10 group rank −0.18R, index high after a year-long base −0.40R.
+- Leaders of the leading group: top 3 by RS stay leaders (27% still RS ≥ 90 at +63 vs 11%); top 3 by ATR% double (23% vs 12%).
+- A false negative avoided: group breadth has rank IC −0.20 with trade R, yet its top quintile averages 1.40R vs 1.04R with
+  64% more 10R+ trades. A rank-IC screen alone would have dropped it.
+
+## Option 4: second-wave leaders
+
+`knowledge/leader_greens/opt4_REPORT.md`. Ex-leader = a leader run, then a 35%+ fall and RS < 50.
+- Second wave (RS ≥ 90 at a 252 closing high within 252 sessions): 47.6% per ex-leader episode (n 1,500) vs 36.1% for
+  never-leaders (n 2,478); same trigger, same month: 7–12 points higher on every trigger.
+- Through entries (trigger close, owner stop, 50SMA exit): 200SMA reclaim +0.45R (n 1,612), half the decline won back
+  +0.61R, RS up through 80 +0.56R; never-leaders −0.11 to +0.10R; random stock-days −0.08R. Bursty by year (2020, 2025).
+- Best tuned cell: RS up through 80 on a 50%+ faller, QQQ above its 200SMA, first PDH break: +2.10R (n 546), halves
+  +2.25 / +2.04; +0.68R with the prior-day-low stop.
+- Ranking: walk-forward AUC 0.69 (0.60 → 0.80 by year), 1.74x top-decile lift. Strongest single signal: the RS line's
+  recovery from its post-peak low (AUC 0.70 both halves).
+
+## Option 5: best long entry inside a leader
+
+`knowledge/leader_greens/opt5_REPORT.md`. Top 20 / Top 30 by RS among liquid names, and all RS ≥ 90, 2018–26.
+- Level fills beat close-bought entries by +0.45 to +0.6R a trade. Hourly-checked 2024–26 (331 tickers): U&R prior-day
+  low +0.97R (n 6,765, win 19%, 10R+ 4.3%), U&R 50SMA +0.96R, U&R 21EMA +0.83R, PDH +0.68R, inside/NR7 +0.56R, any close +0.18R.
+- Take a level entry only when the stop is ≤ 0.5 ATR: hourly U&R +1.17R, PDH +1.44R; daily 2018–26 ("p" fill) U&R +1.32R
+  (n 15,336, 9 / 9 years, halves +1.30 / +1.33, +0.80R with QQQ under its 200SMA), PDH +1.92R (n 5,054, 9 / 9).
+- Best pairs: owner stop with a 60-session hold or the 50SMA exit; the 21EMA exit is worst for every level entry.
+- Account sim (0.5% risk a trade, 10 slots, 20% position cap; all ours; survivorship inflates CAGR, read against the
+  control): U&R with the stop filter +95% CAGR, max drawdown −48%, 9 / 9 years up; PDH with it +115% / −49%; U&R without
+  it +30% / −63%; any close with it +12% / −88%.
+
+## Model-book list (for the app later)
+
+`knowledge/leader_greens/model_book.csv` (a JSON copy stays out of `data/`, which is owner tier, until the app needs it), built by `scripts/leader_greens/build_model_book.py`.
+A run = an up-leg on closes cut by a 35% fall (zigzag), kept at a 100%+ gain, RS ≥ 90 on some day of the leg (panel runs)
+and $20M+ daily dollar volume at the peak. 2,372 runs: 2,161 from the 2017–26 panel, 211 classics 1995–2016 from Yahoo
+full history for 57 past model-book names (AAPL, NFLX, CMG, LULU, ISRG, QCOM, MNST, …; no RS, as there is no universe).
+`core` = $100M+ at the peak, 100%+ from the first 52-week high, no 2.5x one-day jump: 655 runs (569 panel, 86 classic).
+Columns: ticker, industry, source, start / first 52-week high / first RS 90 / peak / end dates and prices, gain from each,
+days, bases (15%+ pullbacks inside), deepest pullback, peak RS, ATR% at start, dollar volume at the peak, tier, ongoing,
+data_jump, core.
+**How it could slot in:** a Lab section or its own tab: a sortable table of runs (filter by year, industry, gain, tier),
+each row opening the price chart with the leg shaded and markers at the first 52-week high, the first RS ≥ 90 day, each
+15% base and the peak, plus the option 1 green-flag count at each 15% pullback inside the run. Not built.
+Gaps: the 35% zigzag merges multi-year runs into one leg (LLY 2016–26); a tighter cut (25%) or a time cap would split them.
+
+## Coverage table
+
+| Family | Option 1 | Option 2 | Option 3 | Option 4 | Option 5 |
+|---|---|---|---|---|---|
+| 1 Path | new high 20/60/120/250, half back, races, squat: **not flat** (green count 72% vs 37%) | reaches RS 90 / leader high: not flat | group new high 60% vs 36%: not flat | second wave 47.6% vs 36.1%: not flat | MFE/MAE E-ratio, races: not flat |
+| 2 R through entries | 6 entries x 9 stops x 4 exits + BE + time stop: **not flat** (+0.96 vs +0.27R; +1.63R with stop ≤ 0.5) | flag vs control on 6 entries: not flat | member entries after thrust: not flat | trigger entries: not flat | 25 entry variants x menu: not flat |
+| 3 Distribution | min/median/mean/max, skew, 2x leg 33% vs 9%: not flat | 2x leg, −30% odds: not flat | doublers by ATR%: not flat | 2x leg 14.8% vs 7.0%: not flat | full EV notes: not flat |
+| 4 Time / opportunity | days to new high 32 vs 132; excess vs QQQ / universe / leaders: excess vs QQQ mostly flat-negative, vs leaders not flat | early premium +19%; forward excess: not flat | excess vs median group: not flat | excess vs QQQ: weak | excess over the hold: not flat |
+| 5 Leadership | RS ≥ 90 at +63 58% vs 7%: not flat | RS 90 within 63: not flat | top-3 RS stay leaders: not flat | RS back to 90: not flat | — (list is already leaders) |
+| 6 Trader side | entries available 99%; buy-the-break ≈ 0R vs U&R +0.56R: not flat | RS-90-day close ≈ 0R: not flat | first 5 sessions best: not flat | false alarm vs miss in R: not flat | fill rate 79%, same-day stop 22%: not flat |
+| 7 Ranking | walk-forward AUC 0.56–0.80 by label, lift, calibration, points score, by tape: not flat | AUC 0.83 for 2x, precision@20: not flat | rank IC +0.115 (200-day slope): not flat | AUC 0.69, lift 1.74x: not flat | quintiles of features: not flat |
+| 8 Rule | no "no edge" claim anywhere | same | same | same | same |
+
+Not tested (gaps): fundamentals, earnings dates and float (Yahoo bars have none; big gap-ups on 2x volume stand in);
+point-in-time membership (survivorship); intraday fills before 2024 (the "p" rule is calibrated on 2024–26 hourly bars);
+the owner's own fills (a trade log would settle fill realism); market-cap history (dollar volume stands in); a portfolio
+sim for options 1–4.
+
+## Where each finding goes (rule 15)
+
+| Finding | Baseline | Checks passed | Where it goes | Owner told |
+|---|---|---|---|---|
+| Option 1 green-flag count at a 15% break | all breaks +0.56R / 58% new high | halves, years, both depths, untuned thresholds | Candidate card or Lab line on a Top RS name in a 10–20% pullback: "3 of 4 green flags"; owner's call | 2026-12-24 |
+| Stop ≤ 0.5 ATR on level entries | same entry, all stops | hourly fills, halves, 9 / 9 years, tapes | Lab finding; maybe a stop-width fact on the U&R card; owner's call | 2026-12-24 |
+| Daily U&R fill overstates R ~2x | hourly walk | hourly 2024–26 | SPRINT: recheck published U&R R with the "p" fill | 2026-12-24 |
+| Early-emergence flag | same RS bucket | halves, tapes, every entry; 4 of 7 years | Lab; needs a live score pipeline first | 2026-12-24 |
+| Group breadth thrust | same-date members | up tape only, 4 of 9 years | Lab | 2026-12-24 |
+| Ex-leader second wave (200SMA reclaim, RS through 80) | never-leaders, random days | halves; bursty years | Lab | 2026-12-24 |
+| Model-book list | — | data checks (jump flag) | Lab section or own tab (owner's vision) | 2026-12-24 |
+
+## Rerun
+
+All code is in `scripts/leader_greens/` (copied from the session's `/mnt/project-files/leader-greens/code/`, paths inside
+point there; change `PANEL` in `lg_core.py` to your copy). Inputs: extract the quant channel's `bars10y.tar.gz`, convert with
+`build_panel.py` to `{o,h,l,c,v}.parquet`, add `vix.parquet` (yfinance ^VIX close) and today's `data/themes/industry_members.json`
+/ `theme_members.json`. Then, in order:
+1. `python3 -I build_opt1.py` (~3 min events + ~4 min library features) → `opt1/events_{10,15,20}.parquet`, `lib_{10,15}.parquet`
+2. `python3 -I addon_opt1_fills.py` → `events_{15,10}b.parquet` (honest E5 / E6 entries)
+3. `python3 -I analyze_events.py opt1/events_15.parquet opt1/an15 --lib opt1/lib_15.parquet --labels nh60,nh120,final250,rs90_at63,race_2_1,half_back60,leg2x_250 --main-r E2_R_st_01atr_daylow_x_s50` (and `events_15b` with `--main-r E5_R_st_01atr_daylow_x_s50`)
+4. `python3 -I opt1_green_flags.py` → check figure: 15% depth, 4 greens, n 748, new high ≤ 120 0.718, E5 R +0.956.
+5. `python3 -I build_model_book.py` → 2,372 runs, 655 core.
+Options 2–5: each `optN/` folder's scripts carry their own Rerun block (see the copied REPORTs).
+
+**Who ran what:** option 1, the shared code, the model-book list and this write-up: the main session (Claude, default
+effort). Options 2–5: four subagents (same model), each briefed with `knowledge/leader_greens/BRIEF_COMMON.md` and a
+one-paragraph design; the main loop read each report, re-read option 2's entry table to separate the honest-fill
+results from the old U&R fill, and adopted option 5's "p" fill for option 1 after options 4 and 5 both flagged the old fill.
