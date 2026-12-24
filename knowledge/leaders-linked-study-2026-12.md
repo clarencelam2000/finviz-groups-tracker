@@ -1,8 +1,8 @@
 # When many leaders follow SPY (LEADERS-LINKED, 2026-12-24)
 
-**When at least 40% of the Top 30 moved with SPY, buying paid more on nearly every entry, not only breakouts. But most of the gain came from a few recoveries, so it isn't on the
-Billboard.** Take the best 3 of its 51 stretches out and the Top 30 gap on breaks is gone (+0.46R to −0.01R); on ranks 31-100 a little is left (+0.50R to +0.09R). It reads the market, not the
-setup: buying at any close with no setup gained as much.
+**When at least 40% of the Top 30 moved with SPY, buying paid more on nearly every entry, not only breakouts. It is on the Billboard since 2026-12-24.** This study first kept it off, because the Top 30
+gap on breaks is gone without its best 3 of 51 stretches (+0.46R to −0.01R). The owner asked whether we were being too "by the book": that cut removes only winners. With the best 3 and worst 3 out it is +0.21R, and
+the QQQ pullback sign, already live, looks much the same (`stacked-edges-study-2026-12.md`). It reads the market, not the setup: buying at any close with no setup gained as much.
 
 The owner asked: "it's for breakouts only? Not for UnR or other entries? I just wanna double check". The day before, Claude had said breakouts only, from the Top 30
 undercut luck test (about 30%). On ranks 31-100, with more than twice the trades, undercuts gained as much as breaks.
@@ -94,7 +94,7 @@ On about one evening in five since 2018 (431 evenings). Latest here, 2026-12-21:
 
 | Finding (plain words) | Result vs its baseline | Floors and checks: passed / failed / not run | Where it goes | Told the owner |
 |---|---|---|---|---|
-| 40%+ of the Top 30 follow SPY | Breaks +0.47 vs +0.01R (Top 30), +0.39 vs −0.11R (31-100) | Passed: halves, luck 5% and 1%, without the top three stocks. **Failed: without the best 3 stretches (Top 30 −0.01R)**, Top 100 neighbour, 2021 and 2026 | Lab, not the Billboard | 2026-12-24, chat |
+| 40%+ of the Top 30 follow SPY | Breaks +0.47 vs +0.01R (Top 30), +0.39 vs −0.11R (31-100) | Passed: halves, luck 5% and 1%, without the top three stocks. Best 3 stretches out −0.01R; best 3 and worst 3 out +0.21R. Failed:, Top 100 neighbour, 2021 and 2026 | Billboard (reversed 2026-12-24, see the top) | 2026-12-24, chat |
 | It isn't breakouts only | 23 of 25 entries on the Top 30, 24 of 25 on 31-100; any close +0.65 vs +0.03R | Top 30 undercuts not shown (luck 30%); 21EMA and 50-day U&R went the other way | Lab | 2026-12-24, chat |
 | About half the lift is SPY's | Top 30 breaks +0.51R, +0.23R with beta taken out | Approximate hedge | Lab | 2026-12-24, chat (corrects "SPY does the lifting") |
 | Own-movers lose by winning less and smaller | Win 12% vs 19%, average win +4.4 vs +7.4R, same loss | Same direction on both lists and entries. The "few big days" reason failed | Lab | 2026-12-24, chat |

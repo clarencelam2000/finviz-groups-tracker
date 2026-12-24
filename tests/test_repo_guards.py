@@ -175,7 +175,7 @@ NOT_STUDIES = {"alpha-study-working-agreement", "app-feature-inventory", "eval-m
 
 
 def test_studies_are_in_the_findings_index():
-    """alpha-study-working-agreement.md rule 17 (FINDINGS-AUDIT, 2026-12-24): every study is named in
+    """alpha-study-working-agreement.md rule 18 (FINDINGS-AUDIT, 2026-12-24): every study is named in
     knowledge/findings-index.md, so no finding lives only in its own doc or a chat folder.
 
     The owner (2026-12-24): "We must ensure that any and all alpha is never lost"."""

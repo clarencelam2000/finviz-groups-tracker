@@ -275,6 +275,9 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 241 | Top 30 RS, 2018–26 | U&R prior-day low, "p" fill (hourly-checked 2024–26: +0.97R) | none | stop ≤ 0.5 ATR | close < 50SMA | any | 15,336 | +1.32 (daily; hourly 2024–26 +1.17 on the best-case bar reading, unsettled) | | | | | +1.30 / +1.33 | [lg5] |
 | 242 | Ex-leader (leader run, then 35%+ fall, RS < 50), 2018–26 | close of the first 200SMA reclaim | none | none | close < 50SMA | any | 1,612 | +0.45 | 17–21 | | | | +0.46 / +0.45 | [lg4] |
 | 243 | Weekly early-emergence flag (top 10% of a walk-forward 2x-leader model; liquid, RS 40–89), 2018–26 | prior-day-high break within 20 sessions, fill max(open, prior high) | none | none | close < 50SMA | any | 19,419 | +0.51 (control +0.29) | 21 | 6.53 | −1.07 | 3.5% | +0.73 / +0.43 | [lg2] |
+| 244 | The app's Top 30 (same-close RS), 2018–26 | U&R prior low / 9EMA / 21EMA / 50SMA | 21 rising, #1 by RS in its industry, top 10 on the list, 60-session correlation with SPY ≥ 0.5 (whole list +0.34) | ≤ 1 ATR | app rules (no two-close) | any | 442 | +3.10 | | | | | +1.31 / +4.79 | [se] |
+| 245 | The app's Top 30 (same-close RS), 2018–26 | Prior-day-high break | as row 244 (whole list +0.14) | none | app rules (no two-close) | any | 804 | +1.19 | | | | | +0.30 / +2.00 | [se] |
+| 246 | The app's Top 30 (same-close RS), 2018–26 | U&R 21EMA | 21 rising, #1 by RS in its industry, last close under the 9EMA (from above it: +0.25) | ≤ 1 ATR | app rules (no two-close) | any | 1,013 | +1.35 | | | | | +0.89 / +1.66 | [se] |
 
 Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-sources/tune.py`,
 `tune_results.csv`). [b] same doc § Round 2 (`knowledge/picks-sources/exits.py` + `cuts*.py`,
@@ -395,6 +398,7 @@ Rows 207–210 ([rw], halves = 2018–21 / 2022–26): `scripts/analyze_reclaim_
 Row 217 ([rw], `--app-list`): same study, § On the radar's own list. Row 218 ([nl]): `scripts/recheck_rule_search.py`, `knowledge/noise-line-recheck-2026-12.md`. Rows 219–222 ([rv], halves = 2018–21 / 2022–26): `scripts/analyze_rank_volume.py`, `knowledge/rank-volume-study-2026-12.md`. Rows 223–227 ([bv], same halves): `scripts/analyze_big_volume.py`, `knowledge/big-volume-breakout-2026-12.md`. Rows 228–233 ([sl], same halves): `scripts/analyze_spy_linked.py`, `knowledge/spy-linked-study-2026-12.md`. Rows 234–237 ([ll]): `scripts/analyze_leaders_linked.py`, `knowledge/leaders-linked-study-2026-12.md`; their Halves cell is the on-minus-off gap before 2022 / since.
 
 
+Rows 244–246 ([se], halves = 2018–21 / 2022–26): `scripts/analyze_stacked_edges.py`, `knowledge/stacked-edges-study-2026-12.md`.
 Rows 189–204 ([ee], halves = 2018–21 / 2022–26): `python3 scripts/analyze_entries_exits.py fetch / build / report` (205–206, 2018–21 / 2022–26 too: `scripts/analyze_uar21_pullback.py`)
 (see `knowledge/entries-exits-study-2026-12.md` § Rerun; check figure: Top 30 U&R prior low, close < 50SMA, 2022–26 = +0.21R; 2018–21 = +0.10R, while row 156 starts in 2017 and has +0.23R for its first half: gap not traced).
 Rows 88–95: `python3 scripts/analyze_gap_zones.py build --cache <CACHE> --out <DIR>` then `report`

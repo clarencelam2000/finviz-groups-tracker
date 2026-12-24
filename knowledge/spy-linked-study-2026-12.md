@@ -1,5 +1,7 @@
 # Stocks that move with SPY (SPY-LINKED, 2026-12-24)
 
+> **Update 2026-12-24:** linked stocks and #1 in industry are now surfaced for the Top 30 (`stacked-edges-study-2026-12.md`). "Lab, no mark" below was too strict: working agreement rule 17.
+
 Follow-up to `winners-losers-2026-12.md` and `big-volume-breakout-2026-12.md`, where correlation with SPY kept sorting trades. Here it is one fixed level, tried on
 stocks no study here had used: ranked 51-100 by RS.
 
