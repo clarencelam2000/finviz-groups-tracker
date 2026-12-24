@@ -364,7 +364,9 @@ def score(signals: list[dict], C: pd.DataFrame, L: pd.DataFrame, O: pd.DataFrame
     """PURE. The live tally from the logged rows and tonight's bars: per green count, breaks and their new-high outcome
     (hit within LH_NH_SESSIONS / missed / still open), final tops (no new high within LH_FINAL_SESSIONS) where known, and
     the tested trades with the logged entry and stop: closed ones through eval_harness.distribution (EV notes), open ones
-    counted apart with their R at tonight's close (never as 0R). Rows whose ticker has no bars are counted as `nobars`."""
+    counted apart with their R at tonight's close (never as 0R). Rows whose ticker has no bars are counted as `nobars`.
+    The radar pulls 2 years of bars, so a row older than that can't be rescored and lands in `nobars`; before the first
+    rows reach that age (late 2028) their settled outcomes need a file of their own (sprint row to add: LH-LIVE-ARCHIVE)."""
     from eval_harness import distribution
     dates = [x.strftime("%Y-%m-%d") for x in C.index]
     pos = {x: i for i, x in enumerate(dates)}
