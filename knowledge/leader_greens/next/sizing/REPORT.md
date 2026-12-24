@@ -1,5 +1,15 @@
 # Task: dynamic risk per trade, tested in the account (leader-greens next/sizing, 2026-12-24)
 
+> **Erratum (review, 2026-12-24; this report is otherwise the study's unchanged text).** (1) On the break lists the stop
+> width is read from the E5 fill day's full low, known only at its close; on 72% of fills the day opened at or above the
+> prior low, so the low came after the fill. With a width known at the fill the stop-width rule makes 28.3% CAGR, MAR 0.83
+> vs flat 0.81 (matched +0.00); on the Lab list, where the stop is known at entry, ≤ 0.5 ATR is +0.33R vs +0.62R. The
+> stop-width, combo and learned results below are not yet live-knowable. (2) "Drop top 3" removed the list's 3 best
+> signals by R, not the account's 3 best trades; on the Lab list it was a no-op. Fixed and rerun (other columns reproduced
+> exactly): all-breaks stop width 45.7% / MAR 1.24 vs flat 23.5% / 0.60; combo MAR 1.33 vs 0.60; 3+ greens throttle 0.87
+> vs 0.73; Lab breadth 0.54 vs 0.27; Lab checklist 0.44 vs 0.27. `chosen.csv` and `tables.md` here carry the fixed
+> columns. Details: `knowledge/leader-next-2026-12.md` § 2 and `sizing/review/review.md`.
+
 Research only. **Owner rule:** he risks less than 0.5% of the account per trade, at most; never 1% (his words). So every
 rule here sizes each trade between a floor and **0.5%, never above**: floor 0.2% (main) or 0.1% (variant).
 **Owner idea under test (his words):** "not every trade needs to be 0.5% risk, maybe some can be 0.2% or 0.3% ... based on

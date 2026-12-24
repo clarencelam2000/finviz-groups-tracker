@@ -2,13 +2,21 @@
 
 Builds three trade sets in one common format (k = entry session index into lg_core.load() dates, j = ticker column,
 entry, stop, atr, exit index / price for the 50SMA exit) and attaches every fact a sizing rule may use, ALL read at the
-close before the entry (row p = k-1) or at the 15% break (which is before the entry), so no rule sees the future:
+close before the entry (row p = k-1) or at the 15% break (which is before the entry), so no rule sees the future,
+EXCEPT stop width on the break sets (see the LOOK-AHEAD NOTE below):
 
   (a) brk_all   every 15% leader break, first E5 fill (= ../portfolio's "all breaks"; ../score/trades_e5_15.parquet)
   (b) brk_g3    the same with 3+ green flags at the break
   (c) lab30     the repo Lab's Top 30 RS U&R rows (data/research/lab_trades.json, rk1 <= 30, every market; bought at the
                 entry day's close, stop at its low capped at 1 ATR, exit first close under the 50SMA or 120 sessions; R and
                 hold days taken from the Lab file, prices from our panel; the sim's R equals the Lab's r by construction)
+
+LOOK-AHEAD NOTE (review, 2026-12-24): `stop_atr` on the break sets is NOT known at the entry. E5 fills on any day whose
+range spans the prior low (L[k] < L[k-1] and H[k] >= L[k-1]) and the stop is 0.1 ATR under that day's FULL low; on a day
+that opened at or above the prior low (72% of fills) the fill is the first touch on the way down and the whole undercut
+comes after it. Sizing on stop_atr gives less risk to the trades that kept falling. review_checks.py tests a live-knowable
+width (prior low - min(open, prior low) + 0.1 ATR). On lab30 the stop (entry day's low, bought at its close) IS known.
+Every other fact below is read at the prior close or at the break.
 
 Facts (ours unless marked): green count and LH score at the break (sets a/b), nightly LH score at p (all sets, the
 ../score rule: +1 close >= 10% over the 200SMA, +1 industry peers' median RS >= 75, +1 close > 50SMA, -1 close < 200SMA,

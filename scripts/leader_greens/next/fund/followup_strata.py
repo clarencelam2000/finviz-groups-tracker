@@ -61,6 +61,8 @@ def load(name):
     e["date"] = pd.to_datetime(e.date)
     e["rsb"] = pd.qcut(e.rs.rank(method="first"), 3, labels=False)
     if name == "opt1":  # few events per date: ATR% quintile by year
+        # NOTE (review 2026-12-24): these per-year cut points use the whole calendar year's events, so an event's fifth
+        # depends on later events in its year; not live-computable as written (a trailing-window cut would be).
         e["vq"] = e.groupby(e.date.dt.year).atrp.transform(lambda x: pd.qcut(x.rank(method="first"), 5, labels=False))
         e["sq"] = e.groupby(e.date.dt.year).fd_sur0.transform(lambda x: pd.qcut(x.rank(method="first"), 5, labels=False))
         e["rq"] = e.groupby(e.date.dt.year).fe_react_vol.transform(lambda x: pd.qcut(x.rank(method="first"), 5, labels=False))

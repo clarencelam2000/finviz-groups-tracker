@@ -1,5 +1,11 @@
 # tsfresh's generic time-series features vs our hand features and the chart models (leader-greens next/tsfresh, 2026-12-24)
 
+> **Erratum (review, 2026-12-24; this report is otherwise the study's unchanged text).** A third blend control, the hand
+> score alone as a per-date rank, reaches 0.768 on RS 90 (0.757 as a probability; another seed's alone 0.772), so the
+> blend "gains" are mostly per-date ranking plus seed-to-seed spread; bagging's own gain is within that spread
+> (`seed_control3.py` → `out/res_seed_control3.csv`). The strict residual (the echo lead) subtracts a leave-one-block-out
+> fit that uses later years: not live-computable as measured.
+
 The question (the owner's "cast a wide net"): does an automatic, generic time-series feature set (tsfresh: autocorrelation,
 entropy, FFT, change quantiles, trend fits, peaks, energy by chunk, ...) find anything that our ~140-340 hand features and the
 chart study's models miss? Research only. Every definition, threshold, sample and model choice is OURS unless it says owner.

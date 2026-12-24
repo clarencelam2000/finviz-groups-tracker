@@ -6,7 +6,10 @@ filled at the prior low; `scripts/leader_greens/opt2/fastsim.find_entries`). The
 reads (`followup_strata.py`, `eval_opt2.py`) use E1, so their R LEVELS are flattered; rule-vs-complement gaps share the
 fill. This script reruns the same within-strata comparison (RS tercile x per-date ATR% quintile, `followup_strata.within`)
 with E3 instead: the prior-day-high break within 20 sessions, filled at max(open, prior high), owner stop 0.1 ATR under
-that day's low, 50SMA close exit. The 15% breaks keep E5 (already the honest "p" fill), so their rows equal strata.csv.
+that day's low, 50SMA close exit. The 15% breaks keep E5, so their rows equal strata.csv.
+What "honest" covers (review, 2026-12-24): an honest fill PRICE (one a resting order gets); the stop is still placed from
+the entry day's FULL low and the entry day can't stop out, so daily bars flatter these R reads by about a third (the
+leader-greens hourly walk: ~15-30% for the U&R cell). Same for E5 at the breaks.
 
 Rerun (after build_fund.py and build_top.py):
     python3 -I scripts/leader_greens/next/fund/followup_honest_fill.py

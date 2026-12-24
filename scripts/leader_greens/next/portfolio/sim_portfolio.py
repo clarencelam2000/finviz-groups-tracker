@@ -15,7 +15,13 @@ fit and skipped if what fits is < 1% of equity in value or < 0.05% in risk; one 
 ranked by green-flag count then RS on the prior close. Capacity is checked against positions open at the start of the
 day (exits on the day free capacity the next day). Uninvested cash earns nothing. Marked to market at every close.
 Known flatterers: survivorship (today's names only); the entry day cannot stop out on daily bars and the stop is placed
-from the full day's low (the study's review found this daily read ~15-30% above an hourly walk).
+from the full day's low (the study's review found this daily read ~15-30% above an hourly walk); and SHARES ARE SIZED ON
+THAT STOP, which is known only at the fill day's close (review, 2026-12-24): sized on an entry-knowable width the 0.5%
+accounts keep a small part of their CAGR (../sizing/review_checks.py, knowledge/leader-next-2026-12.md § 1).
+One position per ticker (ours) differs from how the owner trades (he adds on re-triggers, rule 6); the signals it skips
+are counted as skipped_already_held.
+Review fix (2026-12-24): after an open-risk trim, today's open risk now counts the trimmed risk (it counted the untrimmed);
+all 55 published rows are unchanged by it.
 Rerun: python3 -I sim_portfolio.py   (needs ../score/trades_e5_15.parquet; ../score/score_at_break.parquet optional)
 Repo copy (2026-12-24): from the repo root run `python3 -I scripts/leader_greens/next/portfolio/sim_portfolio.py ...`;
 data is read from and written to $LG_ROOT/next/portfolio/ (LG_ROOT defaults to /mnt/project-files/leader-greens; big
@@ -43,6 +49,7 @@ import lg_core as g
 g.PANEL = LG / "panel"; sys.path.append(str(REPO / "scripts"))  # repo copy: follow LG_ROOT
 
 HERE = Path(f"{LG}/next/portfolio")
+OUTP = Path(_os.environ.get("PORTFOLIO_OUT", str(HERE)))  # outputs (default: next/portfolio/)
 SC = Path(f"{LG}/next/score")
 O1 = g.PANEL.parent / "opt1"
 SLIP = g.SLIP_ATR
@@ -89,6 +96,7 @@ def run(T, C, dates, risk=0.005, exit_="s50", gross=1.0, heat=0.05, heat_mode="i
                 if r_new > room_r:
                     f = max(0.0, room_r) / r_new if r_new > 0 else 0
                     sh, cut = sh * f, True
+                    r_new = r_new * f  # review fix 2026-12-24: count the trimmed risk in today's open risk (was the untrimmed)
                 if sh * buy < 0.01 * eq_prev or sh * rps < 0.0005 * eq_prev:
                     skipped += 1
                     continue
@@ -110,7 +118,8 @@ def run(T, C, dates, risk=0.005, exit_="s50", gross=1.0, heat=0.05, heat_mode="i
             sell = p["xpx"] - SLIP * p["a"]
             cash += p["sh"] * sell
             closed.append(dict(ticker=p["ticker"], k=p["k"], xi=d, pnl=p["sh"] * (sell - p["buy"]),
-                               R=(sell - p["buy"]) / ((p["buy"] - p["stop"]) + SLIP * p["a"]), risk_frac=p["risk_frac"]))
+                               R=(sell - p["buy"]) / ((p["buy"] - p["stop"]) + SLIP * p["a"]), risk_frac=p["risk_frac"],
+                               why=p["why"]))
         if cash < 0:
             cash -= -cash * margin_rate / 252
         mv = sum(p["sh"] * C[d, j] for j, p in pos.items())
@@ -121,7 +130,7 @@ def run(T, C, dates, risk=0.005, exit_="s50", gross=1.0, heat=0.05, heat_mode="i
         eq_prev = eq
     for j, p in pos.items():  # open at the end
         closed.append(dict(ticker=p["ticker"], k=p["k"], xi=n - 1, pnl=p["sh"] * (C[n - 1, j] - SLIP * p["a"] - p["buy"]),
-                           R=np.nan, risk_frac=p["risk_frac"], open=True))
+                           R=np.nan, risk_frac=p["risk_frac"], open=True, why="open"))
     cv = pd.DataFrame(curve, columns=["date", "equity", "exposure", "open_risk_init", "open_risk_mtm", "n_pos"]).set_index("date")
     return cv, pd.DataFrame(closed), dict(taken=taken, skipped=skipped, trimmed=trimmed, dup=dup)
 
@@ -190,19 +199,20 @@ def main():
         for nm in ("all_breaks", base_set, "greens4") + (("LH3", "LH2plus") if "LH3" in sets else ()):
             runs.append((nm, kw))
     rows = []
-    (HERE / "curves").mkdir(exist_ok=True)
+    OUTP.mkdir(parents=True, exist_ok=True)
+    (OUTP / "curves").mkdir(exist_ok=True)
     for nm, kw in runs:
         tag = nm + ("" if not kw else "__" + "_".join(f"{k}{v}" for k, v in kw.items()))
         cv, tr, cnt = run(sets[nm], C, dates, **kw)
         s = stats(cv, tr, cnt)
         s.update(variant=tag, set=nm, **{k: str(v) for k, v in kw.items()})
         rows.append(s)
-        cv.to_csv(HERE / "curves" / f"equity_{tag}.csv")
-        tr.to_csv(HERE / "curves" / f"trades_{tag}.csv", index=False)
+        cv.to_csv(OUTP / "curves" / f"equity_{tag}.csv")
+        tr.to_csv(OUTP / "curves" / f"trades_{tag}.csv", index=False)
         print(tag, {k: (round(v, 3) if isinstance(v, float) else v) for k, v in s.items() if k not in ("by_year",)}, flush=True)
     out = pd.DataFrame(rows)
-    out.drop(columns=["by_year"]).to_csv(HERE / "portfolio_results.csv", index=False)
-    json.dump(dict(results=rows, benchmark=res), open(HERE / "portfolio_results.json", "w"), indent=1, default=float)
+    out.drop(columns=["by_year"]).to_csv(OUTP / "portfolio_results.csv", index=False)
+    json.dump(dict(results=rows, benchmark=res), open(OUTP / "portfolio_results.json", "w"), indent=1, default=float)
     print(res)
 
 

@@ -132,8 +132,15 @@ def main():
             q = qqq.to_numpy()
             # base close: report-day close for after-hours (hour >= 12), prior close for pre-market
             day_pos = idx.searchsorted(d.rep_date.to_numpy().astype("datetime64[ms]"), side="left")  # first session >= rep date
-            base = np.where(d.hour.to_numpy() >= 12, day_pos, day_pos - 1)
-            first_post = np.where(d.hour.to_numpy() >= 12, day_pos + 1, day_pos)
+            # review fix (2026-12-24): an after-hours report dated on a non-session day (weekend, holiday) has no report-day
+            # close; the first run used the next session as the base and the one after it as the reaction session, one
+            # session late (its volume was read a session after the feature's avail_date). Now such a report is treated
+            # like a pre-market one: base = the prior session's close, reaction = the first session on or after the date.
+            on_session = np.isin(d.rep_date.dt.normalize().to_numpy().astype("datetime64[ns]"),
+                                 idx.normalize().to_numpy().astype("datetime64[ns]"))
+            ah = (d.hour.to_numpy() >= 12) & on_session
+            base = np.where(ah, day_pos, day_pos - 1)
+            first_post = np.where(ah, day_pos + 1, day_pos)
             react, rxs, gap, rv = (np.full(len(d), np.nan) for _ in range(4))
             for i in range(len(d)):
                 b, a, f = base[i], pos[i], first_post[i]

@@ -1,5 +1,12 @@
 # Task B: account sim of the leader-break U&R entries (leader-greens next/portfolio, 2026-12-24)
 
+> **Erratum (review, 2026-12-24; this report is otherwise the study's unchanged text).** Every account here sizes shares
+> on the stop 0.1 ATR under the E5 fill day's full low, known only at that day's close. Sized on a width known at the fill
+> (fixed 0.5 / 1.0 ATR, or a 0.5 ATR plan trimmed to 0.5% risk at the close), 3+ greens makes 10.7–14.1% CAGR and all
+> breaks 1.0–8.0% (QQQ 17.6%, price only). The open-risk count after a trim was also fixed (all 55 rows unchanged). One
+> position per ticker skips the owner's adds on re-triggers (80 / 60 signals). Details: `knowledge/leader-next-2026-12.md`
+> § 1 and `sizing/review/review.md`.
+
 Research only. **Owner rule:** risk less than 0.5% of the account per trade, at most, never 1% (his words) — run as the
 0.5% cap, plus 0.25% and 0.4%; and his U&R stop 0.1 ATR under the entry day's low. **Every other constraint is ours.**
 Survivorship flatters every number here: today's 2,308 names only, so the leaders that broke and died are missing, and

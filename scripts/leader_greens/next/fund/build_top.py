@@ -1,6 +1,6 @@
 """Study 3 sample: every top-RS (app RS >= 90) liquid stock-week, with option 2's features, outcomes and entries.
 
-Reuses option 2's builder functions (imported read-only from $LG_ROOT/opt2/build_opt2.py) with
+Reuses option 2's builder functions (imported read-only from the repo's scripts/leader_greens/opt2/build_opt2.py) with
 a different sample filter (OURS): every 5th session from 2018-01-02, liquid (50d $vol >= $20M, price >= $5), RS >= 90,
 SPY/QQQ excluded. Entries within 20 sessions: E1 = first U&R of the prior-day low (main; owner stop 0.1 ATR under the
 entry-day low, 50SMA close exit), others as option 2. Library features skipped (time).

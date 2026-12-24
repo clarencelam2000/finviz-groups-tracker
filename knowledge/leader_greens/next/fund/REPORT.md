@@ -1,5 +1,13 @@
 # Leader-greens follow-on: do IBD-style fundamentals add lift over price? (2026-12-24)
 
+> **Erratum (review, 2026-12-24; this report is otherwise the study's unchanged text).** `build_fund.py` read the
+> reaction of an after-hours report dated on a non-session day one session late (176 of 138,454 quarters). Fixed;
+> `strata.csv` and `strata_honest_e3.csv` here are the rerun: earnings-day volume within strata, emergence study +0.30R
+> (was +0.31), honest E3 +0.10R; RS 90+ study −0.02R (was +0.01), honest +0.12R with 2017–21 −0.02 (was +0.14, both halves
+> +). Other tables below were built before the fix. The 15% break fifths are cut per calendar year with the whole year's
+> events. "Honest" = honest fill price; the stop still comes from the entry day's full low. Yahoo EPS / estimates are
+> today's values for past quarters. Details: `knowledge/leader-next-2026-12.md` § 3.
+
 Research only. Every definition, threshold and tuning here is OURS unless it says owner. Owner rules used: the U&R stop
 0.1 ATR under the entry day's low (main stop), the prior-day low stop (shown where defined), risk < 0.5% a trade (no
 portfolio sim here). Survivorship (once): the panel is today's 2,308 radar names, so names that died are missing.

@@ -23,12 +23,16 @@ Families (each rule gives a tier 0..1 at entry; risk = lo + tier*(hi-lo), lo = 0
 Selection: each rule's setting (threshold x direction x floor) is chosen on 2018-21 MAR (CAGR / max DD) of the slice of the
 full run; 2022-26 is reported untouched. Checks: matched-risk flat (flat risk at the rule's average asked risk,
 interpolated on the flat frontier 0.1..0.5%), shuffle test (the rule's own tiers permuted across signals, 200 times),
-drop the set's 3 best signals, years, trade-order and month-block Monte Carlo of 30% / 50% drawdowns, R-weighted vs
+drop the 3 best trades the account itself took (by $ P&L; the rule's run and the flat 0.5% run each drop their own top 3;
+fixed 2026-12-24 after review: the first run dropped the list's 3 best signals by R, which the Lab account never took, so
+on lab30 it was a no-op), years, trade-order and month-block Monte Carlo of 30% / 50% drawdowns, R-weighted vs
 count-weighted expectancy, and how much risk the rule put on the 10R+ winners.
 
-Rerun: python3 -I prep_sizing.py && python3 -I sim_sizing.py     (~10 min)
-Outputs: results_all.csv (every run), chosen.csv (the 2018-21 pick per rule), shuffle.csv, robustness.csv, years.csv,
-curves/equity_<set>__<run>.csv, summary.json
+Rerun: python3 -I prep_sizing.py && python3 -I sim_sizing.py     (~15 min a list with 200 shuffles; SETS=... picks lists;
+N_SHUF=0 skips the shuffles (~2-3 min for all three lists); SIZING_OUT=<dir> writes outputs there instead of next/sizing/)
+Outputs (suffix _<sets>; tables.py merges them): results_all (every run), chosen (the 2018-21 pick per rule, with the
+shuffle, drop-top-3 and Monte Carlo checks; there is no separate robustness file), shuffle, years, summary,
+curves/equity_<set>__<run>.csv
 Repo copy (2026-12-24): from the repo root run `python3 -I scripts/leader_greens/next/sizing/sim_sizing.py ...`; data
 is read from and written to $LG_ROOT/next/sizing/ (LG_ROOT defaults to /mnt/project-files/leader-greens; big scratch
 files under $LG_SCRATCH, default /home/claude). Short `python3 -I X.py` lines above name the same script. Full order
@@ -58,6 +62,7 @@ g.PANEL = LG / "panel"; sys.path.append(str(REPO / "scripts"))  # repo copy: fol
 import sizing_lib as S
 
 HERE = Path(f"{LG}/next/sizing")
+OUT = Path(_os.environ.get("SIZING_OUT", str(HERE)))  # outputs (inputs always from HERE)
 H1 = ("2018-01-01", "2021-12-31")
 H2 = ("2022-01-01", "2026-12-31")
 FLATS = (0.001, 0.0015, 0.002, 0.0025, 0.003, 0.0035, 0.004, 0.0045, 0.005)
@@ -259,6 +264,11 @@ def one(T, C, dates, lohi, dyn=None, tier=None, tag=""):
     return row, cv, tr, asg, {str(k.year): v for k, v in yr.items()}
 
 
+def top3_taken(tr):
+    """Signal labels of the 3 trades the account took that made the most $ (open-at-end positions count at their mark)."""
+    return tr.nlargest(3, "pnl").idx.to_numpy()
+
+
 def flat_interp(F, risk, col):
     xs = np.array([f for f, _ in F])
     ys = np.array([r[col] for _, r in F])
@@ -272,7 +282,8 @@ def main():
     dates = Fr["C"].index.values
     allrows, chosen_rows, shuf_rows, rob_rows, yr_rows = [], [], [], [], []  # noqa: F841 (repo lint; kept as run)
     summary = {}
-    (HERE / "curves").mkdir(exist_ok=True)
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "curves").mkdir(exist_ok=True)
     for name in SETS:
         X = pd.read_parquet(HERE / f"trades_{name}.parquet")
         if name.startswith("brk"):
@@ -282,7 +293,6 @@ def main():
             X = etype_stream(X)
         X["xi_date"] = pd.DatetimeIndex(dates[np.minimum(X.xi.to_numpy(), len(dates) - 1)])
         X["tier"] = 1.0
-        top3 = X.R.nlargest(3).index
         # ---- flat frontier
         flats = []
         for f in FLATS:
@@ -292,8 +302,12 @@ def main():
             allrows.append(row)
             yr_rows.append(dict(set=name, run=f"flat_{f*100:.2f}", **yrs))
             if f in (0.005, 0.0025, 0.002, 0.004):
-                cv.to_csv(HERE / "curves" / f"equity_{name}__flat_{f*100:.2f}.csv")
+                cv.to_csv(OUT / "curves" / f"equity_{name}__flat_{f*100:.2f}.csv")
         flat05 = dict(flats)[0.005]
+        # drop-top-3 baseline: the flat 0.5% account without the 3 best trades IT took (by $ P&L)
+        _, _, tr05, _, _ = one(X, C, dates, (0.005, 0.005), tier=np.ones(len(X)))
+        top3_flat = top3_taken(tr05)
+        fl3, *_ = one(X.drop(index=top3_flat), C, dates, (0.005, 0.005), tier=np.ones(len(X) - len(top3_flat)))
         # ---- candidate rules
         cands = []
         for fam, rule, st, dr, t in static_rules(X, name):
@@ -372,7 +386,7 @@ def main():
             row, c, asg, yrs, cv = res[key]
             _, _, st, dr, mk, lohi, f, t = c
             tag = f"{fam}__{rule}__{st}__{dr}__{mk}".replace("/", "_").replace(" ", "_").replace(">", "gt").replace("<", "lt").replace("=", "")
-            cv.to_csv(HERE / "curves" / f"equity_{name}__{tag}.csv")
+            cv.to_csv(OUT / "curves" / f"equity_{name}__{tag}.csv")
             ch = dict(row)
             ch["tag"] = tag
             # shuffle: the rule's own tiers permuted across signals
@@ -386,7 +400,9 @@ def main():
                 perm = rng.permutation(base_t)
                 r2, *_ = one(X, C, dates, lohi, tier=perm)
                 sh.append((r2["MAR"], r2["CAGR"], r2["sharpe"], r2.get("h2_MAR", np.nan), r2["maxDD"]))
-            sh = np.array(sh)
+            sh = np.array(sh).reshape(-1, 5)
+            if not len(sh):  # N_SHUF=0: no shuffle test this run
+                sh = np.full((1, 5), np.nan)
             ch["shuffle_MAR_mean"] = np.nanmean(sh[:, 0])
             ch["shuffle_MAR_pctile"] = (sh[:, 0] < row["MAR"]).mean()
             ch["shuffle_CAGR_pctile"] = (sh[:, 1] < row["CAGR"]).mean()
@@ -395,13 +411,14 @@ def main():
             ch["shuffle_maxDD_pctile_shallower"] = (sh[:, 4] < row["maxDD"]).mean()
             shuf_rows.append(dict(set=name, tag=tag, **{f"q{q}_MAR": np.nanpercentile(sh[:, 0], q) for q in (5, 50, 95)},
                                   actual_MAR=row["MAR"]))
-            # drop the set's 3 best signals (same for rule and flat)
+            _, cv2, tr2, _, _ = one(X, C, dates, lohi, dyn=f, tier=t if t is not None else np.ones(len(X)))
+            # drop the 3 best trades this account took (by $ P&L); the flat 0.5% baseline drops its own top 3
+            top3 = top3_taken(tr2)
             Xd = X.drop(index=top3)
             r3, *_ = one(Xd, C, dates, lohi, dyn=f, tier=(pd.Series(t, index=X.index).drop(index=top3).to_numpy() if t is not None else np.ones(len(Xd))))
-            fl3, *_ = one(Xd, C, dates, (0.005, 0.005), tier=np.ones(len(Xd)))
-            ch.update(dropTop3_CAGR=r3["CAGR"], dropTop3_MAR=r3["MAR"], dropTop3_flat05_CAGR=fl3["CAGR"], dropTop3_flat05_MAR=fl3["MAR"])
+            ch.update(dropTop3_CAGR=r3["CAGR"], dropTop3_MAR=r3["MAR"], dropTop3_flat05_CAGR=fl3["CAGR"], dropTop3_flat05_MAR=fl3["MAR"],
+                      dropTop3_tickers=" ".join(tr2.set_index("idx").loc[top3, "ticker"].astype(str)))
             # Monte Carlo
-            _, cv2, tr2, _, _ = one(X, C, dates, lohi, dyn=f, tier=t if t is not None else np.ones(len(X)))
             ch.update(S.mc_ruin(tr2, cv2, n=1000, seed=3))
             ch["vs_flat05_MAR"] = row["MAR"] - flat05["MAR"]
             ch["vs_flat05_CAGR"] = row["CAGR"] - flat05["CAGR"]
@@ -415,19 +432,20 @@ def main():
             r = dict(dict(flats)[f])
             r.update(S.mc_ruin(tr2, cv2, n=1000, seed=3))
             r["tag"] = f"flat_{f*100:.2f}"
-            r3, *_ = one(X.drop(index=top3), C, dates, (f, f), tier=np.ones(len(X) - 3))
+            top3 = top3_taken(tr2)
+            r3, *_ = one(X.drop(index=top3), C, dates, (f, f), tier=np.ones(len(X) - len(top3)))
             r.update(dropTop3_CAGR=r3["CAGR"], dropTop3_MAR=r3["MAR"])
             chosen_rows.append(r)
-        X[["k", "j", "ticker", "date", "R", "lgbm_p3", "lgbm_p3_nostop"]].to_parquet(HERE / f"lgbm_preds_{name}.parquet")
+        X[["k", "j", "ticker", "date", "R", "lgbm_p3", "lgbm_p3_nostop"]].to_parquet(OUT / f"lgbm_preds_{name}.parquet")
         print(name, "done", f"{time.time()-t0:.0f}s", flush=True)
     sfx = "_" + "+".join(SETS)
     A = pd.DataFrame(allrows)
-    A.to_csv(HERE / f"results_all{sfx}.csv", index=False)
+    A.to_csv(OUT / f"results_all{sfx}.csv", index=False)
     Ch = pd.DataFrame(chosen_rows)
-    Ch.to_csv(HERE / f"chosen{sfx}.csv", index=False)
-    pd.DataFrame(shuf_rows).to_csv(HERE / f"shuffle{sfx}.csv", index=False)
-    pd.DataFrame(yr_rows).to_csv(HERE / f"years{sfx}.csv", index=False)
-    json.dump(summary, open(HERE / f"summary{sfx}.json", "w"), indent=1, default=str)
+    Ch.to_csv(OUT / f"chosen{sfx}.csv", index=False)
+    pd.DataFrame(shuf_rows).to_csv(OUT / f"shuffle{sfx}.csv", index=False)
+    pd.DataFrame(yr_rows).to_csv(OUT / f"years{sfx}.csv", index=False)
+    json.dump(summary, open(OUT / f"summary{sfx}.json", "w"), indent=1, default=str)
     print("done", f"{time.time()-t0:.0f}s")
 
 

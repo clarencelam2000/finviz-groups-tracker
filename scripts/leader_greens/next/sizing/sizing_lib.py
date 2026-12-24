@@ -76,10 +76,17 @@ class Ctx:
 
 
 def run(T, C, dates, lo=0.002, hi=0.005, dyn=None, gross=1.0, heat=0.05, pos_cap=0.25, start="2018-01-02",
-        tier_col="tier"):
+        tier_col="tier", size_w_col=None, trim_at_close=False):
     """T: trades with k, j, entry, stop, atr, xi, xpx, why, R, rank1, rank2, tier (static, 0..1). dyn(ctx, d, i, T) -> tier
     or None (None = use the static tier); i = the signal's row label in T. Returns curve, closed trades, counts, and the
-    tier assigned to every signal considered."""
+    tier assigned to every signal considered.
+    size_w_col (review check, 2026-12-24): a column holding an ENTRY-KNOWABLE stop width in ATR. When given, shares are
+    sized on that planned width (risk x equity / (width x ATR + 2 x slippage)) and the open-risk cap counts the planned
+    risk, while the trade still exits at its real stop (0.1 ATR under the fill day's full low), so its realised risk can
+    exceed the planned one (`risk_true` in the closed trades). Default None = the study's sizing on the real stop.
+    trim_at_close (with size_w_col): at the fill day's close, once its low (so the owner's stop) is known, sell the shares
+    above `risk` of equity at that stop, at the close less slippage; never adds. Capacity for same-day signals still counts
+    the shares bought at the fill. A rule a trader can follow on daily bars."""
     d0 = int(np.searchsorted(dates, np.datetime64(start)))
     T = T[T.k >= d0].sort_values(["k", "rank1", "rank2"], ascending=[True, False, False])
     idx = T.index.to_numpy()
@@ -90,6 +97,7 @@ def run(T, C, dates, lo=0.002, hi=0.005, dyn=None, gross=1.0, heat=0.05, pos_cap
     OPEN = (T.why.to_numpy() == "open")
     TK = T.ticker.to_numpy()
     TI = T[tier_col].to_numpy(float)
+    SW = T[size_w_col].to_numpy(float) if size_w_col else None
     starts = {}
     for n_, k in enumerate(K):
         starts.setdefault(int(k), []).append(n_)
@@ -126,6 +134,9 @@ def run(T, C, dates, lo=0.002, hi=0.005, dyn=None, gross=1.0, heat=0.05, pos_cap
                 rps = buy - (ST[r_] - SLIP * a)
                 if not (rps > 0 and np.isfinite(rps)):
                     continue
+                rps_true = rps
+                if SW is not None:
+                    rps = SW[r_] * a + 2 * SLIP * a  # planned $ risk a share at an entry-knowable stop
                 sh = risk * eq_prev / rps
                 cb = False
                 if sh * buy > pos_cap * eq_prev:
@@ -144,20 +155,28 @@ def run(T, C, dates, lo=0.002, hi=0.005, dyn=None, gross=1.0, heat=0.05, pos_cap
                 taken += 1
                 capbound += int(cb)
                 cash -= sh * buy
+                gross_add, pnl_trim = sh * buy, 0.0
+                if trim_at_close and sh * rps_true > risk * eq_prev:
+                    keep = risk * eq_prev / rps_true
+                    px = C[d, j] - SLIP * a
+                    cash += (sh - keep) * px
+                    pnl_trim = (sh - keep) * (px - buy)
+                    sh = keep
                 xi = -1 if OPEN[r_] else int(XI[r_])
                 pos[j] = dict(sh=sh, buy=buy, stop=ST[r_], risk_d=r_new, xi=xi, xpx=XP[r_], a=a, k=d, ticker=TK[r_],
-                              risk_frac=r_new / eq_prev, asked=risk, idx=idx[r_], Rsig=RR[r_], eq_in=eq_prev)
+                              risk_frac=r_new / eq_prev, asked=risk, idx=idx[r_], Rsig=RR[r_], eq_in=eq_prev,
+                              risk_true=sh * rps_true / eq_prev, pnl_trim=pnl_trim)
                 if xi >= 0:
                     exits.setdefault(xi, []).append(j)
-                gross_now += sh * buy
+                gross_now += gross_add
                 heat_now += r_new
         for j in exits.pop(d, ()):
             p = pos.pop(j)
             sell = p["xpx"] - SLIP * p["a"]
             cash += p["sh"] * sell
             R = (sell - p["buy"]) / ((p["buy"] - p["stop"]) + SLIP * p["a"])
-            closed.append((p["idx"], p["ticker"], p["k"], d, p["sh"] * (sell - p["buy"]), R, p["risk_frac"], p["asked"],
-                           p["eq_in"], False))
+            closed.append((p["idx"], p["ticker"], p["k"], d, p["sh"] * (sell - p["buy"]) + p["pnl_trim"], R, p["risk_frac"], p["asked"],
+                           p["eq_in"], False, p["risk_true"]))
             ctx.cR.append(R)
             ctx.cxi.append(d)
         cd = C[d]
@@ -167,10 +186,11 @@ def run(T, C, dates, lo=0.002, hi=0.005, dyn=None, gross=1.0, heat=0.05, pos_cap
         ctx.eq.append(eq)
         eq_prev = eq
     for j, p in pos.items():
-        closed.append((p["idx"], p["ticker"], p["k"], n - 1, p["sh"] * (C[n - 1, j] - SLIP * p["a"] - p["buy"]), p["Rsig"],
-                       p["risk_frac"], p["asked"], p["eq_in"], True))
+        closed.append((p["idx"], p["ticker"], p["k"], n - 1, p["sh"] * (C[n - 1, j] - SLIP * p["a"] - p["buy"]) + p["pnl_trim"], p["Rsig"],
+                       p["risk_frac"], p["asked"], p["eq_in"], True, p["risk_true"]))
     cv = pd.DataFrame(curve, columns=["equity", "exposure", "n_pos"], index=pd.DatetimeIndex(dates[d0:n], name="date"))
-    tr = pd.DataFrame(closed, columns=["idx", "ticker", "k", "xi", "pnl", "R", "risk_frac", "asked", "eq_in", "open"])
+    tr = pd.DataFrame(closed, columns=["idx", "ticker", "k", "xi", "pnl", "R", "risk_frac", "asked", "eq_in", "open",
+                                     "risk_true"])
     return cv, tr, dict(taken=taken, skipped=skipped, dup=dup, capbound=capbound), pd.Series(assigned, index=idx)
 
 

@@ -31,29 +31,47 @@ EARNINGS-REACTION-LINE.
 
 ## Headline
 
-1. **Account sim (§ 1).** At the owner's 0.5% cap, buying the first honest U&R after a leader's 15% break only when 3+ of
-   the 4 green flags are on made **38.8% CAGR, −39% max drawdown, Sharpe 1.05** (Jan 2018 – Dec 18 2026, $100k), against
-   27.4% / −34% / 0.86 for every break and 17.6% / −36% / 0.79 for QQQ buy and hold. Ahead of all breaks in 8 of 9 years.
-   The profit is the tail: in every 0.5% account the 10 best trades made more than all the profit.
-2. **Risk per trade is a capacity knob (§ 1, § 2).** With a 0.1 ATR stop the 25% position cap, not the risk budget, sets
-   most sizes. Halving risk to 0.25% *raised* all-breaks CAGR to 32.9% and cut the drawdown to −26%.
-3. **Dynamic sizing (§ 2), the owner's idea: one rule family clearly works, the rest is matched by a lower flat risk.**
-   Size by stop width on the break lists (stop ≤ 0.7 ATR → 0.5%, wider → 0.1%): **51.1% CAGR, −33% DD, MAR 1.53** vs flat
-   0.5% 27.4% / −34% / 0.81; beats the flat run at the same average risk by +0.40 MAR (2022–26 +0.10), 100th percentile of
-   200 shuffles, 9 of 9 years. Trade level: stop ≤ 0.7 ATR +0.91R (n 3,583) vs −0.35R (1,403). Flattered by daily bars
-   (the fill day's low is known at its close). On the Lab's Top 30 list: **size up only when 65%+ of RS 90 leaders are above
-   their 50-day** (32.3% CAGR vs 19.9%, MAR 0.64 vs 0.36, 2022–26 1.05 vs 0.53) and **by the 6-point checklist** (MAR
-   0.54, 2022–26 0.90). Hot hand / cold hand, week batting average and entry-type momentum: no stable direction.
+**Review pass (2026-12-24, after a fresh review of PR #722).** Two look-aheads on daily bars change the account and
+sizing headlines: the E5 fill day's full low (so the owner's stop, its width and the share count sized on it) is known only
+at that day's close, and on 72% of fills the day opened at or above the prior low, so the whole undercut came after the
+fill. Every number the review changed is marked *(review)*; the checks are `scripts/leader_greens/next/sizing/review_checks.py`
+→ `knowledge/leader_greens/next/sizing/review/review.md`.
+
+1. **Account sim (§ 1).** At the owner's 0.5% cap, buying the first U&R after a leader's 15% break only when 3+ of the
+   4 green flags are on made **38.8% CAGR, −39% max drawdown, Sharpe 1.05** (Jan 2018 – Dec 18 2026, $100k), against
+   27.4% / −34% / 0.86 for every break and 17.6% / −36% / 0.79 for QQQ buy and hold (price only). Ahead of all breaks in 8
+   of 9 years. **But those accounts size shares on the stop width that is known only at the fill day's close.** *(review)*
+   Sized on a width a trader knows at the fill (a 0.5 or 1.0 ATR plan, or a 0.5 ATR plan trimmed to 0.5% risk at the
+   fill day's close), the 3+ green account makes **11–14% CAGR** and every break **1–8%**: below QQQ, with 3+ greens still
+   6–10 points ahead of all breaks. The headline CAGRs are not yet a live result; they need the hourly rerun
+   (SIZING-CARD-CHECKS).
+2. **Risk per trade is a capacity knob (§ 1, § 2), on the same daily sizing.** With a 0.1 ATR stop the 25% position cap,
+   not the risk budget, sets most sizes. Halving risk to 0.25% *raised* all-breaks CAGR to 32.9% and cut the drawdown to
+   −26%.
+3. **Dynamic sizing (§ 2), the owner's idea.** **Stop-width sizing is not yet live-knowable.** *(review)* On the break
+   lists, stop ≤ 0.7 ATR → 0.5%, wider → 0.1% made 51.1% CAGR, MAR 1.53 vs flat 0.5% 27.4% / 0.81, but the width comes
+   from the fill day's full low. **On the Lab's Top 30 list, where the stop is known at entry (bought at the close), the
+   tight-stop edge reverses: ≤ 0.5 ATR +0.33R vs +0.62R.** On the break list with a width known at the fill (prior low −
+   min(open, prior low) + 0.1 ATR) the same rule makes 28.3% / MAR 0.83 vs flat 0.81 (matched +0.00); its 2022–26 MAR
+   (1.21) was already below flat 0.2% (1.27) and flat 0.1% (1.64), and its matched 2022–26 gain (+0.10) sat inside the
+   ±0.1 noise of the flat line. Needs the hourly rerun (SIZING-CARD-CHECKS). What does hold, on the Lab's Top 30 list:
+   **size up only when 65%+ of RS 90 leaders are above their 50-day** (32.3% CAGR vs 19.9%, MAR 0.64 vs 0.36, 2022–26 1.05
+   vs 0.53; without the account's own 3 best trades MAR 0.54 vs flat 0.27 *(review)*) and **by the 6-point checklist**
+   (MAR 0.54, 2022–26 0.90; without its 3 best trades 0.44 vs 0.27 *(review)*). Hot hand / cold hand, week batting
+   average and entry-type momentum: no stable direction.
 4. **Fundamentals (§ 3), EPS only (SEC blocked).** EPS features add no ranking lift over price in a model (AUC 0.811 vs
    0.819 price-only on 2x leaders). Through entries they add a little: the strongest earnings-linked read is the
-   market's reaction, **earnings-day volume in the top fifth: +0.10R on an honest entry within RS × ATR% strata
-   (emergence, both halves +), +0.14R among RS 90+ names** (the study's own +0.31R is on a hindsight fill; recheck added
-   here). Losing-money companies made the most 2x runs (6.8% vs 1.2%), an era effect.
+   market's reaction, **earnings-day volume in the top fifth: +0.10R on an honest-price entry within RS × ATR% strata
+   (emergence, halves +0.22 / +0.04), +0.12R among RS 90+ names (halves −0.02 / +0.22)** *(review: after an after-hours
+   report-date fix; was +0.10 and +0.14 with both halves positive)*. The study's own +0.30R is on a hindsight fill.
+   Losing-money companies made the most 2x runs (6.8% vs 1.2%), an era effect.
 5. **Chart models (§ 4) and tsfresh (§ 5) don't beat our hand features.** Picture CNN AUC 0.56 vs hand 0.76 on new highs;
    the 1D sequence CNN (0.73) and tsfresh's 1,500 generic features (0.74) rebuild our five main hand features. Their
-   "blend gains" match a blend of the hand model with its own other seeds (RS 90: 0.772 control vs 0.767 tsfresh blend),
-   so they are noise averaging. **On breaks the 4-point green-flag count beats every model**, 340 hand features, chart
-   nets and 1,500 tsfresh features included (new high in 120: AUC 0.61 vs 0.54–0.55).
+   "blend gains" are matched by controls with no new information: the hand model with its own other seeds (RS 90: 0.772
+   vs 0.767 tsfresh blend) and, *(review)* **the hand score alone turned into a per-date rank (0.768; another seed's
+   alone 0.772)**, so most of the "gain" is the per-date ranking and seed-to-seed spread. **On breaks the 4-point
+   green-flag count beats every model**, 340 hand features, chart nets and 1,500 tsfresh features included (new high in
+   120: AUC 0.61 vs 0.54–0.55).
 
 ## Shared data and definitions
 
@@ -64,8 +82,8 @@ EARNINGS-REACTION-LINE.
 | RS rating | the app's 1–99 rating: weighted 63/126/189/252-session return 2/1/1/1, ranked across panel names (`lg_core`) | app's definition |
 | 15% leader break | liquid RS ≥ 90 leader closes 15% under its high since an RS ≥ 90 52-week closing high (within 126 sessions) | ours (option 1) |
 | Green flags G1–G4 | close > 10% over the 200SMA; 126-session return ≥ 30%; break-day volume < 2x the 50-day average; industry peers' median RS ≥ 75 | ours (the tops study's red flags flipped at its thresholds) |
-| E5 entry ("p" fill) | first day within 40 sessions after the break that trades under the prior day's low and back up to it; filled at the prior low | ours (honest fill from option 5 / issue #710) |
-| Stop | 0.1 ATR under the fill day's low | **owner** |
+| E5 entry ("p" fill) | first day within 40 sessions after the break whose range spans the prior day's low (low under it, high at or above it); filled at the prior low. The order of the low and the fill isn't visible on daily bars: on the 72% of fills whose day opened at or above the prior low, the fill is the first touch on the way down and the whole undercut came after it *(review)* | ours (honest fill price from option 5 / issue #710; not an honest stop width) |
+| Stop | 0.1 ATR under the fill day's low (the full day's low, known at its close; the entry day can't stop out) | **owner** |
 | Exits | 50SMA close (main); 60-session time exit; 3-ATR chandelier on closes; 21EMA close; breakeven after +1R | ours |
 | Slippage | 0.02 ATR a side | ours (repo standard `SLIPPAGE_ATR`) |
 | Look-ahead | every feature and fact read at the decision close (or the prior close for sizing); outcomes from later bars | ours |
@@ -135,15 +153,63 @@ ties all breaks (33.2% vs 32.9%). The strict filters (4 flags, LH +3) make bette
 The literal mark-to-market open-risk rule blocks new trades once winners run (13.5% CAGR). One path only: no bootstrap
 over start dates or tie-break order. LH sets use a score chosen on the same sample.
 
+### Review checks (2026-12-24; `sizing/review_checks.py` → `knowledge/leader_greens/next/sizing/review/review.md`)
+
+**Shares sized on the hindsight width.** `size = risk × equity / (fill − stop)` uses the stop 0.1 ATR under the fill day's
+full low, which a trader knows only at that day's close; trades that kept falling after the fill get a wide stop and so
+a small position, by construction. Rerun of the main 0.5% accounts with shares sized on a width known at the fill (the
+trade still exits at its real stop, so realised risk can pass 0.5%; the "trimmed" rows sell any shares above 0.5% risk at
+the fill day's close, once the stop is known, which a trader can do on daily bars):
+
+| list | shares sized on | CAGR | max DD | MAR | Sharpe | trades | realised risk mean / p95 / max | trades over 0.5% / 1% |
+|---|---|---|---|---|---|---|---|---|
+| all breaks | real stop (published) | 27.4% | −34% | 0.81 | 0.86 | 2,152 | 0.38 / 0.50 / 0.5% | 0 / 0% |
+| | fixed 0.5 ATR | 3.6% | −50% | 0.07 | 0.27 | 2,209 | 0.45 / 1.11 / 3.2% | 32 / 7% |
+| | fixed 1.0 ATR | 1.0% | −49% | 0.02 | 0.16 | 3,062 | 0.26 / 0.59 / 1.7% | 9 / 0% |
+| | max(0.5 ATR, prior low − open + 0.1 ATR) | 4.4% | −50% | 0.09 | 0.30 | 2,233 | 0.44 / 1.07 / 2.1% | 33 / 6% |
+| | 0.5 ATR plan, trimmed to 0.5% at the close | 6.9% | −47% | 0.15 | 0.37 | 2,330 | 0.34 / 0.50 / 0.5% | 0 / 0% |
+| | 0.25 ATR plan, trimmed to 0.5% at the close | 8.0% | −53% | 0.15 | 0.39 | 1,969 | 0.38 / 0.50 / 0.5% | 0 / 0% |
+| 3+ greens | real stop (published) | 38.8% | −39% | 0.99 | 1.05 | 1,243 | 0.41 / 0.50 / 0.5% | 0 / 0% |
+| | fixed 0.5 ATR | 11.8% | −47% | 0.25 | 0.50 | 1,334 | 0.47 / 1.09 / 2.4% | 35 / 6% |
+| | fixed 1.0 ATR | 11.1% | −33% | 0.34 | 0.56 | 1,703 | 0.26 / 0.58 / 1.3% | 9 / 0% |
+| | max(0.5 ATR, prior low − open + 0.1 ATR) | 10.7% | −47% | 0.23 | 0.47 | 1,346 | 0.46 / 1.06 / 1.9% | 36 / 6% |
+| | 0.5 ATR plan, trimmed to 0.5% at the close | 13.8% | −47% | 0.29 | 0.56 | 1,401 | 0.36 / 0.50 / 0.5% | 0 / 0% |
+| | 0.25 ATR plan, trimmed to 0.5% at the close | 14.1% | −48% | 0.29 | 0.54 | 1,201 | 0.40 / 0.50 / 0.5% | 0 / 0% |
+
+So 4–29% of the all-breaks CAGR and 28–36% of the 3+ green CAGR survive entry-knowable sizing, below QQQ's 17.6%; the
+green-flag filter's lead over all breaks survives (+6 to +10 points). Reading: the published accounts are an upper bound
+of what this entry does with the owner's stop on daily bars; whether a live trader keeps more depends on intraday order
+(where the low comes vs the fill), which needs the hourly rerun (SIZING-CARD-CHECKS). The leader-greens study's hourly
+walk already showed a resting order with a fixed 0.5 ATR stop at +0.24R a trade.
+
+**By tape** (QQQ over / under its 200SMA at the prior close; 80% of days up): all breaks 28.6% a year in up-tape days vs
+22.9% in down-tape days; 3+ greens 47.3% vs 9.1% (QQQ 18.1% vs 15.6%). **Best 5 calendar months** hold 56% (all breaks)
+and 45% (3+ greens) of the log gain; without them CAGR is 11.2% and 19.7%.
+
+**Exit mix and holds, 3+ green account:** 58% of trades end at the stop (mean hold 2 sessions), 42% at the 50SMA close
+(mean 10, median 1: 69% of those exit the session after the fill because the stock already closes under its 50SMA after
+a 15% break), 4 open at the end. 71% of all trades are over within a session; hold p90 12 sessions; the 10 best trades by $
+held 80 sessions on average (min 45).
+
+**Signals vs trades (0.5% main):** all breaks 4,986 signals → 2,152 taken, 2,754 skipped for capacity, 80 skipped because
+the ticker was already held; 3+ greens 2,521 → 1,243 / 1,218 / 60; Lab Top 30 9,140 → 1,328 / 5,343 / 2,469. **One
+position per ticker (ours) is not how the owner trades** (rule 6: he adds on re-triggers); the "already held" signals are
+the adds this sim leaves out (80 / 60 on the break lists, 2,469 on the Lab list).
+
+**Smaller fixes.** After an open-risk trim, `sim_portfolio.py` added the untrimmed risk to the day's open risk; fixed, and
+all 55 published rows are unchanged. QQQ buy and hold is price only (no dividends, about 0.6% a year).
+
 **Coverage.**
 
 | Family | Measured | Best result | Flat? |
 |---|---|---|---|
 | Account return | CAGR, final equity, by year | 3+ flags 38.8%, 8/9 years ≥ all breaks | no |
 | Risk | max DD, worst month, worst streak, Sharpe / Sortino, % months up | Sharpe 1.13 (all breaks, 0.25%) | no |
-| Capacity | taken / skipped / trimmed, positions, exposure, open risk | ~50% of signals skipped at 0.5% | measured |
+| Capacity | taken / skipped / trimmed / already held, positions, exposure, open risk | ~50% of signals skipped at 0.5% | measured |
+| Sizing information *(review)* | shares on the real stop vs four entry-knowable widths | 11–14% (3+ greens), 1–8% (all breaks) | look-ahead found |
+| Tape / concentration *(review)* | return by QQQ tape; best 5 months' share | 3+ greens 47% a year up tape vs 9% down | measured |
 | Tail dependence | top-5 / top-10 share, profit ex top 10 | > 100% at 0.5%; 77–95% at 0.25% | flagged |
-| Benchmarks | QQQ buy and hold; same rules on all breaks | +21 CAGR points over QQQ (3+ flags) | no |
+| Benchmarks | QQQ buy and hold (price only); same rules on all breaks | +21 CAGR points over QQQ (3+ flags) on the published sizing; −4 to −7 points on entry-knowable sizing *(review)* | no on the published sizing |
 | Exits / leverage / caps | 50SMA, time, chandelier; 100 / 200% gross; heat 3 / 5 / 8% init and mtm; 25 / 10% cap | | no |
 
 ## § 2 Dynamic risk per trade, tested in the account (`sizing/`)
@@ -154,7 +220,10 @@ market conditions, the strategy's or the account's own recent results, or entry 
 **Design (ours).** Three lists: (a) `brk_all` every 15% break, E5 (4,986 signals); (b) `brk_g3` its 3+ green-flag rows
 (2,521); (c) `lab30` the app Lab's Top 30 RS U&R rows from `data/research/lab_trades.json` (rk1 ≤ 30, every market; bought at
 the entry day's close, stop at its low ≤ 1 ATR, exit first close under the 50SMA or 120 sessions; 9,140 of 9,141 rows
-mapped; the sim's R equals the Lab's `r` by construction). The account is § 1's, unchanged (reproduced exactly). Rule:
+mapped, the one left out is PI 2023-03-22; the Lab file's rows with an R end 2026-06-17; the sim's R equals the Lab's `r`
+by construction). The account is § 1's, unchanged (reproduced exactly), so it also sizes shares on the real stop (§ 1
+review checks). On the break lists the stop width is read from the fill day's full low and is **not known at the fill**
+*(review)*; on the Lab list it is (bought at the close, stop at that day's low). Rule:
 tier 0..1 → risk = floor + tier × (0.5% − floor), floor 0.2% (`f20`) or 0.1% (`f10`); **never above 0.5% (owner)**. Each
 threshold run both ways (`+` more risk when the fact is true, `inv` the opposite). Seven families: signal quality (green
 count, LH score, RS, RS rank, rank in industry, correlation with SPY, stop width, Lab checks), market (QQQ vs 200SMA,
@@ -166,27 +235,30 @@ combos (mean tier of the 2018–21 winners). 855 account runs.
 **Selection and checks (ours).** Each rule's setting picked on its 2018–21 MAR (CAGR / max DD); 2022–26 reported as is.
 **Matched flat:** flat MAR interpolated at the rule's average asked risk (flat frontier 0.1–0.5%), because a lower average
 risk alone helps this capacity-bound book. 200-shuffle test (the rule's own tiers permuted across signals, full account
-each time). Drop the 3 best signals. Two Monte Carlos (trade-order resample; 6-month blocks of monthly returns), P(DD ≥
+each time). Drop the 3 best trades the account itself took, by $ P&L (rule and flat 0.5% each drop their own; *(review)*
+the first run dropped the list's 3 best signals by R, which the Lab account never took, so on the Lab list it was a
+no-op; rerun with the fix, every other column reproduced exactly). Two Monte Carlos (trade-order resample; 6-month blocks of monthly returns), P(DD ≥
 30% / 50%). Tail weight: the 10R+ signals' asked risk ÷ the average.
 
 ### Results: the 2018–21 picks and their flat baselines
 
 | Rule (list) | CAGR | max DD | MAR | 2022–26 MAR | vs matched flat (all / 2022–26) | shuffle pct | drop top 3 |
 |---|---|---|---|---|---|---|---|
-| flat 0.5% (all breaks) | 27.4% | −34% | 0.81 | 0.66 | baseline | | 23.0% CAGR |
+| flat 0.5% (all breaks) | 27.4% | −34% | 0.81 | 0.66 | baseline | | 23.5% CAGR, MAR 0.60 |
 | flat 0.2% (all breaks) | 32.0% | −25% | 1.30 | 1.27 | | | |
-| **stop ≤ 0.7 ATR → 0.5%, wider → 0.1% (all breaks)** | **51.1%** | −33% | **1.53** | 1.21 | +0.40 / +0.10 | 100th (2022–26 99th) | 46.1% CAGR |
+| stop ≤ 0.7 ATR → 0.5%, wider → 0.1% (all breaks; width known only at the close) | 51.1% | −33% | 1.53 | 1.21 | +0.40 / +0.10 | 100th (2022–26 99th) | 45.7% CAGR, MAR 1.24 |
+| same, width known at the fill *(review)* | 28.3% | −34% | 0.83 | 0.71 | +0.00 / +0.02 | | |
 | stop width (3+ greens) | 47.4% | −35% | 1.36 | 0.96 | | | |
-| flat 0.5% (3+ greens) | 38.8% | −39% | 0.99 | 0.88 | baseline | | MAR 0.58 |
-| combo: stop width + VIX > 25 press + stream + journal, f10 (all breaks) | 43.3% | −25% | **1.71** | 1.48 | +0.24 (2022–26) | 100th | MAR 1.54 vs 0.62 |
+| flat 0.5% (3+ greens) | 38.8% | −39% | 0.99 | 0.88 | baseline | | MAR 0.73 |
+| combo: stop width + VIX > 25 press + stream + journal, f10 (all breaks) | 43.3% | −25% | 1.71 | 1.48 | +0.24 (2022–26) | 100th | MAR 1.33 vs 0.60 |
 | same combo without stop width | | | 1.26 | | −0.02 | | |
 | learned LightGBM terciles, f10 (all breaks) | 48.1% | −32% | 1.48 | 1.46 | +0.50 (2022–26) | 100th | |
 | learned (3+ greens) | 42.1% | −29% | 1.44 | 1.36 | +0.57 (2022–26) | | |
 | learned without stop width (all breaks; 3+ greens; Lab) | | | 0.93 (all breaks) | 0.77 (3+ greens) | −0.21 / −0.04 / −0.15 (2022–26) | | |
-| 3+ greens: 0.2% when equity 8%+ under its 20-day high | 38.6% | −31% | 1.24 | 1.05 | +0.18 | 99–100th | MAR 0.82 vs 0.58 |
-| flat 0.5% (Lab Top 30) | 19.9% | −56% | 0.36 | 0.53 | baseline | | |
-| **Lab: leaders above 50SMA ≥ 65% → 0.5%, else 0.2%** | **32.3%** | −51% | **0.64** | **1.05** | +0.54 (2022–26) | 100th | MAR 0.64 |
-| **Lab: checklist ≥ 5 of 6 → 0.5%, else 0.1%** | 30.4% | −57% | 0.54 | 0.90 | +0.34 (2022–26) | 95th | not run |
+| 3+ greens: 0.2% when equity 8%+ under its 20-day high | 38.6% | −31% | 1.24 | 1.05 | +0.18 | 99–100th | MAR 0.87 vs 0.73 |
+| flat 0.5% (Lab Top 30) | 19.9% | −56% | 0.36 | 0.53 | baseline | | 14.9% CAGR, MAR 0.27 |
+| **Lab: leaders above 50SMA ≥ 65% → 0.5%, else 0.2%** | **32.3%** | −51% | **0.64** | **1.05** | +0.54 (2022–26) | 100th | 27.4% CAGR, MAR 0.54 |
+| **Lab: checklist ≥ 5 of 6 → 0.5%, else 0.1%** | 30.4% | −57% | 0.54 | 0.90 | +0.34 (2022–26) | 95th | 23.2% CAGR, MAR 0.44 |
 
 Halves (2018–21 / 2022–26 MAR): stop width 3.04 / 1.21 (all breaks), 3.04 / 0.96 (3+ greens); combo 2.50 / 1.42; learned
 2.27 / 1.46; Lab breadth 0.52 / 1.05; Lab checklist 0.73 / 0.90; 3+ greens throttle 1.66 / 1.05. Flat 0.5%: 1.07 / 0.66,
@@ -199,29 +271,94 @@ Trade level (`signal_splits.csv`): all breaks stop ≤ 0.7 ATR +0.91R (3,583) vs
 both halves. RS rank ≤ 20 +1.22R vs +0.43R; LH +3 +1.29R vs +0.47R (yet pressing them fails in the account: their size is
 already capped). Lab list: stop ≤ 0.5 ATR +0.33R vs +0.62R (no stop-width edge when the stop is known at entry).
 
+**Fill order check *(review)*.** Trade-level R by stop-width bucket, split by whether the fill day opened under the prior
+low (the fill is a reclaim; part of the undercut came first) or at / above it (the fill is the first touch on the way
+down; the whole undercut, so the width, came after it):
+
+| list, group | n | mean R | ≤ 0.3 ATR | 0.3–0.5 | 0.5–0.7 | > 0.7 | ≤ 0.7 vs > 0.7 |
+|---|---|---|---|---|---|---|---|
+| all breaks, open < prior low | 1,379 | +0.17 | +1.35 (144) | +0.62 (321) | −0.00 (307) | −0.26 (607) | +0.51 vs −0.26 |
+| all breaks, open ≥ prior low | 3,607 | +0.70 | +1.98 (1,239) | +0.51 (927) | −0.08 (645) | −0.42 (796) | +1.02 vs −0.42 |
+| 3+ greens, open < prior low | 710 | +0.21 | +1.51 (74) | +0.86 (184) | −0.12 (173) | −0.36 (279) | +0.58 vs −0.36 |
+| 3+ greens, open ≥ prior low | 1,811 | +1.03 | +2.43 (607) | +0.93 (481) | +0.06 (342) | −0.19 (381) | +1.36 vs −0.19 |
+
+Even on reclaim fills the full-day width splits R (the low can still come after the reclaim). With the width a trader can
+see at a reclaim fill (prior low − open + 0.1 ATR) the split nearly goes: +0.27R (815) ≤ 0.3 ATR, +0.03 (296), −0.05
+(153), +0.08 (115) on all breaks. Account, rule ≤ 0.7 ATR → 0.5% / wider → 0.1%:
+
+| run | CAGR | max DD | MAR | MAR 2018–21 / 2022–26 | vs matched flat (all / 2022–26) |
+|---|---|---|---|---|---|
+| all breaks, full-day width (published) | 51.1% | −33% | 1.53 | 3.04 / 1.21 | +0.40 / +0.10 |
+| all breaks, width known at the fill | 28.3% | −34% | 0.83 | 1.16 / 0.71 | +0.00 / +0.02 |
+| all breaks, reclaim fills only, flat 0.5% | 1.4% | −47% | 0.03 | 0.11 / −0.01 | |
+| all breaks, reclaim fills only, full-day width | 9.7% | −21% | 0.47 | 0.71 / 0.30 | +0.36 / +0.23 |
+| all breaks, reclaim fills only, width known at the fill | 1.7% | −45% | 0.04 | 0.10 / 0.01 | +0.01 / +0.02 |
+| 3+ greens, full-day width (published) | 47.4% | −35% | 1.36 | 3.04 / 0.96 | +0.37 / +0.09 |
+| 3+ greens, width known at the fill | 38.5% | −41% | 0.95 | 1.67 / 0.83 | −0.05 / −0.06 |
+
+The learned sizing model leans on the same column (its edge goes once stop width is dropped), so it inherits this. A
+second reading of the reclaim split: fills on days that opened under the prior low made +0.17R vs +0.70R; on daily bars
+the better-looking group is the one whose stop width is hindsight, so this needs the hourly walk too.
+
+**Dose curves (from `results_all.csv`; all settings, both directions, both floors: review.md § 3).** Stop width on all
+breaks, `+`, 0.1% floor: ≤ 0.3 ATR MAR 2.02, ≤ 0.5 1.68, ≤ 0.7 1.53, 3-tier 1.85 (all hindsight width); every `inv`
+setting 0.02–0.49. Lab list: no monotone stop-width dose (`+` ≤ 0.3 0.05, ≤ 0.5 0.19, ≤ 0.7 0.61; `inv` ≤ 0.5 0.52).
+**Breadth on the Lab list**, `+`, 0.2% floor: ≥ 50% MAR 0.39, **≥ 65% 0.64**, ≥ 80% 0.33 (0.1% floor: 0.46 / 0.61 / 0.33):
+a peak at 65% with weaker neighbours, so the cut point is not robust. On the break lists the `inv` side (press when breadth
+is weak) is the better one (all breaks ≥ 50% inv f20 1.33; 3+ greens ≥ 80% inv f10 1.14). **Checklist on the Lab list**,
+`+`: ≥ 5 MAR 0.54 / 0.50 (floors 0.1 / 0.2%), 3-tier 0.39 / 0.52, 6/6 0.30 / 0.28, 6/6 + 2 tiebreaks 0.30 / 0.38; every
+`inv` 0.15–0.33.
+
+**His exact variant *(review)*: a 3-tier 0.2 / 0.3 / 0.5% map** (cut points ours, set after seeing the dose curves, so
+in-sample):
+
+| list, rule | CAGR | max DD | MAR | MAR 2018–21 / 2022–26 | avg risk | vs matched flat (all / 2022–26) |
+|---|---|---|---|---|---|---|
+| all breaks, flat 0.5% | 27.4% | −34% | 0.81 | 1.07 / 0.66 | 0.50% | |
+| all breaks, stop ≤ 0.3 ATR 0.5% / ≤ 0.7 0.3% / wider 0.2% (full-day width) | 44.3% | −33% | 1.34 | 1.97 / 1.30 | 0.33% | +0.28 / +0.27 |
+| same, width known at the fill | 29.5% | −33% | 0.90 | 1.25 / 0.77 | 0.48% | +0.03 / +0.02 |
+| all breaks, leaders above 50SMA ≥ 65% 0.5% / 50–65% 0.3% / < 50% 0.2% | 29.8% | −36% | 0.82 | 0.97 / 0.80 | 0.43% | −0.18 / −0.14 |
+| same, inverted (weak breadth 0.5%) | 32.1% | −27% | 1.17 | 1.61 / 0.94 | 0.23% | −0.09 / −0.25 |
+| 3+ greens, flat 0.5% | 38.8% | −39% | 0.99 | 1.53 / 0.88 | 0.50% | |
+| 3+ greens, stop 3-tier (full-day width) | 40.6% | −34% | 1.21 | 2.07 / 1.07 | 0.33% | +0.19 / +0.24 |
+| same, width known at the fill | 38.6% | −41% | 0.95 | 1.75 / 0.83 | 0.48% | −0.07 / −0.06 |
+| 3+ greens, breadth 3-tier | 35.8% | −37% | 0.97 | 1.40 / 0.88 | 0.44% | −0.07 / −0.01 |
+| Lab Top 30, flat 0.5% | 19.9% | −56% | 0.36 | 0.43 / 0.53 | 0.50% | |
+| Lab, stop 3-tier (stop known at entry) | 22.0% | −53% | 0.42 | 0.25 / 0.85 | 0.32% | +0.05 / +0.17 |
+| **Lab, breadth 3-tier** | **26.3%** | −45% | **0.59** | 0.51 / 0.80 | 0.42% | **+0.21 / +0.29** |
+| Lab, breadth 3-tier inverted | 11.9% | −48% | 0.25 | 0.23 / 0.42 | 0.23% | −0.05 / −0.14 |
+| Lab, checklist 6/6 0.5% / 5 0.3% / ≤ 4 0.2% | 21.1% | −55% | 0.39 | 0.40 / 0.68 | 0.25% | +0.05 / +0.09 |
+
+Of his three keys at 0.2 / 0.3 / 0.5%, breadth on the Lab list keeps most of its two-tier result (matched +0.21 vs
++0.27); the checklist's 3-tier is weaker than its two-tier (0.5% at 5–6 checks); stop width works only on the hindsight
+width.
+
 Tail weight (10R+ signals' asked risk ÷ average): every rule that cut it lost CAGR vs flat 0.5% (drawdown-from-peak press
 0.72, 24.5% CAGR on 3+ greens); the winners pressed it (stop width 1.22, learned 1.33, Lab checklist 1.31).
 
 ### The case for each finding (pitch, ours)
 
-**Stop-width sizing on the break lists.** *Concept:* full 0.5% when the fill day's stop sits within 0.7 ATR of the fill,
-0.1% when the undercut went deep. *Why it might make money:* a shallow undercut that snaps back to the prior low is a clean
-shakeout, sellers absorbed fast, and the close stop turns a resuming leader into many R; a deep undercut is real supply.
-In this account a tight-stop trade's size is set by the 25% cap anyway, so the rule mostly shrinks wide-stop trades and
-frees gross exposure for the next signal, while putting 1.22x the average risk on the 10R+ winners. *Evals:* above; weak
-spot: the fill day's full low is known only at its close on daily bars (the study's hourly recheck of the stop ≤ 0.5 ATR
-cell kept +1.36R of +1.63R with the width known at the fill), and the 2022–26 gain over matched flat is small (+0.10 MAR)
-next to 2018–21.
+**Stop-width sizing on the break lists: not yet live-knowable *(review)*.** *Concept:* full 0.5% when the fill day's
+stop sits within 0.7 ATR of the fill, 0.1% when the undercut went deep. *Why it might make money:* a shallow undercut that
+snaps back to the prior low is a clean shakeout, sellers absorbed fast, and the close stop turns a resuming leader into
+many R; a deep undercut is real supply. *Why the daily test can't show it yet:* the width comes from the fill day's full
+low, and on 72% of fills the day opened at or above the prior low, so the low came after the fill; sizing on it gives less
+risk to the trades that kept falling. With a width known at the fill the rule matches flat (MAR 0.83 vs 0.81, matched
++0.00); on the Lab list, where the stop is known at entry, the tight-stop edge reverses (≤ 0.5 ATR +0.33R vs +0.62R). The
+published pick's 2022–26 MAR (1.21) was below flat 0.2% (1.27) and flat 0.1% (1.64), and its matched 2022–26 gain (+0.10)
+inside the ±0.1 noise. The idea is still worth the hourly test: the leader-greens hourly walk (2024-02 on) of the 3+
+flags, stop ≤ 0.5 ATR cell read +1.36R with the width known at the fill vs +1.98R for the same cell on daily bars on those
+dates (the +1.63R published cell is the full 2017–26 daily read). Sprint task SIZING-CARD-CHECKS.
 
-**The combo (best risk-adjusted account).** *Concept:* average the stop-width tier with three "press when washed out"
-tiers (VIX > 25, the list's last 20 signals winning under 10%, the account's last 100 trades averaging under 0R). *Why:*
-leader breaks bought in fear, after the strategy has been losing, are the ones that resume. *Evals:* MAR 1.71, worst 12
-months −10%, every year positive; but without stop width the combo is matched −0.02, so the washed-out parts alone add
+**The combo.** *Concept:* average the stop-width tier with three "press when washed out" tiers (VIX > 25, the list's
+last 20 signals winning under 10%, the account's last 100 trades averaging under 0R). *Why:* leader breaks bought in fear,
+after the strategy has been losing, are the ones that resume. *Evals:* MAR 1.71, worst 12 months −10%, every year
+positive; but it is carried by the hindsight stop width (without it matched −0.02), so the washed-out parts alone add
 nothing beyond a lower average risk.
 
-**A learned rule finds stop width and nothing else.** A model given 40 entry-time facts sizes well (MAR 1.48, 2022–26
-matched +0.50) only while stop width is among its inputs. That is the test: no other entry-time fact sizes these lists
-better than chance once average risk is matched.
+**A learned rule finds stop width and nothing else.** A model given 40 facts sizes well (MAR 1.48, 2022–26 matched
++0.50) only while stop width, the one fact not known at the fill on the break lists, is among its inputs. Without it, no
+entry-time fact sizes these lists better than a lower flat risk.
 
 **Lab Top 30: breadth and the checklist.** *Concept:* (a) full size when at least 65% of liquid RS ≥ 90 names close above
 their 50SMA, else 0.2%; (b) full size at 5–6 of 6 Lab checks, else 0.1%. *Why:* (a) Top 30 U&R losses cluster when leaders
@@ -229,7 +366,10 @@ roll over together; (b) the checklist already separates the tail-makers (6/6 + 2
 it presses the trades that make the tail (count-weighted R +0.28 vs risk-weighted +0.86). *Evals:* above. Odd part of (a):
 per signal in 2022–26 the weak-breadth trades were better (+0.64R vs +0.48R); the account gain came from being small when
 losses cluster, not from better trades. The break lists picked the opposite direction (press when breadth is weak),
-consistent with a pullback strategy. Both keep the Lab list's −50%+ drawdowns and 1,000+ days underwater.
+consistent with a pullback strategy. The breadth cut point peaks at 65% with weaker neighbours (≥ 50% MAR 0.39, ≥ 80%
+0.33), so the exact threshold is not robust; the 3-tier 0.2 / 0.3 / 0.5% version keeps matched +0.21 / +0.29. Without
+each account's own 3 best trades both still beat flat 0.5% (MAR 0.54 and 0.44 vs 0.27) *(review: the first drop-top-3
+on this list was a no-op)*. Both keep the Lab list's −50%+ drawdowns and 1,000+ days underwater.
 
 **Hot hand / cold hand and entry-type momentum.** No stable direction across lists and halves; only 11–41% of journal
 settings beat matched flat. Pitfall for any journal read on the Lab list: the "last 10 closed" trades are mostly quick
@@ -240,7 +380,7 @@ overall, −0.17 in 2022–26; the per-signal split flips sign between halves.
 
 | Family | Measured | Best result (2022–26 vs matched flat) | Flat? |
 |---|---|---|---|
-| Signal quality | 272 runs + per-signal splits | stop width +0.10 (all breaks); Lab checklist +0.34 | no |
+| Signal quality | 272 runs + per-signal splits | stop width +0.10 (all breaks; hindsight width, +0.02 known at the fill *(review)*); Lab checklist +0.34 | no on Lab; stop width not live-knowable |
 | Market | 136 runs | Lab breadth ≥ 65% +0.54 | no on Lab; mixed on breaks |
 | Strategy stream | 96 runs | +0.04 to +0.19 | mostly flat |
 | Own journal | 228 runs | 3+ greens 20-day throttle +0.18 | weak, direction unstable |
@@ -248,9 +388,10 @@ overall, −0.17 in 2022–26; the per-signal split flips sign between halves.
 | Learned | 48 runs | +0.50 / +0.57 with stop width; ≤ 0 without | = stop width |
 | Combos | 24 runs | +0.24 (all breaks) | no (carried by stop width) |
 | Account metrics | CAGR, max DD, MAR, Sharpe, Sortino, worst month / 12 months, underwater, % months up, by year | | |
-| Robustness | 2018–21 pick → 2022–26, matched flat, 200 shuffles, drop top 3, two Monte Carlos, tail weight | | |
+| Robustness | 2018–21 pick → 2022–26, matched flat, 200 shuffles, drop the account's own top 3 *(review fix)*, two Monte Carlos, tail weight, fill-order split, width known at the fill *(review)* | | |
 
-**Gaps.** Stop width uses the fill day's full low (needs the hourly rerun before it is a live sizing rule); survivorship;
+**Gaps.** Stop width uses the fill day's full low and every account sizes shares on it (needs the hourly rerun before
+either is a live result; SIZING-CARD-CHECKS); survivorship;
 no commissions or liquidity cap; one same-day ordering; 2018–21 selection holds 2020; shuffles permute across years, not
 within; the matched-flat line is not smooth (all breaks 2022–26 flat MAR 0.1% 1.64, 0.2% 1.27, 0.3% 0.90, 0.5% 0.66), so
 ±0.1 matched gaps are inside its noise; Lab "#1 in industry" uses today's Finviz members and our RS.
@@ -283,9 +424,11 @@ RS-tercile × per-date ATR% quintile strata; within quintiles of the price-only 
 **Fill caveat found while bringing this into the repo (ours, 2026-12-24).** The emergence and top-RS R reads use option 2's
 E1, which is the **hindsight** daily U&R fill (close back above the prior low, filled at the prior low;
 `scripts/leader_greens/opt2/fastsim.find_entries`). The leader-greens review showed that fill flatters R, so the E1 *levels*
-below (+1.3 to +1.7R) are too high; rule-vs-complement gaps share the fill. The 15% breaks use the honest E5 "p" fill. We
-reran the strata comparison on option 2's honest **E3 prior-day-high break** (fill max(open, prior high), owner stop, 50SMA
+below (+1.3 to +1.7R) are too high; rule-vs-complement gaps share the fill. The 15% breaks use the E5 "p" fill (an honest price). We
+reran the strata comparison on option 2's honest-price **E3 prior-day-high break** (fill max(open, prior high), owner stop, 50SMA
 exit): `scripts/leader_greens/next/fund/followup_honest_fill.py` → `knowledge/leader_greens/next/fund/strata_honest_e3.csv`.
+"Honest" means an honest fill price: the stop still comes from the full-day low and the entry day can't stop out, so daily
+bars flatter these reads by about a third *(review)*.
 
 ### Results
 
@@ -324,26 +467,44 @@ Through entries (owner stop, 50SMA close exit, 0.02 ATR slippage):
 
 Within RS × ATR% strata, rule minus complement in R (the study's E1 / E5 read, and our honest-fill recheck):
 
-| sample | rule | study (E1 hindsight; breaks E5) | halves | **honest recheck (E3 PDH break; breaks E5)** | halves | n on / off (recheck trades) |
+| sample | rule | study (E1 hindsight; breaks E5) | halves | **honest-price recheck (E3 PDH break; breaks E5)** | halves | n on / off (recheck trades) |
 |---|---|---|---|---|---|---|
-| emergence | earnings-day volume top vs bottom fifth (per date) | +0.31 | +0.41 / +0.25 | **+0.10** | +0.22 / +0.03 | 46,642 / 45,294 |
+| emergence | earnings-day volume top vs bottom fifth (per date) | +0.30 | +0.40 / +0.25 | **+0.10** | +0.22 / +0.04 | 46,641 / 45,295 |
 | emergence | R1 g ≥ 25 & accel | +0.07 | +0.01 / +0.10 | +0.06 | +0.07 / +0.04 | 51,807 / 179,149 |
-| emergence | R6 beat ≥ 10 & up reaction | +0.16 | +0.03 / +0.22 | +0.09 | +0.08 / +0.09 | 60,477 / 170,479 |
+| emergence | R6 beat ≥ 10 & up reaction | +0.16 | +0.04 / +0.22 | +0.09 | +0.08 / +0.09 | 60,582 / 170,374 |
 | emergence | surprise top vs bottom fifth | +0.17 | +0.26 / +0.11 | +0.09 | +0.17 / +0.04 | 45,837 / 45,452 |
 | emergence | R7 losing money | +0.34 | +0.84 / +0.03 | +0.21 | +0.47 / +0.04 | 11,544 / 219,412 |
-| top-RS | earnings-day volume top vs bottom fifth | +0.01 | −0.10 / +0.13 | **+0.14** | +0.03 / +0.21 | 9,995 / 9,332 |
+| top-RS | earnings-day volume top vs bottom fifth | −0.02 | −0.14 / +0.11 | **+0.12** | −0.02 / +0.22 | 9,997 / 9,329 |
 | top-RS | R1 g ≥ 25 & accel | +0.10 | −0.46 / +0.43 | −0.03 | −0.18 / +0.08 | 19,552 / 29,804 |
-| top-RS | R6 beat ≥ 10 & up reaction | −0.21 | −0.09 / −0.26 | −0.13 | −0.17 / −0.10 | 21,368 / 27,988 |
+| top-RS | R6 beat ≥ 10 & up reaction | −0.22 | −0.10 / −0.26 | −0.13 | −0.17 / −0.10 | 21,394 / 27,962 |
 | top-RS | R7 losing money | +0.27 | +1.04 / −0.19 | +0.18 | +0.86 / −0.26 | 10,974 / 38,382 |
 | 15% breaks | R3 g ≥ 25 & beat | +0.20 | +0.05 / +0.31 | +0.20 (same E5) | +0.05 / +0.31 | 2,377 / 2,196 |
-| 15% breaks | earnings-day volume top vs bottom fifth (per year) | +0.21 | −0.93 / +0.74 | +0.21 (same) | −0.93 / +0.74 | 915 / 889 |
-| 15% breaks | surprise top vs bottom fifth | +0.56 | +0.62 / +0.51 | +0.56 (same) | +0.62 / +0.51 | 867 / 881 |
+| 15% breaks | earnings-day volume top vs bottom fifth (per year†) | +0.21 | −0.93 / +0.74 | +0.21 (same) | −0.93 / +0.74 | 915 / 889 |
+| 15% breaks | surprise top vs bottom fifth (per year†) | +0.56 | +0.62 / +0.51 | +0.56 (same) | +0.62 / +0.51 | 867 / 881 |
+| 15% breaks | R9 earnings gap ≥ 5% on 2x volume within 30 days | −0.34 | −0.49 / −0.11 | −0.34 (same) | −0.49 / −0.11 | 332 / 4,241 |
 | 15% breaks | R1 g ≥ 25 & accel | −0.17 | −0.37 / −0.00 | −0.17 (same) | −0.37 / −0.00 | 1,750 / 2,823 |
 
-(Study column = `strata.csv`; the recheck reproduced its 15% break rows exactly, which checks the script.) Reading: on an honest entry the earnings-day volume read keeps its sign in both halves on emergence and among
-RS 90+ names (+0.10 to +0.14R; smaller than the study's +0.31R on emergence, larger than its +0.01R among RS 90+ names,
-where the hindsight fill had hidden it); EPS growth + acceleration keeps a small +0.06R on emergence and is flat among
-RS 90+ names; R6 (big beat + up reaction) flips negative among RS 90+ names.
+(Study column = `strata.csv`; the recheck reproduced its 15% break rows exactly, which checks the script. Both columns
+are after the after-hours report-date fix below *(review)*.) † At the 15% breaks the ATR%, surprise and reaction-volume
+fifths are cut per calendar year, using the whole year's events, so an event's fifth depends on later events in its year:
+not live-computable as written (a trailing cut would be). "Honest" here means an honest fill price; the stop still comes
+from the entry day's full low and the entry day can't stop out, so daily bars flatter these R reads by about a third.
+Reading: on an honest-price entry the earnings-day volume read is +0.10R on emergence (both halves +) and +0.12R among
+RS 90+ names, where only 2022–26 is positive (+0.22; 2017–21 −0.02) *(review: before the fix +0.14 with both halves +)*;
+EPS growth + acceleration keeps a small +0.06R on emergence and is flat among RS 90+ names; R6 (big beat + up reaction)
+flips negative among RS 90+ names; a big earnings gap on heavy volume shortly before a 15% break is a bad sign (−0.34R,
+both halves negative).
+
+**After-hours report-date fix *(review, 2026-12-24)*.** `build_fund.py` treated an after-hours report dated on a
+non-session day (mostly Sundays) as if that day had a close: the next session became the base and the session after it
+the "reaction", read one session after the feature became usable (a one-session look-ahead in reaction volume, gap and
+two-day reaction). Fixed (such a report now reads like a pre-market one). 176 of 138,454 quarters change their own
+reaction values (918 rows counting the prior-quarter and 4-quarter averages). `strata.csv` and `strata_honest_e3.csv` were
+rerun on the fixed table (changes up to 0.03R; the top-RS reaction-volume row moved most, above); the model AUCs, rules,
+dose, years and price-score-quintile tables were not rerun (expected effect: the same order, a few thousandths). The
+pre-fix table is kept as `quarters_before_fix_2026-12-24.parquet` in the channel folder. **Also:** Yahoo's reported EPS
+and estimates are today's values for each past quarter (restatements and later split adjustments included), not the
+figures as first published.
 
 Other reads (study, E1 unless marked): inside option 2's own flag, R1 +1.86R (4,041) vs +1.56R (10,233), by half +1.60 vs
 +2.11 (2017–21) and +1.95 vs +1.38 (2022–26); top-RS R1 above the QQQ 200SMA +1.78 vs +1.56, below +0.80 vs +1.05.
@@ -359,8 +520,9 @@ top fifth vs bottom fifth on the same date. *Why it might make money:* a heavy-v
 institutions repositioning on the news, the closest price-data proxy for "fund buying"; big funds can't finish in a day, so
 heavy first-day volume predicts more buying later and the stock comes back to be bought. *Evals:* the best univariate
 earnings-timed feature (RS-controlled AUC 0.598 for the 2x leader; per-date IC with 126-session excess +0.030, t 6.0); 8 of
-9 years ahead, ahead inside all 5 price-score quintiles (+0.03 to +0.53R, E1); on an honest entry +0.10R (emergence) and
-+0.14R (top-RS) within strata, both halves positive. Weak spot: small, and at the 15% break it flips by half.
+9 years ahead, ahead inside all 5 price-score quintiles (+0.03 to +0.53R, E1); on an honest-price entry +0.10R
+(emergence, both halves +) and +0.12R (top-RS, 2022–26 only) within strata *(review)*. Weak spot: small, and at the 15%
+break it flips by half.
 
 **EPS ≥ 25% and accelerating.** *Concept:* the plain IBD screen. *Why:* accelerating growth forces estimate revisions over
 several quarters, which brings slow, persistent institutional buyers. *Evals:* model AUC flat; through entries a small,
@@ -384,7 +546,7 @@ excess-return signal (IC +0.02 to +0.03, t 4), best as a "don't buy" screen and 
 | Family | Measured | Best result | Flat? |
 |---|---|---|---|
 | 1 path | nh60 / nh120 / nh250 by rule and quintile | break R7 nh120 64% vs 56% | small, not flat |
-| 2 R through entries | E5 (break), E1 / E3 (others), stop menu, exits, halves, tapes, years, strata, price-score quintiles; honest E3 recheck | reaction volume +0.10 / +0.14R honest strata | not flat (small) |
+| 2 R through entries | E5 (break), E1 / E3 (others), stop menu, exits, halves, tapes, years, strata, price-score quintiles; honest-price E3 recheck | reaction volume +0.10 / +0.12R honest strata *(review)* | not flat (small) |
 | 3 distribution | 2x legs, MFE 252, 10R+ share, max | losing money 2x 6.8% vs 1.2% | not flat (era-bound) |
 | 4 time / opportunity | 126-session excess vs QQQ, IC, regression | top-RS regression IC +0.033 vs +0.014 | not flat (top-RS) |
 | 5 leadership | leader63 / RS 90 in 63 | R2 leader63 13.5% vs 8.0% (emergence) | price already has it |
@@ -481,7 +643,8 @@ a block, 3–4 epochs on a shared CPU. It shows nothing easy is left, not that a
 GPU would fail.
 
 **The sequence model rediscovers our features.** Rank correlation 0.80 with the hand model; its blend reached 0.772 on RS
-90, but § 5's seed control shows the hand model blended with its own other seeds reaches the same 0.772, so the gain is
+90, but § 5's controls (on its every-other-date rows) show the hand model blended with its own other seeds reaches the
+same 0.772, and the hand score alone turned into a per-date rank reaches 0.768 *(review)*, so the gain is the ranking and
 noise averaging, not new information.
 
 **The green-flag count beats every model on breaks.** A 4-point count of slow, robust facts can't overfit 4–7k events;
@@ -531,8 +694,8 @@ Ranking, generic, test 2020–26:
 
 | label (base) | hand | tsfresh only | hand + tsfresh | blend hand + tsfresh | **control: hand + hand seeds** | hand_full + 1D-CNN |
 |---|---|---|---|---|---|---|
-| new high in 60 (68.7%) | 0.761 | 0.743 | 0.762 | 0.759 | 0.760 | |
-| RS ≥ 90 at +63 (30.8%) | 0.757 | 0.722 | 0.757 | 0.767 | **0.772** | 0.772 |
+| new high in 60 (68.7%) | 0.761 | 0.743 | 0.762 | 0.759 | 0.760 (hand alone as a per-date rank 0.756 *(review)*) | |
+| RS ≥ 90 at +63 (30.8%) | 0.757 | 0.722 | 0.757 | 0.767 | **0.772** (hand alone as a per-date rank 0.768; other seeds' alone 0.772 *(review)*) | 0.772 |
 | race (33.6%) | 0.510 | 0.506 | 0.503 | | | |
 | 60-day return top fifth (25.1%) | 0.523 | 0.503 | 0.517 | | | |
 
@@ -568,14 +731,21 @@ over five series, 1,500 numbers a stock-day, selected in training years only. *W
 might find a rhythm or asymmetry no trader names. *Evals:* tsfresh is predictive on its own (0.72–0.78) but collapses onto
 about five hand features: RS-line drawdown, days since the high, distance above the MAs, volatility, the 126-day return.
 
-**Blend gains are noise averaging; bag the hand model first.** The hand model blended with its own other seeds matches or
-beats every "new model" blend (RS 90 0.772) and has the best R spread of all (+0.39R owner stop, +0.88R prior-day low).
-Cheapest ranking gain here: 3–5 seeds of the hand model. Every future blend claim should carry this control.
+**Blend gains are per-date ranking plus seed noise.** The hand model blended with its own other seeds matches or beats
+every "new model" blend (RS 90 0.772) and has the best R spread of all (+0.39R owner stop, +0.88R prior-day low). *(review)*
+A third control, the hand score alone as a per-date rank, reaches 0.768 on RS 90 (vs 0.757 as a probability), and the
+other-seed hand model ranked alone 0.772: most of the "gain" comes from ranking within each date (it drops each date's
+level, which helps a pooled AUC), and the rest is within the seed-to-seed spread (0.768 vs 0.772 for two single seeds). On
+new highs ranking alone lowers AUC (0.756 vs 0.761). So: rank within the date where the label is cross-sectional;
+bagging seeds is cheap but its own gain here is within noise. Every future blend claim should carry all three controls
+(`tsfresh/seed_control3.py` → `out/res_seed_control3.csv`).
 
 **One weak lead: a return / volume "echo".** tsfresh's return-rank head leans on 5- and 8-day return autocorrelation,
 up/down asymmetry and whether heavy-volume days keep building; none correlates above 0.10 with any hand feature. *Why it
 might pay:* steady accumulation (an order worked over days) would show as echoing returns. *Evals:* strict residual
-+0.31R vs +0.04R, but 4 of 7 years and +1.70R of it in 2025; +0.04R in 2020–21 and in the down tape. A lead, not an edge.
++0.31R vs +0.04R, but 4 of 7 years and +1.70R of it in 2025; +0.04R in 2020–21 and in the down tape. A lead, not an edge,
+and **not live-computable as measured**: the strict residual subtracts a leave-one-block-out model fit on the other test
+blocks, later years included *(review)*. A live version would rebuild the echo reads as hand features.
 
 **On breaks, the 4-point green count beats 1,500 features.** As in § 4.
 
@@ -604,7 +774,14 @@ as hand features with a seed control.
 - **Survivorship:** today's 2,308 names; the account CAGRs are upper bounds; comparisons between variants share the bias.
 - **Daily-bar fills:** the break lists' stop width and the U&R fill day are read from the full daily bar (the study's hourly
   walk found daily U&R R ~15–30% above an hourly walk); the fundamentals study's emergence / top-RS E1 is the hindsight fill
-  (rechecked here on E3).
+  (rechecked here on E3). *(review)* Every account here sizes shares on that full-day stop, known only at the fill day's
+  close; sized on a width known at the fill the 0.5% accounts keep 4–36% of their CAGR (§ 1 review checks). The hourly
+  rerun (SIZING-CARD-CHECKS) decides both the stop-width sizing rule and the account levels.
+- **Data shortfalls *(review)*:** the Lab trade file's rows with an R end 2026-06-17 (its dates run to 2026-12-09), so the
+  Lab-list sims stop adding trades there; one Lab row (PI, 2023-03-22) did not map to the panel; 51 of the 2,306 tickers
+  have no Yahoo EPS rows (new listings, funds, foreign filers), and break events without EPS growth do worse (+0.10R vs
+  +0.60R); signals vs trades and the "already held" skips are in § 1's review checks. Yahoo EPS and estimates are today's
+  values for each past quarter, not as first published.
 - **Not run anywhere here:** rule 15 floors on the fundamentals and tsfresh reads (noise line, drop top 1 / top 3); a
   bootstrap over start dates in the account sims; commissions and liquidity caps on position size.
 - **Inputs that can't be refetched byte for byte:** the Yahoo earnings-calendar cache (2,306 files): per-file sha256 in
@@ -619,7 +796,7 @@ as hand features with a seed control.
 - The five studies: five subagents of the quant-3 channel's main session (2026-12-24), each briefed with
   `knowledge/leader_greens/BRIEF_COMMON.md`, `knowledge/leader_greens/next/BRIEF_NEXT.md` and a one-paragraph task (account
   sim at 0.5% risk; the owner's dynamic-sizing idea; IBD-style fundamentals; chart-image model vs hand features; tsfresh
-  wide net). The model and effort level are not recorded in the reports. The sizing study reused the portfolio study's
+  wide net). Model: Opus 5.5 (the main session's model); effort not recorded. The sizing study reused the portfolio study's
   account code unchanged; tsfresh reused the chart study's rows, folds and hand models.
 - This repo copy (a documentation subagent, Claude Opus 5.5, 2026-12-24): copied every script, made the data location an
   env var (`LG_ROOT`), and re-checked from the repo copy against the channel's outputs: `portfolio/sim_portfolio.py` (all 55
@@ -627,6 +804,13 @@ as hand features with a seed control.
   `years.csv`, `shuffle.csv` identical), `chart/tape.py` (`res_tape.csv` identical). It added
   `fund/followup_honest_fill.py` (the E3 recheck in § 3; its 15% break rows reproduce `strata.csv`). It did not rerun the
   model training (chart, tsfresh, fundamentals walk-forward) or the 855 sizing runs (~30 min).
+- Review pass (a repo-worker subagent, Claude Opus 5.5, 2026-12-24, after a fresh reviewer's findings on PR #722): fixed
+  `sim_sizing.py`'s drop-top-3 (rerun of all three lists with `N_SHUF=0`: every published column reproduced exactly, the
+  corrected drop-top-3 columns merged into `chosen*.csv`, `tables.md` regenerated), `sim_portfolio.py`'s open-risk count
+  after a trim (55 rows unchanged), `build_fund.py`'s after-hours non-session base (quarters rebuilt; `strata.csv` and
+  `strata_honest_e3.csv` rerun); added `sizing/review_checks.py` (fill order, entry-knowable sizing, tape, exit mix, dose
+  curves, his 3-tier map) and `tsfresh/seed_control3.py`; mirrored every script fix into the channel copies under
+  `/mnt/project-files/leader-greens/next/`. About 10 minutes of compute.
 
 ## Files
 
@@ -644,9 +828,12 @@ as hand features with a seed control.
 | `scripts/leader_greens/next/fund/build_top.py` | the top-RS sample (option 2's builder) → `top/events.parquet` |
 | `scripts/leader_greens/next/fund/eval_opt1.py` / `eval_opt2.py` / `eval_xs.py` | breaks; emergence (`--sample=top` for top-RS); excess-return regression |
 | `scripts/leader_greens/next/fund/followup_strata.py` / `followup_years.py` / `followup_resid.py` | strata, years, price-score quintiles |
-| `scripts/leader_greens/next/fund/followup_honest_fill.py` | **new here:** the strata on the honest E3 entry → `strata_honest_e3.csv` |
+| `scripts/leader_greens/next/fund/followup_honest_fill.py` | **new here:** the strata on the honest-price E3 entry → `strata_honest_e3.csv` |
+| `scripts/leader_greens/next/sizing/review_checks.py` | **review:** fill-order split, stop-width rule on a width known at the fill, accounts sized on entry-knowable widths, tape, best months, exit mix, signals vs trades, dose curves, his 3-tier map → `review/review.md`, `review_checks.csv` |
+| `scripts/leader_greens/next/tsfresh/seed_control3.py` | **review:** third blend control (hand score alone as a per-date rank) → `out/res_seed_control3.csv` |
+| `knowledge/leader_greens/next/sizing/review/` | the review checks' output (copied from the channel folder) |
 | `scripts/leader_greens/next/chart/build_data.py` | windows, labels, hand features (~10 min; windows ~1.2 GB in `$LG_SCRATCH/chartdata`) |
-| `scripts/leader_greens/next/chart/chart_model.py` | CNNs (`--variant img120|img250|seq120 --seeds ...`) |
+| `scripts/leader_greens/next/chart/chart_model.py` | CNNs (`--variant` img120, img250 or seq120, `--seeds ...`) |
 | `scripts/leader_greens/next/chart/hand_models.py` / `analyze.py` / `explain.py` / `saliency.py` / `tape.py` / `fastsim.py` | hand baselines; every comparison; what hand features explain; saliency pictures; tape split; numba R simulator (copy of option 2's) |
 | `scripts/leader_greens/next/tsfresh/tsf_build.py` / `tsf_model.py` / `tsf_analyze.py` / `tsf_resid_years.py` | features (~45 min, 2 processes); models; every metric family; residual by year |
 | `knowledge/leader_greens/next/<study>/` | each REPORT.md and its small result tables (csv / json); chart saliency summary pictures |
@@ -659,7 +846,11 @@ the raw earnings cache (12 MB). All are rebuilt by the scripts.
 ## Rerun
 
 Python 3.13 with pandas 3.0, numpy 2.5, scipy, lightgbm 4.7, scikit-learn, pyarrow, numba, yfinance, torch (CPU), tsfresh
-0.22, Pillow (not in `requirements*.txt`; the channel sandbox had them preinstalled). From the repo root:
+0.22, Pillow (not in `requirements*.txt`; the channel sandbox had them preinstalled). From the repo root.
+
+**Merge order:** PR #720 (the leader-health score: `scripts/leader_greens/score/`, `trades_e5_15.parquet`, and its
+`lab.json` entries) merges first; this PR (#722) reads its trade table and links its report, and adds no `lab.json`
+entries of its own (its Lab lines are sprint LEADER-NEXT-LAB).
 
 1. **Data root.** `export LG_ROOT=/mnt/project-files/leader-greens` (or any folder; the next/ scripts read it; the older
    `scripts/leader_greens/*.py` hard-code that path, so the simplest is to use it or symlink it). Create
@@ -678,45 +869,62 @@ Python 3.13 with pandas 3.0, numpy 2.5, scipy, lightgbm 4.7, scikit-learn, pyarr
    sha256 above), then `SETS=brk_all,brk_g3 python3 -I scripts/leader_greens/next/sizing/sim_sizing.py` (~18 min) and
    `SETS=lab30 python3 -I scripts/leader_greens/next/sizing/sim_sizing.py` (~15 min), then
    `python3 -I scripts/leader_greens/next/sizing/tables.py > $LG_ROOT/next/sizing/tables.md` and `signal_splits.py`. Check:
-   all-breaks stop width ≤ 0.7 ATR f10 CAGR 51.1%, MAR 1.53; flat 0.5% 27.4% / 0.81.
+   all-breaks stop width ≤ 0.7 ATR f10 CAGR 51.1%, MAR 1.53; flat 0.5% 27.4% / 0.81; corrected drop-top-3 of that rule
+   45.7% / 1.24. (`N_SHUF=0` skips the 200 shuffles, ~2–3 min for all three lists; `SIZING_OUT=<dir>` writes elsewhere.)
+   Then the review checks: `python3 -I scripts/leader_greens/next/sizing/review_checks.py` (~15 s; needs § 1's script
+   beside it) → `$LG_ROOT/next/sizing/review/review.md`, `review_checks.csv`. Check: all breaks, rule on the width known
+   at the fill, CAGR 28.3%; 3+ greens flat 0.5% sized on a fixed 0.5 ATR plan 11.8%.
 7. **§ 3 fundamentals:** `fetch_earnings.py 0 4` … `3 4` in parallel (cached; Yahoo's calendar changes, so a refetch is
    close, not identical: compare `raw_earnings_SHA256.txt`), `build_fund.py`, `eval_opt1.py`, `eval_opt2.py`,
    `build_top.py`, `eval_opt2.py --sample=top`, `followup_strata.py`, `followup_years.py`, `followup_resid.py`,
    `eval_xs.py opt2`, `eval_xs.py top`, `followup_honest_fill.py` (all `python3 -I scripts/leader_greens/next/fund/<name>`).
-   Check: emergence R1 n 39,849, mean R +1.398; honest E3 reaction-volume strata +0.10.
+   Check: emergence R1 n 39,849, mean R +1.398; honest-price E3 reaction-volume strata +0.10 (emergence), +0.12 (top-RS).
+   `build_fund.py` now carries the after-hours non-session fix; the model, rules, dose, years and quintile tables
+   published in § 3 were built before it (see § 3), so a full rerun moves them by a few thousandths.
 8. **§ 4 chart:** `build_data.py` (~10 min), `hand_models.py` (~5 min), `chart_model.py --variant img120 --seeds 0,1,2`,
    `--variant img250 --seeds 0,1`, `--variant seq120 --seeds 0,1,2` (CPU: tens of minutes each), `analyze.py`,
    `explain.py`, `saliency.py img120`, `saliency.py img250`, `tape.py`. Check: hand nh60 AUC 0.755, image-120 0.558.
 9. **§ 5 tsfresh:** `tsf_build.py all` (~45 min; `tsf_build.py check` first), `tsf_model.py events ev15`, `tsf_model.py bag
    ev15`, the same for `ev10`, `tsf_model.py generic`, `tsf_analyze.py generic`, `tsf_analyze.py events ev15`, `events ev10`,
-   `features`, `evfeatures ev15`, `stack`, `tsf_resid_years.py`. Check: hand + tsfresh nh60 AUC 0.762; seed control RS 90
-   0.772.
+   `features`, `evfeatures ev15`, `stack`, `tsf_resid_years.py`, `seed_control3.py`. Check: hand + tsfresh nh60 AUC
+   0.762; seed control RS 90 0.772; hand alone as a per-date rank 0.768.
 
 ## Where each finding goes
 
 Rule 17 order (size next to the plain list, steps, eras and years, trader sense; footnotes second). The app shows tested
 results, never sizing advice (CLAUDE.md § facts, not advice), so the sizing results are shown as tested account results,
-not as "size up / down". Floors below = rule 15's (both halves, noise line, drop top 1 / top 3).
+not as "size up / down". Floors below = rule 15's (both halves, noise line, drop top 1 / top 3). "Lab (sprint
+LEADER-NEXT-LAB)" means a Lab line planned in that sprint task; this PR adds no `lab.json` entries (PR #720 edits that
+file).
 
 | Finding | Result vs its baseline | Floors and checks | Where it goes | Told the owner |
 |---|---|---|---|---|
-| 3+ green flags as an account's entry list at 0.5% risk | 38.8% CAGR, −39% DD, Sharpe 1.05 vs all breaks 27.4% / −34% / 0.86, QQQ 17.6%; 1,243 trades | 8 of 9 years ahead (passed); profit ex top 10 negative (fails, a tail book; the baseline fails it too); noise not run; one path | Lab (account-sim section beside the leader-greens study); the trade-level result is already headed for the leader health card (PR #720) | not yet |
-| Risk per trade sets how many names a 0.1-ATR-stop book holds | all breaks 0.25%: 32.9% CAGR, −26% DD vs 0.5%: 27.4% / −34% | all 5 sets and three exits checked; halves not split | Lab (method fact for any sizing discussion); not a trading-screen item | not yet |
-| Size the leader-break U&R by stop width (≤ 0.7 ATR 0.5%, wider 0.1%) | 51.1% CAGR, MAR 1.53 vs flat 0.5% 27.4% / 0.81; trade level +0.91R (3,583) vs −0.35R (1,403) | both halves (passed: MAR 3.04 / 1.21 vs 1.07 / 0.66), shuffle 100th (passed), drop top 3 46% vs 23% (passed), 9/9 years; daily-bar width at the fill (hourly rerun not run) | Lab now; proposed card line on the leader health card's U&R line ("stop width at the fill; tested ≤ 0.7 ATR +0.91R vs −0.35R") after the hourly rerun (SIZING-CARD-CHECKS) | not yet |
-| The combo (stop width + VIX + stream + journal) | MAR 1.71, worst 12 months −10% vs flat 0.81; without stop width matched −0.02 | halves, shuffle 100th, drop top 3 passed; carried by stop width | Lab only (no extra edge beyond stop width) | not yet |
-| A learned sizing model finds only stop width | with it 2022–26 matched +0.50; without −0.21 / −0.04 / −0.15 | walk-forward by year | Lab only (method fact) | not yet |
-| Lab Top 30: full size only when 65%+ of RS 90 leaders are above their 50-day | MAR 0.64 vs 0.36, 2022–26 1.05 vs 0.53 (matched +0.54) | both halves (passed), shuffle 100th (passed), drop top 3 MAR 0.64 (passed); per signal the weak-breadth trades were better (+0.64 vs +0.48R) | Lab now; market-wide, so a billboard reading candidate once the cluster read is tested as a sign (SIZING-CARD-CHECKS) | not yet |
-| Lab Top 30: full size at 5–6 of 6 checks | MAR 0.54 vs 0.36, 2022–26 0.90 vs 0.53 (matched +0.34) | both halves (passed), shuffle 95th (passed), drop top 3 not run | Lab now; proposed line on the existing checklist card (`topRsChecksTestedText`) after the drop-top-3 run (SIZING-CARD-CHECKS) | not yet |
-| 3+ greens: cut to 0.2% at 8%+ under the 20-day equity high | MAR 1.24 vs 0.99, 2022–26 1.05 vs 0.88 | shuffle 99–100th, drop top 3 passed; the same family picks the opposite on all breaks | Lab only (direction unstable across lists) | not yet |
-| Hot hand / cold hand, week batting, entry-type momentum | no stable direction; entry type −0.17 matched in 2022–26 | 2018–21 pick → 2022–26 | Lab only (tested, nothing to act on) | not yet |
-| Earnings-day volume in the top fifth | honest entry: +0.10R (emergence) and +0.14R (RS 90+) within strata vs the bottom fifth; study (hindsight fill) +0.31R, 8/9 years | both halves positive on both honest samples (passed); noise line and drop top 1 / 3 not run; flips by half at the 15% break | Lab line now; candidate line on the leader / candidate card ("last report's volume N× the 50-day; tested …") after the floors (EARNINGS-REACTION-LINE) | not yet |
-| EPS up 25%+ and accelerating | honest entry +0.06R within strata (emergence, +0.07 / +0.04 by half); −0.03R among RS 90+; −0.17R at the 15% break | halves passed on emergence only; noise not run | Lab line; context line on the candidate card, never a gate (EARNINGS-REACTION-LINE) | not yet |
-| EPS 25%+ and a beat at the 15% break | +0.69R vs +0.50R (E5), strata +0.20R, every stop in the menu higher | halves +0.05 / +0.31 (weak first half), 6/9 years; noise not run | Lab line; candidate line on the leader health card with the earnings line (EARNINGS-REACTION-LINE) | not yet |
-| EPS models add no ranking lift over price | AUC 0.811 vs 0.819 (2x leader), 0.617 vs 0.623, flat at breaks | walk-forward, date-block bootstrap | Lab only | not yet |
-| Losing-money companies made the most 2x runs | emergence 2x 6.8% vs 1.2%; honest strata +0.21R, but 2022–26 +0.04 and −0.26R among RS 90+ | eras disagree in sign on RS 90+ (fails) | Lab only (era effect; a reason not to gate on earnings) | not yet |
-| Chart-picture model vs hand features | AUC 0.558 vs 0.755 (new high), 0.579 vs 0.758 (RS 90); R spread flips by half | 7/7 years below hand; seeds | Lab only | not yet |
-| Sequence CNN and tsfresh rebuild our hand features | sequence 0.726, tsfresh 0.743 vs hand 0.761; 77–79% explained by hand features | strict residual flat (0.51) | Lab only | not yet |
-| Blend gains equal a blend of the hand model with its own seeds | RS 90: control 0.772, tsfresh blend 0.767, CNN blend 0.772 | every label, generic and events | Lab only; method rule for future blend claims (bag 3–5 seeds first) | not yet |
+| 3+ green flags as an account's entry list at 0.5% risk | 38.8% CAGR, −39% DD, Sharpe 1.05 vs all breaks 27.4% / −34% / 0.86, QQQ 17.6% (price only); 1,243 trades. *(review)* With shares sized on a width known at the fill: 11–14% vs all breaks 1–8% | 8 of 9 years ahead (passed); profit ex top 10 −$0.31M (the baseline is negative too); noise not run; one path; shares sized on the hindsight stop (look-ahead; hourly rerun SIZING-CARD-CHECKS) | Lab (sprint LEADER-NEXT-LAB), shown as an upper bound beside the entry-knowable rows; the trade-level result is already headed for the leader health card (PR #720) | not yet |
+| Same account, sized on a width known at the fill *(review)* | 3+ greens 10.7–14.1% CAGR, all breaks 1.0–8.0%, QQQ 17.6%; green-flag lead +6 to +10 points | five sizing variants; realised risk reported (trimmed rows ≤ 0.5%) | Lab (sprint LEADER-NEXT-LAB), beside the published account (the honest floor of the same entry on daily bars) | not yet |
+| Risk per trade sets how many names a 0.1-ATR-stop book holds | all breaks 0.25%: 32.9% CAGR, −26% DD vs 0.5%: 27.4% / −34% (daily sizing) | all 5 sets and three exits checked; halves not split | Lab (sprint LEADER-NEXT-LAB) (method fact for any sizing discussion); not a trading-screen item | not yet |
+| 60-session time exit in the account | all breaks 35.1% CAGR vs 27.4% (50SMA); LH +2/+3 32.6% vs 25.1%; but 3+ greens 27.6% vs 38.8% | one path; daily sizing | Lab (sprint LEADER-NEXT-LAB) (exit choice depends on the list) | not yet |
+| 10% position cap | all breaks 9.5% CAGR vs 27.4% at 25%; 3+ greens 18.0% vs 38.8% | one path; daily sizing | Lab (sprint LEADER-NEXT-LAB) (the 25% cap carries the book) | not yet |
+| Account by tape and best months *(review)* | 3+ greens 47.3% a year in up-tape days vs 9.1% down-tape (QQQ 18.1 / 15.6%); best 5 months hold 45% of the log gain (19.7% CAGR without them) | daily sizing | Lab (sprint LEADER-NEXT-LAB) | not yet |
+| Size the leader-break U&R by stop width (≤ 0.7 ATR 0.5%, wider 0.1%) | published 51.1% CAGR, MAR 1.53 vs flat 0.5% 27.4% / 0.81. *(review)* Width known at the fill: 28.3% / 0.83 (matched +0.00); Lab list (stop known at entry) reverses: ≤ 0.5 ATR +0.33R vs +0.62R | not yet live-knowable: the width comes from the fill day's full low (72% of fills opened at / above the prior low); 2022–26 MAR 1.21 below flat 0.2% 1.27 and 0.1% 1.64, matched +0.10 inside ±0.1 noise | Lab (sprint LEADER-NEXT-LAB) as a tested, not-live result; no card line until the hourly rerun (SIZING-CARD-CHECKS) | not yet |
+| The combo (stop width + VIX + stream + journal) | MAR 1.71, worst 12 months −10% vs flat 0.81; without stop width matched −0.02 | halves, shuffle 100th; drop the account's own top 3 MAR 1.33 vs 0.60 *(review)*; carried by the hindsight stop width | Lab (sprint LEADER-NEXT-LAB) only | not yet |
+| A learned sizing model finds only stop width | with it 2022–26 matched +0.50; without −0.21 / −0.04 / −0.15 | walk-forward by year; inherits the stop-width look-ahead | Lab (sprint LEADER-NEXT-LAB) only (method fact) | not yet |
+| Lab Top 30: full size only when 65%+ of RS 90 leaders are above their 50-day | MAR 0.64 vs 0.36, 2022–26 1.05 vs 0.53 (matched +0.54); his 3-tier 0.2 / 0.3 / 0.5% version MAR 0.59 (matched +0.21 / +0.29) | both halves (passed), shuffle 100th (passed), drop the account's own top 3 MAR 0.54 vs flat 0.27 (passed) *(review: the first run was a no-op)*; cut point peaks at 65% (≥ 50% 0.39, ≥ 80% 0.33); per signal the weak-breadth trades were better (+0.64 vs +0.48R) | Lab (sprint LEADER-NEXT-LAB); market-wide, so a billboard reading candidate once the cluster read is tested as a sign (SIZING-CARD-CHECKS) | not yet |
+| Lab Top 30: full size at 5–6 of 6 checks | MAR 0.54 vs 0.36, 2022–26 0.90 vs 0.53 (matched +0.34); his 3-tier version MAR 0.39 (matched +0.05 / +0.09) | both halves (passed), shuffle 95th (passed), drop the account's own top 3 MAR 0.44 vs 0.27 (passed) *(review)*; noise line not run | Lab (sprint LEADER-NEXT-LAB); proposed line on the existing checklist card (`topRsChecksTestedText`) after the noise line (SIZING-CARD-CHECKS) | not yet |
+| Lab Top 30 account at flat 0.5% | 19.9% CAGR, −56% max DD, 1,369 days underwater; the sizing picks keep −39% to −59% drawdowns and 827–1,698 days underwater | one path; 2,469 re-trigger signals skipped as already held | Lab (sprint LEADER-NEXT-LAB) (a warning beside any Lab account figure) | not yet |
+| 3+ greens: cut to 0.2% at 8%+ under the 20-day equity high | MAR 1.24 vs 0.99, 2022–26 1.05 vs 0.88 | shuffle 99–100th; drop the account's own top 3 MAR 0.87 vs 0.73 *(review)*; the same family picks the opposite on all breaks | Lab (sprint LEADER-NEXT-LAB) only (direction unstable across lists) | not yet |
+| Hot hand / cold hand, week batting, entry-type momentum | no stable direction; entry type −0.17 matched in 2022–26 | 2018–21 pick → 2022–26 | Lab (sprint LEADER-NEXT-LAB) only (tested, nothing to act on) | not yet |
+| Earnings-day volume in the top fifth | honest-price entry: +0.10R (emergence) and +0.12R (RS 90+) within strata vs the bottom fifth *(review: was +0.14)*; study (hindsight fill) +0.30R, 8/9 years | emergence both halves + (+0.22 / +0.04); RS 90+ 2022–26 only (−0.02 / +0.22) *(review)*; noise line and drop top 1 / 3 not run; flips by half at the 15% break | Lab (sprint LEADER-NEXT-LAB) line; candidate line on the leader / candidate card ("last report's volume N× the 50-day; tested …") after the floors (EARNINGS-REACTION-LINE) | not yet |
+| Surprise top vs bottom fifth at the 15% break | +0.56R within strata (halves +0.62 / +0.51), n 867 / 881 | both halves (passed); fifths cut per calendar year with the whole year's events (not live-computable as cut); noise not run | Lab (sprint LEADER-NEXT-LAB) line; candidate for the leader health card's earnings line once cut on a trailing window (EARNINGS-REACTION-LINE) | not yet |
+| R9: earnings gap ≥ 5% on 2x volume within 30 days before a 15% break | −0.34R within strata (halves −0.49 / −0.11), n 332 | both halves negative (passed, as a warning) | Lab (sprint LEADER-NEXT-LAB) line; candidate warning line on the leader health card (EARNINGS-REACTION-LINE) | not yet |
+| Breaks with no EPS history | E5 +0.10R vs +0.60R with EPS growth (new listings, recent IPOs, foreign filers) | not stratified; 51 tickers have no EPS at all | Lab (sprint LEADER-NEXT-LAB) line (a caution, not a gate) | not yet |
+| EPS up 25%+ and accelerating | honest-price entry +0.06R within strata (emergence, +0.07 / +0.04 by half); −0.03R among RS 90+; −0.17R at the 15% break | halves passed on emergence only; noise not run | Lab (sprint LEADER-NEXT-LAB) line; context line on the candidate card, never a gate (EARNINGS-REACTION-LINE) | not yet |
+| EPS 25%+ and a beat at the 15% break | +0.69R vs +0.50R (E5), strata +0.20R, every stop in the menu higher | halves +0.05 / +0.31 (weak first half), 6/9 years; noise not run | Lab (sprint LEADER-NEXT-LAB) line; candidate line on the leader health card with the earnings line (EARNINGS-REACTION-LINE) | not yet |
+| EPS models add no ranking lift over price | AUC 0.811 vs 0.819 (2x leader), 0.617 vs 0.623, flat at breaks | walk-forward, date-block bootstrap | Lab (sprint LEADER-NEXT-LAB) only | not yet |
+| Losing-money companies made the most 2x runs | emergence 2x 6.8% vs 1.2%; honest strata +0.21R, but 2022–26 +0.04 and −0.26R among RS 90+ | eras disagree in sign on RS 90+ | Lab (sprint LEADER-NEXT-LAB) only (era effect; a reason not to gate on earnings) | not yet |
+| Chart-picture model vs hand features | AUC 0.558 vs 0.755 (new high), 0.579 vs 0.758 (RS 90); R spread flips by half | 7/7 years below hand; seeds | Lab (sprint LEADER-NEXT-LAB) only | not yet |
+| Sequence CNN and tsfresh rebuild our hand features | sequence 0.726, tsfresh 0.743 vs hand 0.761; 77–79% explained by hand features | strict residual flat (0.51) | Lab (sprint LEADER-NEXT-LAB) only | not yet |
+| Blend gains equal per-date ranking plus seed noise | RS 90: hand with its other seeds 0.772, hand alone as a per-date rank 0.768 *(review)*, tsfresh blend 0.767, CNN blend 0.772 | every label, generic and events; three controls | Lab (sprint LEADER-NEXT-LAB) only; method rule for future blend claims (carry all three controls) | not yet |
 | Green-flag count beats 340 features, chart nets and tsfresh on breaks | new high in 120 AUC 0.61 vs 0.54–0.55; E5 top fifth +1.20R vs +0.24R | both depths, both halves at the top; thresholds not walk-forward | leader health card (PR #720) already shows the count; this is extra evidence there | not yet |
-| tsfresh return / volume "echo" (unexplained by hand features) | strict residual top fifth +0.31R vs +0.04R | 4/7 years, +1.70R in 2025; +0.04R in 2020–21 and down tape (fails eras) | Lab only; test as two hand features with a seed control (LEADER-NEXT-LAB) | not yet |
-| "Likely new high" is not "good trade" | top fifth by new-high odds 91% hit, ~0R vs +0.11R bottom fifth | chart and tsfresh both | Lab only (a warning for any new-high score) | not yet |
+| Down tape (QQQ under its 200SMA) in the chart and tsfresh R reads | every fifth loses (hand Q5 −0.17R, tsfresh Q5 −0.25R) | both studies | Lab (sprint LEADER-NEXT-LAB) line (the U&R in a down tape) | not yet |
+| tsfresh return / volume "echo" (unexplained by hand features) | strict residual top fifth +0.31R vs +0.04R | 4/7 years, +1.70R in 2025; +0.04R in 2020–21 and down tape (fails eras); not live-computable (leave-one-block-out residual) *(review)* | Lab (sprint LEADER-NEXT-LAB) only; test as two hand features with all three blend controls | not yet |
+| "Likely new high" is not "good trade" | top fifth by new-high odds 91% hit, ~0R vs +0.11R bottom fifth | chart and tsfresh both | Lab (sprint LEADER-NEXT-LAB) only (a warning for any new-high score) | not yet |
