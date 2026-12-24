@@ -105,11 +105,17 @@ def test_emergence_block_lists_flag_and_watch_only():
     V = pd.DataFrame(1e6, index=idx, columns=C.columns)
     R = pd.DataFrame({"AAA": rs_hist, "BBB": 60.0, "P1": 95.0, "P2": 95.0, "P3": 95.0}, index=idx)
     ind = {t: "Semis" for t in C.columns}
-    b = le.emergence(C, V, R, pd.Series(spy, index=idx), ind)
+    H = C * 1.01
+    H.iloc[-1, 0] = c[-1] * 1.02
+    b = le.emergence(C, V, R, pd.Series(spy, index=idx), ind, H=H)
     assert b["date"] == idx[-1].strftime("%Y-%m-%d") and set(b["rules"]) >= {"cuts", "flag_points"}
     it = b["items"]["AAA"]
     assert it["p"] == sum(it["ok"]) >= 4 and len(it["x"]) == 6 and it["x"][5] == 3          # three peers at RS 95
     assert "BBB" not in b["items"] and b["n"]["eligible"] >= 1
+    assert it["h"] == round(c[-1] * 1.02, 2)                                                # tonight's high
+    assert le.emergence(C, V, R, pd.Series(spy, index=idx), ind)["items"]["AAA"]["h"] is None   # no H: null
+    H.iloc[-1, 0] = np.nan                                                                  # no bar tonight: null
+    assert le.emergence(C, V, R, pd.Series(spy, index=idx), ind, H=H)["items"]["AAA"]["h"] is None
 
 
 # ── 2. fallen leader ───────────────────────────────────────────────────────
@@ -177,7 +183,34 @@ def test_fallen_block_items_and_armed():
     it = b["items"]["AAA"]
     assert it["ma200"] == idx[t].strftime("%Y-%m-%d") and it["rs80"] is None and it["dep"] == 50.0
     assert "BBB" in b["armed"] and b["armed"]["BBB"]["gap"] > 0 and b["n_armed"] == 1
-    assert b["tape_up"] is None and b["rules"]["depth"] == le.FL_DEPTH
+    assert "tape_up" not in b and b["rules"]["depth"] == le.FL_DEPTH                  # dropped: the radar has no QQQ read
+    assert it["h"] is None and it["pe"] is None                                         # no highs given
+    # with highs: tonight's high, and the 200-day trigger's tested entry (the first prior-day-high break within 20)
+    H = C * 1.0 + 1.0
+    O = C * 1.0
+    H.iloc[t + 1, 0] = H.iloc[t, 0] - 5                                                  # no break the session after
+    b = le.fallen_leaders(C, V, R, H=H, O=O)
+    it = b["items"]["AAA"]
+    assert it["h"] == round(H.iloc[-1, 0], 2) and b["armed"]["BBB"]["h"] == round(H.iloc[-1, 1], 2)
+    assert it["pe"] == [idx[t + 2].strftime("%Y-%m-%d"), round(max(O.iloc[t + 2, 0], H.iloc[t + 1, 0]), 2), 0]
+    H.iloc[t + 2, 0] = H.iloc[t + 1, 0] - 1                                              # no break yet: tonight's high, 18 left
+    assert le.fallen_leaders(C, V, R, H=H, O=O)["items"]["AAA"]["pe"] == [None, round(H.iloc[-1, 0], 2), 18]
+
+
+def test_fl_pdh_entry_window():
+    d = [f"d{i}" for i in range(30)]
+    H = np.r_[np.full(5, 10.0), np.full(25, 9.0)]                                       # no break after session 5
+    assert le.fl_pdh_entry(H[:20], None, 4, d) == [None, 9.0, 4 + 20 - 19]               # 5 sessions left
+    assert le.fl_pdh_entry(H, None, 4, d) == [None, None, 0]                            # 20 sessions passed: none
+    H2 = H.copy()
+    H2[24] = 9.5                                                                         # session 24 = t + 20: last in window
+    assert le.fl_pdh_entry(H2, np.full(30, 9.2), 4, d) == ["d24", 9.2, 0]               # fill max(open, prior high)
+    H2[24], H2[25] = 9.0, 9.5                                                            # t + 21: outside
+    assert le.fl_pdh_entry(H2, None, 4, d) == [None, None, 0]
+    H3 = H.copy()
+    H3[7] = np.nan
+    H3[8] = 9.5                                                                          # prior bar missing: not a break
+    assert le.fl_pdh_entry(H3[:10], None, 4, d) == [None, 9.0, 15]
 
 
 # ── 3. group slope ─────────────────────────────────────────────────────────
@@ -193,6 +226,12 @@ def test_takeoff_needs_63_sessions_outside_the_top():
     ev = le.takeoffs(r)
     assert ev["A"].sum() == 1 and bool(ev["A"].iloc[70])
     assert ev["B"].sum() == 0                                               # in the top 61 sessions before: not 63 out
+    # a session with no rank is not "outside" (2026-12-25 fix): C has no rank for its first 20 sessions
+    r2 = pd.DataFrame({"C": [np.nan] * 20 + [0.5] * 50 + [0.95] * 10, "D": [np.nan] * 5 + [0.5] * 65 + [0.95] * 10},
+                      index=_days(n))
+    ev2 = le.takeoffs(r2)
+    assert ev2["C"].sum() == 0                                              # only 50 ranked sessions before
+    assert ev2["D"].sum() == 1 and bool(ev2["D"].iloc[70])                  # 65 ranked sessions before: takes off
     assert le.gs_zone(0.95) == "top" and le.gs_zone(0.75) == "strong" and le.gs_zone(0.1) == "weak" and le.gs_zone(0.5) == "middle"
 
 

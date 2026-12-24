@@ -164,7 +164,11 @@ def takeoff(D, S, t2i):
     rk = S[NLIVE].rank(axis=1, pct=True)
     top = (rk >= 0.9)
     prev = top.shift(1).rolling(63, min_periods=63).max()
-    ev_mask = top & (prev == 0)
+    # 2026-12-25 review fix (ours): every one of the previous 63 sessions must have a computed rank. Before it, a session with
+    # no rank (slope not yet computable: the panel's warm-up, or too few members) read as "outside", so the first ranked
+    # sessions could count as take-offs: 278 rule events 2018-26 -> 256 (19 of the 22 removed in Nov-Dec 2018).
+    ranked = rk.shift(1).notna().rolling(63, min_periods=63).sum() == 63
+    ev_mask = top & (prev == 0) & ranked
     C = D["C"]; RS = D["RS"].to_numpy(float); liq = D["liq"].to_numpy(bool); Ca = C.to_numpy(float); H = D["H"].to_numpy(float)
     pos = {d: i for i, d in enumerate(C.index)}
     col = {t: j for j, t in enumerate(C.columns)}

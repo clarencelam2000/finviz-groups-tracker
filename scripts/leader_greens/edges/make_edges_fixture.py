@@ -21,13 +21,14 @@ def main():
     D = c.load_D()
     C = D["C"].iloc[-504:].drop(columns=["SPY", "QQQ"])
     V, R = D["V"].iloc[-504:][C.columns], D["RS"].iloc[-504:][C.columns]
+    H, O = D["H"].iloc[-504:][C.columns], D["O"].iloc[-504:][C.columns]
     _, t2i = g.industries()
     ind = json.load(open(LG_ROOT + "/panel/industry_members.json"))["industries"]
     th = json.load(open(LG_ROOT + "/panel/theme_members.json"))
     th = th.get("themes", th)
     out = {"note": "scripts/leader_edges.py on the study's panel, 2 years to " + str(C.index[-1].date()),
-           "emergence": le.emergence(C, V, R, D["spy"].iloc[-504:], t2i),
-           "fallen": le.fallen_leaders(C, V, R, D["qqq"].iloc[-504:]),
+           "emergence": le.emergence(C, V, R, D["spy"].iloc[-504:], t2i, H=H),
+           "fallen": le.fallen_leaders(C, V, R, H=H, O=O),
            "group_slope": le.group_slope(C, V, R, {"industry": ind, "theme": th})}
     p = REPO / "tests" / "fixtures" / "leader_edges_blocks.json"
     p.write_text(json.dumps(out, separators=(",", ":")) + "\n")

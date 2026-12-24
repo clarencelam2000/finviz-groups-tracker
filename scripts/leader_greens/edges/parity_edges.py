@@ -6,7 +6,14 @@
   2. fallen leaders: fl_signal() vs fallen_leader_rules.signal() at every firing bar of the study's scan plus N random bars,
      2 years of bars with RS masked to the last 253 sessions (the radar's RS history).
   3. group slope: group_slope() on the panel's last 2 years vs group_slope_rules on the 10-year panel (slope and rank on the
-     last day, industries), and takeoffs() vs edge3_groups' rule on the 10-year ranks (every session from 2018).
+     last day, industries), and takeoffs() vs edge3_groups' rule on the 10-year ranks (every session from 2018; the rule as
+     of the 2026-12-25 review fix, every one of the 63 sessions before ranked; the count under the old rule is printed too).
+  4. radar-shaped inputs (2026-12-25 review): what the radar itself feeds the port. On RADAR_DATES end dates, the raw panel
+     closes (no forward fill; the study's session filter), the last RADAR_BARS sessions (Yahoo's 2y range), RS worked out by
+     theme_radar.rs_rating on that raw slice (so only the RS history the radar has); run emergence() and fallen_leaders()
+     (the app's last 10 sessions) on it and compare with the same functions on the study's inputs (forward-filled closes, RS from 10 years):
+     names on the list / watch tier / points, ex-leader triggers in the last 10 sessions and the armed list. Parts 1-2 already show the port equals the
+     research rules on the same inputs, so any gap here is the radar's inputs, not the code.
 Also writes tests/fixtures/leader_edges_rows.json: a few real rows (arrays + the research output) for tests/test_leader_edges.py.
 
 Rerun: LG_ROOT=/mnt/project-files/leader-greens python3 scripts/leader_greens/edges/parity_edges.py   (~1-2 min; needs the
@@ -118,18 +125,85 @@ def main(n=400, fixture=True):
           f" (the study's opt3 index counts a member only on sessions it has a bar; ours forward-fills 5, as edges' group_index)")
     # the rule on the study's own slopes (rank from gs.rank_groups / edge3 takeoff), every session from 2018
     rk = S.rank(axis=1, pct=True)
-    ev_ref = (rk >= 0.9) & ((rk >= 0.9).shift(1).rolling(63, min_periods=63).max() == 0)
+    ev_old = (rk >= 0.9) & ((rk >= 0.9).shift(1).rolling(63, min_periods=63).max() == 0)
+    ev_ref = ev_old & (rk.shift(1).notna().rolling(63, min_periods=63).sum() == 63)   # edge3_groups.takeoff since the fix
     ev_live = le.takeoffs(rk)
     m = ev_ref.index >= pd.Timestamp("2018-01-02")
     print(f"takeoffs: study rule {int(ev_ref[m].to_numpy().sum())}, port {int(ev_live[m].to_numpy().sum())}, "
-          f"differ on {int((ev_ref[m] != ev_live[m]).to_numpy().sum())} cells")
+          f"differ on {int((ev_ref[m] != ev_live[m]).to_numpy().sum())} cells (before the 2026-12-25 fix the rule gave "
+          f"{int(ev_old[m].to_numpy().sum())})")
+    # group_slope_rules.takes_off (the per-group live rule) on the same ranks
+    rka = rk.to_numpy(float)
+    tt = [t for t in range(64, len(rk)) if rk.index[t] >= pd.Timestamp("2018-01-02")]
+    bad_to = sum(int(gs.takes_off(rka[t - 63:t + 1, k]) != bool(ev_live.iat[t, k])) for t in tt for k in range(rka.shape[1]))
+    print(f"takeoffs: group_slope_rules.takes_off vs the port, {len(tt) * rka.shape[1]:,} cells, differ on {bad_to}")
     rr = np.array([gs.slope21(idx[k].dropna().to_numpy()) for k in idx.columns])
     print("group_slope_rules.slope21 vs the frame read, max diff", float(np.nanmax(np.abs(rr - S.iloc[-1].to_numpy()))))
+    radar_shaped(D, t2i)
     if fixture:
         out = REPO / "tests" / "fixtures" / "leader_edges_rows.json"
         out.write_text(json.dumps(fx, separators=(",", ":"), allow_nan=True))
         print("wrote", out, out.stat().st_size, "bytes")
     return bad_em, bad_fl
+
+
+RADAR_BARS = 502            # Yahoo's range=2y on a daily chart: about 502 sessions
+RADAR_DATES = ("2019-06-28", "2019-12-31", "2020-06-30", "2020-12-31", "2021-06-30", "2021-12-31", "2022-06-30",
+               "2022-12-30", "2023-06-30", "2023-12-29", "2024-06-28", "2024-12-31", "2025-06-30", "2025-12-31",
+               "2026-03-31", "2026-06-30", "2026-09-30", "2026-12-18")
+
+
+def raw_panel(index):
+    """The panel's raw bars (no forward fill) on the study's sessions (lg_core.load's thin-session filter)."""
+    P = Path(LG_ROOT) / "panel"
+    F = {k: pd.read_parquet(P / f"{k}.parquet") for k in "chv"}
+    cols = F["c"].columns
+    return {k: v.reindex(index=index, columns=cols) for k, v in F.items()}
+
+
+def radar_shaped(D, t2i):
+    import theme_radar as tr
+    raw = raw_panel(D["C"].index)
+    idx = list(D["C"].index)
+    tot = {"em_names": 0, "em_diff": 0, "em_pts": 0, "fl_fire": 0, "fl_diff": 0, "rs_sessions": []}
+    worst = []
+    for ds in RADAR_DATES:
+        t = idx.index(pd.Timestamp(ds))
+        sl = slice(t - RADAR_BARS + 1, t + 1)
+        Cr = raw["c"].iloc[sl].drop(columns=["SPY", "QQQ"])
+        Vr, Hr = raw["v"].iloc[sl][Cr.columns], raw["h"].iloc[sl][Cr.columns]
+        rs_r = tr.rs_rating(raw["c"].iloc[sl])[Cr.columns]
+        spy_r = raw["c"]["SPY"].iloc[sl]
+        tot["rs_sessions"].append(int(rs_r.notna().any(axis=1).sum()))
+        Cs = D["C"].iloc[sl][Cr.columns]
+        a = le.emergence(Cr, Vr, rs_r, spy_r, t2i, H=Hr)
+        b = le.emergence(Cs, D["V"].iloc[sl][Cr.columns], D["RS"].iloc[sl][Cr.columns], D["spy"].iloc[sl], t2i)
+        A, B = a["items"], b["items"]
+        names = set(A) | set(B)
+        diff = {k for k in names if (A.get(k) or {}).get("p") != (B.get(k) or {}).get("p")}
+        cross = {k for k in diff if ((A.get(k) or {}).get("p", 0) >= 5) != ((B.get(k) or {}).get("p", 0) >= 5)}
+        fa = le.fallen_leaders(Cr, Vr, rs_r)
+        fb = le.fallen_leaders(Cs, D["V"].iloc[sl][Cr.columns], D["RS"].iloc[sl][Cr.columns])
+        f_a, f_b = fa["items"], fb["items"]
+        trig = lambda it: (it.get("ma200"), it.get("rs80"))  # noqa: E731
+        fd = {k for k in set(f_a) | set(f_b) if trig(f_a.get(k, {})) != trig(f_b.get(k, {}))}
+        tot["arm"] = tot.get("arm", 0) + abs(fa["n_armed"] - fb["n_armed"])
+        tot["arm_n"] = tot.get("arm_n", 0) + fb["n_armed"]
+        tot["em_names"] += len(names)
+        tot["em_diff"] += len(diff)
+        tot["em_pts"] += len(cross)
+        tot["fl_fire"] += len(set(f_a) | set(f_b))
+        tot["fl_diff"] += len(fd)
+        worst += [(ds, k, (A.get(k) or {}).get("p"), (B.get(k) or {}).get("p")) for k in sorted(diff)][:3]
+        print(f"  {ds}: RS sessions {tot['rs_sessions'][-1]}; emergence 4+ names {len(names)}, points differ {len(diff)} "
+              f"(list 5+ in/out {len(cross)}: {sorted(cross)[:6]}); ex-leader triggers {len(set(f_a) | set(f_b))}, differ {len(fd)} "
+              f"{sorted(fd)[:6]}; armed {fa['n_armed']} vs {fb['n_armed']}")
+    print(f"radar-shaped ({len(RADAR_DATES)} dates, raw closes, RS from {min(tot['rs_sessions'])}-{max(tot['rs_sessions'])} "
+          f"sessions of raw-close history): emergence {tot['em_diff']} of {tot['em_names']} listed names differ in points, "
+          f"{tot['em_pts']} cross the 5-point line; ex-leader triggers (last 10 sessions) {tot['fl_diff']} of {tot['fl_fire']} differ; "
+          f"armed counts differ by {tot['arm']} of {tot['arm_n']} in all")
+    print("  examples (date, ticker, points radar-shaped, points study inputs):", worst[:12])
+    return tot
 
 
 if __name__ == "__main__":

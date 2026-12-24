@@ -5,7 +5,8 @@
   slope21      = % change of the 200-day SMA of idx over the last 21 sessions
   rank         = percentile of slope21 across all groups of the same kind (industries with industries, themes with themes)
   zone         = "top" (rank >= 0.9), "strong" (0.7-0.9), "middle", "weak" (< 0.2)
-  takes_off    = rank >= 0.9 today and < 0.9 on each of the previous 63 sessions
+  takes_off    = rank >= 0.9 today and a computed rank < 0.9 on each of the previous 63 sessions (a session with no rank
+               is not "outside"; 2026-12-25 review fix, see edge3_groups.takeoff)
 `group_index(close_matrix)`, `slope21(idx)`, `rank_groups(slopes)`, `takes_off(rank_history)` work on numpy arrays
 (sessions x members / sessions x groups). Needs >= 221 sessions of member closes (200 SMA + 21).
 Self-check: python3 -I group_slope_rules.py  (rebuilds 10 industry indices from the panel and compares with
@@ -65,9 +66,10 @@ def zone(rank):
 
 
 def takes_off(rank_history):
-    """rank_history: last 64 ranks of one group (oldest first)."""
+    """rank_history: last 64 ranks of one group (oldest first). Every one of the previous 63 must be a computed rank."""
     r = np.asarray(rank_history, float)
-    return bool(len(r) >= 64 and r[-1] >= TOP and np.all(np.nan_to_num(r[-64:-1], nan=0) < TOP))
+    prev = r[-64:-1]
+    return bool(len(r) >= 64 and r[-1] >= TOP and np.all(np.isfinite(prev)) and np.all(prev < TOP))
 
 
 def _selfcheck():

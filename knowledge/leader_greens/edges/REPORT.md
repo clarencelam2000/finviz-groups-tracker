@@ -40,7 +40,7 @@ history, with 0 mismatches. The live rule needs nothing the nightly job doesn't 
 ### Does the simple rule keep the model's lift? (walk-forward by year 2020-2026; cuts fit on years before Y−1)
 n 196,445 stock-weeks. Base rate of the 2x model-book leader label: 1.71%.
 
-| score | AUC (big) | AUC inside 5-pt RS bins | AUC 2017-21 / 2022-26 | p@10 / p@20 / p@50 a week | lift@20 | top-decile rate |
+| score | AUC (big) | AUC inside 5-pt RS bins | AUC 2020-21 / 2022-26 | p@10 / p@20 / p@50 a week | lift@20 | top-decile rate |
 |---|---|---|---|---|---|---|
 | full LightGBM (347 features) | 0.830 | 0.804 | 0.749 / 0.857 | 13.8 / 11.7 / 9.0% | 6.8x | 8.7% |
 | frozen logistic, 6 inputs | 0.828 | 0.801 | 0.789 / 0.862 | 14.5 / 12.8 / 9.9% | 7.5x | 9.5% |
@@ -64,13 +64,14 @@ ranker (p@20 39% vs 29% points), as option 2 found. The edge is in finding the B
   - 12.2% became 2x model-book leaders, 7.2x the 1.71% base. 232 distinct names did, out of 971 ever flagged.
   - 30.8% reached RS 90 at a 52-week high within 63 sessions (base 8.8%). 27.7% doubled within a year (base 5.3%).
   - 41.5% of future-2x rows were flagged in the prior 13 weeks, vs 8.3% of other rows.
-- **Watch tier (4+ points): median 54 a night**, the size of the model's top decile. 70.5% of future-2x rows were flagged
+- **4 or more points: median 54 a night**, the size of the model's top decile (the watch tier proper is exactly 4 points;
+  its own rates are the dose curve's 4-point column: 6.0% became 2x leaders, 15.8% doubled within a year). 70.5% of future-2x rows were flagged
   in the prior 13 weeks vs 22.6% of others. The model's top decile gives 71.3% vs 18.9%; the points top decile gives
   71.7% vs 20.2% (option 2's "78% vs 23%" read on its own sample).
 
 ### Through honest entries (2020-26; flag = 5+ points vs every other row of the same sample)
 
-| entry | group | n | mean R | median | win | avg win | avg loss | 10R+ | max | PF | drop top 1 / 3 | 2017-21 / 2022-26 | QQQ > 200 / < 200 | prior-low stop | 1 ATR | 7% |
+| entry | group | n | mean R | median | win | avg win | avg loss | 10R+ | max | PF | drop top 1 / 3 | 2020-21 / 2022-26 | QQQ > 200 / < 200 | prior-low stop | 1 ATR | 7% |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | pdh | **flag** | 7,352 | **+0.99** | −1.00 | 17.9% | +10.51 | −1.09 | 5.2% | 233 | 2.10 | 0.96 / 0.90 | 1.41 / 0.60 | 1.06 / 0.20 | **+0.66** | +0.61 | +0.56 |
 | pdh | rest | 195,101 | +0.29 | −1.00 | 22.6% | +4.86 | −1.05 | 2.9% | 290 | 1.35 | | 0.34 / 0.27 | 0.37 / 0.00 | −0.02 | −0.02 | 0.00 |
@@ -96,7 +97,7 @@ ranker (p@20 39% vs 29% points), as option 2 found. The edge is in finding the B
 | neighbour thresholds | each cut moved one 10% quantile step either way (12 runs): flag R +0.64 to +0.88 vs rest about +0.30; big 13-15% vs about 1.3% | **pass** |
 | most years | flag minus rest, pdh: 2020 +1.55, 2021 −0.19, 2022 −0.30, 2023 −0.45, 2024 +0.05, 2025 +0.84, 2026 +0.43 (4 of 7; close also 4 of 7). Same pattern as the LightGBM (3 of 7) | **partial**: a speculative-tape edge |
 | more than one entry | pdh, close, urc, e21 all +0.57 to +0.59R matched; prior-low, 1 ATR and 7% stops all positive | **pass** |
-| pieces point the same way | all 6 inputs lift the big-leader rate in both halves. On R alone: RS >= 70 is wrong-way in 2017-21 (0.34 vs 0.41), and RS rise is wrong-way in 2022-26 (0.20 vs 0.30). A 4-input version without them gives the same R (pdh +1.00, n 5,617) but weaker ranking (AUC 0.787, 2x-leader rate 8.1%), so we kept 6 | **partial** (2 of 6 flip on R alone) |
+| pieces point the same way | all 6 inputs lift the big-leader rate in both halves. On R alone: RS >= 70 is wrong-way in 2020-21 (0.34 vs 0.41), and RS rise is wrong-way in 2022-26 (0.20 vs 0.30). A 4-input version without them gives the same R (pdh +1.00, n 5,617) but weaker ranking (AUC 0.787, 2x-leader rate 8.1%), so we kept 6 | **partial** (2 of 6 flip on R alone) |
 
 ### Card text facts (numbers with baselines)
 - "**Early-emergence list**: {n} names tonight score 5+ of 6." Show the six checks as ticks.
@@ -199,8 +200,9 @@ The fast comebacks carry the edge, so the 252-session window loses little.
 
 **Cleaner trigger: the 200SMA reclaim.** It is smaller (+0.32R with the clean prior-low stop, vs +0.04R for
 never-leaders, n 1,071) but steady (ahead 7 of 9 years, both halves). RS crossing 80 is the bigger one (+1.24R vs
-+0.14R at the close, n 587) but it is a 2025 story (+8.5R a trade in 94 trades); without 2025 it is about flat. On the
-card, use ma200 as the alert and rs80 as the follow-up stage.
++0.14R at the close, n 587) but it is a 2025 story (+8.5R a trade in 94 trades); leaving out 2025 it is **−0.16R a
+trade** (493 trades, `edge2_live_years_rs80.csv`, years weighted by trades; corrected 2026-12-25 from "about flat"). In the
+app (ours, 2026-12-25 review): the 200-day reclaim is the alert on chips and Today; RS 80 is named only inside the card.
 
 ### Card text facts
 - "**Ex-leader comeback**: {ticker} was an RS-90 leader at a 52-week high, fell {depth}% and lost leadership (RS < 50).
@@ -246,7 +248,10 @@ stop-outs and a few 50-300R second waves. Your tight stop and 50-day exit are bu
   (+0.052-0.053 at 63 sessions), so N is not fragile.
 - **Rank:** percentile of the slope inside the group's kind (industries with industries, themes with themes).
 - **Zones:** top >= 90th percentile, strong 70-90th, weak < 20th.
-- **"Takes off":** the group enters the top 10% after 63 sessions outside it.
+- **"Takes off":** the group enters the top 10% after 63 sessions outside it, every one of them with a computed rank
+  (2026-12-25 review fix, ours: before it a session with no rank, the slope not yet computable, read as "outside", so the
+  first ranked sessions after the panel's warm-up counted as take-offs; 278 rule events 2018-26 became 256, 19 of the 22
+  removed in Nov-Dec 2018).
 - **Self-check:** the index rebuilt from bars matches option 3's to 0.13% over 500 sessions; slope and rank match exactly.
 
 ### Group level (weekly dates 2018-26; excess over the median group, percentage points)
@@ -280,20 +285,26 @@ Both halves rise with the decile. For industries, top minus rest at 63 sessions 
 - **Read:** the group slope shows up in member trades as a "strong but not yet the top" zone (deciles 8-9). The top
   decile is late, the same pattern options 3 and the tops study found. Bottom deciles are worst.
 
-### "Top 3 leaders when a group takes off" (248 events, 28 a year; `edge3_takeoff.csv`)
+### "Top 3 leaders when a group takes off" (229 events, 25 a year; `edge3_takeoff.csv`)
+
+Rerun 2026-12-25 with the take-off rule's fix (every one of the 63 sessions before ranked). Before the fix: 248 events,
+top 3 pdh −0.14R vs +0.26R, RS 90 at +63 33.2% vs 9.3%. **Why 256 rule events but 229 here:** the table counts a
+take-off only when the industry has at least 4 liquid members with an RS read that session (a top 3 plus others to compare
+with); 27 take-offs were in small industries without them (Silver, Copper, Uranium, Utilities - Renewable / Regulated
+Water and the like). The app's port applies the same gate (`GS_TOP3_MIN`), so it lists only take-offs of the tested kind.
 
 | | n | fwd 126 mean / median | max gain 126 median | 2x in 252 | RS >= 90 at +63 | pdh R (owner) | close R | close R, prior-low stop |
 |---|---|---|---|---|---|---|---|---|
-| takeoff group, top 3 by RS | 744 | **+11.4% / +6.1%** | 20.4% | **12.1%** | **33.2%** | −0.14 | −0.07 | +0.68 |
-| takeoff group, other members | 2,112 | +8.5% / +5.1% | 17.0% | 7.1% | 9.3% | +0.26 | −0.35 | −0.29 |
+| takeoff group, top 3 by RS | 687 | **+11.6% / +6.0%** | 20.8% | **12.8%** | **32.3%** | −0.12 | −0.01 | +0.81 |
+| takeoff group, other members | 1,947 | +8.6% / +4.9% | 17.3% | 7.6% | 9.4% | +0.29 | −0.32 | −0.27 |
 | other groups' top 3 (not top decile) | 116,475 | +7.8% / +4.1% | 18.2% | 8.8% | 15.7% | +0.35 | +0.04 | +0.02 |
-| top-decile groups' top 3 (already top) | 12,765 | +10.0% / +5.0% | 22.0% | 13.1% | 33.3% | +0.31 | +0.02 | −0.07 |
+| top-decile groups' top 3 (already top) | 12,768 | +10.0% / +5.0% | 22.0% | 13.1% | 33.3% | +0.31 | +0.02 | −0.07 |
 
 Examples (fwd 126 sessions): AXTI 2025-12 +577%, LITE 2025-09 +343%, MSTR 2023-09 +304%, APP 2024-05 +284%, PL 2025-06
 +226%, IREN 2025-07 +205%.
 
-**Read:** the top 3 RS names of a group that just took off drift more, stay leaders (33% vs 9-16% at RS 90 three months
-on) and double more often. But **bought within 20 sessions with tight stops, they do NOT pay better** (pdh −0.14R vs
+**Read:** the top 3 RS names of a group that just took off drift more, stay leaders (32% vs 9-16% at RS 90 three months
+on) and double more often. But **bought within 20 sessions with tight stops, they do NOT pay better** (pdh −0.12R vs
 +0.35R for other groups' top 3). On the takeoff day they are extended, and the first pullback stops them out. Use them
 as a watchlist for the next proper setup, not as an entry.
 
@@ -316,8 +327,8 @@ as a watchlist for the next proper setup, not as an entry.
   −0.4 (themes: +1.9 vs −3.5 pts)."
 - "RS 90+ members of groups in the 80-90th percentile made +1.03R a trade on prior-day-high breaks, vs +0.34R in the top
   10% (late) and about +0.1 to +0.4R in the bottom half."
-- Takeoff alert: "{group} just entered the top 10%. Its top 3 by RS: 33% are still RS 90 three months later (vs 16%
-  for other groups' top 3), 12% double within a year (vs 9%). Don't chase: entries in the first 20 sessions averaged
+- Takeoff alert: "{group} just entered the top 10%. Its top 3 by RS: 32% are still RS 90 three months later (vs 16%
+  for other groups' top 3), 13% double within a year (vs 9%). Don't chase: entries in the first 20 sessions averaged
   −0.1R. Wait for a base."
 
 ### CONCEPT
@@ -369,7 +380,16 @@ worse" pattern as the tops study.
 2. **Option 3's group IC of +0.115 is mostly themes.** Industries alone give +0.053, themes +0.215. Separate them in
    the app.
 3. **The best names of a group on its takeoff day are the right names at the wrong time.** They stay leaders 3x more
-   often, yet entries in the next 20 sessions lose (−0.14R vs +0.35R for other groups' leaders).
+   often, yet entries in the next 20 sessions lose (−0.12R vs +0.35R for other groups' leaders).
+
+## Review fixes (2026-12-25, ours; details in knowledge/leader-edges-2026-12.md § Review fixes)
+- Edge 1's halves are 2020-21 / 2022-26 (the walk-forward starts in 2020); labels fixed here, in the study doc and the app.
+- "Watch tier (4+)" figures (median 54 a night, 7.91% / 19.4%) count 4 or more points; exactly-4 rates are the dose column.
+- Edge 2, RS 80: without 2025 it is −0.16R a trade (493 trades), not "about flat". The app names RS 80 only inside the card.
+- Edge 3 take-off: every one of the 63 sessions before must have a computed rank; edge3 rerun: 229 events (was 248).
+- Parity on the radar's own inputs (raw closes, RS from 2 years of bars, 250 sessions): 0 of 998 emergence names differ;
+  1 of 110 ex-leader triggers and 14 of 1,138 armed names differ, all from a leader day in the first 2 sessions of the
+  252-session window, where the radar has no RS yet (`parity_edges.py` part 4).
 
 ## Files (all in /mnt/project-files/leader-greens/next/edges/)
 - Live rules (each with a self-check):

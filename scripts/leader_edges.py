@@ -27,7 +27,8 @@ Parity with the research code: tests/test_leader_edges.py and scripts/leader_gre
 3. GROUP 200-DAY SLOPE RANK (GS_*). Group index = 100 x the compounded MEDIAN member daily return over today's Finviz members
    with bars (>= GS_MIN_MEMBERS); slope = % change of its 200-day SMA over GS_SLOPE_N sessions; rank = percentile of the
    slope among groups of the same kind (industries with industries, themes with themes). "Takes off" = rank >= GS_TOP today
-   and under it on each of the previous GS_OUT sessions; its top 3 = the 3 liquid members with the highest RS that close
+   and a computed rank under it on each of the previous GS_OUT sessions (a session with no rank doesn't count as outside;
+   2026-12-25 review fix); its top 3 = the 3 liquid members with the highest RS that close
    (the group needs GS_TOP3_MIN liquid members with RS). Takeoffs are read for industries only (the study tested them there).
 
 Everything here is pure; theme_radar.build_payload calls emergence(), fallen_leaders() and group_slope(), each in a try.
@@ -158,11 +159,20 @@ def _groups(cols: list[str], industry_of: dict[str, str]) -> dict[str, list[int]
     return g
 
 
+def _last_high(H: pd.DataFrame | None, C: pd.DataFrame) -> np.ndarray:
+    """Tonight's high per column of C (raw: NaN where the name has no bar tonight), or all NaN without H."""
+    if H is None:
+        return np.full(len(C.columns), np.nan)
+    return H.reindex(index=C.index, columns=C.columns).iloc[-1].to_numpy(float) if len(C) else np.full(len(C.columns), np.nan)
+
+
 def emergence(C: pd.DataFrame, V: pd.DataFrame, rs: pd.DataFrame, spy: pd.Series | None,
-              industry_of: dict[str, str]) -> dict:
+              industry_of: dict[str, str], H: pd.DataFrame | None = None) -> dict:
     """PURE. The radar's `emergence` block for the last session: {date, items: {ticker: item}, n, rules}. Items are the names
     on the list (5-6 points) and the watch tier (4): `p` points, `pr` the frozen logistic's probability, `x` the six inputs
-    [RS, vol63 %, % over the 252-day low, RS line % under its high, RS rise, peers at RS 90+], `ok` 1/0 per input.
+    [RS, vol63 %, % over the 252-day low, RS line % under its high, RS rise, peers at RS 90+], `ok` 1/0 per input, `h`
+    tonight's high (null without a bar tonight or without H): the study's tested entry (pdh) is the first session in the next
+    20 whose high breaks the prior day's, so tonight's high is the price that entry would fill at or above.
     `n` = {flag, watch, eligible}. spy: the benchmark's closes (indexed like C); without it input 4 reads 0."""
     Cf, Vf = _prep(C, V)
     R = rs.reindex(index=C.index, columns=C.columns).to_numpy(float)
@@ -171,6 +181,7 @@ def emergence(C: pd.DataFrame, V: pd.DataFrame, rs: pd.DataFrame, spy: pd.Series
          else np.full(len(C), np.nan))
     cols = list(C.columns)
     groups = _groups(cols, industry_of)
+    hi = _last_high(H, C)
     items, n = {}, {"flag": 0, "watch": 0, "eligible": 0}
     for j, tk in enumerate(cols):
         c = Ca[:, j]
@@ -188,7 +199,7 @@ def emergence(C: pd.DataFrame, V: pd.DataFrame, rs: pd.DataFrame, spy: pd.Series
         x = [s["rs"], s["vol63"], s["off_low252"], s["rsl_dd252"], s["rs_rise63"], s["peers_rs90"]]
         items[tk] = {"p": s["points"], "pr": _rd(s["prob"], 3),
                      "x": [_rd(x[0], 0), _rd(x[1], 3), _rd(x[2], 1), _rd(x[3], 1), _rd(x[4], 0), _rd(x[5], 0)],
-                     "ok": em_passes(s)}
+                     "ok": em_passes(s), "h": _rd(hi[j], 2)}
     return {"date": C.index[-1].strftime("%Y-%m-%d") if len(C) else None, "items": dict(sorted(items.items())),
             "n": n, "rules": em_rules()}
 
@@ -209,6 +220,7 @@ FL_LIQ_DV = 20e6
 FL_LIQ_PX = 5.0
 FL_RECENT = 10             # the card lists triggers from the last 10 sessions (ours: about 3.5 fire a week)
 FL_ARMED_MAX = 40          # armed names written, nearest to their 200-day first (ours; size cap)
+FL_PDH_LOOK = 20           # the tested entry: the first prior-day-high break within 20 sessions of the trigger (common.py pdh)
 
 
 def _sma(x, n):
@@ -283,14 +295,21 @@ def fl_signal(C, V, RS, A: dict | None = None) -> dict:
     return out
 
 
-def fallen_leaders(C: pd.DataFrame, V: pd.DataFrame, rs: pd.DataFrame, qqq: pd.Series | None = None,
-                   recent: int = FL_RECENT) -> dict:
-    """PURE. The radar's `fallen` block: {date, items, armed, tape_up, rules}.
-    items {ticker: {ma200: date|null, rs80: date|null, dep: % fall, pk: [peak date, close], lo: low date, rs, c, s200}}: ex-leaders
-    whose first 200SMA reclaim or RS-80 cross since the post-peak low came in the last `recent` sessions.
-    armed {ticker: {dep, pk, s200, gap (% the close is under the 200-day), rs, c}}: ex-leaders that fell 35%+ and lost RS 50,
-    not back over the 200-day since the low (the FL_ARMED_MAX nearest to it). tape_up = QQQ over its 200SMA (shown, not required)."""
+def fallen_leaders(C: pd.DataFrame, V: pd.DataFrame, rs: pd.DataFrame, H: pd.DataFrame | None = None,
+                   recent: int = FL_RECENT, O: pd.DataFrame | None = None) -> dict:
+    """PURE. The radar's `fallen` block: {date, items, armed, n_armed, rules}.
+    items {ticker: {ma200: date|null, rs80: date|null, dep: % fall, pk: [peak date, close], lo: low date, rs, c, s200, h, pe}}:
+    ex-leaders whose first 200SMA reclaim or RS-80 cross since the post-peak low came in the last `recent` sessions. h = tonight's
+    high (raw; null without a bar or without H). pe = the 200-day trigger's tested entry (the first session within FL_PDH_LOOK
+    after it whose high broke the prior day's, filled at max(open, prior high)): [date, fill price, 0] once it came, [null, h,
+    sessions left] while it can still come (then a break of tonight's high is that entry), [null, null, 0] when the window
+    passed with none; null without an ma200 trigger or without H.
+    armed {ticker: {dep, pk, s200, gap (% the 200-day is above the close), rs, c, h}}: ex-leaders that fell 35%+ and lost RS 50,
+    not back over the 200-day since the low (the FL_ARMED_MAX nearest to it). (The study's QQQ-over-its-200-day split is quoted
+    on the card from the study; the radar carries no QQQ read: field dropped 2026-12-25, it was always null.)"""
     Cf, Vf = _prep(C, V)
+    Hr = H.reindex(index=C.index, columns=C.columns).to_numpy(float) if H is not None else None
+    Oa = O.reindex(index=C.index, columns=C.columns).to_numpy(float) if O is not None else None
     R = rs.reindex(index=C.index, columns=C.columns).to_numpy(float)
     Ca, Va = Cf.to_numpy(float), Vf.to_numpy(float)
     dates = [d.strftime("%Y-%m-%d") for d in C.index]
@@ -307,6 +326,7 @@ def fallen_leaders(C: pd.DataFrame, V: pd.DataFrame, rs: pd.DataFrame, qqq: pd.S
             s = now if t == end else fl_signal(c[:t + 1], None, R[:t + 1, j], A)
             if s["fires"] and s["ex_leader"]:
                 rec[s["trigger"]] = (t, s)
+        h = _rd(Hr[end, j], 2) if Hr is not None else None
         if rec:
             t_last, s_last = max(rec.values(), key=lambda v: v[0])
             p, lo = s_last["p"], s_last["lo"]
@@ -314,20 +334,33 @@ def fallen_leaders(C: pd.DataFrame, V: pd.DataFrame, rs: pd.DataFrame, qqq: pd.S
                          "rs80": dates[rec["rs80"][0]] if "rs80" in rec else None,
                          "dep": _rd(s_last["depth"] * 100), "pk": [dates[p], _rd(s_last["peak"], 2)], "lo": dates[lo],
                          "rs": None if not np.isfinite(R[end, j]) else int(R[end, j]), "c": _rd(c[end], 2),
-                         "s200": _rd(A["s200"][end], 2)}
+                         "s200": _rd(A["s200"][end], 2), "h": h,
+                         "pe": fl_pdh_entry(Hr[:, j], Oa[:, j] if Oa is not None else None, rec["ma200"][0], dates)
+                         if "ma200" in rec and Hr is not None else None}
         elif now["armed"] and now["ex_leader"] and np.isfinite(A["s200"][end]):
             armed[tk] = {"dep": _rd(now["depth"] * 100), "pk": [dates[now["p"]], _rd(now["peak"], 2)],
                          "lo": dates[now["lo"]], "s200": _rd(A["s200"][end], 2),
                          "gap": _rd((A["s200"][end] / c[end] - 1) * 100),
-                         "rs": None if not np.isfinite(R[end, j]) else int(R[end, j]), "c": _rd(c[end], 2)}
+                         "rs": None if not np.isfinite(R[end, j]) else int(R[end, j]), "c": _rd(c[end], 2), "h": h}
     near = sorted(armed, key=lambda k: (armed[k]["gap"] if armed[k]["gap"] is not None else 1e9, k))[:FL_ARMED_MAX]
-    tape = None
-    if qqq is not None:
-        q = qqq.reindex(C.index).ffill(limit=5).to_numpy(float)
-        qs = _sma(q, 200)
-        tape = bool(q[-1] > qs[-1]) if np.isfinite(q[-1]) and np.isfinite(qs[-1]) else None
     return {"date": dates[-1] if dates else None, "items": dict(sorted(items.items())),
-            "armed": {k: armed[k] for k in sorted(near)}, "n_armed": len(armed), "tape_up": tape, "rules": fl_rules()}
+            "armed": {k: armed[k] for k in sorted(near)}, "n_armed": len(armed), "rules": fl_rules()}
+
+
+def fl_pdh_entry(H, O, t_sig: int, dates: list[str], look: int | None = None):
+    """PURE. The 200-day trigger's tested entry (common.py pdh, look FL_PDH_LOOK): the first session k in (t_sig, t_sig + look]
+    with H[k] > H[k-1], filled at max(O[k], H[k-1]) (the prior high when O is None). → [date, fill, 0] once it came; [None,
+    tonight's high, sessions left] while the window is open; [None, None, 0] when it passed with none. A missing bar never
+    breaks."""
+    look = FL_PDH_LOOK if look is None else look
+    H = np.asarray(H, float)
+    end = len(H) - 1
+    for k in range(t_sig + 1, min(end, t_sig + look) + 1):
+        if np.isfinite(H[k]) and np.isfinite(H[k - 1]) and H[k] > H[k - 1]:
+            o = O[k] if O is not None else np.nan
+            return [dates[k], _rd(max(o, H[k - 1]) if np.isfinite(o) else H[k - 1], 2), 0]
+    left = t_sig + look - end
+    return [None, _rd(H[end], 2), left] if left > 0 else [None, None, 0]
 
 
 def fl_rules() -> dict:
@@ -377,10 +410,13 @@ def gs_zone(rank) -> str | None:
 
 def takeoffs(rank: pd.DataFrame) -> pd.DataFrame:
     """PURE. Ranks (sessions x groups) → True where a group enters the top decile after GS_OUT sessions out of it
-    (edge3_groups.takeoff: top & the previous GS_OUT sessions all under GS_TOP)."""
+    (edge3_groups.takeoff: top & the previous GS_OUT sessions all ranked and all under GS_TOP). A session with no rank (the
+    slope not yet computable, too few members) is not "outside": without this the first sessions after a group's slope
+    becomes computable read as take-offs (19 of the 22 the fix removed, 2018-26, were late 2018, the panel's warm-up)."""
     top = (rank >= GS_TOP)
     prev = top.astype(float).shift(1).rolling(GS_OUT, min_periods=GS_OUT).max()
-    return top & (prev == 0)
+    ranked = rank.shift(1).notna().rolling(GS_OUT, min_periods=GS_OUT).sum() == GS_OUT
+    return top & (prev == 0) & ranked
 
 
 def group_slope(C: pd.DataFrame, V: pd.DataFrame, rs: pd.DataFrame, baskets: dict[str, dict[str, list[str]]],

@@ -1267,22 +1267,28 @@ def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.D
                                                generated_at, first_run=lh_first_run))
         except Exception as e:  # noqa: BLE001  (same: never fatal)
             print(f"::warning::theme_radar: leader health failed, left out this run: {e!r}")
-        payload.update(leader_edges_blocks(C, V, flags.get("_rs"), bclose, baskets))
+        payload.update(leader_edges_blocks(C, V, flags.get("_rs"), bclose, baskets, bars))
     return payload
 
 
 def leader_edges_blocks(C: pd.DataFrame, V: pd.DataFrame, rs: pd.DataFrame, bench: pd.Series | None,
-                        baskets: dict[str, dict[str, list[str]]]) -> dict:
+                        baskets: dict[str, dict[str, list[str]]],
+                        bars: dict[str, pd.DataFrame] | None = None) -> dict:
     """PURE. The three study edges (LEADER-EDGES, schema 10; scripts/leader_edges.py, knowledge/leader-edges-2026-12.md):
     {"emergence", "fallen", "group_slope"}, each worked out in a try of its own and left out (with a warning) if it fails, so
-    one block never costs the radar or the other two. An industry is a stock's first Finviz industry, as in the study."""
+    one block never costs the radar or the other two. An industry is a stock's first Finviz industry, as in the study.
+    bars: the raw bars (high, open) for tonight's high `h` and the 200-day trigger's tested entry `pe`; None leaves them null."""
     ind_of = {}
     for g, tickers in baskets.get(BASKET_TYPE_INDUSTRY, {}).items():
         for t in tickers:
             ind_of.setdefault(yahoo_symbol(t), g)
+    H = O = None
+    if bars:
+        H, O = (pd.DataFrame({s: b[f] for s, b in bars.items() if f in b}).reindex(index=C.index, columns=C.columns)
+                for f in ("high", "open"))
     out = {}
-    for key, fn in (("emergence", lambda: leader_edges.emergence(C, V, rs, bench, ind_of)),
-                    ("fallen", lambda: leader_edges.fallen_leaders(C, V, rs)),
+    for key, fn in (("emergence", lambda: leader_edges.emergence(C, V, rs, bench, ind_of, H=H)),
+                    ("fallen", lambda: leader_edges.fallen_leaders(C, V, rs, H=H, O=O)),
                     ("group_slope", lambda: leader_edges.group_slope(C, V, rs, baskets, sym=yahoo_symbol))):
         try:
             out[key] = fn()
