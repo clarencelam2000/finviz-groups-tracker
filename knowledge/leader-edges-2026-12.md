@@ -168,6 +168,9 @@ lose.
 - No portfolio sim of any of the three lists (the sizing sub-study owns that).
 - Edge 2's 252-session window misses slow comebacks (51% of option 4's 200SMA events); those paid about 0R.
 - Edge 3's member trades and take-offs were run on industries only; themes are not tested through entries.
+- Theme baskets: the study's used `dedupe_themes` on today's theme lists (the panel has no sub-theme file); the app ranks the radar's
+  theme baskets, which keep a stock in many themes only in its home themes (sub-theme votes). A few multi-theme stocks sit
+  differently, so the app's theme ranks can differ a little from the tested ones (themes are an upper bound anyway).
 - Survivorship everywhere (today's lists). Earnings and fundamentals are not used.
 - No live record yet (unlike the leader-health card): the radar writes tonight's lists but does not log them. A sprint row.
 
