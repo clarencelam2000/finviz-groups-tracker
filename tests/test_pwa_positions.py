@@ -1096,6 +1096,10 @@ def test_closed_section_excludes_grace_rows_no_dupes(server):
         html = page.inner_html("#positions-content")
         assert "HIST1" in html
         assert html.count("GRC1") == 1, "a grace-window row must not also be duplicated in the Closed section"
+        # LAB-FLIP: every closed trade, grace rows included, as a chart flipper with its result.
+        page.evaluate("document.querySelector('[data-deck=positions-closed]').click()")
+        flip = page.inner_text("#chart-flip")
+        assert "1 / 2" in flip and "GRC1" in flip and "entry" in flip
         browser.close()
 
 
