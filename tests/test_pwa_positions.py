@@ -1133,11 +1133,11 @@ def test_trade_form_opens_with_its_ticker_in_view(server):
         _mock_worker(page, positions_rows=[_pos_row()])
         _boot(page, signed_in=True)
         page.add_style_tag(content=".sticky{position:sticky}.top-0{top:0}#positions-content{padding:900px 0}")
+        gap = """() => { const f = document.getElementById('manual-form'); return f ? Math.round(f.getBoundingClientRect().top
+                      - document.getElementById('top-bar').getBoundingClientRect().bottom) : null; }"""
         for call in ("tookOpen('')", "tookOpen('AMD')", "manualOpenFromLookup('AMD')"):
             page.evaluate("window.switchTab('today', true)")
             page.evaluate(f"window.{call}")
-            gap = """() => { const f = document.getElementById('manual-form'); return f ? Math.round(f.getBoundingClientRect().top
-                      - document.getElementById('top-bar').getBoundingClientRect().bottom) : null; }"""
             wait_until(page, lambda: page.evaluate(gap) in (7, 8, 9))
             assert page.evaluate("document.getElementById('manual-ticker').getBoundingClientRect().bottom") < 700
         browser.close()
