@@ -280,6 +280,12 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 246 | The app's Top 30 (same-close RS), 2018–26 | U&R 21EMA | 21 rising, #1 by RS in its industry, last close under the 9EMA (from above it: +0.25) | ≤ 1 ATR | app rules (no two-close) | any | 1,013 | +1.35 | | | | | +0.89 / +1.66 | [se] |
 | 261 | same as 238, any session of the 15% pullback (break to 126 sessions, no new high yet) whose close scores +3 on the leader-health score (+1 close ≥ 10% over the 200SMA, +1 industry peers' median RS ≥ 75, +1 close over the 50SMA, −1 under the 200SMA, −1 RS < 80; all sessions +0.57) | U&R of the prior-day low the next session only, "p" fill | in the score | none | close < 50SMA | any (QQQ under its 200SMA: +0.03, n 1,690) | 7,940 | +1.09 (−2: +0.35, n 51,746) | 15 | 13.17 | −1.12 | 4.7% | +1.26 / +1.02 | [lhs] |
 | 262 | same as 238, leader-health score +3 at the break close | first U&R of the prior-day low within 40 sessions, "p" fill | in the score | none | close < 50SMA | any | 523 | +1.29 (4 of 4 green +0.96) | 23 | 9.01 | −1.03 | 4.8% | +0.88 / +1.44 | [lhs] |
+| 263 | Radar names, liquid, RS 40–89, not RS 90 in 63 sessions, 5–6 of six early-emergence points (walk-forward 2020–26) | next prior-day-high break within 20 sessions, filled at max(open, prior high) | in the points | none | close < 50SMA | any (QQQ < 200SMA +0.20) | 7,352 | +0.99 (rest +0.29; matched +0.58) | 18 | 10.51 | −1.09 | 5.2% | +1.41 / +0.60 | [le] |
+| 264 | same as 263 | the signal-day close | in the points | none | close < 50SMA | any | 7,437 | +0.65 (rest −0.05) | 16 | 10.09 | −1.15 | 4.1% | +0.96 / +0.38 | [le] |
+| 265 | Ex-leader (RS 90+ at a 252-day closing high within 126 sessions before the peak) that fell 35%+ with RS < 50 since, first close back over the 200SMA since the low, 2018–26 | next prior-day-high break within 20 sessions | none | prior-day-low stop | close < 50SMA | any | 1,071 | +0.32 (never-leaders +0.04; noise p 0.11) | 24 | 4.39 | −0.99 | 2.6% | +0.75 / +0.13 | [le] |
+| 266 | same ex-leader, RS crossing up through 80, first since the low | the signal-day close | none | none | close < 50SMA | any | 587 | +1.24 (never-leaders +0.14; 2025 +8.54) | 20 | 9.85 | −0.98 | 3.1% | +0.43 / +1.60 | [le] |
+| 267 | Liquid RS ≥ 90 members of industries in the 9th decile by 200-day slope rank (weekly dates 2018–26) | next prior-day-high break within 20 sessions | none | none | close < 50SMA | any | 7,166 | +1.03 (decile 10 +0.34) | 19 | 9.76 | | | +0.90 / +1.09 | [le] |
+| 268 | Top 3 by RS of an industry that just entered the top 10% by 200-day slope after 63 sessions out | next prior-day-high break within 20 sessions | none | none | close < 50SMA | any | 744 | −0.14 (its other members +0.26; other groups' top 3 +0.35) | 17 | | | 2.3% | −0.20 / −0.11 | [le] |
 
 Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-sources/tune.py`,
 `tune_results.csv`). [b] same doc § Round 2 (`knowledge/picks-sources/exits.py` + `cuts*.py`,
@@ -289,6 +295,7 @@ Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-s
 [p] `knowledge/market-breadth-study-2026-12.md` § 4d (`scripts/analyze_billboard_signs.py`; noise band, neighbours and years in `knowledge/market_breadth/billboard_signs.md`).
 [lg] `knowledge/leader-greens-2026-12.md` option 1 (`scripts/leader_greens/build_opt1.py`, `addon_opt1_fills.py`, `opt1_green_flags.py`). [lg2] / [lg4] / [lg5] same doc, options 2 / 4 / 5 (`knowledge/leader_greens/optN_REPORT.md`, `scripts/leader_greens/optN/`).
 [lhs] same doc, § The leader-health score (rows 261–262; `scripts/leader_greens/score/build_states.py`, `analyze_score.py`; numbers `knowledge/leader_greens/lh_score_card_table.json`). The score was picked on the same 2018–26 sample (not out of sample); the live record `data/themes/leader_health_signals.csv` is its fresh test.
+[le] `knowledge/leader-edges-2026-12.md` (rows 263–268; `scripts/leader_greens/edges/`, tables `knowledge/leader_greens/edges/`). Honest entries only; 0.02 ATR slippage a side; stop 0.1 ATR under the entry day's low unless named.
 
 ## Definitions
 
