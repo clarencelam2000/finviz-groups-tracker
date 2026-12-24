@@ -125,8 +125,10 @@ def test_block_and_chip_show_the_tested_result():
     h = _js("topRsChecklistBlockHtml", row, **_ctx(GOOD, [row]))
     assert h.count("top-rs-checks-tested") == 1
     for frag in ("+1.44R a trade (3,108)", "4 or fewer −0.06R (6,033)", "15% won", "Since 2022 +0.97R against +0.21R",
-                 "Ahead in 7 of 9 years", "lost money in 4 of them", "stop at that day&#39;s low", "close under the 50-day",
-                 "picked on these same years"):
+                 "Ahead in 7 of 9 years", "lost money in 4 of the 9 (2018, 2021, 2022, 2026)",
+                 "without its best 3 trades +1.27R", "9 and 21EMA rising", "no wider than 1 ATR",
+                 "stop at that day&#39;s low", "close under the 50-day", "picked on these same years",
+                 "count out of 5 (no U&amp;R today, so no stop to read) wasn&#39;t tested"):
         assert frag.replace("&#39;", "'") in h.replace("&#39;", "'"), frag
     low = h.lower()
     assert "skip" not in low and "size" not in low and "avoid" not in low          # facts, no advice
