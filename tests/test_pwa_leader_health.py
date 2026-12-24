@@ -306,7 +306,7 @@ def test_stop_width_block_states_the_caveat_and_the_bar_without_advice():
     assert "+0.27R (≤ 0.3 ATR, 815)" in t and "+0.08R (over 0.7 ATR, 115)" in t
     assert "+0.33R" in t and "+0.62R" in t and "Top 30" in t
     assert "Not past the app's bar for study results (rule 15)" in t and "noise floor" in t and "look-ahead" in t
-    assert "MAR +0.00 all years, +0.02 since 2022" in t
+    assert "MAR gap +0.00 all years, +0.02 since 2022" in t and "2024–26" in t
     advice = re.compile(r"\b(skip|wait|avoid|tighter stop|wider stop|size|sizing down|use a)\b", re.I)
     assert not advice.search(t.replace("sized on the width", "")), advice.search(t)
     h = _js("leaderHealthStopWidthHtml", ITEMS["AIR"])
