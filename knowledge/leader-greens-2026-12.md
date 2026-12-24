@@ -236,7 +236,9 @@ critique (`review_method.md`) and the U&R fill recheck for issue #710 (`fills_RE
   (+0.06R on honest fills); option 5's level-vs-close gap (not settled); the E6 row; the model-book counts.
 - **Known issues, not yet rerun:**
   - New-high rates count late events that hit but drop late misses: with only events that have 120 sessions left, the
-    4-flag rate is 70.4% (not 71.8%) and the base 57.1% (not 58.1%).
+    4-flag rate is 70.4% (not 71.8%) and the base 57.1% (not 58.1%). The final-top rate has the same lean: on breaks
+    with 250 sessions after them, 4 flags 18.7% (not 13.7%), none 44.7%, all breaks 31.6% (not 28%). The app card uses
+    the corrected figures (`knowledge/leader_greens/card_numbers.json`, below).
   - Split-adjusted price is used as a feature (`price_log`, `lib_price`); the repo's feature-library rule says the price
     must be split-undone. In option 2 it carries signal (AUC 0.33 on the 2x label), so option 2's model AUCs may lean on
     it. The $5 floor on adjusted prices also drops early NVDA and SMCI sessions.
@@ -275,7 +277,7 @@ sim for options 1–4.
 
 | Finding | Baseline | Checks passed | Where it goes | Told the owner |
 |---|---|---|---|---|
-| Option 1 green-flag count at a 15% break | all breaks +0.56R / 58% new high | halves, years, two overlapping depths, thresholds from the tops study (same data); hourly check on 2024–26 | Candidate card or Lab line on a Top RS name in a 10–20% pullback: "3 of 4 green flags"; owner's call | 2026-12-24 |
+| Option 1 green-flag count at a 15% break | all breaks +0.56R / 57% new high (corrected) | halves, years, two overlapping depths, thresholds from the tops study (same data); hourly check on 2024–26; without the best 3 trades 4 flags +0.56R, 0 flags +0.18R | Results card + Picks chip (level 3), owner yes 2026-12-24: LEADER-HEALTH (`scripts/leader_health.py`, Today / Lookup / Picks, live record `data/themes/leader_health_signals.csv`), Lab `leader-greens` | 2026-12-24 |
 | Stop ≤ 0.5 ATR on level entries (width at the fill) | same entry, all stops | halves, 9 / 9 years, tapes; hourly size about 15–30% under daily | Lab finding; maybe a stop-width fact on the U&R card; owner's call | 2026-12-24 |
 | Published U&R figures and the hindsight fill | Lab rebuild | issue #710 recheck | nowhere: nothing published was inflated; level-vs-close needs 5-minute or owner fills | 2026-12-24 |
 | Early-emergence flag | same RS bucket | halves, tapes, every entry; 4 of 7 years | Lab; needs a live score pipeline first | 2026-12-24 |
@@ -294,6 +296,12 @@ point there; change `PANEL` in `lg_core.py` to your copy). Inputs: extract the q
 3. `python3 -I analyze_events.py opt1/events_15.parquet opt1/an15 --lib opt1/lib_15.parquet --labels nh60,nh120,final250,rs90_at63,race_2_1,half_back60,leg2x_250 --main-r E2_R_st_01atr_daylow_x_s50` (and `events_15b` with `--main-r E5_R_st_01atr_daylow_x_s50`)
 4. `python3 -I opt1_green_flags.py` → check figure: 15% depth, 4 greens, n 748, new high ≤ 120 0.718, E5 R +0.956.
 5. `python3 -I build_model_book.py` → 2,372 runs, 655 core.
+6. The app's numbers and its nightly code (LEADER-HEALTH, 2026-12-24): `python3 -I card_numbers.py` →
+   `knowledge/leader_greens/card_numbers.json` (per green count: corrected new-high and final-top rates, the E5 trade's
+   full EV notes, without the best 1 / 3, halves, years, the ≤ 0.5 ATR cell; copied into the PWA's `LEADER_HEALTH_HISTORY`).
+   `python3 -I parity_live.py` runs `scripts/leader_health.py` on the panel: all 4,989 breaks, their four flags and their
+   E5 entry day, stop width and R equal the study's (2026-12-24 run: 4,989 / 4,989, every column 1.0000).
+   `make_lh_fixture.py` writes the real-break test fixture.
 Options 2–5: each `optN/` folder's scripts carry their own Rerun block (see the copied REPORTs).
 
 **Who ran what:** option 1, the shared code, the model-book list and this write-up: the main session (Claude, default

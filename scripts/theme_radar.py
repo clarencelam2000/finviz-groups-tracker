@@ -53,6 +53,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import leader_health  # noqa: E402
 import yahoo_splits  # noqa: E402
 from price_history import yahoo_symbol  # noqa: E402
 from theme_breadth import (  # noqa: E402
@@ -64,12 +65,14 @@ RADAR_JSON = THEMES_DIR / "radar_recent.json"
 # RADAR_WAVES_JSON — burst counts per basket only (~1/10 the size), so the Today tab's "New burst
 # waves" line doesn't download the full radar file (RADAR-TODAY-SIZE).
 RADAR_WAVES_JSON = THEMES_DIR / "radar_waves.json"
-SCHEMA = 8  # 2: + coverage {symbols, priced}; 3: idx compounds the median daily move (was mean)
+SCHEMA = 9  # 2: + coverage {symbols, priced}; 3: idx compounds the median daily move (was mean)
 #            4: + trend template / RS / 52-week high (LEADERS: name fields rs, tt, h52, nh; counts tt, tt_n, nh)
 #            5: + RS line vs SPY (RS-LINE-RADAR: name field rsl; counts rsl, rslp; waves rsl_names)
 #            6: + close, ATR, ADR% and 9/21 EMA + 50 SMA levels per name (SCREEN-LEVELS: c, atr, adr, e9, e21, s50)
 #            7: + close ÷ 40-day SMA and its rank among the Top RS pre-filter (MOM40: m40, m40r; waves m40_ranks)
 #            8: + rested-leg setups (RESTED-LEG: top-level `rested`, copied to waves; see RL_* below)
+#            9: + top RS leaders in a 15% pullback (LEADER-HEALTH: top-level `leader_health`, copied to waves;
+#               scripts/leader_health.py LH_*); bars keep the open (the tested stop fills at a gap's open)
 
 # ── Prices ──────────────────────────────────────────────────────────────────
 # CHART_URL — Yahoo v8 chart, one symbol, daily OHLCV.
@@ -163,9 +166,10 @@ MIN_SESSION_PRICED_SHARE = 0.5
 
 # ── Fetch ───────────────────────────────────────────────────────────────────
 def bars_from_chart(payload: dict, log: list | None = None) -> pd.DataFrame | None:
-    """PURE. v8 chart payload → DataFrame[close, volume, high, low] indexed by ET session date, or None.
+    """PURE. v8 chart payload → DataFrame[close, volume, high, low, open] indexed by ET session date, or None.
     high/low (SCREEN-LEVELS, schema 6) feed only the per-name ATR / ADR% (level_facts); a
-    missing high or low is NaN and never drops a bar.
+    missing high or low is NaN and never drops a bar. open (schema 9) is for the leader-health tested stop, which
+    fills at the open when a session gaps through it.
 
     Cleaned first (yahoo_splits.clean_chart, SPLIT-ADJ): listed splits Yahoo left unadjusted
     are applied; a bad-data jump (no listed split, no volume) starts the bars after it. When
@@ -178,7 +182,7 @@ def bars_from_chart(payload: dict, log: list | None = None) -> pd.DataFrame | No
         q = res["indicators"]["quote"][0]
         ts = res.get("timestamp")
         close, vol = q.get("close"), q.get("volume")
-        hi, lo = q.get("high"), q.get("low")
+        hi, lo, op = q.get("high"), q.get("low"), q.get("open")
     except (KeyError, IndexError, TypeError):
         return None
     if not ts or not close or len(ts) != len(close):
@@ -189,8 +193,10 @@ def bars_from_chart(payload: dict, log: list | None = None) -> pd.DataFrame | No
         hi = [None] * len(ts)
     if not lo or len(lo) != len(ts):
         lo = [None] * len(ts)
+    if not op or len(op) != len(ts):
+        op = [None] * len(ts)
     f = lambda xs: [np.nan if x is None else float(x) for x in xs]  # noqa: E731
-    df = pd.DataFrame({"close": f(close), "volume": f(vol), "high": f(hi), "low": f(lo)},
+    df = pd.DataFrame({"close": f(close), "volume": f(vol), "high": f(hi), "low": f(lo), "open": f(op)},
                       index=_et_dates(ts))
     df = df[~df.index.duplicated(keep="last")].dropna(subset=["close"])
     return df if len(df) else None
@@ -1094,10 +1100,12 @@ def mom_ranks(names: dict[str, list], fields: list[str]) -> dict[str, int]:
 def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.DataFrame],
                   sessions=RADAR_SESSIONS, generated_at: str | None = None,
                   symbols_total: int | None = None, bench: pd.DataFrame | None = None,
-                  prev_rested: dict | None = None) -> dict:
+                  prev_rested: dict | None = None, lh_logged: list[dict] | None = None) -> dict:
     """PURE. Members per basket type + bars per Yahoo symbol → the radar_recent.json dict.
     bench: RS_BENCH_SYMBOL's bars (close column) for the RS line; None leaves it out.
-    prev_rested: the stored file's `rested` block (rested_legs carries its forming names one session)."""
+    prev_rested: the stored file's `rested` block (rested_legs carries its forming names one session).
+    lh_logged: the rows already in leader_health.LH_SIGNALS_CSV; when given, tonight's new rows go in
+    payload["_lh_new"] (main() appends them and drops the key) and the live tally in leader_health.live."""
     C = trim_thin_sessions(pd.DataFrame({s: b["close"] for s, b in bars.items()}).sort_index())
     V = pd.DataFrame({s: b["volume"] for s, b in bars.items()}).reindex(index=C.index, columns=C.columns)
     bclose = bench["close"].reindex(C.index) if bench is not None and len(bench) else None
@@ -1155,7 +1163,35 @@ def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.D
             payload["reclaims"] = reclaims(C, H, L, flags, baskets.get(BASKET_TYPE_INDUSTRY, {}), d, bclose)
         except Exception as e:  # noqa: BLE001  (one card must never cost the night's radar)
             print(f"::warning::theme_radar: reclaim list failed, left out this run: {e!r}")
+        try:
+            payload.update(leader_health_block(C, V, bars, flags["_rs"], baskets.get(BASKET_TYPE_INDUSTRY, {}), lh_logged,
+                                               generated_at))
+        except Exception as e:  # noqa: BLE001  (same: never fatal)
+            print(f"::warning::theme_radar: leader health failed, left out this run: {e!r}")
     return payload
+
+
+def leader_health_block(C: pd.DataFrame, V: pd.DataFrame, bars: dict[str, pd.DataFrame], rs: pd.DataFrame,
+                        industries: dict[str, list[str]], logged: list[dict] | None = None,
+                        logged_at: str | None = None) -> dict:
+    """PURE. {"leader_health": block} (+ "_lh_new": new signal rows when `logged` is given): top RS leaders in a 15%
+    pullback on the last session (scripts/leader_health.py; LEADER-HEALTH, schema 9). An industry is a stock's first
+    Finviz industry, as in the study (knowledge/leader-greens-2026-12.md option 1)."""
+    H, L, O = (pd.DataFrame({s: b[f] for s, b in bars.items() if f in b}).reindex(index=C.index, columns=C.columns)
+               for f in ("high", "low", "open"))
+    ind_of = {}
+    for g, tickers in industries.items():
+        for t in tickers:
+            ind_of.setdefault(yahoo_symbol(t), g)
+    block = leader_health.leader_health(C, H, L, V, rs, ind_of, O=O)
+    out = {"leader_health": block}
+    if logged is not None:
+        have = {(r.get("kind"), r.get("break_date"), r.get("ticker")) for r in logged}
+        new = leader_health.signal_rows(C, H, L, V, rs, ind_of, have, logged_at, O=O)
+        out["_lh_new"] = new
+        rows = logged + [dict(zip(leader_health.LH_SIGNAL_COLS, r)) for r in new]
+        block["live"] = leader_health.score([{k: str(v) for k, v in r.items()} for r in rows], C, L, O)
+    return out
 
 
 # radar_waves.json carries, besides each basket's burst series (Today wave line, Picks ⚡ chip):
@@ -1204,6 +1240,8 @@ def waves_payload(payload: dict) -> dict:
         out["rested"] = payload["rested"]
     if payload.get("reclaims") is not None:
         out["reclaims"] = payload["reclaims"]
+    if payload.get("leader_health") is not None:
+        out["leader_health"] = payload["leader_health"]
     return out
 
 
@@ -1307,8 +1345,14 @@ def main(argv=None) -> int:
         prev_rested = json.loads(RADAR_WAVES_JSON.read_text()).get("rested") if RADAR_WAVES_JSON.exists() else None
     except (OSError, ValueError):
         prev_rested = None   # never fatal: without it a trigger on a name that slipped out of the top 20 is missed
+    try:
+        lh_logged = leader_health.read_signals()
+    except (OSError, ValueError) as e:
+        print(f"::warning::theme_radar: leader-health signal log not read, no live tally this run: {e!r}")
+        lh_logged = None
     payload = build_payload(baskets, bars, generated_at=stamp, symbols_total=len(symbols), bench=bench,
-                            prev_rested=prev_rested)
+                            prev_rested=prev_rested, lh_logged=lh_logged)
+    lh_new = payload.pop("_lh_new", [])
     if not payload["dates"]:
         print("::error::theme_radar: no session left after dropping thin ones; keeping the old radar files")
         return 1
@@ -1336,6 +1380,10 @@ def main(argv=None) -> int:
     n_rl = append_rested_signals(rl, logged_at=payload.get("generated_at"))
     print(f"rested legs on {rl.get('date')}: " + ", ".join(f"{t} {it['st']}" for t, it in (rl.get("items") or {}).items())
           + f"; {n_rl} new signal(s) logged")
+    n_lh = leader_health.append_signals(lh_new)
+    lh = payload.get("leader_health") or {}
+    print(f"leader health on {lh.get('date')}: {len(lh.get('items') or {})} leaders in a 15% pullback, "
+          f"{len(lh.get('gone') or {})} left lately; {n_lh} new signal row(s) logged")
     return 0
 
 
