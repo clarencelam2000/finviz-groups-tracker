@@ -858,6 +858,50 @@
       obs.observe(document.body);
     }
 
+    // JUMP-TO (2026-12-24): every link that lands on a spot in a page goes through here. scrollIntoView put the spot
+    // behind the sticky header, and anything that loaded above it afterwards (Lab's trade lists) pushed it away.
+    // find() is asked again on each pass, because a redraw replaces the element. The spot is held until a touch,
+    // wheel, key or new screen, or JUMP_HOLD_MS (longest wait for slow data). No smooth scroll: over a long page it lags and lands off.
+    // JUMP_GAP_PX: space left between the header and the spot. under() = height of a second sticky row, if any.
+    const JUMP_HOLD_MS = 15000;
+    const JUMP_GAP_PX = 8;
+    let _jumpGo = null;   // re-applies the held jump; render() uses it instead of the tab's saved position
+    function jumpTo(find, { under = null } = {}) {
+      if (_navScrollStop) _navScrollStop();
+      let y = null, at = null, tall = null;   // wanted spot; where the page ended up; page height then
+      const go = () => {
+        const el = find();
+        if (!el || !el.getClientRects().length) return;
+        const bar = document.getElementById('top-bar').offsetHeight + (under ? under() : 0);
+        y = Math.max(0, Math.round(window.scrollY + el.getBoundingClientRect().top - bar - JUMP_GAP_PX));
+        window.scrollTo(0, y);
+        at = window.scrollY;
+        tall = document.documentElement.scrollHeight;
+      };
+      // A scroll with no touch on the page (iPhone status-bar tap, scrollbar drag): moved, though nothing grew.
+      const moved = () => {
+        if (at === null || document.documentElement.scrollHeight !== tall || Math.abs(window.scrollY - at) <= JUMP_GAP_PX) return;
+        y = window.scrollY;
+        stop();
+      };
+      go();
+      const ends = ['touchstart', 'wheel', 'keydown', 'pointerdown'];
+      const obs = new ResizeObserver(go);
+      const timer = setTimeout(() => stop(), JUMP_HOLD_MS);
+      function stop() {
+        obs.disconnect(); clearTimeout(timer);
+        ends.forEach(t => window.removeEventListener(t, stop, true));
+        window.removeEventListener('scroll', moved);
+        _navScrollStop = _jumpGo = null;
+        if (y !== null) _navScroll[_navIndex] = y;
+      }
+      _navScrollStop = stop;
+      _jumpGo = go;
+      window.addEventListener('scroll', moved, { passive: true });
+      ends.forEach(t => window.addEventListener(t, stop, { capture: true, passive: true }));
+      obs.observe(document.body);
+    }
+
     // Pure: write hash at index i. A push drops the forward entries (as the browser does).
     function navLogSet(log, i, hash, truncate) {
       const out = (truncate ? log.slice(0, i) : log.slice());
@@ -5434,8 +5478,7 @@
       container.querySelectorAll('.part-row').forEach(btn => btn.addEventListener('click', () => toggleGroupOpen('participation', pKind, btn.dataset.name)));
       container.querySelectorAll('.part-ep-name').forEach(btn => btn.addEventListener('click', () => {
         if (!isGroupOpen('participation', pKind, btn.dataset.name)) toggleGroupOpen('participation', pKind, btn.dataset.name);
-        const el = [...container.querySelectorAll('.part-row')].find(x => x.dataset.name === btn.dataset.name);
-        if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        jumpTo(() => [...container.querySelectorAll('.part-row')].find(x => x.dataset.name === btn.dataset.name));
       }));
     }
 
@@ -5713,6 +5756,9 @@
             <span class="w-9 text-right text-xs font-medium">${dHtml}</span>
           </button>`;
       }).join('');
+      const etfFlip = st.view === 'rotation' ? '' : chartFlipDeckButton('etf-board', m.rows.filter(r => !pairOn || (pairs[r.t] && pairs[r.t][pairOn].pair)).map(r => ({ ticker: r.t, company: r.name, group: null,
+        sub: `#${r.rank} by ${m.win.label} return${r.track ? ` · tracks ${escapeHtml(r.track.name)}` : ''}`,
+        facts: `${m.win.label} ${pct(r.ret)}${r.vsSpy === null ? '' : ` · ${r.vsSpy > 0 ? '+' : ''}${r.vsSpy.toFixed(1)}pp vs SPY`} · ${etfTrendHtml(r)}${r.h52 === null ? '' : ` · ${r.h52 === 0 ? 'at 52w high' : `${r.h52.toFixed(1)}% off high`}`}${etfRsHtml(r)}` })), 'ETFs');
       const dates = m.dates, L = dates.length - 1;
       // Rotation view hides the controls that can't change what it draws: none for Sectors (a fixed
       // set of 11), Change vs under Sort → Rank (the pick is by return alone).
@@ -5723,6 +5769,7 @@
         ${pairFilterHtml(Object.values(pairs), pairOn, 'ETFs')}
         <div class="text-[11px] text-slate-500 mb-2">Sector, industry, theme, country and commodity ETFs trading $5M+/day, ranked by return${st.kind === 'all' ? '' : ' within this set'} · ${m.n} ranked · as of ${fmtD(dates[L])} close${m.spyRet === null ? '' : ` · SPY ${m.win.label} ${pct(m.spyRet)}`} · tap to look up
           <button class="text-sky-400 ml-1" onclick="__openHub('guide','etf_board')" aria-label="How is the ETF board worked out?">ⓘ</button></div>
+        <div class="flex mb-2">${etfFlip}</div>
         <div class="rounded-xl bg-slate-800 border border-slate-700 p-3">
           <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
             <div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">Show</span>${pill('etf-view-btn', 'view', 'list', 'List', !rot && !heat)}${pill('etf-view-btn', 'view', 'heat', 'Heat map', heat)}${pill('etf-view-btn', 'view', 'rotation', 'Rotation', rot)}</div>
@@ -6289,8 +6336,7 @@
           if (btn.classList.contains('radar-wave-chip')) state.radarShowAll = true;
           renderThemes();
           if (btn.classList.contains('radar-wave-chip')) {
-            const el = [...container.querySelectorAll('.radar-row')].find(x => x.dataset.name === name);
-            if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+            jumpTo(() => [...container.querySelectorAll('.radar-row')].find(x => x.dataset.name === name));
           }
         }));
         const more = container.querySelector('.radar-more-btn');
@@ -7428,7 +7474,7 @@
     function openThemesView(view) {
       state.themesView = ['participation', 'ranks', 'leaders', 'etfs'].includes(view) ? view : 'radar';
       saveRadarPrefs();
-      switchTab('themes');
+      switchTab('themes', true);
       navViewChanged('themes');  // already on Themes: switchTab pushed nothing
     }
     // SCREEN-SCANS: saved Leaders screens on this device ([{id, name, scr, seen}], LEADER_SCANS_KEY).
@@ -7564,7 +7610,8 @@
       const items = scans.map(x => {
         const syms = leaderScanMatches(data, x.scr);
         const fresh = x.seen ? scanFreshCount(x.seen, date, syms) : 0;
-        return `<button class="today-scan px-2 py-0.5 rounded-full bg-slate-700 text-[11px] text-slate-200" data-id="${esc(x.id)}" onclick="__openLeaderScan(this.dataset.id)">${esc(x.name)} <span class="font-semibold text-slate-100">${syms.length}</span>${fresh ? ` <span class="text-amber-300">${fresh} new</span>` : ''}</button>`;
+        const flip = chartFlipDeckButton(`scan:${x.id}`, syms.map(s => chartFlipStockItem(s, escapeHtml(x.name))).sort((a, b) => ((radarName(data, b.ticker) || {}).rs || 0) - ((radarName(data, a.ticker) || {}).rs || 0)), x.name, 'Flip');
+        return `<span class="inline-flex items-center gap-1 mr-1">${flip}<button class="today-scan px-2 py-0.5 rounded-full bg-slate-700 text-[11px] text-slate-200" data-id="${esc(x.id)}" onclick="__openLeaderScan(this.dataset.id)">${esc(x.name)} <span class="font-semibold text-slate-100">${syms.length}</span>${fresh ? ` <span class="text-amber-300">${fresh} new</span>` : ''}</button></span>`;
       }).join('');
       el.innerHTML = `<div class="today-scans rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 mb-3"><div class="text-xs text-slate-300 mb-1"><span class="font-semibold">Your scans</span> <span class="text-slate-500">(radar ${date ? date.slice(5).replace('-', '/') : ''})</span></div><div class="flex flex-wrap gap-1">${items}</div></div>`;
     }
@@ -8735,7 +8782,7 @@
       return `<div id="lookup-ai-mentions" class="rounded-xl p-4 bg-slate-800 border border-slate-700 mt-3">
           <div class="flex items-center gap-2 mb-2">
             <div class="text-xs font-semibold text-violet-300 uppercase tracking-wider">In the AI notes${data.date ? ' · ' + escapeHtml(fmtD(data.date)) : ''}</div>
-            <button type="button" class="ml-auto text-xs text-sky-400 active:text-sky-300" onclick="switchTab('ai')">AI tab ›</button>
+            <button type="button" class="ml-auto text-xs text-sky-400 active:text-sky-300" onclick="switchTab('ai', true)">AI tab ›</button>
           </div>
           <div class="space-y-2.5">${rows}</div>
           <div class="text-[11px] mt-2 text-slate-500">${hits.length} mention${hits.length === 1 ? '' : 's'}${more}</div>
@@ -8776,7 +8823,7 @@
       const sec = AI_BRIEF_SECTIONS.find(x => x.label === label);
       if (!sec) return;
       if (sec.tab === 'themes' && sec.view) { openThemesView(sec.view); return; }
-      switchTab(sec.tab);
+      switchTab(sec.tab, true);
     };
 
     // Brief tickers → Lookup. Only the Picks and Watch lines name stocks; any other
@@ -8789,7 +8836,7 @@
           `<button type="button" class="ai-brief-ticker font-mono text-sky-300 border-b border-dotted border-sky-400/50" onclick="__aiBriefTicker('${t}')">${t}</button>`));
     }
     window.__aiBriefTicker = function (sym) {
-      switchTab('lookup');
+      switchTab('lookup', true);
       const input = document.getElementById('ticker-input');
       if (!input) return;
       input.value = sym;
@@ -9165,6 +9212,14 @@
       return `<button class="lookup-pin-btn text-xs px-2 py-1 rounded border ${cls} transition-colors" data-pin-type="${type}" data-pin-name="${escapeHtml(name)}"${gAttr}>${pinned ? '★ Pinned' : '☆ Pin'}</button>`;
     }
 
+    // The saved tickers as a chart flipper (groups in the list are left out).
+    function savedFlipHtml(label, list) {
+      const items = () => chartFlipDedupe(list.filter(x => x.type === 'ticker').map(x => chartFlipStockItem(String(x.name).toUpperCase())));
+      const html = chartFlipDeckButton('lookup-' + label, items(), label);
+      _flipDecks['lookup-' + label].live = items;   // the chips draw before the radar file is here
+      return html;
+    }
+
     // Render empty-state chips: pinned > recents > top-momentum data chips.
     // Chips hide when input is non-empty or after any lookup result is shown.
     function renderLookupChips() {
@@ -9183,9 +9238,9 @@
       }
       let sections = '';
       if (pinned.length)
-        sections += `<div><p class="text-xs text-slate-500 mb-1.5">Pinned</p><div class="flex flex-wrap gap-2">${pinned.map(savedChipHtml).join('')}</div></div>`;
+        sections += `<div><div class="flex items-center justify-between mb-1.5"><p class="text-xs text-slate-500">Pinned</p>${savedFlipHtml('Pinned', pinned)}</div><div class="flex flex-wrap gap-2">${pinned.map(savedChipHtml).join('')}</div></div>`;
       if (recents.length)
-        sections += `<div><p class="text-xs text-slate-500 mb-1.5">Recent</p><div class="flex flex-wrap gap-2">${recents.map(savedChipHtml).join('')}</div></div>`;
+        sections += `<div><div class="flex items-center justify-between mb-1.5"><p class="text-xs text-slate-500">Recent</p>${savedFlipHtml('Recent', recents)}</div><div class="flex flex-wrap gap-2">${recents.map(savedChipHtml).join('')}</div></div>`;
       if (dataChips.length)
         sections += `<div><p class="text-xs text-slate-500 mb-1.5">Top momentum today</p><div class="flex flex-wrap gap-2">${dataChips.map(dataChipHtml).join('')}</div></div>`;
       el.innerHTML = `<div class="space-y-3">${sections}</div>`;
@@ -9532,7 +9587,7 @@
       // Set the sub-view first so switchTab pushes one entry (#picks/focus), not two.
       if (s.picks) state.picksView = s.picks;
       if (s.morning) state.morningSubtab = s.morning;
-      switchTab(s.tab);
+      switchTab(s.tab, true);
       if (s.click) { const b = document.querySelector(s.click); if (b) b.click(); }
       if (s.picks) window.__setPicksView(s.picks);
       if (s.morning) window.__setMorningSubtab(s.morning);
@@ -9549,7 +9604,7 @@
       if (peek && !peek.classList.contains('hidden')) closeGroupPeek();
       if (r.kind === 'ticker' || r.kind === 'lookup') { window.__lookupSym(r.t); return; }
       if (r.kind === 'group') {
-        switchTab('lookup');
+        switchTab('lookup', true);
         const input = document.getElementById('ticker-input');
         if (input) input.value = r.name;
         document.documentElement.scrollTop = 0;
@@ -14193,7 +14248,7 @@
     // Grid of the deck: tap a ticker to jump; marked names on top with their actions.
     function chartFlipGridHtml(deck) {
       const marks = chartFlipMarks();
-      const inDeck = deck.items.filter(it => marks.includes(it.ticker)).map(it => it.ticker);
+      const inDeck = [...new Set(deck.items.map(it => it.ticker))].filter(t => marks.includes(t));   // closed trades can repeat a ticker
       const cell = (it, i) => {
         const on = i === _flipIdx, mk = marks.includes(it.ticker);
         return `<button class="flip-cell font-mono text-xs px-2 py-1.5 rounded border ${on ? 'bg-sky-600 text-white border-sky-500' : mk ? 'bg-amber-500/15 text-amber-200 border-amber-500/50' : 'bg-slate-800 text-slate-300 border-slate-700'}" onclick="__chartFlipJump(${i})">${mk ? '★' : ''}${escapeHtml(it.ticker)}</button>`;
@@ -14271,6 +14326,11 @@
       _flipDeck = deckId;
       _flipGrid = false;
       _watchMarkedMsg = '';
+      if (deck.live) {   // facts as of the tap, and again once the radar file lands
+        const waiting = state.radarData === null;
+        deck.items = deck.live();
+        if (waiting) loadRadar().then(() => { deck.items = deck.live(); if (_flipDeck === deckId) renderChartFlip(); });
+      }
       // The list row needs the watchlist to light the name's current list (and list taps load it
       // before saving anyway); ask once if it isn't here yet.
       ensureWatchlistLoaded(() => { if (_flipDeck) renderChartFlip(); });
@@ -14690,7 +14750,7 @@
     }
 
     window.__lookupSym = function (sym) {
-      switchTab('lookup');
+      switchTab('lookup', true);
       const input = document.getElementById('ticker-input');
       if (!input) return;
       input.value = sym;
@@ -14714,7 +14774,7 @@
     }
 
     window.__lookupGroup = function (name, groupKey) {
-      switchTab('lookup');
+      switchTab('lookup', true);
       document.documentElement.scrollTop = 0;
       document.body.scrollTop = 0; // iOS Safari
       doGroupLookup(name, groupKey);
@@ -14894,10 +14954,7 @@
       state.radarTrader = 'all';
       state.radarOpen = [...new Set([...state.radarOpen, name])];
       openThemesView('radar');
-      setTimeout(() => {
-        const el = [...document.querySelectorAll('.radar-row')].find(x => x.dataset.name === name);
-        if (el) el.scrollIntoView({ block: 'start' });
-      }, 60);
+      jumpTo(() => [...document.querySelectorAll('.radar-row')].find(x => x.dataset.name === name));
     };
     // Group detail range pills (GROUP-DETAIL).
     window.__gdRange = function (key) {
@@ -16184,7 +16241,7 @@
     function showPicksForGroup(name) {
       state.pickFilters = normalizePickFilters(Object.assign({}, state.pickFilters, { group: name }));
       savePickFilters();
-      switchTab('picks');
+      switchTab('picks', true);
     }
     // SCREEN-EXT / SCREEN-RANGES inputs (screenExtRowsHtml etc. call this).
     window.__setPickScreen = function (group, key, field, value) {
@@ -17852,14 +17909,14 @@
       el.innerHTML = restedTodayHtml(rd, restedQqqOn(state.marketState));
       el.querySelectorAll('.today-rested-name').forEach(b => b.addEventListener('click', () => window.__lookupSym(b.dataset.sym)));
       const fb = el.querySelector('.today-rested-flip');
-      if (fb && rd) fb.addEventListener('click', () => {
-        const order = { triggered: 0, forming: 1, running: 2 };
-        const items = Object.entries(rd.items).sort((a, b) => order[a[1].st] - order[b[1].st])
-          .map(([t, it]) => ({ ticker: t, badge: restedState(it, restedQqqOn(state.marketState)).label, sub: restedStory(it).replace(/<[^>]+>/g, ''),
-            levels: restedChartLevels(it) }));
-        chartFlipRegister('rested', items, 'Rested legs');
-        window.__openChartFlip('rested', 0);
-      });
+      if (fb && rd) fb.addEventListener('click', () => { chartFlipRegister('rested', restedDeck(rd), 'Rested legs'); window.__openChartFlip('rested', 0); });
+    }
+    // Chart deck of the rested legs, triggered first (Today's card, and the finding in Lab).
+    function restedDeck(rd) {
+      const order = { triggered: 0, forming: 1, running: 2 };
+      return Object.entries(rd.items || {}).sort((a, b) => order[a[1].st] - order[b[1].st])
+        .map(([t, it]) => ({ ticker: t, badge: restedState(it, restedQqqOn(state.marketState)).label, sub: restedStory(it).replace(/<[^>]+>/g, ''),
+          levels: restedChartLevels(it) }));
     }
     // Pure: dashed levels for charts: the trigger lines (forming), the entry/stop (triggered), the 50-day exit.
     function restedChartLevels(it) {
@@ -18207,7 +18264,7 @@
       if (m.part) bits.push(`<span class="whitespace-nowrap"><span class="text-slate-100 tabular-nums">${Math.round(m.part.v)}%</span> above 21EMA${chg(m.part.chg, '')}</span>`);
       if (m.tt) bits.push(`<span class="whitespace-nowrap">Template <span class="text-slate-100 tabular-nums">${m.tt.n.toLocaleString()}</span>${chg(m.tt.chg, '')}${m.tt.nh !== undefined ? ` · <span class="text-sky-400 tabular-nums">${m.tt.nh}</span> new highs` : ''}</span>`);
       return `<div id="${id}" class="market-strip rounded-lg bg-slate-800/80 border border-slate-700 px-3 py-2 mb-3 space-y-1">
-          <div class="flex items-center gap-2 flex-wrap"><span class="text-[0.65rem] uppercase tracking-wider text-slate-400 font-semibold">Market</span>${pill}<span class="text-[0.65rem] text-slate-500 ml-auto">${escapeHtml(asOfText || '')}</span><button class="market-strip-open text-[0.65rem] text-sky-400" onclick="switchTab('today')">Tape ›</button></div>
+          <div class="flex items-center gap-2 flex-wrap"><span class="text-[0.65rem] uppercase tracking-wider text-slate-400 font-semibold">Market</span>${pill}<span class="text-[0.65rem] text-slate-500 ml-auto">${escapeHtml(asOfText || '')}</span><button class="market-strip-open text-[0.65rem] text-sky-400" onclick="switchTab('today', true)">Tape ›</button></div>
           ${idx ? `<div class="flex items-center gap-2 flex-wrap text-xs">${idx}</div>` : ''}
           ${extLine}
           ${bits.length ? `<div class="text-[0.7rem] text-slate-400 flex flex-wrap gap-x-3">${bits.join('')}</div>` : ''}
@@ -18482,6 +18539,10 @@
       if (state.quickWatchOpenPanels && state.quickWatchOpenPanels.size) return;
       renderPicks();
     }
+    // One bucket or group of the All view as a chart flipper, in the order listed.
+    function pickFlipHtml(key, label, rows, scores) {
+      return chartFlipDeckButton('picks:' + key, chartFlipItems(rows.map(r => { const fs = scores.get(r.ticker + '_' + (r.list_category || '')); return { r, score: fs ? fs.score : null }; })), label);
+    }
     function renderPicks() {
       const el = document.getElementById('picks-list');
       if (!el) return;
@@ -18754,6 +18815,7 @@
           <div class="flex items-center gap-2 mb-2 px-1">
             <span class="text-xs font-semibold px-2 py-0.5 rounded-full ${catColor}">${catLabel}</span>
             <span class="text-xs text-slate-500 tabular-nums">${pickSectionCount(totalStocks, preCat[cat] || totalStocks, ['name', 'names'])}</span>
+            <span class="ml-auto">${pickFlipHtml(cat, catLabel, Object.keys(groups).sort().flatMap(g => groups[g]), focusScoreMap)}</span>
           </div>`;
 
         for (const grp of Object.keys(groups).sort()) {
@@ -18770,7 +18832,7 @@
                 <button data-pick-group-lookup="${escapeHtml(grp)}" class="text-xs font-medium text-slate-200 truncate hover:text-indigo-300 transition-colors text-left">${escapeHtml(grp)} ›</button>
                 <span class="text-xs text-slate-500 ml-2 flex-shrink-0 whitespace-nowrap tabular-nums">${pickSectionCount(stocks.length, preGrp[cat + '|' + grp] || stocks.length, ['name', 'names'])} · <a href="${escapeHtml(grpChartsUrl)}" target="_blank" rel="noopener noreferrer" class="hover:text-slate-300 transition-colors" onclick="event.stopPropagation()">Charts ↗</a></span>
               </div>
-              ${grpChips ? `<div class="flex items-center gap-1 flex-wrap mt-1">${grpChips}</div>` : ''}
+              <div class="flex items-center gap-1 flex-wrap mt-1">${grpChips}<span class="ml-auto">${stocks.length > 1 ? pickFlipHtml(cat + ':' + grp, grp, stocks, focusScoreMap) : ''}</span></div>
             </div>`;
           for (const r of stocks) {
             const fsKey = r.ticker + '_' + (r.list_category || '');
@@ -18811,7 +18873,7 @@
 
       if (state.restoreScrollOnRender) {
         state.restoreScrollOnRender = false;
-        window.scrollTo(0, state.scrollPos[state.tab] || 0);
+        if (_jumpGo) _jumpGo(); else window.scrollTo(0, state.scrollPos[state.tab] || 0);
       }
     }
 
@@ -18980,7 +19042,7 @@
       if (meta.actionable) {
         if (isMorningTaken(r.date, r.ticker)) {
           cta = `<div class="mt-2 pt-2 border-t border-slate-700">
-               <div class="text-center text-xs font-semibold text-emerald-400">✓ Logged · <a href="#" onclick="switchTab('positions');return false;" class="underline">view in Positions ›</a></div>
+               <div class="text-center text-xs font-semibold text-emerald-400">✓ Logged · <a href="#" onclick="switchTab('positions', true);return false;" class="underline">view in Positions ›</a></div>
              </div>`;
         } else {
           cta = ws5CardHtml(r);
@@ -19866,7 +19928,7 @@
       if (!posIsSignedIn()) {
         return `
           <div class="mt-2 bg-slate-900/60 border border-sky-900/50 rounded-lg px-3 py-2.5 text-[11.5px] text-slate-400">
-            Session expired — <button onclick="event.stopPropagation();switchTab('positions')" class="text-sky-400 hover:text-sky-300 underline">sign in on the Positions tab</button> to add to your watchlist.
+            Session expired — <button onclick="event.stopPropagation();switchTab('positions', true)" class="text-sky-400 hover:text-sky-300 underline">sign in on the Positions tab</button> to add to your watchlist.
           </div>`;
       }
       const f = quickWatchFormFor(mountKey, ticker);
@@ -20180,7 +20242,7 @@
     function ws5NoteHtml(card) {
       if (card.text === 'signin') {
         return `<div class="text-center text-[11px] text-amber-400 mt-1.5">
-                   <a href="#" onclick="switchTab('positions');return false;" class="underline">Sign in on the Positions tab to log trades →</a>
+                   <a href="#" onclick="switchTab('positions', true);return false;" class="underline">Sign in on the Positions tab to log trades →</a>
                  </div>`;
       }
       return `<div class="text-center text-[11px] text-red-400 mt-1.5">${escapeHtml(card.msg || "Couldn't log — try again")}</div>`;
@@ -20778,6 +20840,18 @@
         sub: p.state === 'closing' ? '<span class="text-red-400">needs your confirmation</span>' : escapeHtml(p.state || ''),
         facts: bits.join(' · '),
       };
+    }
+
+    // A closed trade → a flipper item: buy, sale, result, and the trade drawn on its chart. Registered without the
+    // usual one-per-ticker rule: two trades in the same stock are two charts.
+    function posClosedFlipItem(p) {
+      const d = posDerive(p), o = posClosedOutcome(p), bits = [], day = x => _rlDay(posEtDate(x)), cls = v => (v >= 0 ? 'text-emerald-400' : 'text-red-400');
+      if (isFinite(d.entry)) bits.push(`entry ${fmtPerSh(d.entry)}`);
+      if (isFinite(o.exitPx)) bits.push(`exit ${fmtPerSh(o.exitPx)}`);
+      if (isFinite(o.r)) bits.push(`<span class="${cls(o.r)}">${o.r >= 0 ? '+' : ''}${o.r.toFixed(1)}R</span>`);
+      if (isFinite(o.usd)) bits.push(`<span class="${cls(o.usd)}">${fmtSigned(o.usd)}</span>`);
+      return { ticker: p.ticker, company: '', group: null, levels: posChartLevels(p), story: posStory(p), facts: bits.join(' · '),
+        sub: [day(p.entry_date || p.created_at), day((p.sales && p.sales.exit_date) || p.closed_at)].filter(Boolean).join(' to ') };
     }
 
     // Dollar totals: show cents ONLY when non-zero (so "$174" but "+$177.60"), thousands-separated
@@ -22369,8 +22443,7 @@
 
     window.posOpenLog = function () {
       if (!state.manualEntry.open) manualOpenForm();
-      const el = document.getElementById('positions-content');
-      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      jumpTo(() => document.getElementById('positions-content'));
     };
 
     // POS-CLEAN-2 (2026-12-19): the one row of entry points — Log a trade (primary), Watch,
@@ -22549,7 +22622,7 @@
           const closedAll = [...byId.values()];
           const record = posRecordHtml(posRecordStats(closedAll), posEquityCurve(closedAll), closedAll);
           bodyHtml = record + (historyRows.length
-            ? `<div class="space-y-2 px-3 pb-3">${historyRows.map(posClosedCardHtml).join('')}</div>`
+            ? `<div class="flex px-3 pb-2">${chartFlipButtonHtml('positions-closed', chartFlipRegister('positions-closed', closedAll.filter(p => p.ticker).map(posClosedFlipItem), 'Closed trades'))}</div><div class="space-y-2 px-3 pb-3">${historyRows.map(posClosedCardHtml).join('')}</div>`
             : `<p class="text-slate-500 text-xs text-center py-4">No closed trades in the last ~3 months.</p>`);
         }
       }
@@ -23271,10 +23344,11 @@
         state.manualEntry.ticker = T;
       }
       posSnapshotPrefetch();
-      switchTab('positions');
+      switchTab('positions', true);
       setTimeout(() => {
         const f = document.getElementById(sym ? 'manual-entry' : 'manual-ticker');
-        if (f) f.focus();
+        if (f) f.focus({ preventScroll: true });
+        jumpTo(() => document.getElementById('manual-form'));
       }, 50);
     };
 
@@ -23286,7 +23360,8 @@
       if (data) {
         state.manualEntry.resolved = { company_name: data.company_name, finviz_sector: data.finviz_sector };
       }
-      switchTab('positions');
+      switchTab('positions', true);
+      jumpTo(() => document.getElementById('manual-form'));
     };
 
     function manualEntryHtml() {
@@ -23365,7 +23440,7 @@
       const errRow = m.error ? `<div class="text-center text-[11px] text-red-400 mb-1.5">${escapeHtml(manualErrorText(m.error))}</div>` : '';
 
       return `
-        <div class="mb-3 bg-slate-900/60 border border-sky-900/50 rounded-lg px-3 py-3 space-y-2.5">
+        <div id="manual-form" class="mb-3 bg-slate-900/60 border border-sky-900/50 rounded-lg px-3 py-3 space-y-2.5">
           <div class="flex justify-between items-center">
             <div class="text-xs font-semibold text-slate-300">Log a position manually</div>
             <button onclick="manualCloseForm()" class="text-[11px] text-slate-500 hover:text-slate-300">Cancel</button>
@@ -23430,7 +23505,7 @@
 
     // "＋ Watch a ticker" quick-add: jumps to Positions and auto-expands the add collapsible.
     window.watchQuickAdd = function () {
-      switchTab('positions');
+      switchTab('positions', true);
       state.watchAdd.open = true;
       renderPositions();
     };
@@ -23659,7 +23734,7 @@
       const deck = _flipDecks[_flipDeck];
       if (!deck || !posIsSignedIn()) return;
       const marks = chartFlipMarks();
-      const names = deck.items.map(it => it.ticker).filter(t => marks.includes(t));
+      const names = [...new Set(deck.items.map(it => it.ticker))].filter(t => marks.includes(t));
       if (!names.length) return;
       if (_watchMarkedBusy) return;
       const tm = watchTierMeta(tier);
@@ -23801,7 +23876,7 @@
         <div class="today-watch mb-3 rounded-lg border border-emerald-500/30 bg-emerald-500/5 px-3 py-2">
           <div class="flex items-center gap-2 mb-1.5">
             <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-            <button class="text-xs font-semibold text-emerald-200" onclick="switchTab('morning');__setMorningSubtab('watchlist')">Focus list · ${focus.length}</button>
+            <button class="text-xs font-semibold text-emerald-200" onclick="switchTab('morning', true);__setMorningSubtab('watchlist')">Focus list · ${focus.length}</button>
             <span class="text-[10.5px] text-slate-500">might go today</span>
             <span class="flex-1"></span>${flip}
           </div>
@@ -23817,7 +23892,7 @@
         el.innerHTML = `
           <div class="bg-slate-800 border border-slate-700 rounded-lg px-3.5 py-4 text-center">
             <div class="text-sm font-semibold text-slate-200">Your watchlist</div>
-            <div class="text-xs text-slate-400 mt-1.5">Sign in on the <a href="#" onclick="switchTab('positions');return false;" class="underline text-sky-400">Positions tab</a> to add tickers and see your levels here.</div>
+            <div class="text-xs text-slate-400 mt-1.5">Sign in on the <a href="#" onclick="switchTab('positions', true);return false;" class="underline text-sky-400">Positions tab</a> to add tickers and see your levels here.</div>
           </div>`;
         return;
       }
@@ -24085,7 +24160,8 @@
       state.manualEntry.open = true;
       state.manualEntry.ticker = ticker;
       state.manualEntry.graduateWatchId = id;
-      switchTab('positions');
+      switchTab('positions', true);
+      jumpTo(() => document.getElementById('manual-form'));
     };
 
     window.__toggleWatchMenu = function (key) {
@@ -24615,7 +24691,7 @@
                 <span>${meta.label} <span class="text-slate-500 font-normal tabular-nums">(${pickSectionCount(entries.length, preStatus[status] || entries.length, null)})</span></span>
                 <span class="text-slate-500">${collapsed ? '▸' : '▾'}</span>
               </button>
-              ${collapsed ? '' : `<div class="space-y-2">${entries.map(e => morningCardHtml(e, deltaChip)).join('')}</div>`}
+              ${collapsed ? '' : `<div class="flex mb-2">${chartFlipDeckButton('morning:' + status, entries.map(morningFlipItem), meta.label)}</div><div class="space-y-2">${entries.map(e => morningCardHtml(e, deltaChip)).join('')}</div>`}
             </div>`;
         }).join('');
       }
@@ -24745,7 +24821,7 @@
         const n = buckets.get(status).length;
         return `<button onclick="__jumpToMorningBucket('${status}')" class="tap text-xs text-slate-400 hover:text-slate-200 whitespace-nowrap">${meta.label} <span class="tabular-nums text-slate-500">(${n})</span></button>`;
       }).join('<span class="text-slate-700">·</span> ');
-      return `<div class="flex items-center gap-2 overflow-x-auto mb-3 pb-1.5 sticky top-0 bg-slate-900/95 backdrop-blur-sm z-10 -mx-1 px-1 border-b border-slate-800">${items}</div>`;
+      return `<div id="morning-jump" style="top:var(--top-bar-h,0px)" class="flex items-center gap-2 overflow-x-auto mb-3 pb-1.5 sticky bg-slate-900/95 backdrop-blur-sm z-10 -mx-1 px-1 border-b border-slate-800">${items}</div>`;
     }
 
     window.__setMorningSort = function (v) {
@@ -24767,8 +24843,7 @@
       state.morningCollapsed.delete(status);
       renderMorning();
       requestAnimationFrame(() => {
-        const target = document.getElementById(`morning-bucket-${status}`);
-        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        jumpTo(() => document.getElementById(`morning-bucket-${status}`), { under: () => (document.getElementById('morning-jump') || {}).offsetHeight || 0 });
       });
     };
 
@@ -24815,6 +24890,9 @@
     // TAB-SCROLL: the tab bar scrolls sideways on a phone. Bring the active tab fully into view
     // (with a little margin so the next tab peeks out). Only the bar's own scrollLeft moves —
     // never the page (scrollIntoView could also scroll the window vertically).
+    // --top-bar-h: height of the sticky header, for anything that sticks right under it (Morning's bucket row).
+    new ResizeObserver(() => document.documentElement.style.setProperty('--top-bar-h', document.getElementById('top-bar').offsetHeight + 'px')).observe(document.getElementById('top-bar'));
+
     const TAB_SCROLL_MARGIN_PX = 24;  // space left beside the active tab after scrolling; display only
     function scrollActiveTabIntoView() {
       const bar = document.getElementById('tab-bar');
@@ -24909,7 +24987,7 @@
         + `<line x1="${zero.toFixed(1)}" x2="${zero.toFixed(1)}" y1="0" y2="${H}" stroke="#64748b" stroke-width="1"/>${body}</svg>${legend}</div>`;
     }
     // Pure: sign-coloured R for an example row.
-    function labExamplesHtml(list) {
+    function labExamplesHtml(list, id) {
       if (!Array.isArray(list) || !list.length) return '';
       const rows = list.map(e => {
         if (!e) return '';
@@ -24918,7 +24996,8 @@
         return `<div class="lab-example flex items-baseline gap-2 py-1 border-t border-slate-700/50 first:border-0 text-xs">${tk}<span class="text-slate-500 w-20 flex-shrink-0 whitespace-nowrap">${escapeHtml(e.date || '')}</span>`
           + `<span class="tabular-nums w-14 flex-shrink-0 font-semibold">${labToneHtml(e.r)}</span><span class="text-slate-300">${labInline(e.note)}</span></div>`;
       }).join('');
-      return `<div class="lab-examples mt-3 rounded-md bg-slate-900/40 px-2 py-1">${rows}</div>`;
+      // The button is filled once the past trades are here (labPaintExamples): only those have a chart to flip to.
+      return `<div class="lab-examples mt-3 rounded-md bg-slate-900/40 px-2 py-1"><div class="lab-ex-flip" data-sec="${escapeHtml(id || '')}"></div>${rows}</div>`;
     }
     // Pure: 'YYYY-MM-DD' → 'Dec 18' (LAB-BATCH); anything else → ''.
     function labAddedLabel(iso) {
@@ -24947,6 +25026,11 @@
       if (Array.isArray(v)) return v.filter(x => x != null && x !== '');
       return typeof v === 'string' && v.trim() ? [v] : [];
     }
+    // Tonight's names from the Today cards, on the finding each card links to. LAB_TONIGHT: section id → deck, or null.
+    const LAB_TONIGHT = {
+      'reclaim-watch': () => { const rd = reclaimData(state.radarWaves); return rd && { items: reclaimDeck(rd), label: 'Coming back to the list', date: rd.date }; },
+      'stockbee-rested': () => { const rd = restedRadar(); return rd && { items: restedDeck(rd), label: 'Rested legs', date: rd.date }; },
+    };
     // Pure: one lab section → HTML (<details id="lab-<id>">, callout, kpis, paragraphs, chart, scrollable table, examples, notes).
     function labSectionHtml(sec, open) {
       if (!sec || !sec.title) return '';
@@ -24966,7 +25050,7 @@
         table = `<div class="lab-table overflow-x-auto mt-3"><table class="text-[0.7rem] w-full"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`
           + (t.caption ? `<div class="lab-table-caption text-[0.65rem] text-slate-500 mt-1">${labInline(t.caption)}</div>` : '');
       }
-      const examples = labExamplesHtml(sec.examples);
+      const examples = labExamplesHtml(sec.examples, sec.id);
       const noteList = labList(sec.notes);
       const notes = noteList.length
         ? `<ul class="list-disc pl-5 mt-3 text-xs text-slate-400 space-y-1">${noteList.map(n => `<li>${labInline(n)}</li>`).join('')}</ul>` : '';
@@ -24975,7 +25059,7 @@
       const added = labAddedLabel(sec.added);
       const addedChip = added ? ` <span class="lab-added text-[0.6rem] font-normal text-slate-500 whitespace-nowrap">· added ${escapeHtml(added)}</span>` : '';
       return `<details${idAttr} class="lab-section bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 mb-2"${open ? ' open' : ''}>
-        <summary class="cursor-pointer text-sm font-semibold text-slate-100">${escapeHtml(sec.title)}${addedChip}${tr ? `<span class="lab-count hidden" data-sec="${id}"></span>` : ''}</summary>${callout}${kpis}${tr ? `<div id="labt-${id}" class="lab-trades mt-3"></div><div class="text-xs font-semibold text-slate-200 mt-4">The study</div>` : ''}${paras}${chart}${table}${examples}${notes}</details>`;
+        <summary class="cursor-pointer text-sm font-semibold text-slate-100">${escapeHtml(sec.title)}${addedChip}${tr ? `<span class="lab-count hidden" data-sec="${id}"></span>` : ''}</summary>${callout}${kpis}${tr ? `<div id="labt-${id}" class="lab-trades mt-3"></div><div class="text-xs font-semibold text-slate-200 mt-4">The study</div>` : ''}${LAB_TONIGHT[id] ? `<div id="labn-${id}"></div>` : ''}${paras}${chart}${table}${examples}${notes}</details>`;
     }
     // Pure: whole file → HTML. false/null/no sections → the "didn't load" state with Retry.
     function labHtml(data) {
@@ -24992,15 +25076,12 @@
     // Deep link: switch to the Lab tab, open section `lab-<id>` and scroll to it (loads lab.json first if needed).
     window.openLab = function (sectionId) {
       const id = String(sectionId || '').replace(/[^A-Za-z0-9_-]/g, '');
-      const pending = state.labData === null ? loadLab() : Promise.resolve();
-      switchTab('lab');
-      const go = () => {
+      switchTab('lab', true);   // renderLab() loads lab.json when it isn't here yet
+      jumpTo(() => {
         const d = document.getElementById('lab-' + id);
-        if (!d) return;
-        d.open = true;
-        d.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      };
-      pending.then(() => { if (state.tab === 'lab') renderLab(); setTimeout(go, 60); });
+        if (d && !d.open) d.open = true;
+        return d;
+      });
     };
 
     // ── LAB-LIVE (owner ask 2026-12-23: "click or expand a certain finding and it shows the current and
@@ -25166,12 +25247,13 @@
     let _labT = null, _labTp = null, _labDayAt = 0;
     const _labUi = {}, _labOpen = new Set();
     function labUi(id) { return _labUi[id] || (_labUi[id] = { pick: 'best', year: null, shown: LAB_ROWS, where: null, tune: false, seed: 1 }); }
+    function labName(id) { const s = labSec(id); return s ? (s.trades && s.trades.name) || s.title : 'Lab'; }
     function labSec(id) { return state.labData && (state.labData.sections || []).find(s => s && s.id === id); }
     async function loadLabTrades() {
       const get = async url => { try { const r = await fetchSide(url); return r.ok ? await r.json() : false; } catch (_) { return false; } };
       if (!_labTp) {
         const live = get(LAB_LIVE_URL).then(v => { state.labLive = v && v.now ? v : false; if (state.tab === 'lab') { labPaintNow(); labPaintChips(); } return v; });
-        _labTp = Promise.all([get(LAB_TRADES_URL), live]).then(([h, v]) => { _labT = labJoin(h, v) || false; if (!_labT) _labTp = null; if (state.tab === 'lab') { labPaintNow(); _labOpen.forEach(labPaint); } labDayBars(); });
+        _labTp = Promise.all([get(LAB_TRADES_URL), live]).then(([h, v]) => { _labT = labJoin(h, v) || false; if (!_labT) _labTp = null; if (state.tab === 'lab') { labPaintNow(); _labOpen.forEach(labPaint); labPaintExamples(); } labDayBars(); });
       }
       return _labTp;
     }
@@ -25198,6 +25280,25 @@
       return now.rows.map(row => { const t = labTodayOf(row), h = labNowHit(row, now.mkt, where, t); return h && { row, t, wait: h.wait, ur: !!(t && t.ur) }; }).filter(Boolean).sort((a, b) => b.ur - a.ur);
     }
 
+    // LAB-FLIP (owner ask, 2026-12-24): chart flippers through the tab. Stocks on tonight's list open in the app's
+    // flipper; past trades step through their own charts (labShow), which draw the entry, stop and exit.
+    // One list row → a flipper item. wait = what the entry day still has to do for this finding.
+    function labFlipItem({ row, t, wait }) {
+      const f = { ...row, ...state.labLive.now.mkt, ...(t && t.ur ? { su: t.su, stp: t.stp, sta: t.sta } : {}) };
+      return { ticker: row.sym, company: '', group: row.ind || null, sub: escapeHtml((wait || []).join(', ')), facts: labFactsHtml(f),
+        badge: t && t.ur ? `<span class="text-xs text-emerald-300">back above ${escapeHtml(labSu(t.su))}</span>` : '',
+        levels: [{ p: row.pl, label: 'Prior low', cls: 'text-slate-300' }, ...(t && t.ur ? [{ p: t.lo, label: "Today's low", cls: 'text-red-300' }] : [])].filter(l => l.p > 0) };
+    }
+    function labPaintTonight() {
+      Object.keys(LAB_TONIGHT).forEach(id => {
+        const el = document.getElementById(`labn-${id}`), d = el && LAB_TONIGHT[id]();
+        if (!el) return;
+        const btn = d ? chartFlipDeckButton(`lab-tonight-${id}`, d.items, d.label) : '';
+        el.innerHTML = btn ? `<div class="flex items-center gap-2 mt-3 text-xs text-slate-400">${btn}<span>${escapeHtml(d.label)}, ${_rlDay(d.date)} close</span></div>` : '';
+      });
+    }
+    const labTradesBtn = (id, from, n, what) => (n > 1 ? `<button type="button" class="lab-flip chart-flip-btn text-xs px-2 py-0.5 rounded bg-sky-600/20 text-sky-300 border border-sky-600/40 whitespace-nowrap" onclick="__labTrade('${id}','${from}',0)">▶ Flip ${n.toLocaleString('en-US')} ${what}</button>` : '');
+
     // ── the block inside a finding ──
     const labBtn = (fn, txt, on, cls = '') => `<button type="button" class="tap touch-manipulation whitespace-nowrap px-2.5 rounded-full border text-xs ${on ? 'bg-sky-600 text-white border-sky-500' : 'bg-slate-800 text-slate-300 border-slate-600'} ${cls}" style="min-height:36px" ${on === null ? '' : `aria-pressed="${!!on}" `}onclick="${fn}">${txt}</button>`;
     function labNowHtml(id, where) {
@@ -25210,8 +25311,9 @@
         : `<div class="text-xs text-slate-400 mt-1">None on the list.${off.length ? ` It needs ${escapeHtml(off.map(labCond).join(' and '))}; now it’s ${escapeHtml(off.map(([k]) => LAB_F[k].f(now.mkt[k])).join(', '))}.` : ''}</div>`;
       const from = T ? T.d.length - LAB_RECENT : 0, lately = T ? labHit(T, where).filter(i => T.c.j[i] >= from).reverse() : [];
       _labUi[id].lately = lately;
-      const late = lately.length ? `<div class="text-[0.7rem] text-slate-400 mt-2">Entered in the last ${LAB_RECENT} sessions</div><div class="flex flex-wrap gap-1.5 mt-1">${lately.slice(0, 12).map((i, k) => `<button type="button" class="lab-late-chip tap touch-manipulation px-2 rounded-lg border border-slate-700 bg-slate-900/50 text-xs" style="min-height:36px" onclick="__labTrade('${id}','late',${k})"><span class="font-bold text-slate-100">${escapeHtml(T.sym[i])}</span> <span class="text-slate-500">${_setupFmtD(T.d[T.c.j[i]])}</span> <span class="${labCls(T.c.r[i])}">${labR(T.c.r[i])}</span>${T.c.why[i] === 3 ? '' : ' <span class="text-slate-500">ended</span>'}</button>`).join('')}</div>` : '';
-      return `<div class="lab-now"><div class="text-xs font-semibold text-slate-200">Meet it now <span class="lab-now-n text-sky-300">${rows.length}</span> <span class="font-normal text-slate-500">· close of ${_setupFmtD(now.date)}${rows.length ? '; each still has to undercut a line and close back above it' : ''}</span></div>${list}${late}</div>`;
+      const flip = chartFlipDeckButton(`lab-now-${id}`, rows.map(labFlipItem), labName(id));
+      const late = lately.length ? `<div class="flex items-center justify-between gap-2 text-[0.7rem] text-slate-400 mt-2"><span>Entered in the last ${LAB_RECENT} sessions</span>${labTradesBtn(id, 'late', lately.length, 'trades')}</div><div class="flex flex-wrap gap-1.5 mt-1">${lately.slice(0, 12).map((i, k) => `<button type="button" class="lab-late-chip tap touch-manipulation px-2 rounded-lg border border-slate-700 bg-slate-900/50 text-xs" style="min-height:36px" onclick="__labTrade('${id}','late',${k})"><span class="font-bold text-slate-100">${escapeHtml(T.sym[i])}</span> <span class="text-slate-500">${_setupFmtD(T.d[T.c.j[i]])}</span> <span class="${labCls(T.c.r[i])}">${labR(T.c.r[i])}</span>${T.c.why[i] === 3 ? '' : ' <span class="text-slate-500">ended</span>'}</button>`).join('')}</div>` : '';
+      return `<div class="lab-now"><div class="text-xs font-semibold text-slate-200">Meet it now <span class="lab-now-n text-sky-300">${rows.length}</span> <span class="font-normal text-slate-500">· close of ${_setupFmtD(now.date)}${rows.length ? '; each still has to undercut a line and close back above it' : ''}</span></div>${list}${flip ? `<div class="flex mt-2">${flip}</div>` : ''}${late}</div>`;
     }
     function labEvHtml(e, tr) {
       if (!e.n) return '<div class="lab-ev text-xs text-slate-400">No past trades meet this.</div>';
@@ -25287,6 +25389,7 @@
         ${ui.where ? '' : `<div class="text-[0.65rem] text-slate-500 mt-0.5">The study: ${escapeHtml(tr.said || '')}. ${escapeHtml(tr.note || 'Rebuilt here with this week’s stock lists, so it can differ a little.')}</div>`}
         ${labDotsHtml(id, T, ix, e, ui.year)}
         <div class="flex gap-1.5 mt-2 overflow-x-auto">${LAB_PICKS.map(([k, t]) => labBtn(`__labPick('${id}','${k}')`, t, ui.pick === k)).join('')}</div>
+        <div class="flex mt-2">${labTradesBtn(id, 'list', ui.list.length, { best: 'winners', worst: 'losers', random: 'at random', latest: 'trades' }[ui.pick])}</div>
         <div class="lab-list mt-1">${ui.list.slice(0, ui.shown).map((i, k) => labTradeRow(T, i, id, k, keys)).join('') || '<div class="text-xs text-slate-500 py-2">None.</div>'}</div>
         <div class="flex flex-wrap gap-2 mt-2">${more > 0 ? labBtn(`__labShow('${id}')`, `More (${more})`, null) : ''}${labBtn(`__labTune('${id}')`, '⚙ Change the cutoffs', ui.tune, 'lab-tune-btn')}${labBtn(`__labPractice('${id}')`, '▶ Practice on these', null, 'lab-practice-btn')}</div>
         ${ui.tune ? labTuneHtml(id, T, tr, ui) : ''}`;
@@ -25341,6 +25444,7 @@
       return `<div class="flex items-baseline justify-between gap-2"><span class="text-sm font-semibold text-slate-100">Right now</span><span class="text-xs text-slate-500">close of ${labDate(now.date)}</span></div>
         <div class="text-xs text-slate-300 mt-1">Market: <b class="text-slate-100">${LAB_SEG[now.mkt.mkt]}</b> · QQQ ${now.mkt.q200 ? 'above' : 'under'} its 200-day · ${now.mkt.br50.toFixed(0)}% of stocks above their 50-day</div>
         <div class="text-xs text-slate-300 mt-0.5">On the list: <b class="text-slate-100">${now.rows.length}</b> Top RS names, ${up.length} with the 9 and 21EMA rising</div>
+        <div class="flex mt-2">${chartFlipDeckButton('lab-list', now.rows.map(row => labFlipItem({ row, t: labTodayOf(row) })), 'Top RS list', `Flip the ${now.rows.length} on the list`)}</div>
         ${hot.length ? `<div class="lab-hot text-xs text-emerald-300 mt-1.5">Undercut a line today and back above it: ${hot.map(x => `<button type="button" class="tap touch-manipulation font-bold underline px-1" onclick="__labNowSym('${escapeHtml(x.row.sym)}')">${escapeHtml(x.row.sym)}</button>`).join(' ')}</div>` : day ? '<div class="text-xs text-slate-500 mt-1.5">Today so far: none has undercut a line and come back above it.</div>' : ''}
         <div class="grid grid-cols-2 gap-1.5 mt-2">${secs.map(x => `<button type="button" class="lab-jump tap touch-manipulation rounded-lg border px-2 text-xs ${x.n ? 'border-slate-500 bg-slate-900/60 text-slate-200' : 'border-slate-700 bg-slate-900/30 text-slate-500'}" style="min-height:40px;justify-content:space-between" onclick="openLab('${x.s.id}')"><span class="text-left leading-tight">${escapeHtml(x.s.trades.name || x.s.title)}${x.e && x.e.n ? `<span class="block text-[0.65rem] text-slate-500"><span class="${labCls(x.e.r)}">${labR(x.e.r, 1)}</span> each, ${x.e.win.toFixed(0)}% wins</span>` : ''}</span><b class="${x.n ? 'text-sky-300' : ''}">${x.n}</b></button>`).join('')}</div>
         <button type="button" class="lab-practice-main tap touch-manipulation w-full mt-2 rounded-lg bg-sky-600 text-white text-sm font-semibold" style="min-height:44px" onclick="__labPractice(null)">▶ Practice on real past setups</button>${labScoreHtml()}`;
@@ -25383,11 +25487,21 @@
     const labNavBtn = (fn, txt, off, cls = 'bg-slate-800 border-slate-600 text-slate-200') => `<button type="button" class="tap touch-manipulation px-3 rounded-lg border text-sm disabled:opacity-40 ${cls}" style="min-height:40px" ${off ? 'disabled' : ''} onclick="${fn}">${txt}</button>`;
     let _labView = null;   // { ids: rows (or list names), k, now, sec, seq }
     window.__labTrade = function (id, from, k) {
-      const ui = labUi(id), ids = from === 'late' ? ui.lately : from === 'dot' ? ui.dot : ui.list;
+      const ui = labUi(id), ids = from === 'late' ? ui.lately : from === 'dot' ? ui.dot : from === 'ex' ? ui.ex : ui.list;
       labShow({ ids, k, sec: id });
     };
+    function labTradeAt(sym, date) { return _labT ? _labT.sym.findIndex((s, n) => s === sym && _labT.d[_labT.c.j[n]] === date) : -1; }
+    function labPaintExamples() {
+      document.querySelectorAll('#lab-content .lab-ex-flip').forEach(el => {
+        const sec = labSec(el.dataset.sec);
+        if (!sec) return;
+        const ids = labUi(sec.id).ex = sec.examples.map(e => (e ? labTradeAt(String(e.ticker || '').toUpperCase(), e.date) : -1)).filter(i => i >= 0);
+        const btn = labTradesBtn(sec.id, 'ex', ids.length, 'examples');
+        el.innerHTML = btn ? `<div class="flex py-1">${btn}</div>` : '';
+      });
+    }
     window.__labExample = function (sym, date) {
-      const i = _labT ? _labT.sym.findIndex((s, n) => s === sym && _labT.d[_labT.c.j[n]] === date) : -1;
+      const i = labTradeAt(sym, date);
       if (i < 0) { window.__lookupSym(sym); return; }
       labShow({ ids: [i], k: 0 });
     };
@@ -25538,8 +25652,10 @@
       if (document.getElementById('lab-now-card')) {
         _labOpen.clear();
         el.querySelectorAll('details.lab-section[open]').forEach(d => { if (d.querySelector('.lab-trades')) __labToggle(d.id.slice(4), true); });
-        labPaintChips(); loadLabTrades(); labDayBars();
+        labPaintChips(); labPaintExamples(); loadLabTrades(); labDayBars();
       }
+      labPaintTonight();
+      if (state.radarWaves === null) loadRadarWaves().then(() => { if (state.tab === 'lab') labPaintTonight(); });
     }
     window.__labRetry = function () {
       const el = document.getElementById('lab-content');
@@ -25547,12 +25663,15 @@
       loadLab(true).then(() => { if (state.tab === 'lab') renderLab(); });
     };
 
-    function switchTab(tab) {
+    // top: a link to a tab starts at its top. The tab bar leaves it out: it returns to where you were.
+    function switchTab(tab, top = false) {
       const prevTab = state.tab;
+      if (_jumpGo) _navScrollStop();   // a held jump belongs to the screen being left
       // Save the outgoing tab's scroll position so it can be restored on return.
       // picksView now persists across tab switches (A4 reversed, see state.picksView
       // comment), so the saved position always matches whatever sub-view is showing.
       state.scrollPos[state.tab] = window.scrollY;
+      if (top) state.scrollPos[tab] = 0;
       state.tab = tab;
       const legacy = LEGACY_TABS.includes(tab);
       if (legacy) state.legacyTab = tab;
@@ -25776,7 +25895,7 @@
       const fullBtn = document.getElementById('peek-full-lookup');
       if (fullBtn) fullBtn.addEventListener('click', () => {
         closeGroupPeek();
-        switchTab('lookup'); // before doGroupLookup: its #lookup/<kind>/<name> replaces the bare #lookup (NAV-HISTORY)
+        switchTab('lookup', true); // before doGroupLookup: its #lookup/<kind>/<name> replaces the bare #lookup (NAV-HISTORY)
         doGroupLookup(name, groupKey);
       });
       const picksLink = document.getElementById('peek-picks-link');
@@ -25821,7 +25940,7 @@
         body.querySelectorAll('[data-guide-group]').forEach(btn => btn.addEventListener('click', () => {
           const name = btn.dataset.guideGroup;
           closeHub();
-          setTimeout(() => { switchTab('lookup'); doGroupLookup(name, 'industries'); }, 280);
+          setTimeout(() => { switchTab('lookup', true); doGroupLookup(name, 'industries'); }, 280);
         }));
         wireGuideSearch();
         wireGuideChips();
@@ -26004,12 +26123,12 @@
         const r = navParse(go);
         if (!r) return;
         if (r.sym) { window.__lookupSym(r.sym); return; }
-        if (r.group) { switchTab('lookup'); doGroupLookup(r.group, r.key); return; }
+        if (r.group) { switchTab('lookup', true); doGroupLookup(r.group, r.key); return; }
         if (r.view && NAV_VIEWS[r.tab]) {
           state[NAV_VIEWS[r.tab].key] = r.view;
           if (r.tab === 'themes') saveRadarPrefs();
         }
-        switchTab(r.tab);
+        switchTab(r.tab, true);
       }, 280);
     }
 
@@ -26578,7 +26697,7 @@
 
     // Globals for the header button, banner, contextual links, and What's New jumps.
     window.__openHub = (section, anchorId) => openHub(section, anchorId);
-    window.__hubJump = (tab) => { closeHub(); setTimeout(() => switchTab(tab), 280); };
+    window.__hubJump = (tab) => { closeHub(); setTimeout(() => switchTab(tab, true), 280); };
 
     // Expose refresh globally for the retry button
     window.__refresh = function() {
@@ -26634,7 +26753,7 @@
       if (!card) return;
       const name = card.dataset.moverName;
       if (!name) return;
-      switchTab('lookup');
+      switchTab('lookup', true);
       document.documentElement.scrollTop = 0;
       document.body.scrollTop = 0; // iOS Safari
       doGroupLookup(name, state.group);
@@ -26646,7 +26765,7 @@
       if (!card) return;
       const name = card.dataset.groupName;
       if (!name) return;
-      switchTab('lookup');
+      switchTab('lookup', true);
       document.documentElement.scrollTop = 0;
       document.body.scrollTop = 0; // iOS Safari
       doGroupLookup(name, state.group);
@@ -26658,7 +26777,7 @@
       if (!card) return;
       const name = card.dataset.groupName;
       if (!name) return;
-      switchTab('lookup');
+      switchTab('lookup', true);
       document.documentElement.scrollTop = 0;
       document.body.scrollTop = 0; // iOS Safari
       doGroupLookup(name, state.group);
@@ -26670,7 +26789,7 @@
       if (!card) return;
       const name = card.dataset.groupName;
       if (!name) return;
-      switchTab('lookup');
+      switchTab('lookup', true);
       document.documentElement.scrollTop = 0;
       document.body.scrollTop = 0; // iOS Safari
       doGroupLookup(name, state.group);
@@ -26691,7 +26810,7 @@
       e.stopPropagation();
       const name = btn.dataset.todayLookup;
       if (!name) return;
-      switchTab('lookup');
+      switchTab('lookup', true);
       document.documentElement.scrollTop = 0;
       document.body.scrollTop = 0; // iOS Safari
       doGroupLookup(name, state.group);
@@ -27074,7 +27193,7 @@
       navigator.serviceWorker.addEventListener('message', e => {
         if (e.data?.type === 'SW_RELOAD') swReloadWhenFree();
         if (/^OPEN_/.test(e.data?.type || '')) { closeWnStory(); closeChartLayers(); }   // a tapped push must not open under it
-        if (e.data?.type === 'OPEN_POSITIONS') switchTab('positions');
+        if (e.data?.type === 'OPEN_POSITIONS') switchTab('positions', true);
         // A push's own target (SCAN-ALERTS: '#themes/leaders'); only hashes this app parses.
         if (e.data?.type === 'OPEN_URL') {
           const r = navParse(e.data.url);
@@ -27082,7 +27201,7 @@
             state[NAV_VIEWS[r.tab].key] = r.view;
             if (r.tab === 'themes') saveRadarPrefs();
           }
-          if (r && r.tab) switchTab(r.tab);
+          if (r && r.tab) switchTab(r.tab, true);
         }
       });
     }
