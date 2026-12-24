@@ -2569,43 +2569,43 @@
      "2018–21"
     ],
     "rows": [
-        [
-          "Close under the 50-day",
-          "+0.25",
-          "+0.38"
-        ],
-        [
-          "Old app rules",
-          "+0.05",
-          "+0.18"
-        ],
-        [
-          "App rules, with the two-close exit",
-          "+0.11",
-          "+0.24"
-        ],
-        [
-          "App rules now (no two-close exit)",
-          "+0.23",
-          "+0.30"
-        ],
-        [
-          "With two-close: no stop to entry at +3R",
-          "+0.13",
-          "+0.26"
-        ],
-        [
-          "With two-close: plus 15% sold at +3R",
-          "+0.09",
-          "+0.19"
-        ],
-        [
-          "All sold at 7 ATR over the 50-day",
-          "+0.35",
-          "+0.32"
-        ]
-      ],
-      "tone_cols": [
+     [
+      "Close under the 50-day",
+      "+0.25",
+      "+0.38"
+     ],
+     [
+      "Old app rules",
+      "+0.05",
+      "+0.18"
+     ],
+     [
+      "App rules, with the two-close exit",
+      "+0.11",
+      "+0.24"
+     ],
+     [
+      "App rules now (no two-close exit)",
+      "+0.23",
+      "+0.30"
+     ],
+     [
+      "With two-close: no stop to entry at +3R",
+      "+0.13",
+      "+0.26"
+     ],
+     [
+      "With two-close: plus 15% sold at +3R",
+      "+0.09",
+      "+0.19"
+     ],
+     [
+      "All sold at 7 ATR over the 50-day",
+      "+0.35",
+      "+0.32"
+     ]
+    ],
+    "tone_cols": [
      1,
      2
     ],
@@ -2670,7 +2670,7 @@
     "**A 99 RS rating alone wasn't enough.** Rated 99 but not #1 in the industry: −0.55R on 21EMA undercuts, −0.23R on breakouts.",
     "**Big dollar volume didn't hold up on breakouts.** On the Top 30, stocks trading $1B+ a day made +0.69R on prior-day-high breaks against +0.05R. The same break on stocks just off the list: 0.00R against −0.03R. So it isn't a rule about big stocks.",
     "**Stocks that move with SPY did better.** With a 60-day correlation to SPY of 0.5 or more, Top 30 prior-day-high breaks made +0.58R (the rest −0.05R) and 21EMA undercuts +0.80R (the rest +0.20R). On fresh stocks, ranked 51–100, it was smaller: +0.10 against −0.09R and +0.32 against −0.02R on undercuts. It made money in rising years; in 2021, 2022 and 2026 linked stocks lost too.",
-    "**Stocks that move on their own did worst.** With a correlation under 0.2, ranks 1–100 made −0.29R on breaks (the rest +0.08R) and −0.19R on undercuts (the rest +0.26R). That held for ranks 1–30, 31–50 and 51–100, before 2022 and since, and against the same day's other trades. Biotech and drug stocks on the Top 30 did the opposite, so the Picks mark leaves them out: without them, −0.27 against +0.23R on breaks and −0.21 against +0.52R on undercuts.",
+    "**Stocks that move on their own did worst.** With a correlation under 0.2, ranks 1–100 made −0.29R on breaks (the rest +0.08R) and −0.19R on undercuts (the rest +0.26R). That held for ranks 1–30, 31–50 and 51–100, before 2022 and since, and against the same day's other trades. Biotech and drug stocks on the Top 30 did the opposite, so the Picks mark leaves them out: without them, −0.27 against +0.23R on breaks and −0.21 against +0.52R on undercuts. **On 2008–18** they trailed other trades of the same month too (Top 30: −0.51R on undercuts, −0.52R on breaks), but too noisily to prove it alone. Their plain average was higher there, because half of those trades came in 2016–17.",
     "**When a breakout closed back under the entry, holding to the stop lost less than selling that close:** −0.14R against −0.34R (8,981 Top 30 trades). Waiting to buy the close instead of the break was no clear gain per trade and made less in total.",
     "**On 21EMA undercuts dollar volume isn't settled.** $1B+ made +1.06R against +0.25R, but since 2022 the gap was only +0.17R.",
     "**27 weekly facts were tried** (weekly volume, runs, tight closes, distance from the 10-week, weekly RSI). None sorted trades on every set. The best two are volume reads on stocks that slipped off the list: a very quiet last week, and most of 10 weeks' volume in up weeks."
@@ -2678,6 +2678,86 @@
    "notes": [
     "The app's own Top 30, ranked on the last close; the app's exit rules; undercuts with the 21EMA rising and a stop within 1 ATR. Trades only while within 4 ATR of the 50-day. Facts read the evening before. Industries of 5+ stocks.",
     "Industry lists are today's, so leaders that delisted are missing, which flatters #1. AXTI made the most R: without it the top figure is +0.68R."
+   ]
+  },
+  {
+   "id": "spy-pairs",
+   "added": "2026-12-24",
+   "batch": "Entries and exits",
+   "title": "SPY makes a lower low, the stock a higher one",
+   "callout": "Buying stocks that **held a higher low while SPY made a lower one** made **+0.13R** a trade on Top 30 undercuts. The other trades made **+0.21R**. No swing size, no weekly candles, and neither closes nor wicks changed that.",
+   "kpis": [
+    {
+     "label": "Undercuts, held SPY's low",
+     "value": "+0.13R",
+     "sub": "4,139 trades; the rest +0.21R"
+    },
+    {
+     "label": "Breakouts, held SPY's low",
+     "value": "+0.11R",
+     "sub": "7,047 trades; the rest +0.08R"
+    },
+    {
+     "label": "Joined the Top 30 in 65 sessions",
+     "value": "13.5%",
+     "sub": "held, RS 80+; the rest 13.9%"
+    },
+    {
+     "label": "Best lead, on 2008–18",
+     "value": "+0.12R",
+     "sub": "it had made +1.04R on 2018–26"
+    }
+   ],
+   "chart": {
+    "type": "bar",
+    "title": "Top 30 undercuts by how the lows are read",
+    "labels": [
+     "Closes, 2 bars",
+     "Closes, 3",
+     "Closes, 5",
+     "Closes, 10",
+     "Wicks, 2",
+     "Wicks, 5",
+     "Weekly closes",
+     "Weekly wicks"
+    ],
+    "values": [
+     0.13,
+     -0.05,
+     -0.02,
+     0.57,
+     0.13,
+     -0.06,
+     0.2,
+     0.3
+    ],
+    "series2": [
+     0.21,
+     0.26,
+     0.47,
+     0.88,
+     0.21,
+     0.33,
+     0.46,
+     0.17
+    ],
+    "labels2": [
+     "Held",
+     "The rest"
+    ],
+    "unit": "R"
+   },
+   "paras": [
+    "**On 2008–18 it did better:** +0.13R against −0.04R on the same undercuts. So a small edge can't be ruled out, but it didn't show in the years since.",
+    "**Closes or wicks: no difference.** On the same trades, held on both made +0.20R, on neither +0.25R. The chart keeps closes with 2 bars each side.",
+    "**It isn't an early list either.** A typical SPY lower low leaves 341 liquid stocks outside the Top 30 holding. Those rated 80+ joined the list no more often than the others.",
+    "**The stock's first low as a stop:** wins went from 10% to 30%, but R from +0.13 to +0.02, because the stop is about 4 ATR away.",
+    "**The reverse mark (SPY higher high, stock lower high) wasn't a warning:** undercuts bought after it made +0.22R, the others +0.25R.",
+    "**A lead that looked excellent and failed.** When SPY broke a low more than 20 sessions old, stocks 6+ ATR above their own level of then made +1.04R against +0.20R in 2018–26. On 2008–18, years this search had not used, it was +0.12R against −0.01R, and breakouts made 0.00R against +0.08R."
+   ],
+   "notes": [
+    "Trades within 20 sessions after SPY's lower closing low, read the evening before. The app's own Top 30 and exit rules; undercuts with the 21EMA rising and a stop within 1 ATR.",
+    "Stock lists are today's, so names that delisted are missing, more of them in 2008–18. Study: knowledge/spy-pairs-study-2026-12.md."
    ]
   }
  ]
