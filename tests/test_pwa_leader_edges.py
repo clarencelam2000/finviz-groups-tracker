@@ -123,7 +123,7 @@ def test_fallen_chip_and_card_fired_and_armed():
     txt = _clean(h)
     assert f"fell {it['dep']}%" in txt and "RS dropped under 50" in txt
     for s in ("+0.32R a trade", "1,071", "+0.04R", "7 of 9 years", "did not pass the noise test", "p 0.11", "p 0.056",
-              "2025 alone made +8.54R a trade", "without 2025 it is about flat", "Not tested: slower comebacks"):
+              "2025 alone made +8.54R a trade (94 trades)", "positive in 3 of 9 years", "without 2025 it is about flat", "Not tested: slower comebacks"):
         assert s.lower() in txt.lower(), s
     if it["ma200"]:
         assert "closed back over its 200-day on" in txt

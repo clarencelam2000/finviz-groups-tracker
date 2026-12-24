@@ -15,7 +15,7 @@ signal-day close, urc = U&R of the prior-day low filled at the close, e21 = clos
       bucket). years = [[year, flag, rest]] (pdh). noise = shuffle inside date x RS bucket. sw = stop width rows [lo, hi, R, n].
       rank = walk-forward AUC (points, LightGBM, raw RS) and p@20.
   fl  fallen leader (2018-26). t[trigger][entry_stop] = {exl, never} rows; tape = {trigger: {up/down: [exl, never, n]}};
-      years[trigger] = [[year, exl, never]]; noise p; dose = depth bins; per_week; opt4 second-wave labels.
+      years[trigger] = [[year, exl, never, ex-leader trades]]; noise p; dose = depth bins; per_week; opt4 second-wave labels.
   gs  group 200-day slope rank (weekly dates 2018-26). ind / th: IC at 63 / 126 sessions, t, share of dates > 0, halves,
       years IC > 0, dec = excess over the median group by slope decile at 63 (and 126), halves by decile. mem: member trades by
       the member's industry decile (RS >= 90 / 80, pdh owner stop; mean R and n per decile), top 20% / top 10% vs rest.
@@ -106,7 +106,7 @@ def fl():
     for trig, f, col in (("ma200", "edge2_live_years_ma200.csv", "pdh_R_st_prior_low_x_s50"),
                          ("rs80", "edge2_live_years_rs80.csv", "close_R_st_01atr_daylow_x_s50")):
         y = pd.read_csv(K / f, header=[0, 1], index_col=0)
-        years[trig] = [[int(i), r2(y.loc[i, (col, "exl")]), r2(y.loc[i, (col, "never")])]
+        years[trig] = [[int(i), r2(y.loc[i, (col, "exl")]), r2(y.loc[i, (col, "never")]), int(y.loc[i, ("n_exl", "Unnamed: 7_level_1")])]
                        for i in y.index if str(i).isdigit()]
     dd = pd.read_csv(K / "edge2_live_dose_depth.csv", header=[0, 1], index_col=[0, 1])
     dose = {trig: [[str(b), int(dd.loc[(trig, b), ("pdh_R_st_prior_low_x_s50", "size")]),

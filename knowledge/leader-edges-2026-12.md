@@ -86,7 +86,8 @@ emergence gate and the 252-session fallen-leader window.
   years, positive 5 of 9. Owner stop +0.58 vs +0.26; close +0.25 vs +0.05. QQQ over its 200-day +0.34 vs +0.09, under it
   +0.24 vs −0.17. By the fall: 35–45% +0.00, 45–55% +0.67, 55–70% +0.61, 70%+ +0.01 (a hump).
 - rs80, close, owner stop: **+1.24 vs +0.14** (n 587), win 20.4%, avg win +9.85, without the best 3 +0.06, halves +0.43 /
-  +1.60, ahead 2 of 9 years; 2025 alone +8.54R a trade (94 trades). Prior-low stop +0.92 vs +0.10.
+  +1.60, positive in 3 of 9 years and ahead of never-leaders in 2 of 9 (the study's count; 3 on the rounded year table,
+  2021 by 0.01R); 2025 alone +8.54R a trade (94 trades). Prior-low stop +0.92 vs +0.10.
 - No edge on urc (+0.21 vs +0.15) or e21 (−0.11 vs +0.11) for rs80.
 - About 3.5 ex-leader signals a week. The live rule catches 49% of option 4's slower-window 200SMA events and 39% of its
   RS-80 events; the caught ones paid (pdh +1.46R caught vs +0.07R missed; RS 80 +2.06R vs +0.47R).
@@ -204,7 +205,7 @@ Who ran it: a Claude Opus 5.5 subagent (study) and a second one (app build), 202
 | Names scoring 5–6 of six early-emergence points | 12.2% became 2× leaders vs 1.71%; next prior-day-high break +0.99R vs +0.29R (7,352) | passed halves, noise (p 0.003), without the best 3, dose, neighbours, entries; partial years (4 of 7), pieces; not run: portfolio sim | Today card with tonight's names, Picks chip, Lookup / open Picks row card, Leaders mark (levels 2–3); Guide `early_emergence`; Lab `leader-edges` | not yet (the main session's report) |
 | The 4-point watch tier | 6.0% became 2× leaders vs 1.71%; doubled within a year 15.8% vs 5.3% | dose step of the same score | Count on Today, names under Show all, its own chip and card wording | not yet |
 | Ex-leader's first close back over the 200-day after a 35%+ fall | +0.32R vs +0.04R for never-leaders (1,071), ahead 7 of 9 years | passed halves, neighbours, years; failed noise (p 0.11); thin without the best 3 (+0.08) | Today card (fired names and the armed names with their 200-day), Picks chip, card stating the failed noise test; Guide `fallen_leader` | not yet |
-| Ex-leader's RS crossing back through 80 | +1.24R vs +0.14R at the close (587) | failed noise (p 0.056), years (2 of 9; 2025 +8.54R a trade), halves on close | Second line on the same card and chip ("stage 2"), with its lumpiness | not yet |
+| Ex-leader's RS crossing back through 80 | +1.24R vs +0.14R at the close (587) | failed noise (p 0.056), years (positive 3 of 9; 2025 +8.54R a trade), halves on close | Second line on the same card and chip ("stage 2"), with its lumpiness | not yet |
 | Industry 200-day trend rank, deciles 8–9 | excess over the median industry +0.72 / +1.15 pts at 63 sessions vs decile 1 −0.43; RS 90+ members' breaks in decile 9 +1.03R vs decile 10 +0.34R | group: passed halves, IC t 4.6, dose, window grid; members: noise failed (p 0.08), not monotone | Themes → Ranks: rank on every row, sort, tested pop-up (level 3); Guide `group_slope_rank` | not yet |
 | Theme 200-day trend rank | IC +0.215; decile 10 +1.88 pts vs decile 1 −3.52 | passed halves, years (8 of 9); upper bound (today's lists); not run through entries | Same pop-up on the Finviz themes tab, marked an upper bound | not yet |
 | Top 3 by RS of an industry that just took off | RS 90 again 33% vs 9%, 2× 12% vs 7%; entries in the first 20 sessions −0.14R vs +0.26R for the other members | path and leadership pass; R through entries is negative | Take-off block on Themes → Ranks with both facts, no instruction | not yet |
