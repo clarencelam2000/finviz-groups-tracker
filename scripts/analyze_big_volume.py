@@ -83,6 +83,28 @@ def exit_50(o, low, c, s50, j: int, stop: float, hold: int = 120) -> float:
     return c[end]
 
 
+def low_first(D: pd.DataFrame, o, low, c, s50, row, col) -> tuple[np.ndarray, np.ndarray, float]:
+    """PURE. 50-day-exit R of (the break buyer if the low came BEFORE the entry on days that touched both, the close buyer on every close over the
+    entry), and the share of a 1-in-40 sample where exit_50 disagrees with the table. A two-sided day is certainly stopped when it was bought
+    at the open or closed at or under the stop. The close buyer doesn't depend on the order inside the day; NaN where it never buys."""
+    brk, late = D.r_s50a.to_numpy(float).copy(), np.full(len(D), np.nan)
+    slip, bad = .02 * D.atr.to_numpy(), []
+    for n, (i, j, en, st, al) in enumerate(zip(col, row, D.entry, D.stop, D.alive)):
+        over = c[j, i] > en
+        maybe = not al and o[j, i] < en and c[j, i] > st
+        if not (over or maybe or n % 40 == 0):
+            continue
+        px = exit_50(o[:, i], low[:, i], c[:, i], s50[:, i], j, st) if over or maybe or al else np.nan
+        r = (px - en - 2 * slip[n]) / (en + slip[n] - st)
+        if al and n % 40 == 0:
+            bad.append(abs(r - brk[n]) > 1e-6)
+        if maybe:
+            brk[n] = r
+        if over:
+            late[n] = (px - c[j, i] - 2 * slip[n]) / (c[j, i] + slip[n] - st)
+    return brk, late, float(np.mean(bad)) if bad else 0.0
+
+
 def at_the_close(d: pd.DataFrame) -> pd.DataFrame:
     """PURE. The entry day's close, in R. `red` = not stopped that day and closed at or under the entry; `now_r` = R if sold right there; `late` = R of a
     trade bought at that close instead (same stop, 50-day exit, so exact: that exit never looks at the entry price). A day that went under
@@ -142,24 +164,9 @@ def main(argv=None) -> int:
     D["close"], D["low"] = C.to_numpy()[row, col], np.fmin(L[row, col], C.to_numpy()[row, col])
     D["calm"] = (lambda q: q / q.rolling(50, min_periods=30).mean())(x0.A / x0.C).to_numpy()[row - 1, col]
     D = D.join(at_the_close(D))
-    # days that touched both the entry and the stop: the table calls them stopped; the kind reading says the low came first
     cn, on_, lw, s5 = C.to_numpy(), F["open"].ffill().to_numpy(), F["low"].fillna(C).to_numpy(), C.rolling(50, min_periods=50).mean().to_numpy()
-    kind = D.r_s50a.to_numpy(float).copy()
-    late = D.late.to_numpy(float).copy()
-    slip = .02 * D.atr.to_numpy()
-    same = []
-    for n, (i, jj, en, st, al) in enumerate(zip(col, row, D.entry, D.stop, D.alive)):
-        if al and n % 40:                           # 1 in 40 of the others checks exit_50 against the trade table
-            continue
-        px = exit_50(on_[:, i], lw[:, i], cn[:, i], s5[:, i], jj, st)
-        r_ = (px - en - 2 * slip[n]) / (en + slip[n] - st)
-        if al:
-            same.append(abs(r_ - kind[n]) < 1e-6)
-        else:
-            kind[n] = r_
-            if cn[jj, i] > en:
-                late[n] = (px - cn[jj, i] - 2 * slip[n]) / (cn[jj, i] + slip[n] - st)
-    assert np.mean(same) > .99, f"exit_50 disagrees with the trade table: {np.mean(same):.3f}"
+    kind, late, bad = low_first(D, on_, lw, cn, s5, row, col)
+    assert bad < .01, f"exit_50 disagrees with the trade table on {bad:.1%}"
     D["kind_r"], D["late_all"] = kind, late
     pad = np.vstack([on50.astype(float), np.full((65, on50.shape[1]), np.nan)])
     D["lead20"], D["lead65"] = pad[row + 20, col], pad[row + 65, col]
@@ -224,9 +231,10 @@ def main(argv=None) -> int:
     _X = (x, A.j.to_numpy(), C.columns.get_indexer(A.sym))
     with Pool(3) as pool:
         got = list(pool.imap_unordered(_family, sorted(fl.FAMILIES, key=lambda g: g != "group")))
-    meta = [(fam, n, t) for fam in fl.FAMILIES for g, v, tx in got if g == fam for n, t in tx.items()] + [("trade", n, fs.TRADE_FACTS[n]) for n in ("stop_atr", "stop_pct", "same_day")]
+    meta = [(fam, n, t) for fam in fl.FAMILIES for g, v, tx in got if g == fam for n, t in tx.items()] + [("trade", n, fs.TRADE_FACTS[n]) for n in fs.TRADE_FACTS]
     vals = {n: v for _, vs, _ in got for n, v in vs.items()}
     vals |= {"stop_atr": A.stop_atr.to_numpy(), "stop_pct": A.stop_pct.to_numpy(), "same_day": A.groupby(["set", "date"]).sym.transform("size").to_numpy()}
+    vals |= {n: np.full(len(A), np.nan) for n in fs.TRADE_FACTS if n not in vals}      # facts about reclaims: kept so the library page keeps their rows
     names = [n for _, n, _ in meta]
     X = np.stack([np.asarray(vals[n], float) for n in names], 1)
     X[~np.isfinite(X)] = np.nan
@@ -273,15 +281,15 @@ def main(argv=None) -> int:
                 d = a_[a_.red]
                 y = (d[APP] - d.now_r).groupby(d.year).mean()
                 out.append(f"| {ENTRY[k]} | {lab} | {e} | {len(d):,} | {len(d) / len(a_):.0%} | {f(d.now_r.mean())} | {f(d[APP].mean())} | {f(d.r_s50a.mean())} | {(d[APP] >= 5).mean():.1%} | {(y > 0).sum()} of {len(y)} | {f(drop_top(d, 3))} |")
-    out += ["", "## J. Buy the break, or wait and buy the close if it held?", "", "50-day exit and the same stop (the prior day's low) for both. R is measured from each entry's own price. Held = closed over the entry. Days that touched both the entry and the stop count as stopped, except in the last two columns, which say the low came first; the truth sits between.", "",
-            "| Entry | Stocks | Years | Buy every break (trades) | Win | Wait for the close (trades) | Win | 5R+ break / close | Years the close was better | Without top 3 stocks: break / close | Low first on two-sided days: break / close (trades) | Total R, low first: break / close |", "|---|" + "---|" * 11]
+    out += ["", "## J. Buy the break, or wait and buy the close if it held?", "", "50-day exit and the same stop (the prior day's low) for both. R is measured from each entry's own price. Held = closed over the entry. Days that touched both the entry and the stop count as stopped, except in the last two columns: the break buyer if the low came first (days bought at the open or closed under the stop stay stopped), and the close buyer on every close over the entry, which no order inside the day can change.", "",
+            "| Entry | Stocks | Years | Buy every break (trades) | Win | Wait for the close (trades) | Win | 5R+ break / close | Years the close was better | Without top 3 stocks: break / close | Low first: break / every close over the entry (trades) | Total R: break as counted / break, low first / close |", "|---|" + "---|" * 11]
     for k in ENTRY:
         for w, lab in ((["top30"], "Top 30"), (["r31", "off"], "Fresh")):
             for e, m in eras.items():
                 d = D[(D.kind == k) & D.who.isin(w) & m]
                 h = d[d.alive & ~d.red]
                 y = h.groupby("year").late.mean() - d.groupby("year").r_s50a.mean()
-                out.append(f"| {ENTRY[k]} | {lab} | {e} | {f(d.r_s50a.mean())} ({len(d):,}) | {(d.r_s50a > 0).mean():.0%} | {f(h.late.mean())} ({len(h):,}) | {(h.late > 0).mean():.0%} | {(d.r_s50a >= 5).mean():.1%} / {(h.late >= 5).mean():.1%} | {(y > 0).sum()} of {len(y)} | {f(drop_top(d, 3, 'r_s50a'))} / {f(drop_top(h, 3, 'late'))} | {f(d.kind_r.mean())} / {f(d.late_all.mean())} ({int((d.close > d.entry).sum()):,}) | {d.kind_r.sum():+,.0f} / {d.late_all.sum():+,.0f} |")
+                out.append(f"| {ENTRY[k]} | {lab} | {e} | {f(d.r_s50a.mean())} ({len(d):,}) | {(d.r_s50a > 0).mean():.0%} | {f(h.late.mean())} ({len(h):,}) | {(h.late > 0).mean():.0%} | {(d.r_s50a >= 5).mean():.1%} / {(h.late >= 5).mean():.1%} | {(y > 0).sum()} of {len(y)} | {f(drop_top(d, 3, 'r_s50a'))} / {f(drop_top(h, 3, 'late'))} | {f(d.kind_r.mean())} / {f(d.late_all.mean())} ({int(d.late_all.notna().sum()):,}) | {d.r_s50a.sum():+,.0f} / {d.kind_r.sum():+,.0f} / {d.late_all.sum():+,.0f} |")
     out += ["", "## K. Stocks that move with SPY (60-session correlation, fifths inside each year)", "", "| Entry | Stocks | Fifths, least to most linked | Closest fifth (trades) | The rest | Gap before 2022 / since | Gap to same day (years ahead) | Without top 3 stocks: closest / rest |", "|---|" + "---|" * 7]
     D["corr60"] = fl.read(x0, "strength", row, col)[0]["corr60"]
     for k in ENTRY:

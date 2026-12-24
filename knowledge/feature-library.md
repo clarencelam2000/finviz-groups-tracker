@@ -35,14 +35,15 @@ The table below is redrawn from both.
 
 | Feature | Where | Result | Not yet |
 |---|---|---|---|
-| Moves with SPY (`corr60`) | Top 30, every entry tried; breakouts off it too | Closest fifth +1.40R, least-linked −0.38R on 21EMA U&Rs; best fifth on all 8 breakout cuts (Top 30 +0.61 vs −0.02R, off it +0.11 vs −0.06R), also against the same day's others | Off-list reclaims; before 2022 off the list |
+| Moves with SPY (`corr60`), 0.5 or more | Top 30, every entry tried; ranks 51-100 | Top 30 breaks +0.58 vs −0.05R, 21EMA U&Rs +0.80 vs +0.20R; ranks 51-100 undercuts +0.32 vs −0.02R | Level with the same day's others on 51-100 breaks; 21EMA U&Rs on 31-50 reversed |
+| **Moves on its own** (`corr60` under 0.2) | Ranks 1-100, breaks and undercuts | Breaks −0.29 vs +0.08R, undercuts −0.19 vs +0.26R; behind the same day's others in all six cuts | Biotech and drug stocks: doesn't sort them |
 | $1B+ a day (`dvol`) | Top 30 breakouts only | +0.69 vs +0.05R | Failed off the Top 30: 0.00 vs −0.03R |
 | **#1 RS in its own industry** (`ind_first`) | Top 30 entries and off-list 21EMA U&Rs, also against the same day's others | Top 30 21EMA U&R +0.91 vs −0.17R; off-list reclaims +0.42 vs +0.11R | Off-list reclaims and ranks 31-50, against the same day's others |
 | #1 in its industry **and top 10 by RS** | Top 30, three entries | +1.27R vs −0.38R for top 10 but not #1 (21EMA U&R) | Fresh trades |
 | Quiet last week (`w_vol10`), volume in up weeks (`w_updown_vol10`) | Off-list stocks | Quietest fifth +0.90 vs +0.25R; most up-week volume +1.11 vs +0.23R | Reversed or flat on some Top 30 sets |
 | QQQ stretched (`qqq_rsi`, `qqq_ext21`) | Both Top 30 sets | Most stretched fifth loses, −0.18 to −0.51R | Weak on off-list stocks |
 
-Sources: `winners-losers-2026-12.md`, `rank-volume-study-2026-12.md`, `big-volume-breakout-2026-12.md`. Earlier feature studies: `rs-winners-losers-features-2026-12.md` (Top 20),
+Sources: `winners-losers-2026-12.md`, `rank-volume-study-2026-12.md`, `big-volume-breakout-2026-12.md`, `spy-linked-study-2026-12.md`. Earlier feature studies: `rs-winners-losers-features-2026-12.md` (Top 20),
 `rested-leg-features-2026-12.md`, `app-feature-inventory.md` (everything the app shows).
 
 ## Ideas, not tested yet
@@ -315,11 +316,13 @@ prior-day-high breaks, `off21` off-list 21EMA U&Rs. (`rec`, `u21`: ranked as the
 | `w_rsi14` | Weekly RSI(14) | 8 | pdh -0.26 (8.7%) | no |
 | `w_rsl_hi26` | RS line vs SPY at a 26-week weekly high (1/0) | 8 | uar +0.25 (14.7%) | no |
 
-### Trade (3)
+### Trade (5)
 
 | Feature | What it is | Sets tested | Best showing: gap in R (own luck) | Same sign on every set |
 |---|---|---|---|---|
 | `stop_atr` | Stop width, ATR | 6 | pdh1b +0.34 (4.2%) | yes |
 | `stop_pct` | Stop width, % of price | 6 | uar21 +0.85 (5.6%) | no |
+| `days_under` | Closes under the average before the reclaim | 2 | on +0.13 (57.8%) | yes |
+| `is_e21` | Reclaimed the 21EMA, not only the 9EMA (1/0) | 2 | off +0.08 (45.1%) | yes |
 | `same_day` | Trades of this set that day | 6 | pdh +0.53 (0.1%) | no |
 <!-- table:end -->

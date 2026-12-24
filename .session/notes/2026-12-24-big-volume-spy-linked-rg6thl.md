@@ -2,6 +2,8 @@
 
 - **Status:** in one pull request; safe to close once merged.
 - **Landed:** `scripts/analyze_big_volume.py`, `knowledge/big-volume-breakout-2026-12.md`, ledger 223–227, three dollar volume features, Lab section corrected.
-- **Result:** $1B+ fails off the Top 30. Stocks that move with SPY lead on 8 of 8 breakout cuts. Don't sell a breakout just because it closed back under the entry.
-- **Trap:** daily bars can't order the entry and the stop on days that touch both; counting them as stopped made "wait for the close" look better than it is.
-- **Next:** SPY-LINKED, then charts (CHART-LINKED-FLIP, CHART-COMPARE).
+- **Also landed:** `scripts/analyze_spy_linked.py`, `knowledge/spy-linked-study-2026-12.md`, ledger 228–233.
+- **Result:** $1B+ fails off the Top 30. Stocks that move with SPY (0.5+) pass on ranks 51–100, narrowly on breakouts. Don't sell a breakout just because it closed back under the entry.
+- **Trap:** daily bars can't order the entry and the stop on days that touch both. Give a range, keep days bought at the open or closed under the stop as stopped, and count total R (the review caught our first try).
+- **Best result:** under 0.2 lost in 6 of 6 cuts, also against the same day's others: earns a Picks mark (OWN-MOVES-MARK).
+- **Next:** OWN-MOVES-MARK, SPY-LINKED-WHEN, then charts (CHART-LINKED-FLIP, CHART-COMPARE).

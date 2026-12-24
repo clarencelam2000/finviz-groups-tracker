@@ -1057,7 +1057,9 @@ After 7d data arrives: consider adding `rank_day_delta_7d` to the delta schema (
   - ✅ Done 2026-12-24 **RECLAIM-LINE** + **CHART-VOL** (owner yes): charts of stocks on the coming-back card draw its price; volume against its 20-day average.
   - ⬜ **REVISIT-LIST** (owner ask 2026-12-24): leads in `knowledge/noise-line-recheck-2026-12.md` § Worth another look. Idea 1 done (RANK-VOLUME: not proven on undercuts); ideas 2–5 open.
   - ✅ **BIG-VOLUME-BREAKOUT** (2026-12-24): fails off the Top 30 (0.00 vs −0.03R); `knowledge/big-volume-breakout-2026-12.md`.
-  - ⬜ **SPY-LINKED** (from BIG-VOLUME-BREAKOUT): stocks that move with SPY led on 8 of 8 breakout cuts. Next: ranks 51–100, a level instead of a fifth, together with #1 in industry, then a Picks mark if it passes.
+  - ✅ **SPY-LINKED** (2026-12-24): passed on ranks 51–100, clearly on undercuts, narrowly on breakouts; `knowledge/spy-linked-study-2026-12.md`.
+  - 🔄 **OWN-MOVES-MARK** (from SPY-LINKED): Picks mark for Top 30 stocks with a correlation to SPY under 0.2 (−0.29 vs +0.08R on breaks).
+  - ⬜ **SPY-LINKED-WHEN** (from SPY-LINKED): is it which stock, or when many leaders move with SPY? Decides between a Picks mark and a market line on Today.
   - ✅ **CHART-DAILY-WEEKLY** (2026-12-24): + Weekly over daily, + Daily over 1D / 5D in full screen, linked both ways.
   - ⬜ **CHART-LINKED-FLIP** (from CHART-DAILY-WEEKLY): the same in the chart flipper, if the owner uses it in full screen.
   - ⬜ **CHART-COMPARE** (offered 2026-12-24, lowest of the four): a second ticker's line behind the price.
