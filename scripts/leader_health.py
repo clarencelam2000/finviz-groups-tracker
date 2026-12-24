@@ -27,6 +27,14 @@ numbers (knowledge/leader_greens/card_numbers.json) describe exactly what is lis
           checked first and a gap through it fills at the open; R counts LH_SLIP_ATR per side.
   listed  from the break until a close above the old peak (resumed) or LH_TRACK_SESSIONS sessions; a name that left stays
           in `gone` LH_GONE_SESSIONS sessions with why.
+  score   the leader-health score (LH, the score study: knowledge/leader-greens-2026-12.md § The leader-health score; ours),
+          read at any session's close, the same rules at the break and every later session: +1 close >= LH_SCORE_S200_FAR_PCT %
+          above the 200SMA; +1 the industry peers' median RS (as G4) >= LH_SCORE_PEER_RS; +1 close above the 50SMA; -1 close
+          below the 200SMA; -1 RS rating below LH_SCORE_RS_WEAK. Range LH_SCORE_MIN..LH_SCORE_MAX. An input with no read
+          scores 0, as in the study. Item `sb` = the score at the break close, `sc` = tonight's, `si` tonight's five inputs
+          (1/0), `sv` tonight's values [200SMA %, peers' RS, 50SMA %]; the tested entry's `se` = the score at the close
+          before its fill (the study's pullback rows: tonight's score, tomorrow's order). Parity with the study's own code
+          (scripts/leader_greens/score/score_rules.py): tests/test_leader_health.py and scripts/leader_greens/parity_score.py.
 
 Window: theme_radar pulls 2 years, and RS needs a year of closes, so breaks whose qualifying high is within the last ~250
 sessions read exactly as on 10 years of bars (every listed name: a break is within 126 sessions of its qualifying high and
@@ -69,13 +77,22 @@ LH_SLIP_ATR = 0.02          # = SLIPPAGE_ATR, per side
 LH_MAX_HOLD = 250
 LH_ATR_PERIOD = 14
 LH_SMA_MID, LH_SMA_LONG = 50, 200
+# The leader-health score (LH; ours, the score study 2026-12-24). Every threshold is the study's: change one and the study
+# (scripts/leader_greens/score/) and knowledge/leader_greens/lh_score_card_table.json must be rerun.
+LH_SCORE_S200_FAR_PCT = 10.0    # +1: close at least 10% above the 200SMA (>=; G1 is "more than")
+LH_SCORE_PEER_RS = 75           # +1: the industry peers' median RS (G4's peers: 3+ other members) at least 75
+LH_SCORE_RS_WEAK = 80           # -1: RS rating below 80 (the tops study's post-break red confirmation)
+# points per input, in this order: 200SMA far, peers, above the 50SMA, below the 200SMA, RS weak
+LH_SCORE_POINTS = (1, 1, 1, -1, -1)
+LH_SCORE_MIN, LH_SCORE_MAX = -2, 3
 # The live track record (owner: "from today onward"): breaks on or after LH_LIVE_FROM, and their tested U&R entries,
 # are appended to LH_SIGNALS_CSV once each and never rewritten. The study's bars end 2026-12-18.
 LH_LIVE_FROM = "2026-12-24"
 LH_SIGNALS_CSV = Path(__file__).resolve().parent.parent / "data" / "themes" / "leader_health_signals.csv"
 LH_SIGNAL_COLS = ["kind", "date", "ticker", "break_date", "peak_date", "peak", "close", "depth", "g1", "g2", "g3", "g4",
                   "greens", "red", "heavy", "s200_pct", "ret126", "vol_x", "peer_rs", "rs", "entry", "stop", "stop_atr",
-                  "atr", "logged_at"]
+                  "atr", "lh_break", "lh_entry", "logged_at"]
+# lh_break = the LH score at the break close; lh_entry = the LH score at the close before the tested fill (ur rows only).
 # Outcomes the live tally scores (the study's labels): a new closing high above the old peak within LH_NH_SESSIONS;
 # final = none within LH_FINAL_SESSIONS.
 LH_NH_SESSIONS = 120
@@ -164,6 +181,21 @@ def flags_at(F: dict, rs: np.ndarray, t: int, j: int, peers: dict[int, list[int]
     n = sum(1 for x in g if x == 1)
     return {"v": [_rd(v[0]), _rd(v[1]), _rd(v[2], 2), _rd(v[3], 0)], "g": g, "n": n, "red": 4 - n,
             "heavy": None if g[2] is None else 1 - g[2]}
+
+
+def lh_score(F: dict, rs: np.ndarray, i: int, j: int, peers: dict[int, list[int]]) -> dict:
+    """PURE. The leader-health score at session i's close: {"sc": score, "si": [five inputs, 1/0, in LH_SCORE_POINTS
+    order], "sv": [close vs the 200SMA %, peers' median RS, close vs the 50SMA %]}. An input with no read is 0 (the study:
+    NaN comparisons are false, a missing peer median counts as under 75)."""
+    c, s50, s200, r = F["c"][i, j], F["s50"][i, j], F["s200"][i, j], rs[i, j]
+    d200 = (c / s200 - 1) * 100 if np.isfinite(c) and s200 > 0 else math.nan
+    d50 = (c / s50 - 1) * 100 if np.isfinite(c) and s50 > 0 else math.nan
+    pm = peer_rs(rs[i], j, peers)
+    si = [int(np.isfinite(d200) and d200 >= LH_SCORE_S200_FAR_PCT), int(np.isfinite(pm) and pm >= LH_SCORE_PEER_RS),
+          int(np.isfinite(d50) and d50 > 0), int(np.isfinite(d200) and d200 < 0),
+          int(np.isfinite(r) and r < LH_SCORE_RS_WEAK)]
+    return {"sc": int(sum(p * x for p, x in zip(LH_SCORE_POINTS, si))), "si": si,
+            "sv": [_rd(d200), _rd(pm, 0), _rd(d50)]}
 
 
 def after_break(F: dict, t: int, j: int, end: int) -> dict:
@@ -268,12 +300,14 @@ def item(F: dict, rs: np.ndarray, j: int, ev: tuple, end: int, peers: dict[int, 
     day = lambda i: None if i is None else d[i]  # noqa: E731
     if "k" in ur:
         ur = {"st": ur["st"], "d": d[ur["k"]], "e": ur["e"], "s": ur["s"], "sa": ur["sa"], "x": day(ur.get("x")),
-              "r": ur.get("r")}
+              "r": ur.get("r"), "se": lh_score(F, rs, ur["k"] - 1, j, peers)["sc"]}
     rs_now = rs[end, j]
     fl.pop("red")    # = 4 - n; the app works it out (kept small: this block is copied to radar_waves.json)
+    now = lh_score(F, rs, end, j, peers)
     return {"bd": d[t], "pk": [d[pki], _sig(pk)], "ses": end - t, "dep": _rd((c[end] / pk - 1) * 100),
             **fl, "rs": None if not np.isfinite(rs_now) else int(rs_now),
-            "cu": ab["cu"], "rt": day(ab["rt"]), "u50": day(ab["u50"]), "ur": ur, "s50": _sig(F["s50"][end, j])}
+            "cu": ab["cu"], "rt": day(ab["rt"]), "u50": day(ab["u50"]), "ur": ur, "s50": _sig(F["s50"][end, j]),
+            "sb": lh_score(F, rs, t, j, peers)["sc"], **now}
 
 
 def leader_health(C: pd.DataFrame, H: pd.DataFrame, L: pd.DataFrame, V: pd.DataFrame, rs: pd.DataFrame,
@@ -297,7 +331,8 @@ def leader_health(C: pd.DataFrame, H: pd.DataFrame, L: pd.DataFrame, V: pd.DataF
         elif i is not None and end - i < LH_GONE_SESSIONS:
             fl = flags_at(F, R, ev[0], j, peers)
             gone[tk] = {"last": F["dates"][i - 1], "why": st, "day": F["dates"][i] if st == "resumed" else None,
-                        "n": fl["n"], "bd": F["dates"][ev[0]]}
+                        "n": fl["n"], "bd": F["dates"][ev[0]], "sb": lh_score(F, R, ev[0], j, peers)["sc"],
+                        "sl": lh_score(F, R, i - 1, j, peers)["sc"]}
     return {"date": F["dates"][end] if F["dates"] else None, "items": dict(sorted(items.items())),
             "gone": dict(sorted(gone.items())), "rules": rules()}
 
@@ -307,7 +342,8 @@ def rules() -> dict:
             "g1_s200_pct": LH_G1_S200_PCT, "g2_ret_pct": LH_G2_RET_PCT, "g3_vol_x": LH_G3_VOL_X, "g4_peer_rs": LH_G4_PEER_RS,
             "entry_sessions": LH_ENTRY_SESSIONS, "stop_atr": LH_STOP_ATR, "liq_dv_m": LH_LIQ_DV_M,
             "retest_closes": LH_RETEST_CLOSES, "retest_pct": LH_RETEST_PCT, "under50_run": LH_UNDER50_RUN,
-            "live_from": LH_LIVE_FROM}
+            "live_from": LH_LIVE_FROM, "score_s200_far_pct": LH_SCORE_S200_FAR_PCT, "score_peer_rs": LH_SCORE_PEER_RS,
+            "score_rs_weak": LH_SCORE_RS_WEAK, "score_points": list(LH_SCORE_POINTS)}
 
 
 # ── the live track record ──────────────────────────────────────────────────────
@@ -332,11 +368,13 @@ def signal_rows(C, H, L, V, rs, industry_of, existing: set, logged_at: str | Non
             base = [tk, d[t], d[pki], _sig(pk), _sig(F["c"][t, j]), _rd((F["c"][t, j] / pk - 1) * 100),
                     *["" if g is None else g for g in fl["g"]], fl["n"], fl["red"], "" if fl["heavy"] is None else fl["heavy"],
                     *["" if v is None else v for v in fl["v"]], "" if not np.isfinite(R[t, j]) else int(R[t, j])]
+            sb = lh_score(F, R, t, j, peers)["sc"]
             if ("break", d[t], tk) not in existing:
-                out.append(["break", d[t], *base, "", "", "", "", logged_at])
+                out.append(["break", d[t], *base, "", "", "", "", sb, "", logged_at])
             ur = ur_trade(F, t, j, end)
             if "k" in ur and ("ur", d[t], tk) not in existing:
-                out.append(["ur", d[ur["k"]], *base, ur["e"], ur["s"], ur["sa"], ur["a"], logged_at])
+                out.append(["ur", d[ur["k"]], *base, ur["e"], ur["s"], ur["sa"], ur["a"], sb,
+                            lh_score(F, R, ur["k"] - 1, j, peers)["sc"], logged_at])
     return sorted(out, key=lambda r: (r[1], r[2], r[0]))
 
 
@@ -361,10 +399,12 @@ def append_signals(rows: list[list], path: Path = LH_SIGNALS_CSV) -> int:
 
 
 def score(signals: list[dict], C: pd.DataFrame, L: pd.DataFrame, O: pd.DataFrame | None = None) -> dict:
-    """PURE. The live tally from the logged rows and tonight's bars: per green count, breaks and their new-high outcome
-    (hit within LH_NH_SESSIONS / missed / still open), final tops (no new high within LH_FINAL_SESSIONS) where known, and
-    the tested trades with the logged entry and stop: closed ones through eval_harness.distribution (EV notes), open ones
-    counted apart with their R at tonight's close (never as 0R). Rows whose ticker has no bars are counted as `nobars`.
+    """PURE. The live tally from the logged rows and tonight's bars: per green count (`by`) and per LH score at the break
+    (`by_lh`), breaks and their new-high outcome (hit within LH_NH_SESSIONS / missed / still open), final tops (no new high
+    within LH_FINAL_SESSIONS) where known, and the tested trades with the logged entry and stop: closed ones through
+    eval_harness.distribution (EV notes), open ones counted apart with their R at tonight's close (never as 0R); per LH
+    score at the close before the fill (`trades_lh`: closed n, mean, win, 10R+ share; open n). Rows logged without a score
+    count under "na". Rows whose ticker has no bars are counted as `nobars`.
     The radar pulls 2 years of bars, so a row older than that can't be rescored and lands in `nobars`; before the first
     rows reach that age (late 2028) their settled outcomes need a file of their own (sprint row to add: LH-LIVE-ARCHIVE)."""
     from eval_harness import distribution
@@ -373,6 +413,9 @@ def score(signals: list[dict], C: pd.DataFrame, L: pd.DataFrame, O: pd.DataFrame
     end = len(dates) - 1
     Cf = C.ffill(limit=5)
     by: dict[str, dict] = {}
+    by_lh: dict[str, dict] = {}
+    lh_closed: dict[str, list] = {}
+    lh_open: dict[str, int] = {}
     closed, opened, years, nobars = [], [], [], 0
     first = None
     for row in signals:
@@ -384,20 +427,20 @@ def score(signals: list[dict], C: pd.DataFrame, L: pd.DataFrame, O: pd.DataFrame
         first = bd if first is None or bd < first else first
         c = Cf.iloc[:, j].to_numpy(float)
         if row["kind"] == "break":
-            g = by.setdefault(str(row.get("greens")), {"n": 0, "hit": 0, "miss": 0, "open": 0, "final": 0, "not_final": 0})
-            g["n"] += 1
             pk = float(row["peak"])
             up = next((i for i in range(t + 1, end + 1) if np.isfinite(c[i]) and c[i] > pk), None)
-            if up is not None and up - t <= LH_NH_SESSIONS:
-                g["hit"] += 1
-            elif end - t >= LH_NH_SESSIONS:
-                g["miss"] += 1
-            else:
-                g["open"] += 1
-            if up is not None and up - t <= LH_FINAL_SESSIONS:
-                g["not_final"] += 1
-            elif end - t >= LH_FINAL_SESSIONS:
-                g["final"] += 1
+            for g in (by.setdefault(str(row.get("greens")), _tally()), by_lh.setdefault(_lvl(row.get("lh_break")), _tally())):
+                g["n"] += 1
+                if up is not None and up - t <= LH_NH_SESSIONS:
+                    g["hit"] += 1
+                elif end - t >= LH_NH_SESSIONS:
+                    g["miss"] += 1
+                else:
+                    g["open"] += 1
+                if up is not None and up - t <= LH_FINAL_SESSIONS:
+                    g["not_final"] += 1
+                elif end - t >= LH_FINAL_SESSIONS:
+                    g["final"] += 1
         elif row["kind"] == "ur" and row.get("date") in pos:
             k = pos[row["date"]]
             e, s, a0 = float(row["entry"]), float(row["stop"]), float(row["atr"])
@@ -416,11 +459,14 @@ def score(signals: list[dict], C: pd.DataFrame, L: pd.DataFrame, O: pd.DataFrame
                     break
             if r is None and end - k >= LH_MAX_HOLD:
                 r = (c[k + LH_MAX_HOLD] - e - cost) / risk
+            lv = _lvl(row.get("lh_entry"))
             if r is None:
                 opened.append((c[end] - e - cost) / risk)
+                lh_open[lv] = lh_open.get(lv, 0) + 1
             else:
                 closed.append(r)
                 years.append(int(row["date"][:4]))
+                lh_closed.setdefault(lv, []).append(r)
         elif row["kind"] == "ur":
             nobars += 1
     ev = distribution(np.array(closed), years=np.array(years)) if closed else {"n": 0}
@@ -429,4 +475,27 @@ def score(signals: list[dict], C: pd.DataFrame, L: pd.DataFrame, O: pd.DataFrame
             "breaks": sum(g["n"] for g in by.values()),
             "trades": {"closed": {k: (round(v, 3) if isinstance(v, float) and math.isfinite(v) else v) for k, v in ev.items() if k in keep},
                        "open": len(opened), "open_r": [round(float(x), 2) for x in opened]},
-            "nobars": nobars}
+            "by_lh": dict(sorted(by_lh.items())), "trades_lh": _lh_trades(lh_closed, lh_open), "nobars": nobars}
+
+
+def _tally() -> dict:
+    return {"n": 0, "hit": 0, "miss": 0, "open": 0, "final": 0, "not_final": 0}
+
+
+def _lvl(x) -> str:
+    """A logged LH score as its key ("-2".."3"), or "na" when the row has none."""
+    try:
+        return str(int(float(x)))
+    except (TypeError, ValueError):
+        return "na"
+
+
+def _lh_trades(closed: dict[str, list], opened: dict[str, int]) -> dict:
+    """PURE. Tested trades per LH level at the close before the fill: closed n, mean R, win share, share at 10R+; open n."""
+    out = {}
+    for k in sorted(set(closed) | set(opened)):
+        r = np.array(closed.get(k, []), float)
+        out[k] = {"n": len(r), "mean": round(float(r.mean()), 3) if len(r) else None,
+                  "win": round(float((r > 0).mean()), 3) if len(r) else None,
+                  "share_10r": round(float((r >= 10).mean()), 3) if len(r) else None, "open": opened.get(k, 0)}
+    return out

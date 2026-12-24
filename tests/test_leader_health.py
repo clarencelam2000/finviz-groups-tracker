@@ -1,7 +1,10 @@
 """LEADER-HEALTH (2026-12-24): scripts/leader_health.py, the nightly read of top RS leaders in a 15% pullback.
 Synthetic arrays for each rule, then real breaks from the study's panel (tests/fixtures/leader_health_events.json,
 scripts/leader_greens/make_lh_fixture.py) rebuilt from their bars and checked against the study's own answers.
-The full-panel check (all 4,989 breaks, flags and E5 equal) is scripts/leader_greens/parity_live.py."""
+The full-panel check (all 4,989 breaks, flags and E5 equal) is scripts/leader_greens/parity_live.py.
+The leader-health score (LH): synthetic rules, then parity with the score study's own code
+(scripts/leader_greens/score/score_rules.py) on the same real events, at the break and every later session; the full-panel
+check on every state row is scripts/leader_greens/parity_score.py."""
 import csv
 import json
 import math
@@ -16,6 +19,9 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import leader_health as lh  # noqa: E402
 import theme_radar as tr  # noqa: E402
+
+sys.path.insert(0, str(ROOT / "scripts" / "leader_greens" / "score"))
+import score_rules  # noqa: E402
 
 FX = json.loads((ROOT / "tests" / "fixtures" / "leader_health_events.json").read_text())
 
@@ -247,3 +253,91 @@ def test_bars_from_chart_keeps_the_open():
         {"close": [10.0, 11.0], "volume": [1, 2], "high": [10.5, 11.5], "low": [9.5, 10.5], "open": [9.8, 10.9]}]}}]}}
     df = tr.bars_from_chart(payload)
     assert list(df["open"]) == [9.8, 10.9]
+
+
+# ── the leader-health score ───────────────────────────────────────────────
+def test_lh_score_rules_and_range():
+    assert (lh.LH_SCORE_MIN, lh.LH_SCORE_MAX) == (sum(p for p in lh.LH_SCORE_POINTS if p < 0), sum(p for p in lh.LH_SCORE_POINTS if p > 0))
+    c = np.r_[np.linspace(50, 200, 300), [190.0]]           # far above the 200SMA and above the 50SMA
+    F = _F(c)
+    rs = np.full((len(c), 4), 95.0)
+    rs[:, 1:] = 80.0                                        # peers' median 80 >= 75
+    i = len(c) - 1
+    out = lh.lh_score(F, rs, i, 0, {0: [0, 1, 2, 3]})
+    assert out["si"] == [1, 1, 1, 0, 0] and out["sc"] == 3 and out["sv"][1] == 80
+    rs[:, 1:] = 70.0
+    rs[i, 0] = 79.0                                         # weak peers, RS under 80
+    assert lh.lh_score(F, rs, i, 0, {0: [0, 1, 2, 3]})["si"] == [1, 0, 1, 0, 1]
+    assert lh.lh_score(F, rs, i, 0, {})["si"][1] == 0       # no industry: no read, 0 points
+    low = np.r_[np.linspace(200, 100, 300), [80.0]]         # under both averages, RS weak: the bottom
+    rs2 = np.full((len(low), 1), 50.0)
+    assert lh.lh_score(_F(low), rs2, len(low) - 1, 0, {}) == {"sc": -2, "si": [0, 0, 0, 1, 1], "sv": [lh._rd((80 / _F(low)["s200"][-1, 0] - 1) * 100), None, lh._rd((80 / _F(low)["s50"][-1, 0] - 1) * 100)]}
+    # exactly 10% above the 200SMA counts (>=), unlike G1 (more than 10%)
+    G = {"c": np.array([[110.0]]), "s50": np.array([[120.0]]), "s200": np.array([[100.0]])}
+    assert lh.lh_score(G, np.array([[90.0]]), 0, 0, {})["si"][0] == 1
+
+
+def _fixture_frames(ev):
+    """The event's bars plus three flat, illiquid peers whose RS is the study's peer median at the break."""
+    tk = ev["ticker"]
+    idx = pd.to_datetime(ev["dates"])
+    cols = [tk, "P1", "P2", "P3"]
+    def fr(k, flat):  # noqa: E306
+        return pd.DataFrame({c: (np.array(ev[k], float) if c == tk else np.full(len(idx), flat)) for c in cols}, index=idx)
+    C, H, L, O, V = fr("c", 10.0), fr("h", 10.0), fr("l", 10.0), fr("o", 10.0), fr("v", 0.0)
+    rs = pd.DataFrame({c: (np.array(ev["rs"], float) if c == tk else np.full(len(idx), ev["peer_rs"])) for c in cols}, index=idx)
+    return C, H, L, V, O, rs, {c: "Ind" for c in cols}
+
+
+@pytest.mark.parametrize("ev", FX["events"], ids=[f"{e['ticker']}@{e['break']}" for e in FX["events"]])
+def test_lh_score_matches_the_study_code_every_session(ev):
+    """The nightly block's score, at the break and on each later listed session, equals score_rules.leader_health (the
+    score study's portable code, self-checked against its state rows) on the same bars."""
+    C, H, L, V, O, rs, ind = _fixture_frames(ev)
+    tk, back = ev["ticker"], FX["back"]
+    a = lambda k: np.array(ev[k], float)  # noqa: E731
+    pm = np.full(len(C), ev["peer_rs"])
+    checked = 0
+    for end in range(back, len(C)):
+        want = score_rules.leader_health(a("o")[:end + 1], a("h")[:end + 1], a("l")[:end + 1], a("c")[:end + 1],
+                                         a("v")[:end + 1], a("rs")[:end + 1], pm[:end + 1])
+        b = lh.leader_health(C.iloc[:end + 1], H.iloc[:end + 1], L.iloc[:end + 1], V.iloc[:end + 1], rs.iloc[:end + 1], ind,
+                             O=O.iloc[:end + 1])
+        it = b["items"].get(tk)
+        assert bool(want.get("in_pullback")) == (it is not None), end
+        if it is None:
+            continue
+        assert it["sc"] == want["score"] and it["ses"] == want["days_since_break"] and it["n"] == want["greens4"], end
+        assert it["si"] == [int(want["inputs"][k]) for k in ("lh_200_far", "lh_peers", "lh_above50", "lh_below200", "lh_rs_weak")]
+        if it["ses"] == 0:
+            assert it["sb"] == it["sc"]
+        checked += 1
+    assert checked >= 1
+
+
+def test_score_rules_points_equal_the_app_constants():
+    assert tuple(score_rules.LH_POINTS.values()) == lh.LH_SCORE_POINTS
+    card = json.loads((ROOT / "knowledge" / "leader_greens" / "lh_score_card_table.json").read_text())
+    rules = [card["inputs"][k]["rule"] for k in ("lh_200_far", "lh_peers", "lh_above50", "lh_below200", "lh_rs_weak")]
+    assert "1.10 * SMA200" in rules[0] and f">= {lh.LH_SCORE_PEER_RS}" in rules[1] and f"< {lh.LH_SCORE_RS_WEAK}" in rules[4]
+    assert [card["inputs"][k]["points"] for k in ("lh_200_far", "lh_peers", "lh_above50", "lh_below200", "lh_rs_weak")] == list(lh.LH_SCORE_POINTS)
+
+
+def test_signal_rows_and_live_tally_carry_the_score():
+    c = list(np.linspace(50, 200, 300)) + [169.0, 168, 170]
+    C, H, L, V, O = _frame(c)
+    L.iloc[301, 0] = L.iloc[300, 0] - 2
+    H.iloc[301, 0] = L.iloc[300, 0] + 1
+    rs = pd.DataFrame(95.0, index=C.index, columns=C.columns)
+    bd = C.index[300].strftime("%Y-%m-%d")
+    rows = [dict(zip(lh.LH_SIGNAL_COLS, r)) for r in lh.signal_rows(C, H, L, V, rs, {}, set(), "n", live_from=bd, O=O)]
+    F = lh.frames(C, H, L, V, O)
+    want_b = lh.lh_score(F, rs.to_numpy(float), 300, 0, {})["sc"]
+    assert rows[0]["lh_break"] == want_b and rows[0]["lh_entry"] == ""
+    assert rows[1]["lh_break"] == want_b and rows[1]["lh_entry"] == lh.lh_score(F, rs.to_numpy(float), 300, 0, {})["sc"]  # fill at 301
+    blk = lh.leader_health(C, H, L, V, rs, {}, O=O)["items"]["AAA"]
+    assert blk["sb"] == want_b and blk["ur"]["se"] == want_b and "sc" in blk and len(blk["si"]) == 5
+    s = lh.score([{k: str(v) for k, v in r.items()} for r in rows], C, L, O)
+    assert s["by_lh"][str(want_b)]["n"] == 1 and s["trades_lh"][str(want_b)]["n"] + s["trades_lh"][str(want_b)]["open"] == 1
+    old = [{**{k: str(v) for k, v in r.items()}, "lh_break": "", "lh_entry": ""} for r in rows]   # a row with no score
+    assert "na" in lh.score(old, C, L, O)["by_lh"]
