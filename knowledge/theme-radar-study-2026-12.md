@@ -380,6 +380,9 @@ all carry a **fatter 10R+ tail** but an equal or worse **average**, in most year
 run further when they work and fail as often or more. That is a fact about this 10-year sample of
 mechanical entries; the traders pick by eye on top of it.
 
+> **Corrected 2026-12-23:** this line judged every rule by the luckiest small one. Against their own shuffles 20 (21EMA exit) and 38 (50-day exit) pass:
+> `noise-line-recheck-2026-12.md`.
+
 **Pairs above the noise line (floor ≥ 0.128R):** only two, both a 50 SMA U&R:
 - 50 SMA U&R **and** ≥ 0.97 ATR above the 10 SMA the day before: +0.16R both halves, 10R+ 2.7%,
   7/10 years (14k trades). A stock still well above its 10 SMA that undercut the 50 SMA intraday.

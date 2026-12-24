@@ -249,6 +249,8 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 215 | Off the Top 30 RS but on it within 25 closes, 2018–26 | first close back above the 9 or 21EMA after 1–10 closes under | **#1 RS in its industry** (rest: +0.11 on 5,851) | none | app rules (no two-close) | any | 3,037 | +0.42 | 22 | 5.3 | −0.93 | 3.1% | +0.42 / +0.42 | [wl] |
 | 216 | Top 30 RS by prior day (Focus gate), 2018–26 | U&R 21EMA | 21 rising, closest fifth by 60-day correlation with SPY (least-linked: −0.38 on 753) | ≤ 1 ATR | app rules (no two-close) | any | 753 | +1.40 | 11 | 22.0 | −1.08 | 3.6% | +0.19 / +2.28 | [wl] |
 | 217 | Off the app's Top 30 (same-close RS, ties by $ volume) but on it within 25 evenings, 2018–26 | first close back above the 9 or 21EMA after 1–10 closes under | none (same-day baseline +0.08) | none | app rules (no two-close) | any | 9,998 | +0.25 | 21 | 4.6 | −0.91 | 2.3% | +0.43 / +0.11 | [rw] |
+| 218 | Every liquid stock, within 20 sessions of an industry burst, 2017–26 | U&R 50SMA | industry had 4+ burst days in 20 sessions (same day's others +0.03) | none | close < 50SMA | any | 41,905 | +0.26 | 16 | 7.1 | −1.06 | 3.1% | +0.51 / +0.18 | [nl] |
+| 219 | Every liquid stock, within 20 sessions of an industry burst, 2017–26 | any of the radar setups | daily range ≥ 4.6%, top 9 in its industry by 1-month return (same day's others +0.02) | none | close < 50SMA | any | 152,120 | +0.27 | 21 | 5.3 | −1.04 | 2.7% | +0.52 / +0.14 | [nl] |
 
 Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-sources/tune.py`,
 `tune_results.csv`). [b] same doc § Round 2 (`knowledge/picks-sources/exits.py` + `cuts*.py`,
@@ -365,6 +367,7 @@ Rows 170–180: `python3 scripts/analyze_divergence.py build --bars-cache <CACHE
 (see `knowledge/divergence-study-2026-12.md` § Rerun; check figure row 170: n 961, −0.07R).
 Rows 214–216 ([wl], halves = 2018–21 / 2022–26): `scripts/analyze_market_link.py`, `scripts/analyze_feature_split.py`. Study: `knowledge/winners-losers-2026-12.md`.
 Rows 207–210 ([rw], halves = 2018–21 / 2022–26): `scripts/analyze_reclaim_watch.py`. Rows 211–213 ([mc], halves = 2024–25 / 2026): `scripts/analyze_ma_cross.py`. Study: `knowledge/reclaim-study-2026-12.md`.
+Row 217 ([rw], `--app-list`): same study, § On the radar's own list. Rows 218–219 ([nl]): `scripts/recheck_rule_search.py`, `knowledge/noise-line-recheck-2026-12.md`.
 
 Rows 189–204 ([ee], halves = 2018–21 / 2022–26): `python3 scripts/analyze_entries_exits.py fetch / build / report` (205–206, 2018–21 / 2022–26 too: `scripts/analyze_uar21_pullback.py`)
 (see `knowledge/entries-exits-study-2026-12.md` § Rerun; check figure: Top 30 U&R prior low, close < 50SMA, 2022–26 = +0.21R; 2018–21 = +0.10R, while row 156 starts in 2017 and has +0.23R for its first half: gap not traced).
