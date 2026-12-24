@@ -2680,6 +2680,131 @@
     "The app's own Top 30, ranked on the last close; the app's exit rules; undercuts with the 21EMA rising and a stop within 1 ATR. Trades only while within 4 ATR of the 50-day. Facts read the evening before. Industries of 5+ stocks.",
     "Industry lists are today's, so leaders that delisted are missing, which flatters #1. AXTI made the most R: without it the top figure is +0.68R."
    ]
+  },
+  {
+   "id": "leader-greens",
+   "title": "Leader green flags: a top RS leader's 15% pullback",
+   "added": "2026-12-24",
+   "batch": "Leader green flags",
+   "callout": "At a leader's first 15% pullback, four green flags split the ones that came back from the final tops: with all four, 70% made a new high within 120 sessions, against 37% with none.",
+   "kpis": [
+    {
+     "label": "New high ≤ 120 sessions",
+     "value": "70% vs 37%",
+     "sub": "4 of 4 green vs none"
+    },
+    {
+     "label": "Final top",
+     "value": "19% vs 45%",
+     "sub": "no new high within 250 sessions"
+    },
+    {
+     "label": "Tested entry",
+     "value": "+0.96R vs +0.27R",
+     "sub": "a trade; typical trade −1R"
+    },
+    {
+     "label": "3+ green, stop ≤ 0.5 ATR",
+     "value": "+1.63R",
+     "sub": "daily; +1.36R on hourly bars"
+    }
+   ],
+   "paras": [
+    "**The break:** a liquid stock ($20M+ a day) closes at a 252-session closing high with RS 90+, and later, within 126 sessions, closes 15% under its highest close since. 4,989 breaks on 1,453 stocks, 2018–2026.",
+    "**The four green flags** (the leader-tops study's red flags flipped, at that study's own thresholds): the close more than 10% above the 200-day; up 30%+ over 126 sessions; break-day volume under 2× its 50-day average; the median RS of the other stocks in its industry 75+. Red = the same four from the other side.",
+    "**The tested entry:** the first session within 40 after the break that dips under the prior day's low and trades back up to it, filled at that low; stop 0.1 ATR under that session's low; exit a close under the 50-day. 0.02 ATR slippage a side.",
+    "**The stop width mattered more than the count:** on the same entry a stop within 0.5 ATR made +1.26R a trade and a wider one −0.23R. With 3+ green and the tight stop: ==+1.63R==, 1,346 trades, 9 of 9 years, halves +2.39R / +1.31R. Daily bars measure the stop from the whole entry day's low, which a trader only knows at the close; walked on hourly bars (2024–26) with the stop width known at the fill, the cell made +1.36R (462 trades), about 15–30% lower."
+   ],
+   "table": {
+    "cols": [
+     "Green flags",
+     "Breaks",
+     "New high ≤ 120",
+     "Final top",
+     "2× leg",
+     "RS 90+ 3 mo later",
+     "Entry R",
+     "Halves",
+     "Years +"
+    ],
+    "rows": [
+     [
+      "0 of 4",
+      "368",
+      "37%",
+      "45%",
+      "9%",
+      "7%",
+      "+0.27",
+      "+0.15 / +0.35",
+      "7/9"
+     ],
+     [
+      "1 of 4",
+      "1,039",
+      "48%",
+      "38%",
+      "8%",
+      "11%",
+      "+0.35",
+      "+0.30 / +0.38",
+      "7/9"
+     ],
+     [
+      "2 of 4",
+      "1,060",
+      "55%",
+      "33%",
+      "22%",
+      "32%",
+      "+0.28",
+      "+0.37 / +0.23",
+      "6/9"
+     ],
+     [
+      "3 of 4",
+      "1,774",
+      "63%",
+      "27%",
+      "27%",
+      "49%",
+      "+0.73",
+      "+1.22 / +0.49",
+      "9/9"
+     ],
+     [
+      "4 of 4",
+      "748",
+      "70%",
+      "19%",
+      "33%",
+      "58%",
+      "+0.96",
+      "+0.90 / +0.98",
+      "6/9"
+     ],
+     [
+      "All",
+      "4,989",
+      "57%",
+      "32%",
+      "20%",
+      "36%",
+      "+0.56",
+      "+0.68 / +0.49",
+      "9/9"
+     ]
+    ],
+    "caption": "New-high rate counted on breaks with 120 sessions after them, final top on breaks with 250 (an earlier version counted late hits and dropped late misses: 72% / 14% for 4 of 4). Entry = the tested entry above.",
+    "bold_rows": [
+     4
+    ]
+   },
+   "notes": [
+    "Survivorship: today's member lists, so names that died are missing; comeback rates lean high.",
+    "On the app: Today card, a chip on Picks rows and a card on Lookup and the expanded Picks row, with the flags, the leader-tops study's later signs (heavy-volume break, failed 50-day retest, 10 closes under the 50-day) and the tested entry's prices. Breaks from Dec 24 on are logged and scored as they play out.",
+    "Study: knowledge/leader-greens-2026-12.md option 1; card numbers knowledge/leader_greens/card_numbers.json."
+   ]
   }
- ]
+]
 }
