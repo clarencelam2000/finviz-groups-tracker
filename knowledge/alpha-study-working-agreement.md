@@ -318,8 +318,10 @@ A new study doc without the table fails `tests/test_repo_guards.py`.
 
 ### 16. Evaluation and success criteria: the owner's view (2026-12-24)
 
-**Owner's view (his words, 2026-12-24)**, said while scoping the bullish twin of the leader-tops study
-("Success for 1" is the success measure for its first option, the leader pullback health check):
+Context (ours): said while scoping the bullish twin of the leader-tops study; "Success for 1" is the success
+measure for its first option, the leader pullback health check.
+
+**Owner's view (his words, 2026-12-24):**
 
 > *"Success for 1 - come up with more? Both here and in general for any studies, experiments, hypotheses
 > testing, feature explorations we do - I don’t want our results to be affected / marked as false negative
@@ -343,9 +345,11 @@ confirmed it). Owner-question pattern 24 is the checklist line for it.
 **Earlier cases where a narrow yardstick gave a false negative (ours, for future sessions):**
 - THEME-RADAR (2026-12-14, rule 8): the article's scan tested as a pp buy-and-hold looked mixed; a managed R
   test ranked the same triggers differently.
-- Divergences (2026-12-22, `knowledge/divergence-study-2026-12.md`): first reported as predicting nothing on a
-  20/40-session mean return; the owner asked what "predict" meant, and a path read showed MACD divergences
-  lower the odds of a new high and raise the odds of a 10% pullback first.
+- Divergences (2026-12-22/23, `knowledge/divergence-study-2026-12.md`, `knowledge/divergence-followup-2026-12.md`):
+  first reported as predicting nothing on a 20/40-session mean return; the owner asked what "predict" meant and
+  whether the full evals were run. The MACD path effect found next was later corrected away (2026-12-23), but the
+  follow-up found that the inherited 5-day wait hid an index effect: read at the close of the new high, index
+  divergences went down 3 ATR before up 3 ATR more often (matched +10 to +12 points).
 
 ### Where findings go: the setup ledger
 

@@ -234,10 +234,13 @@ confirmed; don't quote any of it as his.
 5. **Leadership itself:** whether it is still in the top RS ranks 4, 8 and 13 weeks later, and whether the RS line makes a new high before price.
 6. **Trader-side:** how many good entries it gives after the flag, and what a false alarm costs compared with a missed exit.
 7. **Ranking quality:** lift in the top decile, precision in the top 10 and 20, and calibration, split by market regime and tested walk-forward.
-8. **The rule:** no "no edge" claim unless every family is flat, plus a table of what was tested and what wasn't.
+8. **Proposed rule:** no "no edge" claim unless every family is flat, plus a table of what was tested and what wasn't.
 
 **Open for the owner (conflict, not resolved here):** item 8 sits against this file's decision rule at the top
 ("managed R with the EV notes decides"; pillars 2–3 never rank long-hold setups) and the same line in root
-`CLAUDE.md`. Item 8 would let a path, leadership or ranking family carry a finding when managed R is flat (the
-divergence study's MACD path result is that case). Until he decides, managed R stays the decision rule, and the
-other families are run and reported beside it.
+`CLAUDE.md`, and against § 4's "Leave out" column and § 5 row 2 (rule 10: a list is tested through entries, never
+as "buy every name at the close"; the fixed-horizon read is never the main one). Item 8 would let a path,
+leadership or ranking family carry a finding when managed R is flat (the divergence follow-up's index result, a
+path read the mean return missed, is that case). Until he decides, managed R stays the decision rule, and the
+other families are run and reported beside it. For a market-wide gate, family 7's within-day lift can't be
+computed (§ 4), so "every family" means every family that applies to the study type.
