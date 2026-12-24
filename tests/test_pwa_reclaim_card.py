@@ -14,10 +14,10 @@ const a = s.indexOf('    // ── RECLAIM-CARD (owner yes'), b = s.indexOf('   
 const grab = f => { const i = s.indexOf('\n    function ' + f + '('); return s.slice(i, s.indexOf('\n    }\n', i) + 7); };
 const oneLine = f => { const i = s.indexOf('    function ' + f + '('); return s.slice(i, s.indexOf('\n', i) + 1); };
 const [fn, args, waves] = JSON.parse(process.argv[2]);
-if (fn === 'reclaimChart') args[3] = (open => () => open)(args[3]);
+if (fn === 'reclaimChart') args[3] = new Date(args[3] || '2026-12-23T15:00:00Z');
 const state = { radarWaves: waves };
 const guideInfoBtn = id => '<i data-guide="' + id + '"></i>';
-const api = eval(grab('escapeHtml') + oneLine('_rlDay') + s.slice(a, b) + ';({reclaimTodayHtml, reclaimDeck, reclaimChart, reclaimData, indFirstChipHtml, reclaimLevel, RECLAIM_WATCH_SHOWN})');
+const api = eval(grab('escapeHtml') + oneLine('_rlDay') + s.slice(s.indexOf('    const NYSE_HOLIDAYS = '), s.indexOf('    // Local-calendar date ->')) + grab('barsLastIsOpen') + grab('nyseNextSession') + grab('nyseSessionOver') + s.slice(a, b) + ';({reclaimTodayHtml, reclaimDeck, reclaimChart, reclaimData, indFirstChipHtml, reclaimLevel, RECLAIM_WATCH_SHOWN})');
 console.log(JSON.stringify(typeof api[fn] === 'function' ? api[fn](...args) : api[fn]));
 """
 ITEM = {"rs": 96, "left": 2, "ind": "Apparel Retail", "c": 179.5, "dv": 268, "ma": "e9", "n": 1, "both": 0, "stop": 177.08, "sa": .31, "on": 0}
@@ -64,11 +64,11 @@ def test_every_chart_draws_the_stop_or_the_price_to_close_over():
     days = ["2026-12-21", "2026-12-22"]
     back = _js("reclaimChart", RD, "anf", days)
     assert back["level"]["p"] == 177.08 and back["level"]["label"] == "Tested stop" and "after 1 close under. Tested stop" in back["text"]
-    soon = _js("reclaimChart", RD, "W7", days + ["2026-12-23"], True)      # the session the price is for
+    soon = _js("reclaimChart", RD, "W7", days + ["2026-12-23"])      # the session the price is for
     assert soon["level"]["p"] == 10.2 and soon["level"]["label"] == "Close over 9EMA"
     assert "4 closes under the 9EMA on Dec 22" in soon["text"] and soon["text"].endswith("next close over 10.20")
-    assert _js("reclaimChart", RD, "W7", days + ["2026-12-23"], False) is None      # that session has closed
-    assert _js("reclaimChart", RD, "ANF", days + ["2026-12-23"], False)["level"]["p"] == 177.08
+    assert _js("reclaimChart", RD, "W7", days, "2026-12-23T21:01:00Z") is None      # that session has closed, even on older bars
+    assert _js("reclaimChart", RD, "ANF", days + ["2026-12-23"], "2026-12-23T21:01:00Z")["level"]["p"] == 177.08
     cap = {**RD, "watch": {"BRK-B": {**W, "cap": 11}}}
     assert _js("reclaimChart", cap, "BRK.B", days)["text"].endswith("over 10.20, under 11.00")
 

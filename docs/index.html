@@ -2129,6 +2129,9 @@
       '2029-06-19', '2029-07-04', '2029-09-03', '2029-11-22', '2029-12-25',
     ]);
 
+    // 1:00 PM ET closes: mirror of NYSE_EARLY_CLOSES in worker-cron/src/routing.js (tests/test_pwa_chart_volume.py fails if they drift).
+    const NYSE_EARLY_CLOSES = new Set(['2026-11-27', '2026-12-24', '2027-11-26', '2028-07-03', '2028-11-24', '2029-07-03', '2029-11-23', '2029-12-24']);
+
     // Local-calendar date -> 'YYYY-MM-DD' (no UTC shift).
     function isoLocalDate(d) {
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -11456,13 +11459,13 @@
     }
 
     // barsLastIsOpen(lastDate, now): pure. True when the last bar is today's (ET) and the regular
-    // session hasn't closed (before 16:00 ET): that bar is still trading. The owner's tag spec
+    // session hasn't closed (before 16:00 ET, 13:00 on an early close): that bar is still trading. The owner's tag spec
     // reads CLOSED bars only, so tags on it are left out until the close.
     function barsLastIsOpen(lastDate, now = new Date()) {
       if (!lastDate) return false;
       const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hour12: false })
         .formatToParts(now).map(x => [x.type, x.value]));
-      return lastDate === `${p.year}-${p.month}-${p.day}` && +p.hour % 24 < 16;
+      return lastDate === `${p.year}-${p.month}-${p.day}` && +p.hour % 24 < (typeof NYSE_EARLY_CLOSES !== 'undefined' && NYSE_EARLY_CLOSES.has(lastDate) ? 13 : 16);
     }
 
     // DRENDEL-GAPS (2026-12-18; DRENDEL-SPEC rewrite): unfilled gaps as zones, per Nick Drendel's own
@@ -11768,6 +11771,26 @@
       }
       return { k, avg, x, up, down };
     }
+    // pure: the first session after `date` (YYYY-MM-DD).
+    function nyseNextSession(date) {
+      let t = Date.parse(date + 'T00:00:00Z'), x;
+      do { t += 86400000; x = new Date(t); } while (x.getUTCDay() % 6 === 0 || NYSE_HOLIDAYS.has(x.toISOString().slice(0, 10)));
+      return x.toISOString().slice(0, 10);
+    }
+    // pure: has that session's regular close passed at `now`?
+    function nyseSessionOver(date, now = new Date()) {
+      const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+      return today > date || (today === date && !barsLastIsOpen(date, now));
+    }
+    // pure: was the newest bar still trading when its data was fetched (`at`)? A week is over once its last session closed.
+    function pcBarOpen(date, wk, at) {
+      const now = new Date(at || Date.now());
+      if (!date) return false;
+      if (!wk) return barsLastIsOpen(date, now);
+      let last = weekMonday(date);
+      for (let d = nyseNextSession(last); weekMonday(d) === weekMonday(date); d = nyseNextSession(d)) last = d;
+      return !nyseSessionOver(last, now);
+    }
     // '1.8×', and '14×' from ten up.
     function pcVolX(x) { return `${x >= 10 ? x.toFixed(0) : x.toFixed(1)}×`; }
     function pcVolReadHtml(m, i) {
@@ -11789,7 +11812,7 @@
       if (!m) return m;
       const ip = chartOverlayPrefs(); m.showRsi = ip.rsi && !m.m5; m.showMacd = ip.macd && !m.m5; m.fibOn = ip.fib;
       m.vol = pcVolume(bars, m);
-      m.volOpen = !m.past && !bars.cut && (m.wk ? weekMonday(m.d[m.n - 1]) === weekMonday(etClock().date) && etClock().dow % 6 !== 0 && !(etClock().dow === 5 && etClock().mins >= 960) : barsLastIsOpen(m.d[m.n - 1]));
+      m.volOpen = pcBarOpen(m.d[m.n - 1], m.wk, ((m.wk ? _weekCache : _barsCache)[symbol] || {}).at);
       m.tagsAt = {};
       const ov = pcOverlaysAt(m, bars);
       ov.tags.forEach(t => { if (t.i >= m.from && t.i < m.to) (m.tagsAt[t.i - m.from] = m.tagsAt[t.i - m.from] || []).push(t); });
@@ -12014,9 +12037,9 @@
       const rlItem = opts.symbol && !rp ? (restedItemFor(state.radarWaves, opts.symbol) || restedItemFor(state.radarData, opts.symbol)) : null;
       const lv = (opts.levels && opts.levels.length ? opts.levels : restedChartLevels(rlItem)).filter(l => l && Number.isFinite(l.p) && l.p > 0);
       // RECLAIM-LINE: a name on Today's "coming back" card gets that card's price on every daily and intraday chart. Not on W
-      // (another average there), in a replay, on a past trade, or on a trade you hold, whose entry and stop own the chart.
-      const rc = !opts.symbol || rp || wk || opts.lab || opts.story || m.past || lv.some(l => l.label === 'Entry') ? null
-        : reclaimChart(reclaimData(state.radarWaves) || reclaimData(state.radarData), opts.symbol, _priceCharts[chartId].d, barsLastIsOpen);
+      // (another average there), in a replay, on a past trade, or on a stock you hold (once your positions have loaded): its own entry and stop count there.
+      const rc = !opts.symbol || rp || wk || opts.lab || opts.story || m.past || lv.some(l => l.label === 'Entry') || (state.positionsData || []).some(p => p.ticker === opts.symbol && p.state !== 'closed') ? null
+        : reclaimChart(reclaimData(state.radarWaves) || reclaimData(state.radarData), opts.symbol, _priceCharts[chartId].d);
       if (rc && !lv.some(l => l.label === rc.level.label)) lv.push(rc.level);
       const ovp = chartOverlayPrefs(), htf = m5 ? bars.htf : null, plotPx = m5 ? PC_DAY_PLOT_PX : PC_PLOT_PX;
       // CHART-WATCH-MARK: the day a name on your watchlist was added (not on 1D, which is one day; on 5D that day's last bar).
@@ -17904,12 +17927,12 @@
         </div>`;
     }
     // Pure: what any chart of this stock shows while it is on the card → { level, text }, or null. The price to close
-    // over is for the one session after the radar's date: gone once that session has closed (`isOpen` of its date). The
+    // over is for the one session after the radar's date: gone once that session has closed, by the clock (`now`). The
     // tested stop stays through that session; bars further on (tonight's file missing) draw nothing.
-    function reclaimChart(rd, ticker, dates, isOpen) {
+    function reclaimChart(rd, ticker, dates, now) {
       const k = String(ticker || '').toUpperCase().replace(/\./g, '-');
       if (!rd || !(dates || []).length || dates.filter(d => d > rd.date).length > 1) return null;
-      const end = dates[dates.length - 1], it = rd.items[k], w = end > rd.date && !isOpen(end) ? null : rd.watch[k], l = w && reclaimLevel(w), day = _rlDay(rd.date);
+      const it = rd.items[k], w = nyseSessionOver(nyseNextSession(rd.date), now) ? null : rd.watch[k], l = w && reclaimLevel(w), day = _rlDay(rd.date);
       if (it) return { level: { p: it.stop, label: 'Tested stop', cls: 'text-rose-300' },
         text: `Off the RS Top 30, closed back above the ${RECLAIM_MA[it.ma] || it.ma} on ${day} after ${_rcDays(it.n)}. Tested stop: that day's low, ${_rcP(it.stop)}` };
       return l ? { level: { p: l.p, label: `Close over ${l.label}`, cls: 'text-emerald-300' },

@@ -316,7 +316,7 @@ def test_add_to_watchlist_flow_posts_correct_payload(server):
         page.wait_for_selector("#watch-ticker")
 
         page.fill("#watch-ticker", "msft")
-        page.locator("button:has-text('Above')").dispatch_event("click")
+        page.locator("button[onclick*=\"watchAddSetLevelType('above')\"]").dispatch_event("click")
         page.wait_for_selector("#watch-levelvalue")
         page.fill("#watch-levelvalue", "410.5")
 

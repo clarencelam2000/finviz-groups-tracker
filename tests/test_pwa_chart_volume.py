@@ -1,5 +1,6 @@
 """CHART-VOL (2026-12-24): volume against its average on the price chart (docs/index.html), run in node."""
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -10,9 +11,10 @@ INDEX = Path(__file__).resolve().parent.parent / "docs" / "index.html"
 _HARNESS = r"""
 const s = require('fs').readFileSync(process.argv[1], 'utf8');
 const a = s.indexOf('    // ── CHART-VOL (2026-12-24)'), b = s.indexOf('    // Zoomed into the past, the gaps, pivots', a);
+const grab = f => { const i = s.indexOf('\n    function ' + f + '('); return s.slice(i, s.indexOf('\n    }\n', i) + 7); };
 const pcDay = (m, i) => m.d[i], guideInfoBtn = () => '';
 const [fn, args] = JSON.parse(process.argv[2]);
-const api = eval(s.slice(a, b) + ';({pcVolume, pcVolX, pcVolReadHtml, pcVolLegendHtml})');
+const api = eval(s.slice(s.indexOf('    const NYSE_HOLIDAYS = '), s.indexOf('    // Local-calendar date ->')) + grab('barsLastIsOpen') + grab('weekMonday') + s.slice(a, b) + ';({pcBarOpen, nyseNextSession, pcVolume, pcVolX, pcVolReadHtml, pcVolLegendHtml})');
 console.log(JSON.stringify(api[fn](...args)));
 """
 
@@ -66,3 +68,19 @@ def test_read_and_legend():
     leg = _js("pcVolLegendHtml", m)
     assert "up d0 1.8×" in leg and "down d1 14×" in leg
     assert _js("pcVolReadHtml", {**m, "vol": None}, 0) == "" == _js("pcVolLegendHtml", {**m, "vol": None})
+
+
+def test_so_far_follows_the_real_close():
+    at = lambda t: int(__import__("datetime").datetime.fromisoformat(t).timestamp() * 1000)
+    assert _js("pcBarOpen", "2026-12-23", False, at("2026-12-23T15:59:00-05:00")) is True
+    assert _js("pcBarOpen", "2026-12-23", False, at("2026-12-23T16:01:00-05:00")) is False
+    assert _js("pcBarOpen", "2026-12-24", False, at("2026-12-24T13:01:00-05:00")) is False       # 1 PM close
+    assert _js("pcBarOpen", "2026-12-21", True, at("2026-12-23T20:00:00-05:00")) is True         # Thursday still to come
+    assert _js("pcBarOpen", "2026-12-21", True, at("2026-12-24T13:01:00-05:00")) is False        # Friday is Christmas
+    assert _js("pcBarOpen", "2026-12-14", True, at("2026-12-23T12:00:00-05:00")) is False
+    assert _js("nyseNextSession", "2026-12-24") == "2026-12-28"
+
+
+def test_early_closes_match_the_scheduler():
+    get = lambda p: re.findall(r"\d{4}-\d\d-\d\d", re.search(r"NYSE_EARLY_CLOSES = new Set\(\[(.*?)\]", (INDEX.parent.parent / p).read_text(), re.S).group(1))
+    assert get("docs/index.html") == get("worker-cron/src/routing.js")
