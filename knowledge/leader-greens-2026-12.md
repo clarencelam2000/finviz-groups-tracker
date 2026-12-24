@@ -271,6 +271,74 @@ point-in-time membership (survivorship); intraday fills before 2024 (the "p" rul
 the owner's own fills (a trade log would settle fill realism); market-cap history (dollar volume stands in); a portfolio
 sim for options 1–4.
 
+## The case for each finding (posted to the owner 2026-12-24 15:09 UTC)
+
+The owner asked (2026-12-24): *"Talk about your findings and also the concept being each one and logically how each one
+might be producing more alpha - in more detail. Pitch me and convince me and talk about the evals"*, and then that
+*"all of the good findings that you told me in the write up and here"* be committed so that nothing is lost. Below is
+that post, as sent in the quant-3 channel, so the reasoning lives next to the numbers. The "why it pays" lines are our
+reasoning (a hypothesis about the mechanism), not a tested fact; the evals are the tested part.
+
+**1. Pullback green flags (strongest)**
+- **What it is:** a leader drops 15%. On the chart, a shakeout and the end of the run look the same. Four signs tell them
+  apart: still more than 10% above the 200SMA, a 6-month return of 30%+, break-day volume under 2x, and peers' median RS
+  of 75+.
+- **Why it pays:** funds build positions in leaders over months. A drop on light volume, with the long trend intact and
+  the group still strong, looks like profit-taking, not funds leaving. Most traders sell the scary −15%, so you buy from
+  people who are scared, not people who know something.
+- **Evals:** odds of a new high within 120 sessions go from 37% to 72%, and odds that the break was the final top go from
+  44% to 14%. The first U&R after the break makes +0.96R vs +0.27R. With 3+ signs and a tight stop it makes +1.36R,
+  positive 9 of 9 years. A cold rerun matched every number. The thresholds come straight from quant-2 and weren't tuned
+  here, so overfitting risk is low.
+- **Correction to the post (ours, FINDINGS-AUDIT 2026-12-24):** two figures in that sentence come from different reads.
+  "+1.36R" is the hourly walk on 2024-02 onward with the stop width known at the fill (n 462); "9 of 9 years" belongs to
+  the daily read of the same cell, +1.63R (n 1,346). And the thresholds were not tuned here, but quant-2 picked them on
+  the same 2017–26 bars, so "not tuned on this data" is not true; the out-of-sample evidence is the halves and the years.
+  Headline 1–2 above have the exact numbers.
+
+**2. Early emergence**
+- **What it is:** a model flagged future 2x leaders a median of 64 sessions before their first RS 90 day.
+- **Why it pays:** leaders get built before the rankings show it, so lead time is what you'd be paid for.
+- **Evals:** this is a watchlist lead, not a trade yet. Buying the close of the RS 90 day made about 0R. The open question
+  is how many flagged names fail. That needs precision, and R on entries in flagged names, before calling it alpha.
+
+**3. Group ignition**
+- **What it is:** early breadth surges inside a group helped member entries, and late "already leading" signals hurt.
+- **Evals:** the entry gain disappears when you buy at the close (+0.06R). What holds is the warning that chasing a group
+  late hurts. So it tells you when not to buy, not yet when to buy.
+
+**4. Second-wave leaders**
+- **What it is:** past leaders come back as leaders more often than names that never led, 47.6% vs 36.1%, and a 200SMA
+  reclaim made +0.45R.
+- **Why it pays:** the stock's shareholder base and story are already known, and the base work clears out the sellers
+  left from the first run.
+
+**5. Entries**
+- **What it is:** a stop of 0.5 ATR or less at a real level matters more than which pattern you buy.
+- **Why it pays:** small losses with full-size wins add up. Whether to buy at the level or at the close is still unsettled.
+
+**The next steps, each with its case and how it will be judged (same post; work in thread "Build on the leader
+green-flag study", task u18106d1558c501c032bd41d750891907):**
+1. **Leader health card:** the green-flag count beside the red flags at the moment a leader breaks 15%. Why: that's when
+   a good leader gets sold or the re-entry skipped. Eval: rule 15's bar for "more than a fact line", and its live hit rate
+   against the backtest's 72%.
+2. **Live tally:** logs every signal from today onward. Why: it adds no alpha itself, but it's the only test a backtest
+   can't overfit. Eval: forward hit rates with confidence ranges; no verdict until enough signals come in.
+3. **One leader-health score:** red and green flags combined into one read. Why: each set catches a different failure.
+   Eval: calibration, lift, walk-forward and splits by regime.
+4. **Portfolio sim at the owner's 0.5% risk** (and, his ask 2026-12-24, dynamic sizing between 0.2% and 0.5%). Why:
+   per-trade R isn't account growth, because leaders move together and overlap. Eval: CAGR, max drawdown, worst month,
+   open risk and the result against QQQ.
+5. **Model-book tab.** Why: trains the eye the O'Neil way, as a study tool more than a signal. Eval: judged by use, not R.
+6. **Level vs close on 1-minute bars.** Dropped by the owner 2026-12-24 15:12 UTC ("the other ones not as much").
+7. **Fundamentals and 13F fund buying.** Why: IBD's thesis is that earnings growth and fund buying cause leadership, and
+   price-only features can't see causes. Eval: does adding them raise lift over the price-only baseline out of sample?
+8. **Chart-reading model.** Why: tests the owner's point that our features are only heuristics of what's on a chart.
+   Eval: walk-forward against the hand-built features, plus a look at what it attends to.
+
+Paid point-in-time data with delisted stocks would remove the survivorship bias in every result so far; it costs money,
+so it waits on the owner (dropped from the list on 2026-12-24 15:12 UTC with item 6).
+
 ## Where each finding goes
 
 | Finding | Baseline | Checks passed | Where it goes | Told the owner |
@@ -286,7 +354,7 @@ sim for options 1–4.
 ## Rerun
 
 All code is in `scripts/leader_greens/` (copied from the session's `/mnt/project-files/leader-greens/code/`, paths inside
-point there; change `PANEL` in `lg_core.py` to your copy). Inputs: extract the quant channel's `bars10y.tar.gz`, convert with
+point there; change `PANEL` in `lg_core.py` to your copy). Inputs: extract the 10-year bar cache (frozen on the `research-data` branch, `bars10y/`, see `knowledge/findings-index.md` § Data; the same file as the quant channel's `bars10y.tar.gz`), convert with
 `build_panel.py` to `{o,h,l,c,v}.parquet`, add `vix.parquet` (yfinance ^VIX close) and today's `data/themes/industry_members.json`
 / `theme_members.json`. Then, in order:
 1. `python3 -I build_opt1.py` (~3 min events + ~4 min library features) → `opt1/events_{10,15,20}.parquet`, `lib_{10,15}.parquet`

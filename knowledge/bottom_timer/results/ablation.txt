@@ -1,0 +1,7 @@
+          group  median_test_F_restarts  ens_test_F  n_test  fwd20  fwd60
+0        credit                    0.62        0.62      29   2.13   2.96
+1           vol                    0.35        0.46      16   1.35   4.04
+2  pricebreadth                    0.51        0.51      14   3.58   4.69
+3         macro                    0.33        0.32       6   3.26   8.02
+4    credit+vol                    0.41        0.45      17   0.14   3.67
+5           ALL                    0.64        0.64      25   2.30   2.60

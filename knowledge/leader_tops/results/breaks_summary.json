@@ -1,0 +1,36 @@
+{
+ "break": {
+  "n": 1023,
+  "n_final": 321,
+  "n_recovered": 702,
+  "n_train": 454,
+  "n_test": 569,
+  "base_final_train": 0.28634361233480177,
+  "base_final_test": 0.335676625659051,
+  "outcomes_all": {
+   "recovered": 810,
+   "final": 441,
+   "open": 408,
+   "mixed": 400
+  },
+  "wf_auc_mean": 0.5631411533568675,
+  "wf_auc_pooled": 0.4708972546555666
+ },
+ "peak": {
+  "n": 1016,
+  "n_final": 311,
+  "n_recovered": 705,
+  "n_train": 463,
+  "n_test": 553,
+  "base_final_train": 0.2894168466522678,
+  "base_final_test": 0.32007233273056057,
+  "outcomes_all": {
+   "recovered": 810,
+   "final": 441,
+   "open": 408,
+   "mixed": 400
+  },
+  "wf_auc_mean": 0.5244073479925788,
+  "wf_auc_pooled": 0.5287444404375525
+ }
+}

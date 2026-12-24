@@ -1,0 +1,31 @@
+breaks since Dec 2017: 2059 on Top 30 within 21d of peak: 1348 Top 20: 986
+on_top30 2017-20: n 326 base 0.267 card AUC 0.620
+    {'n': {0: 104.0, 1: 111.0, 2: 59.0, 3: 52.0}, 'final': {0: 0.125, 1: 0.351, 2: 0.254, 3: 0.385}}
+    thin cushion: on 59 final 0.322 | off 0.255
+    faded 6-mo trend: on 108 final 0.324 | off 0.239
+    heavy break: on 85 final 0.424 | off 0.212
+    weak group: on 146 final 0.329 | off 0.217
+on_top30 2022-25: n 369 base 0.333 card AUC 0.547
+    {'n': {0: 120.0, 1: 148.0, 2: 66.0, 3: 35.0}, 'final': {0: 0.292, 1: 0.331, 2: 0.379, 3: 0.4}}
+    thin cushion: on 37 final 0.432 | off 0.322
+    faded 6-mo trend: on 93 final 0.344 | off 0.330
+    heavy break: on 94 final 0.415 | off 0.305
+    weak group: on 169 final 0.355 | off 0.315
+on_top20 2017-20: n 246 base 0.309 card AUC 0.628
+    {'n': {0: 80.0, 1: 93.0, 2: 39.0, 3: 34.0}, 'final': {0: 0.15, 1: 0.398, 2: 0.282, 3: 0.471}}
+    thin cushion: on 36 final 0.389 | off 0.295
+    faded 6-mo trend: on 66 final 0.409 | off 0.272
+    heavy break: on 69 final 0.464 | off 0.249
+    weak group: on 110 final 0.373 | off 0.257
+on_top20 2022-25: n 268 base 0.332 card AUC 0.516
+    {'n': {0: 101.0, 1: 115.0, 2: 36.0, 3: 16.0}, 'final': {0: 0.297, 1: 0.374, 2: 0.333, 3: 0.25}}
+    thin cushion: on 14 final 0.286 | off 0.335
+    faded 6-mo trend: on 50 final 0.260 | off 0.349
+    heavy break: on 64 final 0.406 | off 0.309
+    weak group: on 109 final 0.339 | off 0.327
+                     n  final
+app_rs_at_break              
+(0, 80]           53.0  0.491
+(80, 90]          97.0  0.330
+(90, 95]         252.0  0.286
+(95, 99]         454.0  0.368

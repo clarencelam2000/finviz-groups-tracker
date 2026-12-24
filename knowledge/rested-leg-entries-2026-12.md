@@ -226,7 +226,8 @@ have always counted every trigger (rule 6). Each line: trades kept, and the R of
 ## Rerun
 
 ```
-tar xzf /mnt/project-files/stockbee/cache/bars10y.tar.gz -C /tmp
+git fetch origin research-data && git archive origin/research-data bars10y | tar x -C /tmp && cat /tmp/bars10y/bars10y.tar.gz.part-* | tar xz -C /tmp   # frozen copy in the repo (knowledge/findings-index.md § Data); same file as the quant channel's cache
+# or, from the quant channel folder: tar xzf /mnt/project-files/stockbee/cache/bars10y.tar.gz -C /tmp
 python3 scripts/analyze_rested_leg_entries.py build --bars-cache /tmp/bars10y --out /tmp/rle/entries.pkl
 python3 scripts/analyze_rested_leg_entries.py report --trades /tmp/rle/entries.pkl \
     --json knowledge/rested_leg/entries.json > knowledge/rested_leg/entries_out.txt

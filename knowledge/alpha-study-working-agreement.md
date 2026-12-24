@@ -354,6 +354,37 @@ The quote above is the owner's. Everything below in this rule is ours, except hi
   follow-up found that the inherited 5-day wait hid an index effect: read at the close of the new high, index
   divergences went down 3 ATR before up 3 ATR more often (matched +10 to +12 points).
 
+### 17. Hidden alpha is no alpha; nothing is lost (owner, 2026-12-24)
+
+**Owner's view (his words, 2026-12-24, quant-3 channel):**
+
+> *"And just want you to double check that all of our methodology for every single thing is documented in detail, plus
+> able to be replicated from scratch, committed to codebase, and nothing is lost. Especially all of the good findings
+> that you told me in the write up and here at “I'm starting all of the next steps now except the paid data, which
+> needs your yes. First, the case for each finding: what it is, why it should make money, and how we judged it.” We
+> must ensure that any and all alpha is never lost and that our good work is well documented end to end."*
+
+> *"Also, any and all alpha should be surfaced in the app - can you double check and ensure this as well? Since hidden
+> alpha (that doesn’t prompt me to act or help me make better or earlier decisions) is no alpha"*
+
+The quotes above are the owner's. Everything below in this rule is ours.
+
+**How we carry it out (ours, FINDINGS-AUDIT 2026-12-24; he hasn't ruled on these):**
+- **One index.** `knowledge/findings-index.md` has one row for every finding of every study, in any channel, with its
+  numbers, where it is documented, whether it reruns from the repo alone, and where it shows in the app. A study isn't
+  done until its rows are there.
+- **Nothing only in a chat folder.** A study's code, write-up and the case for each finding (what it is, why it should
+  pay, how it was judged) go into the repo in the same session, even when the study ran in a channel without the repo.
+  An input that can't be refetched byte for byte (a bar cache, a pickle) goes on the `research-data` branch with its
+  sha256 (findings-index § Data).
+- **"Alpha" here, our reading:** a finding that passes rule 15's floors. Such a finding gets a place on a trading screen
+  (card, marker, billboard sign, alert) built or on the sprint board with an owner-tier PR, in the same study or the
+  next one. A finding whose floors were "not run" gets them run or a sprint row (rule 15 already says so); a finding that
+  failed them stays in Lab. If the owner means something wider (for example a failed-floor finding shown with its
+  failure), this reading is the part to change.
+- **"Prompt me to act or help me make better or earlier decisions", our reading:** the app shows the result at the moment
+  the decision comes up (on the row, the card or the push where he would act), not only in Lab or a doc.
+
 ### Where findings go: the setup ledger
 
 Every tested entry/exit/market combination goes into **`knowledge/setup-ledger.md`**: one row,

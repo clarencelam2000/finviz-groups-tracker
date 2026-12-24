@@ -166,3 +166,17 @@ def test_studies_say_where_each_finding_goes():
         if not cells or "Told the owner" not in rows[0] or any(len(c) != 5 or not all(c) for c in cells):
             missing.append(p.name)
     assert not missing, f"add a '{FINDINGS_HEADING}' table (working agreement rule 15) to: {missing}"
+
+
+FINDINGS_INDEX = ROOT / "knowledge" / "findings-index.md"
+
+
+def test_studies_are_in_the_findings_index():
+    """alpha-study-working-agreement.md rule 17 (FINDINGS-AUDIT, 2026-12-24): every study is named in
+    knowledge/findings-index.md, so no finding lives only in its own doc or a chat folder.
+
+    The owner (2026-12-24): "We must ensure that any and all alpha is never lost"."""
+    index = FINDINGS_INDEX.read_text()
+    missing = [p.name for p in sorted((ROOT / "knowledge").glob("*-20[0-9][0-9]-[0-9][0-9]*.md"))
+               if ("study" in p.name or _is_study(p.read_text())) and p.stem not in index]
+    assert not missing, f"add a row for each finding of these studies to knowledge/findings-index.md: {missing}"
