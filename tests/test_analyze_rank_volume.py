@@ -27,3 +27,13 @@ def test_line_reads_the_rule_against_the_same_day():
     d = pd.DataFrame({"r_eng_no2c": [12.0, -1, 2, -1], "r_s50a": [1.0, 1, 1, 1], "j": [1, 1, 2, 2], "year": [2021, 2021, 2023, 2023]})
     got = [c.strip() for c in line(d, np.array([True, False, True, False])).split("|")]
     assert got[:7] == ["2", "+7.00", "+1.00", "100%", "50.0%", "+6.00", "+12.00 / +2.00"] and got[7].startswith("+8.00")
+
+
+def test_app_list_keeps_names_far_over_their_average():
+    from scripts.analyze_rank_volume import app_list
+    ix = pd.bdate_range("2024-01-01", periods=300)
+    c = pd.DataFrame({f"S{i}": 100 * (1 + .001 * i) ** np.arange(300) for i in range(1, 7)}, index=ix)
+    c.loc[ix[-3]:, "S6"] *= 2                              # way over its 50-day
+    F = {"close": c, "high": c * 1.01, "low": c * .99, "volume": pd.DataFrame(5e6, index=ix, columns=c.columns)}
+    on = app_list(F, 3).iloc[-1]
+    assert on.sum() == 3 and on["S6"]

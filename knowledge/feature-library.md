@@ -37,7 +37,7 @@ The table below is redrawn from both.
 |---|---|---|---|
 | Moves with SPY (`corr60`) | Top 30, every entry tried | Closest fifth +1.40R, least-linked −0.38R on 21EMA U&Rs | Nothing on off-list stocks or ranks 31-50; Top 30 gap inside luck against the same day's others |
 | **#1 RS in its own industry** (`ind_first`) | Top 30 entries and off-list 21EMA U&Rs, also against the same day's others | Top 30 21EMA U&R +0.91 vs −0.17R; off-list reclaims +0.42 vs +0.11R | Off-list reclaims and ranks 31-50, against the same day's others |
-| #1 in its industry **and top 10 by RS** | Top 30, three entries | +1.28R vs −0.52R for top 10 but not #1 (21EMA U&R) | Fresh trades |
+| #1 in its industry **and top 10 by RS** | Top 30, three entries | +1.27R vs −0.38R for top 10 but not #1 (21EMA U&R) | Fresh trades |
 | Quiet last week (`w_vol10`), volume in up weeks (`w_updown_vol10`) | Off-list stocks | Quietest fifth +0.90 vs +0.25R; most up-week volume +1.11 vs +0.23R | Reversed or flat on some Top 30 sets |
 | QQQ stretched (`qqq_rsi`, `qqq_ext21`) | Both Top 30 sets | Most stretched fifth loses, −0.18 to −0.51R | Weak on off-list stocks |
 
@@ -154,7 +154,7 @@ prior-day-high breaks, `off21` off-list 21EMA U&Rs. (`rec`, `u21`: ranked as the
 | Feature | What it is | Sets tested | Best showing: gap in R (own luck) | Same sign on every set |
 |---|---|---|---|---|
 | `dvol` | 20-session average dollar volume, $M | 3 | off -0.21 (21.0%) | no |
-| `dvol_rank` | Dollar volume rank among all stocks that day, 1 = most | 5 | off21 -1.26 (0.8%) | no |
+| `dvol_rank` | Dollar volume against all stocks that day, 0 to 1 (1 = most traded) | 5 | off21 -1.26 (0.8%) | no |
 | `dvol_growth` | Dollar volume, 20 sessions / 120 sessions | 3 | off -0.13 (48.5%) | no |
 | `price` | Share price on the screen that day, $ (later splits undone) | 3 | off -0.47 (0.7%) | yes |
 | `vdry3` | 3-day volume / 50-day average | 3 | on -0.40 (16.4%) | yes |
@@ -199,7 +199,7 @@ prior-day-high breaks, `off21` off-list 21EMA U&Rs. (`rec`, `u21`: ranked as the
 | `d_range` | Entry day's range, ATR | 3 | off +0.22 (20.4%) | no |
 | `d_close_pos` | Where it closed in the day's range, 0-1 | 3 | uar21 +0.73 (10.7%) | no |
 | `d_body` | Close minus open, ATR | 3 | off +0.29 (8.8%) | yes |
-| `d_rvol` | Entry day's volume / 50-day average | 3 | uar21 +0.25 (59.0%) | yes |
+| `d_rvol` | Entry day's volume / 50-day average | 3 | uar21 +0.24 (59.0%) | yes |
 | `d_vol_vs_prior` | Entry day's volume / the day before's | 3 | off +0.29 (8.2%) | yes |
 | `d_over_pdh` | Closed over the prior day's high (1/0) | 3 | off +0.20 (7.1%) | no |
 | `d_over_hi5` | Closed over the 5-day high (1/0) | 3 | uar21 +0.11 (23.1%) | yes |
@@ -209,7 +209,7 @@ prior-day-high breaks, `off21` off-list 21EMA U&Rs. (`rec`, `u21`: ranked as the
 | `d_mas_won` | Averages it closed above that it was under the day before | 3 | on -0.24 (25.5%) | no |
 | `d_ext21` | Entry close above the 21EMA, ATR | 3 | off +0.29 (12.4%) | yes |
 | `d_ext50` | Entry close above the 50-day, ATR | 3 | off +0.14 (47.9%) | yes |
-| `d_spy` | SPY's change that day, % | 3 | uar21 +1.37 (0.3%) | no |
+| `d_spy` | SPY's change that day, % | 3 | uar21 +1.36 (0.3%) | no |
 | `d_breadth` | Share of all stocks up that day | 3 | uar21 +0.89 (5.7%) | yes |
 | `d_weekday` | Day of the week, Monday 0 | 3 | uar21 +0.60 (7.1%) | no |
 
@@ -285,7 +285,7 @@ prior-day-high breaks, `off21` off-list 21EMA U&Rs. (`rec`, `u21`: ranked as the
 |---|---|---|---|---|
 | `w_vol10` | Last week's volume / its 10-week average (per session) | 5 | uar -0.67 (0.6%) | no |
 | `w_vol3_10` | Last 3 weeks' volume / 10-week average | 5 | uar -0.30 (25.6%) | no |
-| `w_vol_low10` | Last week's volume was the lowest of 10 weeks (1/0) | 5 | pdh +0.22 (3.9%) | no |
+| `w_vol_low10` | Last week's volume was the lowest of 10 weeks (1/0) | 5 | pdh +0.21 (3.9%) | no |
 | `w_updown_vol10` | Share of 10 weeks' volume traded in up weeks | 5 | off21 +1.18 (1.8%) | no |
 | `w_accum10` | Up weeks minus down weeks on above-average volume, last 10 | 5 | off21 +0.96 (1.6%) | yes |
 | `w_heaviest_up` | The heaviest week of the last 26 closed up (1/0) | 5 | pdh -0.12 (8.4%) | no |
