@@ -88,7 +88,13 @@ OFF = dict(on=False, rsi14=56.2, pct_below_high=10.75, sessions_since_drop=0, on
 
 # One row per sign in BILLBOARD_SIGNS: a ctx where it is on and one where it is off.
 # Adding a sign = adding its row here (test_every_sign_has_a_fixture fails until you do).
+def _lk(share, on, run, last_on):
+    return {"stack": {"date": "2026-12-21", "rules": {"share": .4, "list_n": 30}, "names": {}, "sign": {"share": share, "on": on, "on_sessions": run, "last_on": last_on}}}
+
+
 SIGNS = {
+    "leaders_linked": {"on": {"waves": _lk([.3] * 8 + [.43, .5], True, 2, None)},
+                       "off": {"waves": _lk([None, .43] + [.17] * 8, False, 0, {"start": "2026-06-17", "end": "2026-06-29"})}},
     "qqq_overbought": {"on": {"ms": _ms()}, "off": {"ms": _ms(**OFF)}},
     "qqq_pullback": {"on": {"ms": _pb()}, "off": {"ms": _pb(**PB_OFF)}},
 }
