@@ -269,6 +269,12 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 235 | Ranked 31–100 by RS (same-close), 2018–26 | Prior-day-high break | 40%+ of the Top 30 follow SPY the evening before (other evenings: −0.11) | none | app rules (no two-close) | any | 11,250 | +0.39 | 19 | 6.0 | −0.95 | 3.3% | gap +0.39 / +0.60 | [ll] |
 | 236 | The app's Top 30 (same-close RS), 2018–26 | U&R prior low / 9EMA / 21EMA / 50SMA | 21 rising, 40%+ of the Top 30 follow SPY the evening before (other evenings: +0.24) | ≤ 1 ATR | app rules (no two-close) | any | 2,661 | +0.55 | 10 | 14.3 | −1.06 | 4.1% | gap +0.33 / +0.26 | [ll] |
 | 237 | Ranked 31–100 by RS (same-close), 2018–26 | U&R prior low / 9EMA / 21EMA / 50SMA | 21 rising, 40%+ of the Top 30 follow SPY the evening before (other evenings: +0.02) | ≤ 1 ATR | app rules (no two-close) | any | 5,926 | +0.60 | 13 | 11.6 | −1.06 | 4.5% | gap +0.46 / +0.68 | [ll] |
+| 238 | Liquid RS ≥ 90 leader, 15% under its high since an RS ≥ 90 52-week closing high (within 126 sessions), 2018–26 | first U&R of the prior-day low within 40 sessions, "p" fill (every under-and-over day) | none | none | close < 50SMA | any | 4,986 | +0.56 | 35 | 3.54 | −1.02 | 2.0% | +0.68 / +0.49 | [lg] |
+| 239 | same as 238, 4 of 4 green flags (close > 10% over 200SMA, 6-month return ≥ 30%, break volume < 2x, peers' median RS ≥ 75) | same | in the flags | none | close < 50SMA | any | 748 | +0.96 | 31 | | | 3.2% | +0.90 / +0.98 | [lg] |
+| 240 | same as 238, 3+ green flags | same | in the flags | stop ≤ 0.5 ATR | close < 50SMA | any | 1,346 | +1.63 (hourly-walked 2024–26: +1.68 vs +1.98 daily; width read at the fill: +1.36, n 462) | | | | 4.2% | +2.39 / +1.31 | [lg] |
+| 241 | Top 30 RS, 2018–26 | U&R prior-day low, "p" fill (hourly-checked 2024–26: +0.97R) | none | stop ≤ 0.5 ATR | close < 50SMA | any | 15,336 | +1.32 (daily; hourly 2024–26 +1.17 on the best-case bar reading, unsettled) | | | | | +1.30 / +1.33 | [lg5] |
+| 242 | Ex-leader (leader run, then 35%+ fall, RS < 50), 2018–26 | close of the first 200SMA reclaim | none | none | close < 50SMA | any | 1,612 | +0.45 | 17–21 | | | | +0.46 / +0.45 | [lg4] |
+| 243 | Weekly early-emergence flag (top 10% of a walk-forward 2x-leader model; liquid, RS 40–89), 2018–26 | prior-day-high break within 20 sessions, fill max(open, prior high) | none | none | close < 50SMA | any | 19,419 | +0.51 (control +0.29) | 21 | 6.53 | −1.07 | 3.5% | +0.73 / +0.43 | [lg2] |
 
 Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-sources/tune.py`,
 `tune_results.csv`). [b] same doc § Round 2 (`knowledge/picks-sources/exits.py` + `cuts*.py`,
@@ -276,6 +282,7 @@ Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-s
 [dv2] `knowledge/divergence-followup-2026-12.md` (rows 181–184; `scripts/analyze_divergence_followup.py`; halves 2018–21 / 2022–26 in 181–182).
 [dv3] same doc, Rounds 2–3 (rows 185–186 `scripts/analyze_divergence_streaks.py bar`; 187–188 `usebuild`, then `sell` / `dip`).
 [p] `knowledge/market-breadth-study-2026-12.md` § 4d (`scripts/analyze_billboard_signs.py`; noise band, neighbours and years in `knowledge/market_breadth/billboard_signs.md`).
+[lg] `knowledge/leader-greens-2026-12.md` option 1 (`scripts/leader_greens/build_opt1.py`, `addon_opt1_fills.py`, `opt1_green_flags.py`). [lg2] / [lg4] / [lg5] same doc, options 2 / 4 / 5 (`knowledge/leader_greens/optN_REPORT.md`, `scripts/leader_greens/optN/`).
 
 ## Definitions
 
