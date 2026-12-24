@@ -281,17 +281,31 @@ def test_stop_width_constant_equals_the_json_and_the_study():
     assert (W["hourly"]["r"], W["hourly"]["n"], W["hourly"]["daily"]) == (H["hourly"]["r"], H["hourly"]["n"], H["hourly"]["daily"])
 
 
-def test_stop_width_block_puts_this_fill_in_its_group():
-    h = _js("leaderHealthStopWidthHtml", ITEMS["AMN"])                       # sa 0.19
-    t = _text(h)
-    assert 'data-group="0"' in h and "0.19 ATR" in t and "0.1–0.25 ATR group" in t and "+2.40R a trade" in t
-    assert h.count("lh-sw-on") == 1 and 'class="lh-sw-on' in h.split('data-sw="0"')[0][-80:]
-    for lab in ("0.1–0.25 ATR", "0.25–0.5 ATR", "0.5–1 ATR", "1+ ATR"):        # every width beside it
+def test_stop_width_block_leads_with_the_width_known_at_the_fill():
+    # SMMT opened under the prior low (sf 0.13 → the ≤ 0.3 group); AIR 0.26 (≤ 0.3); CBRL 0.25 (≤ 0.3)
+    h = _js("leaderHealthStopWidthHtml", ITEMS["SMMT"])
+    t = re.sub(r"\s+", " ", _text(h))
+    assert 'data-fill-group="0"' in h and "0.13 ATR" in t and "in the ≤ 0.3 ATR group: +0.27R a trade over 815 such fills" in t
+    assert '<b class="text-slate-100">+0.27R (≤ 0.3 ATR, 815)</b>' in h and "+0.08R (over 0.7 ATR, 115)" in t
+    # the lead reads come before the daily subhead, in this order
+    order = [h.index(c) for c in ('class="lh-sw-fill', 'class="lh-sw-hourly', 'class="lh-sw-rc', 'class="lh-sw-acct',
+                                   'class="lh-sw-daily-head', 'class="lh-sw-table')]
+    assert order == sorted(order)
+    assert "+1.36R a trade" in t and "462 trades" in t and "2024–26" in t and "+1.98R on daily bars on the same dates" in t
+    assert "MAR gap +0.00 all years, +0.02 since 2022" in t and "+0.33R (5,154)" in t and "+0.62R wider (3,986)" in t
+    assert "Daily bars (width read from the day's whole low, which flatters tight stops)" in t
+    # the daily table: every width, plain (no bold lead, no highlighted row)
+    for lab in ("0.1–0.25 ATR", "0.25–0.5 ATR", "0.5–1 ATR", "1+ ATR"):
         assert lab in t
+    assert "lh-sw-on" not in h and "font-bold" not in h
+    tbody = h[h.index("<tbody>"):h.index("</tbody>")]
+    assert "<b" not in tbody and tbody.count('class="text-slate-400" data-sw=') == 4
     assert "+0.54R" in t and "−0.14R" in t and "−0.49R" in t and "1,020" in t and "1,611" in t and "1,756" in t
     assert "+1.26R" in t and "−0.23R" in t and "+1.63R" in t and "9 of 9 years" in t
-    assert _js("leaderHealthStopWidthHtml", ITEMS["AAMI"]).count('data-group="1"') == 1     # 0.37 → 0.25–0.5
-    assert 'data-group="2"' in _js("leaderHealthStopWidthHtml", ITEMS["SMMT"])            # 0.74 → 0.5–1
+    # each fill's daily group is still read (data-group, lo inclusive, hi exclusive) and said in one plain line
+    assert 'data-group="2"' in h and "This fill reads 0.74 ATR on daily bars (0.5–1 ATR)" in t        # SMMT sa 0.74
+    assert 'data-group="0"' in _js("leaderHealthStopWidthHtml", ITEMS["AMN"])                          # 0.19
+    assert _js("leaderHealthStopWidthHtml", ITEMS["AAMI"]).count('data-group="1"') == 1                # 0.37
     edge = copy.deepcopy(ITEMS["AMN"])
     edge["ur"]["sa"] = 0.25                                                      # lo inclusive, hi exclusive
     assert 'data-group="1"' in _js("leaderHealthStopWidthHtml", edge)
@@ -299,10 +313,25 @@ def test_stop_width_block_puts_this_fill_in_its_group():
     assert 'data-group="3"' in _js("leaderHealthStopWidthHtml", edge)
 
 
+def test_stop_width_fill_groups_by_the_width_seen_at_the_fill():
+    W = _js("LEADER_HEALTH_STOP_WIDTH")
+    assert W["rhi"] == [0.3, 0.5, 0.7, None]
+    it = copy.deepcopy(ITEMS["SMMT"])
+    for sf, k in ((0.3, 0), (0.31, 1), (0.5, 1), (0.7, 2), (0.71, 3), (2.5, 3)):          # upper edges inclusive (pd.cut)
+        it["ur"]["sf"] = sf
+        assert f'data-fill-group="{k}"' in _js("leaderHealthStopWidthHtml", it), sf
+    # AMN opened at or above the prior low: no width at the fill, said plainly, no group marked
+    a = _js("leaderHealthStopWidthHtml", ITEMS["AMN"])
+    assert 'data-fill-group="-1"' in a and "opened at or above the prior low" in _text(a) and "text-slate-100" not in a
+    old = copy.deepcopy(ITEMS["AMN"])
+    del old["ur"]["ou"]
+    assert "No width-at-the-fill read for this fill" in _text(_js("leaderHealthStopWidthHtml", old))
+
+
 def test_stop_width_block_states_the_caveat_and_the_bar_without_advice():
-    t = _text(_js("leaderHealthStopWidthHtml", ITEMS["AIR"]))
+    t = re.sub(r"\s+", " ", _text(_js("leaderHealthStopWidthHtml", ITEMS["AIR"])))
     assert "72% of fills" in t and "flatters tight stops" in t
-    assert "The figure with the width known at the fill is the hourly one" in t and "+1.36R" in t and "+1.98R" in t
+    assert "+1.36R" in t and "+1.98R" in t
     assert "+0.27R (≤ 0.3 ATR, 815)" in t and "+0.08R (over 0.7 ATR, 115)" in t
     assert "+0.33R" in t and "+0.62R" in t and "Top 30" in t
     assert "Not past the app's bar for study results (rule 15)" in t and "noise floor" in t and "look-ahead" in t
@@ -315,13 +344,21 @@ def test_stop_width_block_states_the_caveat_and_the_bar_without_advice():
 
 def test_stop_width_block_states_on_watch_none_and_the_card():
     w = _text(_js("leaderHealthStopWidthHtml", ITEMS["NET"]))
-    assert "known once it fills" in w and "+2.40R" in w and "lh-sw-on" not in _js("leaderHealthStopWidthHtml", ITEMS["NET"])
+    assert "known once it fills" in w and "+2.40R" in w and "+0.27R (≤ 0.3 ATR, 815)" in w
+    assert 'data-fill-group="-1"' in _js("leaderHealthStopWidthHtml", ITEMS["NET"])
     none = copy.deepcopy(ITEMS["AAMI"])
     none["ur"] = {"st": "none"}
     assert _js("leaderHealthStopWidthHtml", none) == ""
     nosa = copy.deepcopy(ITEMS["AAMI"])
-    del nosa["ur"]["sa"]
+    for k in ("sa", "ou", "sf"):
+        nosa["ur"].pop(k, None)
     assert "No stop width was read" in _text(_js("leaderHealthStopWidthHtml", nosa))
     card = _js("leaderHealthCardHtml", "AMN", waves=WAVES)
     assert card.index('class="lh-entry') < card.index('class="lh-sw ') < card.index('class="lh-hist')
     assert _text(card).count("+1.36R") == 1                                    # the hourly cell once, in the stop-width block
+    assert "(Stop width, above)" in _text(card)                                 # the pointer shows with the block …
+    assert "(Stop width, above)" not in _text(_js("leaderHealthHistoryHtml", 3))   # … and not without it
+    gone = copy.deepcopy(WAVES)
+    gone["leader_health"]["items"]["AMN"]["ur"] = {"st": "none"}
+    c2 = _text(_js("leaderHealthCardHtml", "AMN", waves=gone))
+    assert "Stop width, tested" not in c2 and "(Stop width, above)" not in c2

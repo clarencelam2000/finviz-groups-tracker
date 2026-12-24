@@ -13,7 +13,8 @@ can't be recomputed from that file, each with its source:
           (n 462) against +1.98R daily-p on the same dates; 3,607 of 4,986 fills opened at or above the prior low.
   reclaim the PR #722 review (branch claude/leader-next-research, knowledge/leader_greens/next/sizing/review/review.md
           § 1, brk_all): fills whose day opened under the prior low, R by the width seen at the fill (prior low - open
-          + 0.1 ATR), groups <= 0.3 / 0.3-0.5 / 0.5-0.7 / > 0.7 ATR.
+          + 0.1 ATR), groups <= 0.3 / 0.3-0.5 / 0.5-0.7 / > 0.7 ATR (upper edges inclusive, `hi`; the live job writes
+          that width as `ur.sf`, scripts/leader_health.py, and the card puts the fill in its group).
   acct    same review § 1: the rule stop <= 0.7 ATR -> 0.5% risk, wider -> 0.1%, on the width known at the fill, against
           a flat account matched on average risk: +0.00 MAR (all years) / +0.02 (2022-26).
   lab     knowledge/leader_greens/next/sizing/signal_splits.csv (same branch), set lab30 (the Lab's Top 30 RS U&R rows,
@@ -39,6 +40,7 @@ REVIEW = {
     "hourly": {"r": 1.36, "n": 462, "daily": 1.98, "from": "2024", "to": "2026", "src": "review_replication.md finding 2"},
     "open_at_or_above": {"n": 3607, "of": 4986, "src": "review_replication.md finding 2"},
     "reclaim": {"groups": [["≤ 0.3", 0.27, 815], ["0.3–0.5", 0.03, 296], ["0.5–0.7", -0.05, 153], ["over 0.7", 0.08, 115]],
+                "hi": [0.3, 0.5, 0.7, None],   # upper edges, inclusive (review_checks.bucket: pd.cut [0, .3, .5, .7, 99])
                 "src": "PR #722 review, sizing/review/review.md § 1 (brk_all)"},
     "acct": {"all": 0.00, "h2": 0.02, "src": "PR #722 review, sizing/review/review.md § 1"},
     "lab": {"tight": 0.33, "tn": 5154, "wide": 0.62, "wn": 3986, "src": "PR #722, sizing/signal_splits.csv lab30"},
@@ -78,7 +80,7 @@ def compact(d: dict | None = None) -> dict:
             "t3": {**s(t3), "yp": t3["years_pos"], "yn": t3["years"]},
             "hourly": {k: v["hourly"][k] for k in ("r", "n", "daily", "from", "to")},
             "after": round(v["open_at_or_above"]["n"] / v["open_at_or_above"]["of"], 2),
-            "reclaim": v["reclaim"]["groups"], "acct": {k: v["acct"][k] for k in ("all", "h2")},
+            "reclaim": v["reclaim"]["groups"], "rhi": v["reclaim"]["hi"], "acct": {k: v["acct"][k] for k in ("all", "h2")},
             "lab": {k: v["lab"][k] for k in ("tight", "tn", "wide", "wn")}}
 
 
