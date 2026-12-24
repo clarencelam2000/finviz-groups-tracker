@@ -242,6 +242,9 @@ line when it passes all the floors and most of the checklist:
   When several cuts were tried, rank each cut against its **own** shuffles and let the best rank count (`luck(fair=True)` in
   `scripts/analyze_reclaim_watch.py`). Comparing raw R gaps lets a cut with a few trades on one side set the line for all: it
   turned a 3% into a 47% (2026-12-23). A share of 10% means luck gets this far one time in ten, not a 10% chance it's luck.
+  **When it's worth doing** (the owner, 2026-12-24: is the shuffling needed "or is that just obsession with statistics?"): when many rules were
+  tried and the best kept. For one idea named up front, R, win rate, years and the same days' other trades answer it; a shuffle is a footnote.
+  Failing it means not proven, not that the idea doesn't work. Report the trading result first.
 - Checklist: it moves steadily one way as each setting is tightened (a dose curve, not one cell); moving each
   threshold a notch either side keeps the sign (the anti-Thaddeus-Young check for any combined rule); most
   years point the same way; it holds on more than one list or entry; the pieces of a combined rule each point
