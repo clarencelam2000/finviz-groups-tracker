@@ -447,8 +447,11 @@ point there; change `PANEL` in `lg_core.py` to your copy). Inputs: extract the 1
    `knowledge/leader_greens/card_numbers.json` (per green count: corrected new-high and final-top rates, the E5 trade's
    full EV notes, without the best 1 / 3, halves, years, the ≤ 0.5 ATR cell; copied into the PWA's `LEADER_HEALTH_HISTORY`). `python3 -I stop_width_numbers.py --write` →
    `knowledge/leader_greens/stop_width.json` (E5 R by stop width 0.1–0.25 / 0.25–0.5 / 0.5–1 / 1+ ATR, ≤ 0.5 vs wider, 3+ green ≤ 0.5,
-   plus the reviews' hourly, fill-order, reclaim and Lab Top 30 figures with their sources); paste its line over the PWA's
-   `LEADER_HEALTH_STOP_WIDTH` (issue #716).
+   plus the reviews' hourly, fill-order, reclaim (with its group edges, `rhi`) and Lab Top 30 figures with their sources);
+   paste its line over the PWA's `LEADER_HEALTH_STOP_WIDTH` (issue #716). The card (2026-12-25 review) leads with the reads
+   that know the width at the fill: this fill's group by the width seen at the fill (the nightly `ur.sf` = prior low − open
+   + 0.1 ATR when the fill day opened under the prior low, `ur.ou`), the hourly cell, the account test and the Lab Top 30
+   reversal; the daily table follows under its own subhead, plain. **Ours:** the daily table stays, de-emphasised.
    `python3 -I parity_live.py` runs `scripts/leader_health.py` on the panel: all 4,989 breaks, their four flags and their
    E5 entry day, stop width and R equal the study's (2026-12-24 run: 4,989 / 4,989, every column 1.0000). It ranks RS
    with `theme_radar.rs_rating` over the panel's universe and full history; the nightly job uses the radar's own `_rs`

@@ -3115,11 +3115,11 @@
     }
    ],
    "paras": [
-    "**Early emergence** (ours): liquid names with RS 40–89 that haven't been RS 90 in 63 sessions get a point for each of six inputs: RS 70+; a 63-session stdev of daily moves of 2.49%+; 60.9%+ over the 252-day closing low; the RS line 19.7%+ under its 252-day high; RS up 36+ from its 63-session low; 3+ industry peers at RS 90. 5–6 points = the list (median 18 names a night), 4 = the watch tier (54).",
+    "**Early emergence** (ours): liquid names with RS 40–89 that haven't been RS 90 in 63 sessions get a point for each of six inputs: RS 70+; a 63-session stdev of daily moves of 2.49%+; 60.9%+ over the 252-day closing low; the RS line 19.7%+ under its 252-day high; RS up 36+ from its 63-session low; 3+ industry peers at RS 90. 5–6 points = the list (median 18 names a night), 4 = the watch tier (4 or more: median 54 a night).",
     "**Why it can work:** model-book winners start as violent rebounds in groups that are already working, and the RS rating (a 12-month average) notices last. Volatility is the fuel; far off the low but far under the RS-line high picks the turn, not the extension; peers at RS 90 say money is already flowing into the group. The payoff is a fatter right tail (winners +10.5R vs +4.9R) on a lower win rate (18% vs 23%).",
     "**How it was judged:** walk-forward by year against a 347-feature LightGBM: the six inputs rank 2× leaders as well (AUC 0.837 vs 0.830) and beat it through entries (+0.58R matched vs +0.20R). Every entry and stop is positive: prior-day-low stop +0.66R, the signal-day close +0.65R, U&R at the close +0.58R, the 21EMA reclaim +0.70R. Weak spot: behind the rest in 2021–23 (ahead in 4 of 7 years).",
-    "**Ex-leader comebacks** (ours): a former RS 90 leader at a 52-week high that fell 35%+ and lost RS 50, on its first close back over the 200-day since the low. Ex-leaders bought on the next prior-day-high break with a prior-day-low stop made +0.32R a trade (1,071) vs +0.04R for never-leaders on the same signal, ahead in 7 of 9 years. RS crossing 80 (stage 2) made +1.24R vs +0.14R at the close, but 2025 alone was +8.54R a trade. Neither passed the noise test (p 0.11, 0.056); without the best 3 trades the 200-day line keeps +0.08R.",
-    "**Group 200-day trend rank** (ours): the slope of each group's basket index 200-day average over 21 sessions, ranked within industries and within themes. Group level: IC +0.053 at 63 sessions for industries (t 4.6, 6 of 9 years), +0.215 for themes (today's lists: an upper bound). Member trades peak in decile 9 (RS 90+ breaks +1.03R) and fall at decile 10 (+0.34R); the top-20% gap failed the noise test (p 0.08). When an industry first enters the top 10%, its top 3 by RS stay leaders (RS 90 three months later 33% vs 9%) but entries in the first 20 sessions made −0.14R vs +0.26R for its other members."
+    "**Ex-leader comebacks** (ours): a former RS 90 leader at a 52-week high that fell 35%+ and lost RS 50, on its first close back over the 200-day since the low. Ex-leaders bought on the next prior-day-high break with a prior-day-low stop made +0.32R a trade (1,071) vs +0.04R for never-leaders on the same signal, ahead in 7 of 9 years. RS crossing 80 (stage 2) made +1.24R vs +0.14R at the close, but 2025 alone was +8.54R a trade; without 2025, −0.16R a trade. Neither passed the noise test (p 0.11, 0.056); without the best 3 trades the 200-day line keeps +0.08R.",
+    "**Group 200-day trend rank** (ours): the slope of each group's basket index 200-day average over 21 sessions, ranked within industries and within themes. Group level: IC +0.053 at 63 sessions for industries (t 4.6, 6 of 9 years), +0.215 for themes (today's lists: an upper bound). Member trades peak in decile 9 (RS 90+ breaks +1.03R) and fall at decile 10 (+0.34R); the top-20% gap failed the noise test (p 0.08). When an industry first enters the top 10%, its top 3 by RS stay leaders (RS 90 three months later 32% vs 9%) but entries in the first 20 sessions made −0.12R vs +0.29R for its other members (229 take-offs since 2018; a take-off needs 63 ranked sessions outside the top 10%)."
    ],
    "table": {
     "cols": [
@@ -3185,16 +3185,16 @@
      ],
      [
       "Take-off top 3, PDH (20 sessions)",
-      "−0.14R",
-      "other members +0.26R",
-      "744",
+      "−0.12R",
+      "other members +0.29R",
+      "687",
       "—",
       "—",
       "—",
       "—"
      ]
     ],
-    "caption": "R a trade: stop 0.1 ATR under the entry day's low unless named, exit a close under the 50-day, 0.02 ATR slippage a side. Halves 2017–21 / 2022–26. Today's member lists (names that died are missing)."
+    "caption": "R a trade: stop 0.1 ATR under the entry day's low unless named, exit a close under the 50-day, 0.02 ATR slippage a side. Halves 2020–21 / 2022–26 for the early list (its tests start in 2020), 2018–21 / 2022–26 for the rest. Today's member lists (names that died are missing)."
    },
    "notes": [
     "Live in the app: Today's Early leaders and Ex-leader comebacks cards, chips on Picks rows, cards on Lookup, and the 200-day trend rank on Themes → Ranks.",
