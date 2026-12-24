@@ -65,7 +65,7 @@ cat /tmp/bars10y/bars10y.tar.gz.part-* | tar xz -C /tmp` → `/tmp/bars10y/<TICK
 | Rested leg entries (`rested-leg-entries-2026-12.md`) | Breakout line for top 10 by RS | +2.0R (436); ranks 11–20 +0.3R | yes | Top 10 built; top 20 waits on PR #642 (owner merge) |
 | Rested leg price vs R (`rested-leg-price-vs-r-2026-12.md`) | Stop is hit before the move most of the time | 65% of rising trades stopped first | yes | Lab |
 | RS winners vs losers (`rs-winners-losers-features-2026-12.md`) | RS 98–99; $125M+/day; not crowded / not stale; rising breadth | +1.00R vs −0.19R; +1.55R vs −0.02R; +0.99R; +1.09R | partly (sprint RERUN-RS-LAB) | Parts of the 6-point checklist chip (built, no result shown) |
-| Buried findings | 5 or 6 of the 6 Top RS checks | +1.44R vs −0.06R (3,108), 7/9 years | yes | "n/6" chip shows the count, not the result: sprint CHECKS-RESULT, issue #716 |
+| Buried findings | 5 or 6 of the 6 Top RS checks | +1.44R vs −0.06R (3,108), 7/9 years | yes | In progress: PR #717 puts the result on the "n/6" chip and Checklist, waits on owner merge |
 | Buried findings | Low near a gap zone without testing it | −0.01R vs +0.54R (1,413), 0/9 years better | yes | In progress: PR #684 (second pass + mock), waits on owner |
 | Buried findings | Also top 20 by close ÷ 40-day average | +1.18R vs +0.27R | yes | Lab; the rested card carries the stronger form |
 | Winners vs losers (`winners-losers-2026-12.md`) | #1 RS stock of its industry | +0.91R vs −0.17R (Top 30 21EMA U&R) | yes | Picks "#1 in industry" chip (built) |
