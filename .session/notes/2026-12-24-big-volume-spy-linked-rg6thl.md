@@ -7,3 +7,4 @@
 - **Trap:** daily bars can't order the entry and the stop on days that touch both. Give a range, keep days bought at the open or closed under the stop as stopped, and count total R (the review caught our first try).
 - **Best result:** under 0.2 lost in 6 of 6 cuts, also against the same day's others: shipped as the Picks chip "Moves on its own" (OWN-MOVES-MARK; radar `reclaims.own`, so it shows after the next nightly radar run). Drug industries left out: reversed on the Top 30.
 - **Next:** SPY-LINKED-WHEN, then charts (CHART-LINKED-FLIP, CHART-COMPARE).
+- **Then:** CHART-LINKED-FLIP: `pcFlipSync()` / `pcFlipBar()` in `docs/index.html`; the flipper under the full screen stays the one source. Tests `tests/test_pwa_flip_full.py`. Also the four low items from #712's review (`own_moves` on SPY's dates). Next: CHART-COMPARE.
