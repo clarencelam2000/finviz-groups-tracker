@@ -1,6 +1,23 @@
 {
-  "current": "2026.12.24.8",
+  "current": "2026.12.25",
   "releases": [
+    {
+      "version": "2026.12.25",
+      "date": "2026-12-25",
+      "title": "Leaders: early names, ex-leader comebacks, group trend",
+      "tag": "feature",
+      "tab": "today",
+      "go": "#today",
+      "why": "See names before they reach RS 90, ex-leaders coming back, and which groups' 200-day trend climbs fastest, each with how it tested.",
+      "notes": [
+        "Today, Picks, Lookup: Early leaders, 5–6 of six points before RS 90; 12% became 2× leaders vs 1.7%, next breaks +0.99R vs +0.29R",
+        "Today, Picks, Lookup: ex-leader comebacks back over the 200-day after a 35%+ fall, +0.32R vs +0.04R; didn't pass the noise test",
+        "Today: ex-leaders still under the 200-day after a 35%+ fall, nearest first, with the 200-day price",
+        "Themes → Ranks: a 200-day trend rank on each row, a 200d trend sort and a pop-up with how each decile did",
+        "Themes → Ranks: ⤴ take-off when an industry enters the top 10%, with its top 3 by RS and what such names did next",
+        "Lab: Leader edges, the three studies with their floors, years and weak spots"
+      ]
+    },
     {
       "version": "2026.12.24.8",
       "date": "2026-12-24",
