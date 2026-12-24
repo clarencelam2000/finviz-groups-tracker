@@ -316,6 +316,43 @@ of overbought complacency?")
 
 A new study doc without the table fails `tests/test_repo_guards.py`.
 
+### 16. Evaluation and success criteria: the owner's view (2026-12-24)
+
+Context (ours): said while scoping the bullish twin of the leader-tops study; "Success for 1" is the success
+measure for its first option, the leader pullback health check.
+
+**Owner's view (his words, 2026-12-24):**
+
+> *"Success for 1 - come up with more? Both here and in general for any studies, experiments, hypotheses
+> testing, feature explorations we do - I don’t want our results to be affected / marked as false negative
+> because of our own criteria / lack of creativity / our own understanding or limitations. Cause these that we
+> test or evaluate for are kind of only heuristics of what appears on charts / alpha, in some sense. So our
+> evaluations and metrics and success criteria are very very important - our results are heavily dependent on
+> how good these are. Restate my intents, and then I’d want you to also write my thoughts into the codebase and
+> anywhere else for future Claude’s to know my opinions and thoughts."*
+
+The quote above is the owner's. Everything below in this rule is ours, except his quoted reply.
+
+**Claude's restatement of his intent (ours, posted 2026-12-24; his reply is below):**
+- What we test are heuristics for what shows up on charts. A "no edge" result can only be as good as the measure behind it.
+- He doesn't want a real edge marked as a false negative because our criteria were narrow, too few, or limited by what we understand.
+- So metrics and success criteria come first, in this study and in every study after it.
+- He wants this written where every future Claude will read it.
+
+**His reply (2026-12-24)**, to the question whether to merge this with the rewording so path results can count too:
+*"Yes merge it"* and *"And also, the rest LGTM."*
+
+**Metric kit:** `knowledge/eval-metrics-harness.md` § 7 (ours, not his words; its item 8 is applied on that yes). Owner-question pattern 24 is the checklist line for it.
+
+**Earlier cases where a narrow yardstick gave a false negative (ours, for future sessions):**
+- THEME-RADAR (2026-12-14, rule 8): the article's scan tested as a pp buy-and-hold looked mixed; a managed R
+  test ranked the same triggers differently.
+- Divergences (2026-12-22/23, `knowledge/divergence-study-2026-12.md`, `knowledge/divergence-followup-2026-12.md`):
+  first reported as predicting nothing on a 20/40-session mean return; the owner asked what "predict" meant and
+  whether the full evals were run. The MACD path effect found next was later corrected away (2026-12-23), but the
+  follow-up found that the inherited 5-day wait hid an index effect: read at the close of the new high, index
+  divergences went down 3 ATR before up 3 ATR more often (matched +10 to +12 points).
+
 ### Where findings go: the setup ledger
 
 Every tested entry/exit/market combination goes into **`knowledge/setup-ledger.md`**: one row,

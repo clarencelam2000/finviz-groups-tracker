@@ -774,9 +774,15 @@ buckets", "this might just be momentum", publication vocabulary, and elevating a
 the owner does not trade. Re-proposing any of them wastes a round. The owner is a
 momentum swing trader; the standard is whether an analysis changes where money goes.
 
+**The owner on evaluation and success criteria (2026-12-24):** *"I don’t want our results to be affected / marked as
+false negative because of our own criteria / lack of creativity / our own understanding or limitations. … our
+evaluations and metrics and success criteria are very very important - our results are heavily dependent on how good
+these are."* His full words: working agreement rule 16. Our metric kit (ours, not his words; his reply is in rule 16):
+`knowledge/eval-metrics-harness.md` § 7.
+
 **Every study records the standard metrics in `knowledge/eval-metrics-harness.md`** (owner, 2026-12-20),
-with `scripts/eval_harness.py`: what its § 4 lists for the study type. Managed R with the EV notes decides;
-lists are tested through entries (working agreement rule 10).
+with `scripts/eval_harness.py`: what its § 4 lists for the study type. Managed R with the EV notes is the main read; a
+"no edge" verdict needs every family in its § 7 that applies to the study type flat (owner's yes, 2026-12-24); lists are tested through entries (working agreement rule 10).
 
 **A long tail is the payoff shape, not a caution (owner, 2026-12-23: "stop framing long tails as some big issue").** Keep the data (top-3 / top-5 rows in the tables); never headline it as a weakness or write "a few winners carry it". Working agreement rule 7.
 
