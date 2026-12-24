@@ -22,13 +22,13 @@
 - **TOP-RS-HOLD-CAP** (backlog) — the study capped holds at 120 sessions; the engine has no cap. Max-hold knob if wanted.
 
 ### 🔴 Backlog
-- 🟡 In review 2026-12-23 (owner ask) **RS-HIGH-PAIR**: the same mark for highs: SPY higher high, stock lower high (orange).
-- **RS-PAIR-GROUPS** (idea 2026-12-23): Themes → Ranks / ETFs: mark groups that held a higher low while SPY made a lower one (and the reverse). `rsDivergence` on the basket `idx` (130 sessions) and ETF board closes (84); no new data.
-- **RS-PAIR-SCREEN** (idea 2026-12-23): the same as a Leaders filter and group count across ~2,300 stocks; needs a radar field per name (nightly).
-- **RS-PAIR-STUDY** (idea 2026-12-23): does the pair change a trade? U&R / prior-day-high entries on Top 30 RS with and without it, in R, by year and tape; the orange pair as avoid / exit. Not in the setup ledger today.
-- **RS-PAIR-EARLY** (idea 2026-12-23): dashed line while SPY is under its earlier low and the stock holds, before the 2-session confirmation.
-- **RS-PAIR-LEVEL** (idea 2026-12-23): price tag on the stock's first low / high (the level that ends the read), offered as a stop in Entry & stop.
-- **RS-PAIR-HISTORY** (idea 2026-12-23): every pair in view, faint, with the newest solid; tap one to read what followed.
+- ✅ Done 2026-12-23 (#697, owner ask) **RS-HIGH-PAIR**: the same mark for highs: SPY higher high, stock lower high (orange).
+- ✅ Done 2026-12-23 (owner yes) **RS-PAIR-GROUPS**: Themes → Ranks / ETFs: mark groups that held a higher low while SPY made a lower one (and the reverse). `rsDivergence` on the basket `idx` (130 sessions) and ETF board closes (84); no new data.
+- **RS-PAIR-SCREEN** (backlog; owner 2026-12-23: "track those for later"): the same as a Leaders filter and group count across ~2,300 stocks; needs a radar field per name (nightly).
+- **RS-PAIR-STUDY** (backlog; owner 2026-12-23: "track those for later"): does the pair change a trade? U&R / prior-day-high entries on Top 30 RS with and without it, in R, by year and tape; the orange pair as avoid / exit. Not in the setup ledger today.
+- ✅ Done 2026-12-23 (owner yes) **RS-PAIR-EARLY**: dashed line while SPY is under its earlier low and the stock holds, before the 2-session confirmation.
+- ✅ Done 2026-12-23 (owner yes) **RS-PAIR-LEVEL**: price tag on the stock's first low / high (the level that ends the read), offered as a stop in Entry & stop.
+- ✅ Done 2026-12-23 (owner yes) **RS-PAIR-HISTORY**: every pair in view, faint, with the newest solid; tap one to read what followed.
 - ✅ Done 2026-12-23 (#694, owner report, EW and TXG) **RS-LOW-PAIR**: Tall RS's "SPY lower low, stock higher low" compares with the low SPY broke, not the neighbouring one; lines end on each panel's own lows.
 - **LEFT-TOP-RS** (owner ask 2026-12-23, "similar boxes that might disappear"; follow-up to RESTED-GONE; owner's call) — a stock that drops off the Top RS picks takes its whole row and checklist with it. Option: a "Left Top RS" list under Picks and a line on Lookup with the failing rule (RS rank below the cut, more than N% off the 52-week high, under the 50-day, $ volume, market cap), 5 sessions. Needs `collect_picks.py` to write it from the picks history.
 - 🟡 In review 2026-12-23 (owner report) **BARS-HOLE**: Yahoo blanked 2026-12-22 in its daily feed; charts, picks reads and the radar rebuild it from 15-minute bars.

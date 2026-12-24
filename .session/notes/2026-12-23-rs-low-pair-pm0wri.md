@@ -1,6 +1,6 @@
 ## 2026-12-23 — Tall RS: missed and misplaced "SPY lower low, stock higher low" marks (RS-LOW-PAIR)
 
-**Status:** #694 merged; RS-HIGH-PAIR PR open, waiting for the owner to merge.
+**Status:** #694 and #697 merged; third PR (RS-PAIR-GROUPS / EARLY / LEVEL / HISTORY) merges once checks pass (owner's go given in chat).
 
 - Owner report with two screenshots: EW vs IHI drawn from the wrong day, TXG vs SPY not marked at all.
 - Cause: `rsLowerLow()` compared only neighbouring benchmark swing lows (2 sessions each side). TXG: SPY 11/20 689.81 → 12/15 688.57
@@ -15,3 +15,12 @@
 **RS-HIGH-PAIR (owner ask, second PR):** `rsLowerLow` became `rsDivergence(c, rs, done, from, side)`; 'high' negates the closes, so highs
 follow the same rules: benchmark higher high, stock lower high, first high not reached since. Up to one pair of each side, highs in orange.
 Same 197 stocks vs SPY, 3M: 12 have the high pair (all SPY 11/23 → 12/3), 80 the low pair, none both.
+
+**RS-PAIR-GROUPS, EARLY, LEVEL, HISTORY (owner: "2, 4, 5, 6", third PR):**
+- One pure core, `rsPairs()`; `rsDivergence` is its `live`. 15,760 comparisons on 197 stocks (40 end days, both sides): same result as before.
+- How often: 3M view 0.7 older low pairs a stock, 1Y 4.4 low and 1.9 high (90th percentile 9), so no cap on faint lines.
+- 12/23 data: SPY's 11/20 → 12/15 lower low: 24 of 40 themes, 59 of 136 industries, 110 of 198 ETFs held a higher one. SPY closed over its 12/9 high
+  on 12/23 (not confirmed): 12 themes, 56 industries, 68 ETFs have not.
+- Choices: tapping hairlines clashes with sliding to read a day, so older pairs are picked with buttons under the chart; what followed is counted from
+  the day the pair was confirmed; the first low is offered in Entry & stop but never becomes the default stop; the group filter isn't saved.
+- Still display only, untested as a signal. Next on the board: RS-PAIR-STUDY (does it change a trade?), RS-PAIR-SCREEN (Leaders filter; needs a radar field).

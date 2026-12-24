@@ -1174,6 +1174,7 @@
       // LEADERS (2026-12-15): bottom-up screen → groups. scr/kind/mode/sort/back saved (LEADERS_PREFS_KEY).
       leaders: { kind: 'industry', mode: 'groups', sort: 'count', back: 10, view: 'list', showAll: false,
                  scr: { ttMin: 8, newMax: 0, rsMin: 0, offHigh: 0, dvMin: 0, nh: false, burst: false, bonde: false, surge: false, rsl: false, rslp: false, ext: {}, rr: {}, lists: [], flags: [] } },
+      pairFilter: null,   // RS-PAIR-GROUPS: 'low' | 'high' on Ranks and ETFs (not saved: a filter left on would hide rows tomorrow)
       themeRank: { kind: 'theme', win: '1m', back: 5, sort: 'rank', view: 'list' }, // THEME-RANKS (saved, THEME_RANK_PREFS_KEY)
       radarOpen: [],            // expanded basket names (session-only)
       radarShowAll: false,
@@ -1745,7 +1746,7 @@
           detail: ["Burst: $100M+/day traded, up 4%+ in 3 sessions, closing above the 21EMA. 3+ bursting stocks = a burst day; burst days under 20 sessions apart = one wave.", "◆ = volume 2× its 50-day average on an up day. ★ = up 15%+ in 10 sessions. Leading = above the 50 and 150 EMA, Lagging = below both.", "Same stocks as Participation; past days use today's lists. Chart: bars = Leading count, line = the median stock's move."] },
         { id: 'theme_ranks', label: 'Theme ranks', tabs: ['themes'],
           oneLiner: "Where each Finviz theme (or industry) ranks by the return of its largest stocks, and how far that rank has moved. Finviz itself ranks industries, not themes.",
-          detail: ["Return = an equal-weight basket of the group's $1B+ stocks, compounding the median stock's daily move, so one bad price or unadjusted split can't swing it. Rank 1 = best.", "Change = rank now vs 5, 10 or 20 sessions ago; ▲ = moved up. Past days use today's member lists."] },
+          detail: ["Return = an equal-weight basket of the group's $1B+ stocks, on the median stock's daily move, so one bad price can't swing it. Rank 1 = best; ▲ = moved up vs 5, 10 or 20 sessions ago. Past days use today's members.", "↗ = held a higher closing low when SPY closed under an earlier one; ↘ = a lower high when SPY closed over one. So far = SPY's break isn't confirmed yet (2 closes)."] },
         { id: 'group_detail', label: 'Group detail (tap a row)', tabs: ['themes'],
           oneLiner: "Tap a Participation or Ranks row: the group's return, rank and % above 21EMA on one chart, and which of its stocks sit above or below the 21EMA.",
           detail: ["Top: the basket's return since the start of the view. Middle: its rank by 1M return (shaded = top quarter). Bottom: % above the 21EMA (dotted = 10SMA); green ticks = thrusts, amber = broad thrusts.", "Stocks list: above / below the 21EMA by RS rating; Near = within 0.5 ATR of it. Heat map: one cell per session, red = low, green = high."] },
@@ -1754,7 +1755,7 @@
           detail: ["r = correlation of daily % moves with the group's basket (median stock) over the last 60 sessions; 1 = moved in step. Only ETFs with r ≥ 0.8 and above SPY's r are listed.", "β = the ETF's average move per 1% basket move. Picked from about 200 liquid ETFs ($5M+ a day), refreshed each evening. A close fit is about the past, not a promise it keeps tracking."] },
         { id: 'rs_line', label: 'RS line', tabs: ['lookup', 'themes', 'picks'],
           oneLiner: "The price divided by SPY's, drawn under every chart. Rising = beating SPY. Teal dot = a 1-year high; blue dot = a high while the price is still below its own high.",
-          detail: ["Close ÷ SPY's close; only the shape matters. Dashed = its 21EMA, shaded teal above, rose below; ▲/▼ = crossed it and held 3 days. Tap SPY to switch.", "Leaders, Picks, Lookup: high = the top of 252 sessions; before price = no 52-week closing high yet.", "Tall RS adds SPY's closes, faint, own scale. White: SPY lower low, stock higher low. Orange: SPY higher high, stock lower high. The stock's first low / high still holds."] },
+          detail: ["Close ÷ SPY's close; only the shape matters. Dashed = its 21EMA, shaded teal above, rose below; ▲/▼ = crossed it and held 3 days. Tap SPY to switch.", "Leaders, Picks, Lookup: high = the top of 252 sessions; before price = no 52-week closing high yet.", "Tall RS adds SPY. White: SPY lower low, stock higher low; orange: SPY higher high, stock lower. Dashed: forming. Dotted: a close back there ends it."] },
         { id: 'm40', label: 'M40 rank', tabs: ['picks', 'themes'],
           oneLiner: "M40 #18: the stock's close ÷ its 40-day average ranks 18th among stocks above their 50-day, within 20% of the 52-week closing high and trading $15M+/day.",
           detail: ["Close ÷ the simple average of the last 40 closes (today included), from Pradeep Bonde's (Stockbee) momentum ranking. Ranked only among the names the Top RS bucket ranks, so a stock outside that set shows no rank.", "The rank alone, on any Picks row with rank 1–20; it says nothing about RS. Leaders → Stocks shows every rank and both screens can filter on it. Read from the radar's last close. The Lab tab has the backtest."] },
@@ -5514,6 +5515,54 @@
       return out;
     }
 
+    // ── SPY pairs on groups (RS-PAIR-GROUPS, 2026-12-23) ───────────────────────────────────────
+    // Which themes, industries and ETFs held a higher closing low when SPY closed under an earlier one (or a lower high
+    // when SPY closed over one). SPY's closes come from the ETF board file (84 sessions), so nothing else is fetched.
+    const PAIR_MARK = { low: ['↗', 'higher low', 'text-white'], high: ['↘', 'lower high', 'text-orange-300'] };
+    // One answer per file and group: these redraw on every tap.
+    let _pairMemo = { board: null, src: null, by: {} };
+    function pairsVsSpy(src, key, dates, closes) {
+      const board = state.etfBoard, spy = board && board.etfs && board.etfs[board.market || 'SPY'];
+      if (!spy || !Array.isArray(spy.c) || !Array.isArray(closes)) return null;
+      if (_pairMemo.board !== board || _pairMemo.src !== src) _pairMemo = { board, src, by: {} };
+      const by = _pairMemo.by;
+      // SPY's own breaks on this file's dates: a group missing some days (a new ETF) can't change them, and its arrow must answer them.
+      if (!by.spy) { const at = Object.fromEntries(board.dates.map((d, i) => [d, spy.c[i]])); by.spy = groupPairs(dates, dates.map(d => at[d]), board.dates, spy.c); }
+      if (!by[`g:${key}`]) {
+        const q = groupPairs(dates, closes, board.dates, spy.c), day = e => e && `${e.a}|${e.b}|${e.forming}`;
+        by[`g:${key}`] = Object.fromEntries(['low', 'high'].map(side => [side, { event: by.spy[side].event, pair: day(q[side].event) === day(by.spy[side].event) ? q[side].pair : null }]));
+      }
+      return by[`g:${key}`];
+    }
+    // One arrow per side on a row (the two buttons above the list say what each means).
+    function pairMarkHtml(q) {
+      return ['low', 'high'].map(side => q && q[side].pair ? `<span class="spy-pair font-semibold ${PAIR_MARK[side][2]}" data-side="${side}" title="${PAIR_MARK[side][1]}${q[side].pair.forming ? ' so far' : ''}" aria-label="${PAIR_MARK[side][1]}${q[side].pair.forming ? ' so far' : ''}">${PAIR_MARK[side][0]}</span> ` : '').join('');
+    }
+    // SPY's newest break per side, with how many of the listed groups went the other way; tap = only those.
+    function pairFilterHtml(all, on, what) {
+      const some = all.find(q => q);
+      if (!some) return '';
+      const btns = ['low', 'high'].filter(side => some[side].event).map(side => {
+        const e = some[side].event, n = all.filter(q => q && q[side].pair).length;
+        return `<button type="button" class="pair-filter touch-manipulation w-full min-h-[2.25rem] text-left px-2 py-1 rounded border text-[11px] leading-snug ${on === side ? 'bg-slate-600 border-slate-400' : 'bg-slate-900/40 border-slate-700'} text-slate-400" data-side="${side}" aria-pressed="${on === side}"><span class="font-medium ${PAIR_MARK[side][2]}">${PAIR_MARK[side][0]} ${n} ${what} ${side === 'low' ? 'held a higher low' : 'made a lower high'}${e.forming ? ' so far' : ''}</span>${on === side ? ' ✕' : ''}<span class="block text-[10px]">SPY ${side === 'low' ? 'lower' : 'higher'} closing ${side} ${gdFmtD(e.a)} → ${gdFmtD(e.b)} (${gdSign(e.bench)})${e.forming ? ', not confirmed yet' : ''}</span></button>`;
+      }).join('');
+      return btns ? `<div class="pair-filters grid grid-cols-2 gap-1.5 mb-2">${btns}</div>` : '';
+    }
+    // The filter in use: none once SPY has no such break or no group is on it, so a list is never left empty.
+    function pairFilterOn(all) { const s = state.pairFilter; return s && all.some(q => q && q[s].pair) ? s : null; }
+    function wirePairFilter(container) {
+      container.querySelectorAll('.pair-filter').forEach(b => b.addEventListener('click', () => { state.pairFilter = state.pairFilter === b.dataset.side ? null : b.dataset.side; renderThemes(); }));
+    }
+    // The open row's lines: the group's own days and sizes.
+    function pairReadHtml(q, name) {
+      return ['low', 'high'].map(side => {
+        const w = q && q[side].pair;
+        if (!w) return '';
+        const own = w.sa === w.a && w.sb === w.b ? '' : ` ${gdFmtD(w.sa)} → ${gdFmtD(w.sb)}`;
+        return `<div class="gd-pair text-[10px] leading-snug ${side === 'low' ? 'text-slate-300' : 'text-orange-300'}" data-side="${side}">${w.forming ? 'Forming: ' : ''}SPY ${side === 'low' ? 'lower closing low' : 'higher closing high'} ${gdFmtD(w.a)} → ${gdFmtD(w.b)} (${gdSign(w.bench)}) · ${escapeHtml(name)} ${side === 'low' ? 'higher' : 'lower'}${own} (${gdSign(w.stock)})${w.forming ? ` · ${w.wait} more close${w.wait === 1 ? '' : 's'} to confirm` : ''}</div>`;
+      }).join('');
+    }
+
     // etfBoardRows(board, etfData, prefs): pure. → {rows, n, dates, spyRet, win} for the board:
     // the ETFs in the pill's set ranked by return over win sessions (basketRankSeries on the
     // closes), each {t, name, kind, rank, prev, delta, ret, vsSpy, a21, a50, a200, h52, dv,
@@ -5630,7 +5679,9 @@
         return st.sort === 'rs' && r.rsl !== null ? ` · <span class="etf-rs">RS ${r.rsl.toFixed(1)}% off high</span>` : '';
       };
       const heat = st.view === 'heat';
-      const list = m.rows.map(r => {
+      const pairs = st.view === 'rotation' ? {} : Object.fromEntries(m.rows.map(r => [r.t, pairsVsSpy(board, r.t, board.dates, board.etfs[r.t].c)]));
+      const pairOn = pairFilterOn(Object.values(pairs));
+      const list = m.rows.filter(r => !pairOn || (pairs[r.t] && pairs[r.t][pairOn].pair)).map(r => {
         const d = r.delta;
         const dHtml = d === null ? '<span class="text-slate-600">new</span>'
           : d > 0 ? `<span class="text-emerald-400">▲${d}</span>` : d < 0 ? `<span class="text-red-400">▼${-d}</span>` : '<span class="text-slate-500">=</span>';
@@ -5648,7 +5699,7 @@
         const trk = r.track ? ` · <span class="text-slate-400">≈ ${escapeHtml(r.track.name)} ${r.track.r.toFixed(2).replace(/^0/, '')}</span>` : '';
         return `<button class="etf-board-row w-full flex items-center gap-2 py-1.5 text-left border-b border-slate-700/50 last:border-0" data-sym="${escapeHtml(r.t)}">
             <span class="w-7 text-right text-xs font-semibold text-slate-300">#${r.rank}</span>
-            <span class="flex-1 min-w-0"><span class="block text-xs text-slate-200 truncate"><span class="font-mono font-semibold">${escapeHtml(r.t)}</span> <span class="text-slate-500">${escapeHtml(r.name)}</span></span>
+            <span class="flex-1 min-w-0"><span class="block text-xs text-slate-200 truncate"><span class="font-mono font-semibold">${escapeHtml(r.t)}</span> ${pairMarkHtml(pairs[r.t])}<span class="text-slate-500">${escapeHtml(r.name)}</span></span>
               <span class="block text-[10px] text-slate-500 truncate">${etfTrendHtml(r)}${r.h52 === null ? '' : ` · ${r.h52 === 0 ? 'at 52w high' : `${r.h52.toFixed(1)}% off high`}`}${etfRsHtml(r)}</span>
               ${vs || trk ? `<span class="block text-[10px] text-slate-500 truncate">${(vs + trk).replace(/^ · /, '')}</span>` : ''}</span>
             ${rankSparkSvg(r.ranks, m.n, THEME_RANK_SPARK_SESSIONS)}
@@ -5663,6 +5714,7 @@
       const ctrlWin = !rot || st.kind !== 'sector', ctrlBack = !rot || (st.kind !== 'sector' && st.sort !== 'rank');
       container.innerHTML = `
         ${kindBar}
+        ${pairFilterHtml(Object.values(pairs), pairOn, 'ETFs')}
         <div class="text-[11px] text-slate-500 mb-2">Sector, industry, theme, country and commodity ETFs trading $5M+/day, ranked by return${st.kind === 'all' ? '' : ' within this set'} · ${m.n} ranked · as of ${fmtD(dates[L])} close${m.spyRet === null ? '' : ` · SPY ${m.win.label} ${pct(m.spyRet)}`} · tap to look up
           <button class="text-sky-400 ml-1" onclick="__openHub('guide','etf_board')" aria-label="How is the ETF board worked out?">ⓘ</button></div>
         <div class="rounded-xl bg-slate-800 border border-slate-700 p-3">
@@ -5683,6 +5735,7 @@
       const set = (sel, key, conv = v => v) => container.querySelectorAll(sel).forEach(b => b.addEventListener('click', () => {
         st[key] = conv(b.dataset[key]); saveEtfBoardPrefs(); renderThemes();
       }));
+      wirePairFilter(container);
       set('.etf-kind-btn', 'kind'); set('.etf-win-btn', 'win'); set('.etf-back-btn', 'back', Number); set('.etf-sort-btn', 'sort'); set('.etf-view-btn', 'view');
       container.querySelectorAll('.etf-board-row, .rot-row, .rot-focus').forEach(b => b.addEventListener('click', () => __lookupSym(b.dataset.sym)));
       // Tap a dot = highlight its trail; the same dot again = show all (as on vs Mkt → Map).
@@ -6448,6 +6501,7 @@
         }));
         set('.rank-kind-btn', 'kind'); set('.rank-win-btn', 'win'); set('.rank-back-btn', 'back', Number); set('.rank-sort-btn', 'sort');
         set('.rank-view-btn', 'view');
+        wirePairFilter(container);
         container.querySelectorAll('.theme-rank-row').forEach(b => b.addEventListener('click', () => toggleGroupOpen('ranks', st.kind, b.dataset.name)));
       };
       if (data && (data.schema || 0) < THEME_RANK_MIN_SCHEMA) {
@@ -6474,6 +6528,10 @@
       if (partData === null) (st.kind === 'theme' ? loadParticipationThemes() : loadParticipation()).then(() => { if (state.tab === 'themes' && state.themesView === 'ranks') renderThemes(); });
       const partNow = name => { const pb = partData && partData.baskets ? partData.baskets[name] : null; const k = pb ? partLastIdx(pb.b21) : -1; return k < 0 ? null : pb.b21[k]; };
       const heat = st.view === 'heat';
+      if (state.etfBoard === null) loadEtfBoard().then(() => { if (state.etfBoard && state.tab === 'themes' && state.themesView === 'ranks') renderThemes(); });
+      const pairs = Object.fromEntries(rows.map(r => [r.name, pairsVsSpy(data, `${st.kind}|${r.name}`, data.dates, data.baskets[st.kind][r.name].idx)]));
+      const pairOn = pairFilterOn(Object.values(pairs));
+      if (pairOn) rows = rows.filter(r => pairs[r.name] && pairs[r.name][pairOn].pair);
       const list = rows.map(r => {
         const d = r.delta;
         const open = isGroupOpen('ranks', st.kind, r.name);
@@ -6495,7 +6553,7 @@
         return `<div class="theme-rank-item border-b border-slate-700/50 last:border-0 ${open ? 'bg-slate-700/20' : ''}"><button class="theme-rank-row w-full flex items-center gap-2 py-1.5 text-left" data-name="${escapeHtml(r.name)}" aria-expanded="${open}">
             <span class="w-7 text-right text-xs font-semibold text-slate-300">#${r.rank}</span>
             <span class="flex-1 min-w-0"><span class="block text-xs text-slate-200 truncate">${escapeHtml(r.name)}${waves.has(r.name) ? ' <span class="text-amber-400" title="new burst wave">⚡</span>' : ''} <span class="text-slate-500 text-[10px]">${open ? '▾' : '▸'}</span></span>
-              <span class="block text-[10px] text-slate-500 truncate">${r.prev === null ? '' : `#${r.prev} ${st.back}d ago · `}${(data.baskets[st.kind][r.name].n || [])[L]} stocks${p21 === null ? '' : ` · <span class="${pCls}">${Math.round(p21)}% &gt;21EMA</span>`}${(() => { const f = state.basketEtfs ? basketEtfFit(state.basketEtfs, st.kind, r.name) : null; return f ? ` · <span class="text-slate-400">ETF ${escapeHtml(f.etfs[0].t)}</span>` : ''; })()}</span></span>
+              <span class="block text-[10px] text-slate-500 truncate">${pairMarkHtml(pairs[r.name])}${r.prev === null ? '' : `#${r.prev} ${st.back}d ago · `}${(data.baskets[st.kind][r.name].n || [])[L]} stocks${p21 === null ? '' : ` · <span class="${pCls}">${Math.round(p21)}% &gt;21EMA</span>`}${(() => { const f = state.basketEtfs ? basketEtfFit(state.basketEtfs, st.kind, r.name) : null; return f ? ` · <span class="text-slate-400">ETF ${escapeHtml(f.etfs[0].t)}</span>` : ''; })()}</span></span>
             ${rankSparkSvg(series.ranks[r.name], series.n, THEME_RANK_SPARK_SESSIONS)}
             <span class="w-12 text-right text-xs ${r.ret > 0 ? 'text-emerald-400' : r.ret < 0 ? 'text-red-400' : 'text-slate-400'}">${ret}</span>
             <span class="w-9 text-right text-xs font-medium">${dHtml}</span>
@@ -6510,6 +6568,7 @@
         : `<div class="text-[0.6rem] text-slate-500 mt-2">Members are today's lists over the whole window (a stock that dropped out isn't in the past). ⚡ = new burst wave. Line = rank over the last ${THEME_RANK_SPARK_SESSIONS} sessions (higher = better), top quarter shaded. % &gt;21EMA = share of its stocks above their own 21EMA. Tap a row for its chart and stocks.</div>`;
       container.innerHTML = `
         ${kindBar}
+        ${pairFilterHtml(Object.values(pairs), pairOn, st.kind === 'theme' ? 'themes' : 'industries')}
         <div class="text-[11px] text-slate-500 mb-2">${st.kind === 'theme' ? 'Finviz themes' : 'Industries'} ranked by the return of an equal-weight basket of their largest $1B+ stocks (median stock's daily move) · ${series.n} ranked · as of ${fmtD(dates[L])} close · tap a row to open it
           <button class="text-sky-400 ml-1" onclick="__openHub('guide','theme_ranks')" aria-label="How are theme ranks worked out?">ⓘ</button></div>
         ${radarAsOfHtml(data, state.latestSnapshotDate)}
@@ -6849,6 +6908,7 @@
             </div>
           </div>
           ${groupDetailChartHtml(id, m)}
+          ${b ? pairReadHtml(pairsVsSpy(radar, `${kind}|${name}`, radar.dates, b.idx), name) : ''}
           <div class="grid grid-cols-2 gap-1.5 mt-2">${cells}</div>
           ${b ? groupDetailMembersHtml(radar, kind, name, b.members) : (radar === null ? '<div class="text-[10px] text-slate-500 mt-2">Loading stocks…</div>' : '')}
           ${etfHtml}
@@ -6867,6 +6927,7 @@
         const needPart = kind === 'theme' ? state.participationThemeData === null : state.participationData === null;
         if (needPart || state.participationData === null) Promise.all([loadParticipation(), kind === 'theme' ? loadParticipationThemes() : null]).then(() => { if (state.tab === 'themes') renderThemes(); });
         if (state.basketEtfs === null) loadBasketEtfs().then(() => { if (state.tab === 'themes' && state.basketEtfs) renderThemes(); });
+        if (state.etfBoard === null) loadEtfBoard().then(() => { if (state.tab === 'themes' && state.etfBoard) renderThemes(); });
       }
       renderThemes();
     }
@@ -10941,7 +11002,19 @@
     // side 'high' (RS-HIGH-PAIR, owner ask 2026-12-23) is the same upside down: the benchmark's newest higher
     // closing high against the high it broke, if the stock's own high was lower and its first one not
     // reached since. Closes are negated, so there is one set of rules. → { a, b, sa, sb, bench: %, stock: % } or null.
-    function rsDivergence(closes, rs, done, from = 0, side = 'low') {
+    function rsDivergence(closes, rs, done, from = 0, side = 'low') { return rsPairs(closes, rs, done, from, side).live; }
+    // RS_PAIR_NEXT — sessions after an older pair was confirmed that its read covers (RS-PAIR-HISTORY).
+    const RS_PAIR_NEXT = 10;
+    // rsPairs(): pure, rsDivergence's rules for every benchmark break in the bars, not just the newest. →
+    //  live: the newest pair while it holds (rsDivergence), or null.
+    //  old: earlier pairs and a newest one that has ended, newest first, each { a, b, sa, sb, bench, stock, k, end, next }:
+    //   k = the day both lows were confirmed; end = first finished close back at / through the stock's first low (null = none);
+    //   next = { n, stock, bench }: % from k's close over the RS_PAIR_NEXT sessions after it (fewer if that is all there is).
+    //  forming (RS-PAIR-EARLY): the benchmark closed through its earlier low within the last PC_SWING_BARS sessions, so its
+    //   new low isn't confirmed, and no close of the stock has reached its own first low: { a, b, sa, sb, bench, stock, wait },
+    //   wait = closes still needed to confirm.
+    //  event: the benchmark's own newest break { a, b, bench, forming }, whatever the stock did.
+    function rsPairs(closes, rs, done, from = 0, side = 'low') {
       const S = PC_SWING_BARS, up = side === 'high' ? -1 : 1, c = closes.map(v => v * up);
       const b = c.map((v, i) => (rs[i] > 0 && v * up > 0 ? v / rs[i] : null));
       const swing = (x, i) => {
@@ -10951,21 +11024,60 @@
       };
       const lowest = (x, i, j) => { let k = -1; for (; i <= j; i++) if (swing(x, i) && (k < 0 || x[i] <= x[k])) k = i; return k; };
       const pct = (x, y) => Math.round((y / x - 1) * 1000) / 10;   // compared as shown: 0.0% is not a lower low; negated closes give the same %
-      for (let y = done - 1 - S; y > S; y--) {
-        if (!swing(b, y)) continue;
+      // The low that y's close broke, or null when it broke none.
+      const broke = y => {
         let k = y - 1;
         while (k >= 0 && (b[k] === null || b[k] > b[y])) k--;
         const a = lowest(b, k + 1, y - 1), bench = a < 0 ? 0 : pct(b[a], b[y]);
-        if (bench * up >= 0) continue;
-        const sa = lowest(c, a - S, a + S);
+        return bench * up < 0 ? { a, b: y, bench } : null;
+      };
+      const seen = w => Math.min(w.a, w.sa) >= from;
+      const out = { live: null, old: [], forming: null, event: null }, L = done - 1;
+      let f = -1;
+      for (let i = Math.max(S, done - S); i <= L; i++) if (b[i] !== null && (f < 0 || b[i] < b[f])) f = i;
+      const left = f < 0 ? [null] : b.slice(f - S, done), fe = !left.includes(null) && b[f] === Math.min(...left) && b[f] < b[f - 1] ? broke(f) : null;
+      if (fe) {
+        out.event = { ...fe, forming: true };
+        const sa = lowest(c, fe.a - S, fe.a + S);
+        let sb = sa < 0 ? -1 : Math.max(sa + 1, f - S);
+        for (let i = sb + 1; sa >= 0 && i <= L; i++) if (c[i] < c[sb]) sb = i;
+        const w = sa < 0 ? null : { ...fe, sa, sb, stock: pct(c[sa], c[sb]), wait: S - (L - f) };
+        if (w && w.stock * up > 0 && Math.min(...c.slice(sa + 1, done)) > c[sa] && seen(w)) out.forming = w;
+      }
+      let newest = true;
+      for (let y = done - 1 - S; y > S; y--) {
+        const e = swing(b, y) ? broke(y) : null;
+        if (!e) continue;
+        const first = newest; newest = false;
+        if (!out.event) out.event = { ...e, forming: false };
+        const sa = lowest(c, e.a - S, e.a + S);
         let sb = y + S;
         while (sb > sa && !swing(c, sb)) sb--;
-        if (sa < 0 || sb <= sa) return null;
-        const stock = pct(c[sa], c[sb]);
-        const held = Math.min(...c.slice(sb, y + S + 1)) >= c[sb] && Math.min(...c.slice(sa + 1, done)) > c[sa];
-        return Math.min(a, sa) >= from && stock * up > 0 && held ? { a, b: y, sa, sb, bench, stock } : null;
+        if (sa < 0 || sb <= sa) continue;
+        const stock = pct(c[sa], c[sb]), k = Math.max(y, sb) + S;
+        if (stock * up <= 0 || Math.min(...c.slice(sb, y + S + 1)) < c[sb] || Math.min(...c.slice(sa + 1, k + 1)) <= c[sa]) continue;
+        const w = { ...e, sa, sb, stock };
+        if (!seen(w)) continue;
+        let end = k + 1;
+        while (end < done && c[end] > c[sa]) end++;
+        if (first && end >= done) { out.live = w; continue; }
+        const z = Math.min(L, k + RS_PAIR_NEXT);
+        out.old.push({ ...w, k, end: end < done ? end : null, next: z > k && b[k] !== null && b[z] !== null ? { n: z - k, stock: pct(c[k], c[z]), bench: pct(b[k], b[z]) } : null });
       }
-      return null;
+      return out;
+    }
+    // groupPairs(dates, closes, mDates, mCloses): pure (RS-PAIR-GROUPS). rsPairs for a basket or an ETF against SPY's closes
+    // on the dates both have. → { low, high }, each { event, pair } with days as dates: event = SPY's newest break,
+    // pair = this group's answer to that same break ({ …, forming }), or null when it made the same low / high or none.
+    function groupPairs(dates, closes, mDates, mCloses) {
+      const at = {}, d = [], c = [], rs = [];
+      (mDates || []).forEach((x, i) => { if (mCloses[i] > 0) at[x] = mCloses[i]; });
+      (dates || []).forEach((x, i) => { if (closes[i] > 0 && at[x]) { d.push(x); c.push(closes[i]); rs.push(closes[i] / at[x]); } });
+      const day = w => w && { ...w, a: d[w.a], b: d[w.b], ...(w.sa === undefined ? {} : { sa: d[w.sa], sb: d[w.sb] }) };
+      return Object.fromEntries(['low', 'high'].map(side => {
+        const r = rsPairs(c, rs, d.length, 0, side), forming = !!r.event && r.event.forming, w = forming ? r.forming : r.live;
+        return [side, { event: day(r.event), pair: w ? { ...day(w), forming } : null }];
+      }));
     }
     // rsEmaCrosses(rs, ema): pure. Sessions where the RS line crossed its EMA: up = closed above
     // it after a session at or below it (and the reverse). Days missing either value are
@@ -11698,9 +11810,12 @@
           m.rsBn = m.rs.map((v, i) => (v ? m.c[i] / v : null));
           const N = bars.d.length, now = etClock(), end = bars.d[N - 1];
           const open = m.wk ? now.dow % 6 !== 0 && weekMonday(end) === weekMonday(now.date) : barsLastIsOpen(end);
-          m.rsDiv = ['high', 'low'].map(side => ({ side, ...rsDivergence(bars.c, rsAll.rs, open ? N - 1 : N, m.from, side) }))
-            .filter(w => w.b && Math.max(w.b, w.sb) < m.to)
-            .map(w => ({ ...w, a: w.a - m.from, b: w.b - m.from, sa: w.sa - m.from, sb: w.sb - m.from }));
+          // Zoomed into the past, the pairs are the ones known on the view's last day (as the gaps and pivots are).
+          const pd = Math.min(open ? N - 1 : N, m.to), f = m.from, kind = (side, k, w) => ({ ...w, side, kind: k, a: w.a - f, b: w.b - f, sa: w.sa - f, sb: w.sb - f });
+          m.rsDiv = ['high', 'low'].flatMap(side => {
+            const r = rsPairs(bars.c, rsAll.rs, pd, f, side);
+            return [...r.old.map(w => kind(side, 'old', { ...w, k: w.k - f, end: w.end === null ? null : w.end - f })), ...(r.live ? [kind(side, 'live', r.live)] : []), ...(r.forming ? [kind(side, 'forming', r.forming)] : [])];
+          });
         }
       }
       return m;
@@ -11852,6 +11967,8 @@
       if (m) m.noYear = !!(opts.lab && opts.lab.quiz);   // a practice setup doesn't tell its year
       if (!m) return '';
       m.story = m5 ? null : opts.story || null;
+      (m.rsDiv || []).forEach(w => { w.on = w.kind === 'old' && _pcPair[pcToolKey(chartId)] === pcPairKey(m, w); });
+      const pairLv = chartId && m.rs && !m5 ? pcPairLevels(m) : [];
       pcAvwapSet(m, chartId, opts.symbol);
       const rs = chartId && m.rs && !m5 ? m.rs : null, rsNh = rs ? m.rsNh : null, rsLead = rs ? m.rsLead : null;
       // RESTED-LEG: a live setup on this symbol adds its leg / rest boxes and, unless the caller
@@ -12001,6 +12118,8 @@
       // Level tags sit left, or right of the middle when the trade's own B badge is there.
       const buyAt = m.story ? pcStoryAt(m, m.story.d0) : null, tagLeft = buyAt !== null && buyAt >= 0 && buyAt < m.n * 0.45 ? 60 : 12;
       // Close levels (your stop, the app's, the entry) are spread so each stays readable.
+      // A pair's level is labelled on its far side, after its first day: no close has been there since.
+      const pairTags = pairLv.map(l => { const at = +y(l.p) / H * 100, x = (l.i + 0.5) / m.n * 100; return `<span class="pc-pair-tag absolute whitespace-nowrap text-[0.55rem] leading-[0.75rem] px-1 rounded bg-slate-900/80 pointer-events-none tabular-nums ${l.cls}" data-side="${l.side}" style="left:min(${x.toFixed(1)}%, calc(100% - 5.25rem));top:${l.side === 'low' ? `min(calc(${at.toFixed(1)}% + 2px), calc(100% - 0.75rem))` : `max(0px, calc(${at.toFixed(1)}% - 0.75rem - 2px))`}">${l.label} ${l.p.toFixed(2)}</span>`; }).join('');
       const lvTags = pcGutterLabels(lv.map(l => ({ ...l, y: +y(l.p) / H * 100 })), PC_GUTTER_LABEL_PCT * PC_PLOT_PX / (chartId === PC_FULL_ID ? _pcFullPx : plotPx)).map(l => `<span class="pc-level absolute text-[0.55rem] px-1 rounded bg-slate-900/80 pointer-events-none ${l.cls || 'text-slate-300'}" style="left:${tagLeft}%;top:calc(${l.at.toFixed(1)}% - 0.45rem)">${escapeHtml(l.label)} ${l.p.toFixed(2)}</span>`).join('');
       // PC-READ-STEADY: reserve the read's tallest height once the chart is in the page.
       // A redraw keeps the day being read; opening the chart afresh starts on the newest day
@@ -12031,18 +12150,18 @@
           <div class="pc-plot relative mt-1 select-none" style="touch-action:pan-y;padding-right:${PC_GUTTER_REM}rem" data-chart="${escapeHtml(chartId)}">
             <div class="relative">
               <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="pc-svg w-full block" style="height:var(--pc-h,${plotPx}px)" aria-label="${m.d5 ? '15-minute' : m5 ? '5-minute' : wk ? 'Weekly' : 'Daily'} price chart">
-                ${m5 ? pcDaySvg(m, bars, y, line) : ''}${since && ovp.since && since.k > m.from && since.k < m.to ? `<rect class="pc-since text-slate-200" x="${(since.k - m.from) * 10}" y="0" width="${(m.n - since.k + m.from) * 10}" height="${H}" fill="currentColor" fill-opacity="0.07"/>` : ''}${rlSvg}${gapSvg}${line(m.sma200, 'text-violet-400/80')}${line(m.sma50, 'text-amber-400/80')}${line(m.ema21, 'text-sky-400/80')}${ovp.ema9 ? line(m.ema9, 'pc-ema9 text-pink-400/80') : ''}${m.av.map(a => line(a.arr, `pc-av ${a.cls}`)).join('')}${lvLines}${pivSvg}${candles}${stSvg}${rs ? (m.rsDiv || []).map(w => pcDivLine(w, w.sa, w.sb, m.c, y)).join('') : ''}${PC_SWING_LINE('p')}
+                ${m5 ? pcDaySvg(m, bars, y, line) : ''}${since && ovp.since && since.k > m.from && since.k < m.to ? `<rect class="pc-since text-slate-200" x="${(since.k - m.from) * 10}" y="0" width="${(m.n - since.k + m.from) * 10}" height="${H}" fill="currentColor" fill-opacity="0.07"/>` : ''}${rlSvg}${gapSvg}${line(m.sma200, 'text-violet-400/80')}${line(m.sma50, 'text-amber-400/80')}${line(m.ema21, 'text-sky-400/80')}${ovp.ema9 ? line(m.ema9, 'pc-ema9 text-pink-400/80') : ''}${m.av.map(a => line(a.arr, `pc-av ${a.cls}`)).join('')}${lvLines}${pivSvg}${candles}${stSvg}${pairLv.map(l => `<line class="pc-pair-lv ${l.cls}" data-side="${l.side}" x1="${l.i * 10 + 5}" x2="${l.end === null ? W : l.end * 10 + 5}" y1="${y(l.p)}" y2="${y(l.p)}" stroke="currentColor" stroke-opacity="0.7" stroke-width="1" stroke-dasharray="1 3" vector-effect="non-scaling-stroke"/>`).join('')}${rs ? (m.rsDiv || []).map(w => pcDivLine(w, w.sa, w.sb, m.c, y)).join('') : ''}${PC_SWING_LINE('p')}
               </svg>
-<div class="pc-fib absolute inset-0 pointer-events-none"></div>${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcWatchMarkHtml(m, y)}${pcEarnMarkHtml(m)}${pcStoryLayerHtml(m, m.story, y, lo, hi, !rulerSt)}${rulerSt ? pcRulerLayerHtml(rulerSt, lo, hi) : ''}
+<div class="pc-fib absolute inset-0 pointer-events-none"></div>${axisLeft}${lvTags}${pairTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcWatchMarkHtml(m, y)}${pcEarnMarkHtml(m)}${pcStoryLayerHtml(m, m.story, y, lo, hi, !rulerSt)}${rulerSt ? pcRulerLayerHtml(rulerSt, lo, hi) : ''}
               ${gutterTags}<span class="pc-cur-price hidden absolute text-[0.55rem] leading-[0.75rem] px-0.5 rounded-sm pointer-events-none tabular-nums bg-slate-600 text-white z-10" data-lo="${lo}" data-span="${span}" data-pad="${pad}" data-h="${H}" style="right:-${PC_GUTTER_REM}rem"></span>
             </div>
             <svg viewBox="0 0 ${W} 20" preserveAspectRatio="none" class="w-full h-5 block" aria-hidden="true">${vols}</svg>
-            ${pcDaysHtml(m)}${m.rsWait ? `<div class="pc-rs-wait text-[0.6rem] text-slate-500">RS vs ${escapeHtml(m.rsWait.t)}: ${m.rsWait.failed ? "weekly bars didn't load. Tap W off and on to retry" : 'loading…'}</div>` : ''}${rsPanelHtml(rs, rsNh, W, (bars.c || []).length, rsLead, { wk, ema: m.rsEma, bench: m.rsBench, chartId, bn: m.rsBn, div: m.rsDiv, symbol: opts.symbol, asOf: m.past ? pcDay(m, m.n - 1) : '', day: k => pcDay(m, k) })}
+            ${pcDaysHtml(m)}${m.rsWait ? `<div class="pc-rs-wait text-[0.6rem] text-slate-500">RS vs ${escapeHtml(m.rsWait.t)}: ${m.rsWait.failed ? "weekly bars didn't load. Tap W off and on to retry" : 'loading…'}</div>` : ''}${rsPanelHtml(rs, rsNh, W, (bars.c || []).length, rsLead, { wk, ema: m.rsEma, bench: m.rsBench, chartId, bn: m.rsBn, div: m.rsDiv, pairText: w => pcPairText(m, w, m.rsBench.t, opts.symbol || 'stock'), asOf: m.past ? pcDay(m, m.n - 1) : '', day: k => pcDay(m, k) })}
             ${m.showRsi ? rsiPanelHtml(m, W) : ''}${m.showMacd ? macdPanelHtml(m, W) : ''}
             ${pcPinLayerHtml(chartId, m, held)}
             <div class="pc-cursor hidden absolute top-0 bottom-0 w-px bg-slate-300/60 pointer-events-none"></div>
           </div>
-          ${wk && !(_barsCache[opts.symbol] || {}).brk ? barsBreakNote(_weekCache[opts.symbol], true) : ''}${pcToolsHtml(chartId, m)}
+          ${wk && !(_barsCache[opts.symbol] || {}).brk ? barsBreakNote(_weekCache[opts.symbol], true) : ''}${rs ? pcPairsHtml(chartId, m, opts.symbol || 'stock') : ''}${pcToolsHtml(chartId, m)}
           <div class="pc-legend flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6rem] text-slate-500 mt-1">
             ${m5 ? pcDayLegendHtml(bars) + (htf ? '<span class="pc-daily-leg text-slate-300 font-semibold">Daily:</span>' : '') : ''}${has(m.ema21) ? `<span class="text-sky-400/90">— ${wk ? '21-week EMA' : '21EMA'}${maOff(m.ema21)}</span>` : ''}${has(m.sma50) ? `<span class="text-amber-400/90">— ${wk ? `${PC_WEEK_MAS[0]}-week MA` : '50MA'}${maOff(m.sma50)}</span>` : ''}${has(m.sma200) ? `<span class="text-violet-400/90">— ${wk ? `${PC_WEEK_MAS[1]}-week MA` : '200MA'}${maOff(m.sma200)}</span>` : ''}${has(m.ema9) ? tog('ema9', ovp.ema9, 'text-pink-400', wk ? '— 9-week EMA' : m5 ? `— 9EMA${maOff(m.ema9)}` : '— 9EMA') : ''}${rs ? `<span class="text-teal-300/90">— RS line ${ovp.open ? guideInfoBtn('rs_line') : ''}</span>${m.rsBn ? `<span class="pc-bn-leg text-slate-300/80">— ${escapeHtml(m.rsBench.t)}</span>` : ''}` : ''}${wEntry ? tog('watch', ovp.watch, 'text-white', '★ Watchlist', null, wAt < 0) : ''}${since ? tog('since', ovp.since, 'pc-since-leg text-slate-200', ovp.open ? '▒ Last looked' : `▒ Last looked ${_setupFmtD(since.day)}: ${pcSigned(since.pct, 1)}% since that close`) : ''}${earn ? tog('earn', ovp.earn, 'pc-earn-leg text-violet-300', ovp.open ? 'E Earnings' : pcEarnText(earn, barsLastIsOpen(earn.react)), 'earnings_proximity') : ''}
             ${m.zoom ? farLv.map(l => `<span class="pc-far-lv ${l.cls || 'text-slate-300'}">${escapeHtml(l.label)} ${l.p.toFixed(2)} ${l.p > m.hi ? '↑' : '↓'}</span>`).join('') : ''}${m5 ? farLv.map(l => `<span class="pc-far-lv ${l.cls || 'text-slate-300'}">${escapeHtml(l.label)} ${l.p.toFixed(2)} ${l.p > m.hi ? '↑' : '↓'}</span>`).join('')
@@ -12398,7 +12517,7 @@
       const src = document.getElementById(chartId), o = _priceChartOpts[chartId] || {}, m = pcModel(chartId);
       if (!src || !m) return null;
       const card = document.createElement('div'), c = src.cloneNode(true), last = m.d[m.n - 1].slice(0, 10);
-      c.querySelectorAll('.pc-tools, .pc-lines, .pc-img-btn, .pc-hint, .guide-info, .pc-head > .float-right, [aria-pressed="false"]').forEach(x => x.remove());
+      c.querySelectorAll('.pc-pairs > .flex, .pc-tools, .pc-lines, .pc-img-btn, .pc-hint, .guide-info, .pc-head > .float-right, [aria-pressed="false"]').forEach(x => x.remove());
       [c, ...c.querySelectorAll('[id]')].forEach(x => x.removeAttribute('id'));
       c.querySelectorAll('.pc-av-x').forEach(x => { x.textContent = x.textContent.replace(' ✕', ''); });
       c.querySelector('.pc-read').style.minHeight = '';
@@ -12728,7 +12847,42 @@
     // RS-TALL: low to low, on the price (higher) and on the benchmark's line (lower).
     // PC_DIV_CLS — line and caption colour of the two pairs: lows white, highs orange (so a caption finds its line).
     const PC_DIV_CLS = { low: ['text-white', 'text-slate-300'], high: ['text-orange-300', 'text-orange-300'] };
-    const pcDivLine = (w, a, b, v, y) => `<line class="pc-ll ${PC_DIV_CLS[w.side][0]}" data-side="${w.side}" x1="${a * 10 + 5}" x2="${b * 10 + 5}" y1="${y(v[a])}" y2="${y(v[b])}" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+    // One line of a pair. live: solid; forming: dashed (RS-PAIR-EARLY); old: thin and faint until picked under the chart.
+    const pcDivLine = (w, a, b, v, y) => `<line class="pc-ll ${PC_DIV_CLS[w.side][0]}" data-side="${w.side}" data-kind="${w.kind}"${w.on ? ' data-on="1"' : ''} x1="${a * 10 + 5}" x2="${b * 10 + 5}" y1="${y(v[a])}" y2="${y(v[b])}" stroke="currentColor" stroke-width="${w.kind === 'old' && !w.on ? 1.25 : 2}"${w.kind === 'old' && !w.on ? ' stroke-opacity="0.45"' : ''}${w.kind === 'forming' ? ' stroke-dasharray="4 3"' : ''} vector-effect="non-scaling-stroke"/>`;
+    // RS-PAIR-HISTORY: the older pair picked under a chart: key → 'side|date of the benchmark's second low / high'.
+    const _pcPair = {};
+    const pcPairKey = (m, w) => `${w.side}|${m.d[w.b]}`;
+    window.__pcPair = function (chartId, key) {
+      const k = pcToolKey(chartId);
+      if (_pcPair[k] === key) delete _pcPair[k]; else _pcPair[k] = key;
+      rerenderPriceCharts();
+    };
+    // RS-PAIR-LEVEL: the stock's first low / high of each pair that still holds (and of the picked one): a close back
+    // at or through it ends the pair. Two pairs from the same day share one line.
+    function pcPairLevels(m) {
+      const out = [];
+      (m.rsDiv || []).filter(w => w.kind !== 'old' || w.on).forEach(w => {
+        if (!out.some(l => l.side === w.side && l.i === w.sa)) out.push({ side: w.side, i: w.sa, p: m.c[w.sa], end: w.end ?? null, label: w.side === 'low' ? 'First low' : 'First high', cls: PC_DIV_CLS[w.side][1] });
+      });
+      return out;
+    }
+    // The first line of a pair's read: what the benchmark did and what the stock did.
+    function pcPairText(m, w, t, sym) {
+      const day = k => pcDay(m, k), low = w.side === 'low';
+      if (w.kind === 'forming') return `Forming: ${t} closed ${low ? 'under' : 'over'} its ${day(w.a)} ${low ? 'low' : 'high'} on ${day(w.b)} (${pcSigned(w.bench, 1)}%) · ${sym} still ${low ? 'above' : 'below'} its ${day(w.sa)} ${low ? 'low' : 'high'} (${pcSigned(w.stock, 1)}%) · ${w.wait} more close${w.wait === 1 ? '' : 's'} to confirm`;
+      return `${t} ${low ? 'lower closing low' : 'higher closing high'} ${day(w.a)} → ${day(w.b)} (${pcSigned(w.bench, 1)}%) · ${sym} ${low ? 'higher' : 'lower'}${w.sa === w.a && w.sb === w.b ? '' : ` ${day(w.sa)} → ${day(w.sb)}`} (${pcSigned(w.stock, 1)}%)`;
+    }
+    // Under the chart: one button per older pair in view; the picked one is drawn solid and says what followed, counted
+    // from the close of the day it was confirmed (known by then), never from the low itself.
+    function pcPairsHtml(chartId, m, sym) {
+      const old = (m.rsDiv || []).filter(w => w.kind === 'old');
+      if (!old.length) return '';
+      const t = m.rsBench.t, unit = m.wk ? 'week' : 'session', w = old.find(x => x.on);
+      const pills = old.slice().sort((a, b) => a.b - b.b).map(x => `<button type="button" class="tap pc-pair touch-manipulation px-2 rounded border text-[0.65rem] tabular-nums ${x.on ? 'bg-slate-600 border-slate-400' : 'bg-slate-800 border-slate-600'} ${PC_DIV_CLS[x.side][1]}" data-chart="${escapeHtml(chartId)}" data-key="${escapeHtml(pcPairKey(m, x))}" aria-pressed="${!!x.on}" aria-label="${x.side === 'low' ? 'Higher low' : 'Lower high'} ${pcDay(m, x.b)}" onclick="event.stopPropagation();__pcPair(this.dataset.chart,this.dataset.key)">${x.side === 'low' ? '↗' : '↘'} ${pcDay(m, x.b)}</button>`).join('');
+      const what = w && (w.side === 'low' ? 'low' : 'high');
+      const read = !w ? '' : `<div class="pc-pair-read text-[0.65rem] leading-snug mt-1 ${PC_DIV_CLS[w.side][1]}">${escapeHtml(pcPairText(m, w, t, sym))}<div class="text-slate-300">${w.next ? `From the ${pcDay(m, w.k)} close, when both ${what}s were confirmed: ${escapeHtml(sym)} ${pcSigned(w.next.stock, 1)}%, ${escapeHtml(t)} ${pcSigned(w.next.bench, 1)}% in ${w.next.n} ${unit}${w.next.n === 1 ? '' : 's'}. ` : ''}${w.end === null ? `No close back ${w.side === 'low' ? 'at or under' : 'at or over'} the first ${what} ${m.past ? `through ${pcDay(m, m.n - 1)}` : 'since'}.` : `Closed ${w.side === 'low' ? 'at or under' : 'at or over'} the first ${what} on ${pcDay(m, w.end)}.`}</div></div>`;
+      return `<div class="pc-pairs mt-1.5" onclick="event.stopPropagation()"><div class="flex flex-wrap items-center gap-1.5"><span class="text-[0.65rem] text-slate-500">Earlier vs ${escapeHtml(t)}</span>${pills}</div>${read}</div>`;
+    }
     const PC_SWING_LINE = k => `<line class="pc-sw pc-sw-${k} text-amber-200" x1="0" x2="0" y1="0" y2="0" style="display:none" stroke="currentColor" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`;
     function pcSwingLines(plot, m, x, lo, span) {
       const set = (k, v, y) => {
@@ -12779,7 +12933,7 @@
             ${_pcPin[k] && !m.m5 ? `<button type="button" class="${cls(false)} pc-zoom touch-manipulation disabled:opacity-40${pcAvwapPin(chartId, m) && !pcZoomNext(chartId, m) ? ' hidden' : ''}" aria-label="Zoom into the measured days" title="Zoom into the measured days" data-chart="${id}" ${pcZoomNext(chartId, m) ? '' : 'disabled '}onclick="event.stopPropagation();__pcZoom(this.dataset.chart)">⤢ Zoom</button>` : ''}
             ${pcZoomBarHtml(chartId, m)}
             <span class="ml-auto flex gap-1">${[[-1, '‹', `Previous ${pcUnitDay(m)}`], [1, '›', `Next ${pcUnitDay(m)}`]].map(([d, g, l]) => `<button type="button" class="${cls(false)} pc-nudge touch-manipulation" aria-label="${l}" data-chart="${id}" data-d="${d}" onclick="event.stopPropagation();__pcNudge(this.dataset.chart,+this.dataset.d)">${g}</button>`).join('')}</span>
-          </div>${ru ? pcRulerPanelHtml(chartId, pcDailyModel(chartId), ru) : ''}`;
+          </div>${ru ? pcRulerPanelHtml(chartId, pcDailyModel(chartId), ru, m) : ''}`;
     }
     // CHART-FULLSCREEN (owner ask, 2026-12-22): ⛶ under any chart opens the same chart over the whole
     // screen, same tools, same slide. The drawing takes the height the rest leaves (pcFullFit, never
@@ -13411,10 +13565,12 @@
       return `<div>Risk <b class="text-white">$${q.risk.toFixed(2)}</b> a share · <b class="text-white">${q.pct.toFixed(1)}%</b>${q.atr === null ? '' : ` · <b class="text-white">${q.atr.toFixed(1)} ATR</b>`}</div>`
         + `<div class="text-emerald-300">${q.r.map((p, i) => `+${i + 1}R ${p.toFixed(2)}`).join(' · ')}</div>`;
     }
-    function pcRulerPanelHtml(chartId, m, ru) {
+    function pcRulerPanelHtml(chartId, m, ru, view = m) {
       const id = escapeHtml(chartId), sym = (_priceChartOpts[chartId] || {}).symbol || '';
       const inp = (k, name) => `<label class="flex items-center gap-1.5 text-slate-400">${name}<input type="number" inputmode="decimal" step="0.01" min="0" class="pc-rl-in w-24 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-right text-slate-100 text-sm tabular-nums" data-k="${k}" data-chart="${id}" value="${ru[k].toFixed(2)}" oninput="__pcRulerSet(this.dataset.chart,'${k}',this.value)"></label>`;
-      const chips = pcRulerStops(m, ru.e).map(c => `<button type="button" class="tap pc-rl-chip px-2 rounded border border-slate-600 bg-slate-800 text-slate-300 text-[0.65rem] tabular-nums" data-chart="${id}" data-p="${c.p}" onclick="event.stopPropagation();__pcRulerSet(this.dataset.chart,'s',this.dataset.p,true)">${c.label} ${c.p.toFixed(2)}</button>`).join('');
+      // RS-PAIR-LEVEL: the first low is offered here only, so it never becomes the stop a tool picks by itself.
+      const at = pcRulerStops(m, ru.e), first = pcPairLevels(view).filter(l => l.side === 'low' && l.end === null).map(l => ({ label: `First low ${pcDay(view, l.i)}`, p: Math.round(l.p * 100) / 100 })).filter(l => l.p < ru.e && !at.some(c => c.p === l.p));
+      const chips = [...at, ...first].sort((a, b) => b.p - a.p).map(c => `<button type="button" class="tap pc-rl-chip px-2 rounded border border-slate-600 bg-slate-800 text-slate-300 text-[0.65rem] tabular-nums" data-chart="${id}" data-p="${c.p}" onclick="event.stopPropagation();__pcRulerSet(this.dataset.chart,'s',this.dataset.p,true)">${c.label} ${c.p.toFixed(2)}</button>`).join('');
       return `<div class="pc-rl-panel mt-1.5 rounded-lg border border-slate-700 bg-slate-900/60 p-2 text-xs space-y-1.5" data-atr="${m.atr[m.n - 1] || ''}" onclick="event.stopPropagation()">
             <div class="flex flex-wrap gap-x-4 gap-y-1.5">${inp('e', 'Entry')}${inp('s', 'Stop')}</div>
             ${chips ? `<div class="flex flex-wrap items-center gap-1.5"><span class="text-[0.65rem] text-slate-500">Stop at</span>${chips}</div>` : ''}
@@ -13639,7 +13795,7 @@
             <svg viewBox="0 0 ${W} ${SH}" preserveAspectRatio="none" class="w-full block" style="height:${SH}px" aria-hidden="true"><line class="pc-rs-hi text-teal-300/25" x1="0" x2="${W}" y1="${hiY}" y2="${hiY}" stroke="currentColor" stroke-width="1" stroke-dasharray="1 3" vector-effect="non-scaling-stroke"/>${bands}${bnSvg}${epts.length > 1 ? `<polyline class="pc-rs-ema-line text-slate-400/70" points="${epts.join(' ')}" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>` : ''}<polyline points="${pts.join(' ')}" fill="none" class="text-teal-300/80" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/>${div.map(w => pcDivLine(w, w.a, w.b, extra.bn, by)).join('')}${PC_SWING_LINE('s')}</svg>
             ${dots}${crosses}<span class="pc-rs-cur hidden absolute w-2 h-2 rounded-full bg-white ring-2 ring-teal-400 pointer-events-none" data-lo="${lo}" data-span="${span}" data-px="${SH}"></span>
           </div>
-          ${div.map(w => `<div class="pc-ll-read text-[0.6rem] leading-snug ${PC_DIV_CLS[w.side][1]} pointer-events-none" data-side="${w.side}">${escapeHtml(b.t)} ${w.side === 'low' ? 'lower closing low' : 'higher closing high'} ${extra.day(w.a)} → ${extra.day(w.b)} (${pcSigned(w.bench, 1)}%) · ${escapeHtml(extra.symbol || 'stock')} ${w.side === 'low' ? 'higher' : 'lower'}${w.sa === w.a && w.sb === w.b ? '' : ` ${extra.day(w.sa)} → ${extra.day(w.sb)}`} (${pcSigned(w.stock, 1)}%)</div>`).join('')}
+          ${div.filter(w => w.kind !== 'old').map(w => `<div class="pc-ll-read text-[0.6rem] leading-snug ${PC_DIV_CLS[w.side][1]} pointer-events-none" data-side="${w.side}" data-kind="${w.kind}">${escapeHtml(extra.pairText(w))}</div>`).join('')}
         </div>`;
     }
 

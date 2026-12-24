@@ -132,3 +132,48 @@ def test_ranks_wait_for_a_median_index_file(static_server):
         page.wait_for_selector(".theme-rank-wait")
         assert page.locator(".theme-rank-row").count() == 0
         b.close()
+
+
+def test_ranks_and_etfs_mark_groups_that_held_when_spy_broke(static_server):
+    """RS-PAIR-GROUPS: an arrow on each row, SPY's break and the count above, tap = only those."""
+    n, pad = 30, [f"2026-11-{d:02d}" for d in range(1, 31)]
+    spy = [100 + 0.1 * i for i in range(20)] + [100, 99, 96, 98, 99, 97, 95, 97, 98, 99]
+    held = [60 + 0.1 * i for i in range(20)] + [50, 48, 47, 46, 50, 49, 48, 49, 52, 53]
+    bk = lambda idx: {"idx": idx, "n": [10] * n}
+    radar = json.dumps({"schema": 3, "dates": pad, "rules": {}, "name_fields": [], "names": {},
+                        "baskets": {"theme": {"Held": bk(held), "Fell": bk(spy)}, "industry": {}}})
+    board = json.dumps({"schema": 1, "as_of": pad[-1], "dates": pad, "market": "SPY", "etfs": {
+        "SPY": {"kind": "market", "c": spy}, "HLD": {"kind": "sector", "name": "Held Fund", "c": held},
+        # Listed 8 sessions ago and ranked first: too short to see SPY's break, which must still show.
+        "NEW": {"kind": "sector", "name": "New Fund", "c": [None] * 22 + [10, 12, 14, 16, 18, 20, 22, 24]}}})
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        page = b.new_page(viewport={"width": 390, "height": 844})
+        route_data_locally(page)
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.add_init_script("localStorage.setItem('fvt_intro_seen_v3','true');"
+                             "localStorage.setItem('fvt_radar_prefs_v1', JSON.stringify({view:'ranks'}));")
+        page.route("**/radar_recent.json", lambda r: r.fulfill(body=radar, content_type="application/json"))
+        page.route("**/etf_board.json", lambda r: r.fulfill(body=board, content_type="application/json"))
+        page.goto(static_server(ROOT / "docs").url, wait_until="domcontentloaded")
+        page.click('.tab-btn[data-tab="themes"]')
+        for view, row, name in (("ranks", ".theme-rank-row", "Held"), ("etfs", ".etf-board-row", "HLD")):
+            page.click(f".themes-view-btn[data-tview='{view}']")
+            page.wait_for_selector(".pair-filter")
+            btn = page.locator(".pair-filter[data-side='low']")
+            assert "1 " in btn.inner_text() and "11/23 → 11/27 (-1.0%)" in btn.inner_text()
+            if view == "etfs":
+                page.click(".etf-win-btn[data-win='1w']")
+                assert "NEW" in page.locator(row).first.inner_text()
+            total = page.locator(row).count()
+            assert total == (3 if view == "etfs" else 2) and page.locator(row + " .spy-pair").count() == 1
+            btn.click()
+            assert page.locator(row).count() == 1 and name in page.locator(row).inner_text()
+            page.click(".pair-filter[data-side='low']")
+            assert page.locator(row).count() == total
+            if view == "ranks":
+                page.click(".theme-rank-row[data-name='Held']")
+                assert "Held higher 11/24 → 11/27 (+4.3%)" in page.locator(".gd-pair").inner_text()
+        assert errors == []
+        b.close()
