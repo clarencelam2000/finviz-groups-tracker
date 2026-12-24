@@ -115,7 +115,7 @@ def test_live_line_says_when_the_count_is_small():
             "trades": {"closed": {"n": 2, "mean": 0.4, "win": 0.5}, "open": 1, "open_r": [0.3]}}
     h = _js("leaderHealthLiveHtml", live, BLOCK["rules"])
     assert "Live since Dec 24" in h and "1 of 2 decided" in h and "backtest 57%" in h and "Too few to read yet" in h
-    assert "1 open" in h and "+0.40R" in h
+    assert "1 open" in h and "+0.40R" in h and "0 at 10R+" in h and "35% won" in h
 
 
 def test_today_card_groups_and_counts():

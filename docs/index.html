@@ -18337,7 +18337,7 @@
       const c = (live.trades && live.trades.closed) || { n: 0 }, o = live.trades ? live.trades.open : 0;
       const decided = hit + miss, small = decided < LH_LIVE_SMALL || c.n < LH_LIVE_SMALL;
       const nh = decided ? `a new high within 120 sessions ${hit} of ${decided} decided (${_lhPct(hit / decided)}; backtest ${_lhPct(LEADER_HEALTH_HISTORY.all.nh)})` : `none decided yet (backtest: ${_lhPct(LEADER_HEALTH_HISTORY.all.nh)} made a new high within 120 sessions)`;
-      const tr = c.n ? `tested trades closed: ${c.n}, ${_lhR(c.mean)} a trade, ${_lhPct(c.win)} won (backtest ${_lhR(LEADER_HEALTH_HISTORY.all.r)})` : 'no tested trade closed yet';
+      const tr = c.n ? `tested trades closed: ${c.n}, ${_lhR(c.mean)} a trade, ${_lhPct(c.win)} won, ${Math.round((c.share_10r || 0) * c.n)} at 10R+ (backtest ${_lhR(LEADER_HEALTH_HISTORY.all.r)}, ${_lhPct(LEADER_HEALTH_HISTORY.all.win)} won, ${(LEADER_HEALTH_HISTORY.all.big * 100).toFixed(0)}% at 10R+)` : 'no tested trade closed yet';
       return `<div class="lh-live text-[0.65rem] text-slate-300 mt-1.5 leading-snug">Live since ${_rlDay(live.from)}: <b>${live.breaks}</b> break${live.breaks === 1 ? '' : 's'}; ${nh}${open ? `, ${open} still inside the 120 sessions` : ''}. ${tr}${o ? `; ${o} open` : ''}.${small ? ' <span class="text-amber-300">Too few to read yet: these are early counts, not a result.</span>' : ''}</div>`;
     }
     // Pure: Today's card from the radar block.
