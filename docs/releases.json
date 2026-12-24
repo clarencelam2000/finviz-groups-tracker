@@ -1,6 +1,19 @@
 {
-  "current": "2026.12.24.3",
+  "current": "2026.12.24.4",
   "releases": [
+    {
+      "version": "2026.12.24.4",
+      "date": "2026-12-24",
+      "title": "Picks: moves on its own, #1 in industry",
+      "tag": "feature",
+      "tab": "picks",
+      "why": "Two marks that sorted Top 30 trades since 2018, one for the better, one for the worse.",
+      "notes": [
+        "Picks: Moves on its own = barely follows SPY; breaks of those made −0.27R a trade, the rest +0.23R (from the next evening's data)",
+        "Picks: the #1 in industry chip adds RS top 10 when the stock is also one of the Top 30's ten strongest (from the next evening's data)",
+        "Lab: #1 vs #2 and #3 in the industry, against plain RS, $1B+ stocks on breakouts, and 27 weekly facts"
+      ]
+    },
     {
       "version": "2026.12.24.3",
       "date": "2026-12-24",
@@ -21,18 +34,6 @@
         "Charts: in full screen (⛶), + Weekly adds a small weekly chart over the daily one; slide on either and the other marks that week",
         "Charts: on 1D and 5D the button is + Daily; slide the intraday chart and its day lights up on the daily one",
         "Charts: lift your finger on an earlier week and the daily chart goes there; Zoom out returns"
-      ]
-    },
-    {
-      "version": "2026.12.24.2",
-      "date": "2026-12-24",
-      "title": "Picks: #1 in industry, and top 10 by RS",
-      "tag": "feature",
-      "tab": "picks",
-      "why": "Both together made more than either alone on Top 30 entries since 2018.",
-      "notes": [
-        "Picks: the #1 in industry chip adds RS top 10 when the stock is also one of the Top 30's ten strongest (from the next evening's data)",
-        "Lab: #1 vs #2 and #3 in the industry, against plain RS, $1B+ stocks on breakouts, and 27 weekly facts"
       ]
     },
     {

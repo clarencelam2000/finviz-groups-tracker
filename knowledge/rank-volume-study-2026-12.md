@@ -3,6 +3,8 @@
 Owner asks: "#1 industry mark - curious if you had any data on #2 or 3 etc, like monotonical? Also vs just pure RS rank? Or you mean that within the
 99RS, then going by industry mark gives extra boost?" and "check various weekly volume features too? Or weekly features in general".
 
+> **Follow-up (2026-12-24, `big-volume-breakout-2026-12.md`):** $1B+ on breakouts did not hold on stock-days off the Top 30 (0.00 vs −0.03R). Don't use it as a rule.
+
 ## Headline
 
 1. **It is a step, not a ladder.** 21EMA undercuts on the Top 30: #1 in its industry **+0.91R**, #2 −0.19, #3 −0.12, #4-5 +0.32, #6-10 −0.87R. #1 is best on all
