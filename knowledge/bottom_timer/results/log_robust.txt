@@ -1,0 +1,10 @@
+done 333 s -> /mnt/project-files/bottom-timer/results/tune_robust_s4.json
+obj 0.936 | truth tr 0.78 te 0.65 | omega tr 0.15 te 0.25 | nsig_te 78
+obj 0.907 | truth tr 0.77 te 0.66 | omega tr 0.15 te 0.29 | nsig_te 66
+obj 0.902 | truth tr 0.82 te 0.59 | omega tr 0.17 te 0.17 | nsig_te 29
+obj 0.897 | truth tr 0.76 te 0.70 | omega tr 0.18 te 0.37 | nsig_te 69
+obj 0.895 | truth tr 0.77 te 0.73 | omega tr 0.15 te 0.33 | nsig_te 66
+obj 0.887 | truth tr 0.73 te 0.69 | omega tr 0.14 te 0.42 | nsig_te 57
+obj 0.884 | truth tr 0.75 te 0.60 | omega tr 0.19 te 0.35 | nsig_te 66
+obj 0.884 | truth tr 0.76 te 0.66 | omega tr 0.16 te 0.29 | nsig_te 69
+all restarts: truth test median 0.63  omega test median 0.32

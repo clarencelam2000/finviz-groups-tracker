@@ -393,6 +393,57 @@ a look-ahead or fill error made it, or it fails the Thaddeus Young test (rule 15
 **Surface it in the same PR as the study.** Best form first: tonight's names with trigger prices, then a sort, map or alert, then a results card, then a chip. **`knowledge/alpha-register.md`** lists every finding with its script,
 study and place in the app. Add a row in each study; `tests/test_alpha_register.py` fails when a row's script, study or app code is gone, or a new study isn't in it.
 
+### 18. Nothing is lost: every method documented and replicable (owner, 2026-12-24)
+
+**His words (2026-12-24, quant-3 channel):**
+
+> *"And just want you to double check that all of our methodology for every single thing is documented in detail, plus
+> able to be replicated from scratch, committed to codebase, and nothing is lost. Especially all of the good findings
+> that you told me in the write up and here at “I'm starting all of the next steps now except the paid data, which
+> needs your yes. First, the case for each finding: what it is, why it should make money, and how we judged it.” We
+> must ensure that any and all alpha is never lost and that our good work is well documented end to end."*
+
+The same message carried the hidden-alpha line quoted in rule 17. The quote above is his; everything below is ours.
+
+**How we carry it out (ours, FINDINGS-AUDIT 2026-12-24; he hasn't ruled on these):**
+- **Two registers, one job each.** `knowledge/alpha-register.md` (rule 17) lists every finding with an edge and where it
+  is in the app, or the task that will put it there. `knowledge/findings-index.md` lists every finding of every study,
+  flat ones too, with where its evidence lives and whether it reruns from the repo alone. A study adds its rows to both
+  in the same PR; `tests/test_alpha_register.py` and `tests/test_repo_guards.py` check each.
+- **Nothing only in a chat folder.** A study's code, write-up and the case for each finding (what it is, why it should
+  pay, how it was judged) go into the repo in the same session, even when the study ran in a channel without the repo.
+- **Inputs.** Each study says exactly how to fetch its inputs (source, symbols, dates, script). An input that can't be
+  refetched byte for byte (a bar cache, a pickle) is kept with its sha256 (findings-index § Data). Where the frozen copy
+  lives is open: the owner asked on PR #718 (2026-12-24) whether keeping data in the repo is needed; until he decides,
+  nothing new goes on the `research-data` branch.
+- **"Prompt me to act or help me make better or earlier decisions", our reading:** the app shows the result at the moment
+  the decision comes up (on the row, the card or the push where he would act), not only in Lab or a doc. How to judge
+  whether a finding is alpha is rule 17's order.
+
+### 19. Be optimistic, not by the book; pitch every finding (owner, 2026-12-24)
+
+**His words (PR #718 review, 2026-12-24):**
+
+> *"Do also add the guidance to be optimistic and to not be too "by the book""*
+
+> *"I also encourage all engineers and agents and sessions to always "Talk about your findings and also the concept
+> behind each one and logically how each one might be producing more alpha - in more detail. Pitch me and convince me
+> and talk about the evals as well""*
+
+He said we could paraphrase or improve the wording. The quotes above are his; the wording below is ours. Rule 17 has
+his earlier words on "by the book" and how to judge a finding.
+
+**In practice (our wording of his guidance):**
+- **Start from "this might work".** A tested pattern is a heuristic of what shows on charts (rule 16). When a first test
+  is flat, try the variations a trader would (another entry, stop, exit, market filter, list, horizon) before calling it
+  dead, and say which were tried. A textbook threshold or a convention from papers is a starting point, not the bar.
+- **Pitch every finding.** For each one: what it is, the concept behind it, the logic of why it should make money
+  (marked as our hypothesis), and the evals (what it was measured against, how it held across years and eras, its weak
+  spot). Write it to convince him, in the study doc's "case for each finding" section and in the post that tells him.
+- **Optimistic is not loose.** No look-ahead, real fills, the losing years and the payoff shape shown (rule 17 keeps
+  these). Optimism is about how hard we look for the edge and how we present it, not about the numbers.
+
+
 ### Where findings go: the setup ledger
 
 Every tested entry/exit/market combination goes into **`knowledge/setup-ledger.md`**: one row,

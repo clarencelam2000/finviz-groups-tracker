@@ -1,0 +1,10 @@
+done 108 s -> /mnt/project-files/bottom-timer/results/tune_major_macro_s9.json
+obj 0.718 | truth tr 0.67 te 0.58 | omega tr 0.37 te 0.29 | nsig_te 22
+obj 0.702 | truth tr 0.79 te 0.20 | omega tr 0.15 te 0.20 | nsig_te 6
+obj 0.701 | truth tr 0.79 te 0.32 | omega tr 0.15 te 0.20 | nsig_te 6
+obj 0.699 | truth tr 0.79 te 0.32 | omega tr 0.29 te 0.18 | nsig_te 8
+obj 0.697 | truth tr 0.77 te 0.31 | omega tr 0.29 te 0.20 | nsig_te 7
+obj 0.695 | truth tr 0.79 te 0.31 | omega tr 0.31 te 0.18 | nsig_te 7
+obj 0.692 | truth tr 0.77 te 0.32 | omega tr 0.29 te 0.18 | nsig_te 8
+obj 0.688 | truth tr 0.78 te 0.22 | omega tr 0.15 te 0.20 | nsig_te 6
+all restarts: truth test median 0.33  omega test median 0.21

@@ -1,0 +1,34 @@
+indicator,date,read_from,confidence,note
+Omega,2015-08-31,chart2,medium,+-2 bars; SPY low was 2015-08-24 (5 bars before)
+Omega,2018-02-14,chart2+3,high,+-2 bars; low 2018-02-09
+Omega,2020-03-23,chart2+3,high,+-1 bar; low day itself
+Omega,2020-03-27,chart2+3,medium,second marker 3-4 bars after first
+Omega,2020-05-19,chart2+3,medium,not a price low; mid-rally retest
+Omega,2022-06-22,chart2+3,high,+-2 bars; low 2022-06-16
+Omega,2022-10-05,chart2+3,medium,+-2 bars; lows 2022-09-30 and 2022-10-13
+Omega,2024-08-12,chart2+3,high,+-2 bars; low 2024-08-05
+Omega,2025-04-16,chart2+3,high,+-2 bars; low 2025-04-07
+Omega,2026-03-26,chart2+3,medium,+-2 bars; low 2026-03-30 (marker 2 bars BEFORE low)
+Omega,2026-12-01,chart2+3,medium,Nov 27-Dec 3; low 2026-11-20; chart2 ends Dec 1
+AlphaBottom,2017-08-25,chart3,low,+-3 bars
+AlphaBottom,2018-04-05,chart3,low,+-3 bars
+AlphaBottom,2018-11-06,chart3,low,+-3 bars
+AlphaBottom,2019-01-11,chart3,low,+-3 bars
+AlphaBottom,2019-05-29,chart3,low,+-3 bars
+AlphaBottom,2019-08-16,chart3,low,+-3 bars
+AlphaBottom,2019-10-08,chart3,low,+-3 bars
+AlphaBottom,2023-01-13,chart3,low,+-3 bars
+AlphaBottom,2023-03-27,chart3,low,+-3 bars
+AlphaBottom,2023-10-23,chart3,low,+-3 bars
+LTBottom(blue),2018-12-21,chart3,low,+-3 bars; two stacked
+LTBottom(blue),2020-03-12,chart3,low,+-3 bars; three stacked through Mar 23
+LTBottom(blue),2022-09-27,chart3,low,+-3 bars
+LTBottom(blue),2025-04-08,chart3,low,+-3 bars
+AlphaTop,2017-03-15,chart3,low,at left edge
+AlphaTop,2018-09-11,chart3,low,+-3 bars
+AlphaTop,2020-01-22,chart3,low,+-3 bars
+AlphaTop,2021-10-29,chart3,low,+-3 bars
+AlphaTop,2024-04-16,chart3,low,+-3 bars
+AlphaTop,2024-07-10,chart3,low,+-3 bars
+AlphaTop,2025-10-01,chart3,low,+-3 bars; 2 stacked
+AlphaTop,2026-10-05,chart3,low,+-3 bars; 2-3 stacked

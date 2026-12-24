@@ -1,0 +1,34 @@
+fwd5: ours 0.41% | all days 0.27% p=0.384 | days in >=5% drawdown 0.43% p=0.517 | 90% bootstrap CI -0.6..1.3
+fwd20: ours 2.30% | all days 1.06% p=0.076 | days in >=5% drawdown 1.56% p=0.266 | 90% bootstrap CI 0.5..4.0
+fwd60: ours 2.60% | all days 3.16% p=0.662 | days in >=5% drawdown 5.13% p=0.943 | 90% bootstrap CI -0.6..5.8
+F1 test 0.641; random same count mean 0.228, p=0.0000
+sensitivity (frac, within): F_test, n, fwd20
+0.2 1 0.72 27 2.36
+0.2 3 0.72 27 2.36
+0.2 5 0.72 27 2.36
+0.3 1 0.64 25 2.3
+0.3 3 0.64 25 2.3
+0.3 5 0.64 25 2.3
+0.4 1 0.63 24 2.11
+0.4 3 0.64 25 2.24
+0.4 5 0.64 25 2.24
+0.5 1 0.65 21 2.3
+0.5 3 0.64 25 2.11
+0.5 5 0.64 25 2.11
+0.7 1 0.38 14 1.6
+0.7 3 0.61 20 1.94
+0.7 5 0.61 20 1.94
+label dd 0.06 half 20 n_test_bottoms 18 F 0.63
+label dd 0.06 half 30 n_test_bottoms 16 F 0.63
+label dd 0.06 half 45 n_test_bottoms 11 F 0.69
+label dd 0.08 half 20 n_test_bottoms 15 F 0.65
+label dd 0.08 half 30 n_test_bottoms 14 F 0.64
+label dd 0.08 half 45 n_test_bottoms 9 F 0.72
+label dd 0.1 half 20 n_test_bottoms 11 F 0.64
+label dd 0.1 half 30 n_test_bottoms 11 F 0.64
+label dd 0.1 half 45 n_test_bottoms 7 F 0.71
+label dd 0.12 half 20 n_test_bottoms 8 F 0.61
+label dd 0.12 half 30 n_test_bottoms 8 F 0.61
+label dd 0.12 half 45 n_test_bottoms 5 F 0.66
+signals/yr test 2.5454545454545454
+member test F: [np.float64(0.61), np.float64(0.69), np.float64(0.59), np.float64(0.65), np.float64(0.65), np.float64(0.64), np.float64(0.65), np.float64(0.58), np.float64(0.65), np.float64(0.68)]

@@ -1,0 +1,132 @@
+/home/claude/finviz-groups-tracker/scripts/leader_tops/groups.py:72: RuntimeWarning: Mean of empty slice
+  r[f"{kind}_{k}"] = float(np.nanmean(P.values[di, gi])) if gi else np.nan
+/home/claude/finviz-groups-tracker/scripts/leader_tops/groups.py:72: RuntimeWarning: Mean of empty slice
+  r[f"{kind}_{k}"] = float(np.nanmean(P.values[di, gi])) if gi else np.nan
+industry 122 groups; stocks covered 2026
+theme 40 groups; stocks covered 951
+BREAK: final vs pullback, group features
+               feature  auc_2017_20  auc_2022_25  coverage  med_final  med_pullback  stable
+5          industry_rs        0.423        0.456     0.867     64.247        67.734   0.044
+6    industry_rs_chg21        0.443        0.461     0.867     -2.890        -2.229   0.039
+20      theme_rs_chg21        0.463        0.448     0.595     -0.613        -0.755   0.037
+12     industry_rsrank        0.451        0.474     0.867      0.541         0.615   0.026
+24      theme_idx_dd63        0.578        0.526     0.595     -0.047        -0.060   0.026
+10   industry_idx_dd63        0.578        0.522     0.867     -0.070        -0.082   0.022
+7      industry_ext200        0.479        0.472     0.867      0.075         0.081   0.021
+2       industry_off15        0.412        0.484     0.867      0.333         0.375   0.016
+16         theme_off15        0.436        0.486     0.595      0.279         0.303   0.014
+22       theme_idx_d21        0.518        0.511     0.595     -0.012        -0.016   0.011
+26        theme_rsrank        0.472        0.489     0.595      0.553         0.575   0.011
+14           theme_b50        0.521        0.508     0.595      0.467         0.491   0.008
+15           theme_b21        0.488        0.497     0.595      0.609         0.646   0.003
+27     theme_b50_chg10        0.502        0.517     0.595      0.127         0.130   0.002
+8     industry_idx_d21        0.498        0.529     0.867     -0.022        -0.030   0.000
+9     industry_idx_d50        0.483        0.524     0.867     -0.010        -0.021   0.000
+1         industry_b21        0.515        0.474     0.867      0.727         0.774   0.000
+0         industry_b50        0.531        0.482     0.867      0.548         0.600   0.000
+3       industry_brk10        0.443        0.528     0.867      0.061         0.062   0.000
+4       industry_brk20        0.423        0.523     0.867      0.067         0.075   0.000
+11  industry_idx_ret21        0.481        0.540     0.867     -0.019        -0.028   0.000
+18         theme_brk20        0.380        0.521     0.595      0.043         0.042   0.000
+17         theme_brk10        0.419        0.539     0.595      0.037         0.035   0.000
+13  industry_b50_chg10        0.593        0.489     0.867      0.208         0.200   0.000
+19            theme_rs        0.393        0.512     0.595     60.337        62.509   0.000
+21        theme_ext200        0.451        0.507     0.595      0.086         0.076   0.000
+23       theme_idx_d50        0.493        0.506     0.595     -0.000        -0.008   0.000
+25     theme_idx_ret21        0.481        0.508     0.595     -0.007        -0.010   0.000
+extended breaks (>=80% above 200d): 186 final rate 0.435
+  industry_brk10: above median 0.056: final 0.370 (n 54) | at/below: 0.397 (n 63); by half: [('17-20', np.float64(0.0), np.float64(0.25), 41), ('22-25', np.float64(0.391), np.float64(0.294), 75)]
+  industry_b50: above median 0.222: final 0.397 (n 58) | at/below: 0.373 (n 59); by half: [('17-20', np.float64(0.3), np.float64(0.0), 41), ('22-25', np.float64(0.344), np.float64(0.32), 75)]
+  industry_off15: above median 0.269: final 0.397 (n 58) | at/below: 0.373 (n 59); by half: [('17-20', np.float64(0.231), np.float64(0.0), 41), ('22-25', np.float64(0.379), np.float64(0.286), 75)]
+  theme_brk10: above median 0.038: final 0.568 (n 74) | at/below: 0.289 (n 76); by half: [('17-20', np.float64(0.25), np.float64(0.143), 41), ('22-25', np.float64(0.519), np.float64(0.2), 75)]
+  theme_b50: above median 0.291: final 0.400 (n 75) | at/below: 0.453 (n 75); by half: [('17-20', np.float64(0.231), np.float64(0.15), 41), ('22-25', np.float64(0.297), np.float64(0.4), 75)]
+  industry_rs_chg21: above median 0.570: final 0.379 (n 58) | at/below: 0.390 (n 59); by half: [('17-20', np.float64(0.154), np.float64(0.091), 41), ('22-25', np.float64(0.333), np.float64(0.333), 75)]
+  industry_idx_dd63: above median -0.041: final 0.379 (n 58) | at/below: 0.390 (n 59); by half: [('17-20', np.float64(0.0), np.float64(0.25), 41), ('22-25', np.float64(0.344), np.float64(0.32), 75)]
+  theme_idx_dd63: above median -0.025: final 0.520 (n 75) | at/below: 0.333 (n 75); by half: [('17-20', np.float64(0.227), np.float64(0.091), 41), ('22-25', np.float64(0.375), np.float64(0.316), 75)]
+  industry_ext200: above median 0.181: final 0.379 (n 58) | at/below: 0.390 (n 59); by half: [('17-20', np.float64(0.0), np.float64(0.188), 41), ('22-25', np.float64(0.296), np.float64(0.367), 75)]
+LEADER-DAYS: AUC by half
+               feature  y_dd20_first_a  y_dd20_first_b  y_top_here_a  y_top_here_b
+0         industry_b50           0.503           0.490         0.509         0.482
+1         industry_b21           0.508           0.491         0.501         0.484
+2       industry_off15           0.487           0.501         0.484         0.501
+3       industry_brk10           0.504           0.501         0.479         0.490
+4       industry_brk20           0.498           0.513         0.467         0.495
+5          industry_rs           0.487           0.512         0.453         0.501
+6    industry_rs_chg21           0.496           0.472         0.501         0.485
+7      industry_ext200           0.508           0.529         0.489         0.494
+8     industry_idx_d21           0.483           0.514         0.492         0.525
+9     industry_idx_d50           0.489           0.511         0.487         0.520
+10   industry_idx_dd63           0.546           0.516         0.579         0.521
+11  industry_idx_ret21           0.483           0.513         0.490         0.522
+12     industry_rsrank           0.491           0.496         0.478         0.492
+13  industry_b50_chg10           0.527           0.490         0.507         0.473
+14           theme_b50           0.493           0.491         0.480         0.466
+15           theme_b21           0.500           0.488         0.490         0.462
+16         theme_off15           0.475           0.479         0.462         0.470
+17         theme_brk10           0.511           0.495         0.492         0.484
+18         theme_brk20           0.496           0.503         0.489         0.486
+19            theme_rs           0.467           0.493         0.428         0.480
+20      theme_rs_chg21           0.508           0.485         0.489         0.490
+21        theme_ext200           0.537           0.516         0.537         0.503
+22       theme_idx_d21           0.489           0.509         0.514         0.539
+23       theme_idx_d50           0.489           0.509         0.516         0.536
+24      theme_idx_dd63           0.568           0.521         0.609         0.549
+25     theme_idx_ret21           0.475           0.512         0.485         0.524
+26        theme_rsrank           0.460           0.486         0.487         0.485
+27     theme_b50_chg10           0.526           0.498         0.505         0.472
+near-high leader + industry basket under its 21EMA [2017-21]: n_on 486  dd20_first 0.368 vs 0.405  top_here 0.080 vs 0.089  xr63 -0.012 vs -0.014
+near-high leader + industry basket under its 21EMA [2022-26]: n_on 761  dd20_first 0.356 vs 0.375  top_here 0.078 vs 0.083  xr63 -0.002 vs -0.015
+near-high leader + industry basket 10%+ off its 63-day high [2017-21]: n_on 191  dd20_first 0.209 vs 0.410  top_here 0.047 vs 0.090  xr63 0.016 vs -0.015
+near-high leader + industry basket 10%+ off its 63-day high [2022-26]: n_on 251  dd20_first 0.319 vs 0.375  top_here 0.084 vs 0.083  xr63 -0.021 vs -0.012
+near-high leader + half the industry under its 50-day [2017-21]: n_on 549  dd20_first 0.383 vs 0.404  top_here 0.095 vs 0.087  xr63 -0.025 vs -0.011
+near-high leader + half the industry under its 50-day [2022-26]: n_on 716  dd20_first 0.349 vs 0.376  top_here 0.070 vs 0.085  xr63 -0.003 vs -0.015
+near-high leader + a quarter of the industry broke 15% in 20 days [2017-21]: n_on 7  dd20_first 0.143 vs 0.401  top_here 0.000 vs 0.088  xr63 -0.006 vs -0.014
+near-high leader + a quarter of the industry broke 15% in 20 days [2022-26]: n_on 40  dd20_first 0.500 vs 0.372  top_here 0.175 vs 0.082  xr63 -0.174 vs -0.011/home/claude/finviz-groups-tracker/scripts/leader_tops/groups.py:135: UserWarning: obj.round has no effect with datetime, timedelta, or period dtypes. Use obj.dt.round(...) instead.
+  print(cs[["ticker", "peak_date", "break_date", "outcome", "industry_brk10", "industry_b50", "industry_off15", "industry_rs_chg21", "industry_idx_dd63", "theme_brk10", "theme_b50"]].round(2).to_string())
+
+near-high leader + theme basket under its 21EMA [2017-21]: n_on 371  dd20_first 0.310 vs 0.410  top_here 0.051 vs 0.092  xr63 -0.010 vs -0.014
+near-high leader + theme basket under its 21EMA [2022-26]: n_on 446  dd20_first 0.357 vs 0.374  top_here 0.047 vs 0.086  xr63 -0.015 vs -0.012
+near-high leader + industry RS down 10+ in 21 days [2017-21]: n_on 273  dd20_first 0.392 vs 0.401  top_here 0.081 vs 0.089  xr63 -0.024 vs -0.012
+near-high leader + industry RS down 10+ in 21 days [2022-26]: n_on 395  dd20_first 0.357 vs 0.374  top_here 0.071 vs 0.084  xr63 0.017 vs -0.015
+     ticker  peak_date break_date    outcome  industry_brk10  industry_b50  industry_off15  industry_rs_chg21  industry_idx_dd63  theme_brk10  theme_b50
+135     ANF 2021-03-17 2021-03-24  recovered            0.08          0.45            0.36              20.99              -0.10         0.02       0.47
+136     ANF 2021-06-30 2021-07-19  recovered            0.15          0.91            0.27               0.24              -0.12         0.04       0.64
+137     ANF 2024-03-05 2024-03-08  recovered            0.08          0.33            0.25              -1.34              -0.04         0.02       0.34
+138     ANF 2024-06-12 2024-07-17      final            0.08          0.50            0.42              -4.44              -0.04         0.04       0.40
+572    DELL 2024-05-29 2024-05-31      final            0.06          0.36            0.50              -3.40              -0.09         0.02       0.52
+573    DELL 2026-06-01 2026-06-05       open            0.06          0.11            0.44               8.41              -0.12         0.06       0.25
+574    DELL 2026-09-17 2026-10-15       open            0.11          0.78            0.72               5.59              -0.19         0.05       0.50
+886     HPE 2026-06-02 2026-06-10       open            0.26          0.58            0.74               5.54              -0.12         0.11       0.44
+887     HPE 2026-10-09 2026-10-15       open            0.16          0.84            0.68              -4.25              -0.15         0.05       0.50
+1185     MU 2024-04-03 2024-04-19  recovered            0.05          0.89            0.58              -4.87              -0.14         0.04       0.88
+1186     MU 2024-06-18 2024-07-11      final            0.02          0.16            0.08               3.90              -0.02         0.02       0.19
+1187     MU 2025-11-10 2025-11-20  recovered            0.05          0.89            0.74             -16.55              -0.15         0.07       0.81
+1188     MU 2026-02-02 2026-03-06       open            0.10          0.74            0.68              -5.99              -0.13         0.11       0.71
+1189     MU 2026-03-18 2026-03-25       open            0.02          0.55            0.39              -4.53              -0.06         0.02       0.58
+1190     MU 2026-05-13 2026-05-18       open            0.15          0.00            0.21               1.55              -0.07         0.07       0.20
+1191     MU 2026-06-03 2026-06-05       open            0.22          0.08            0.38               1.53              -0.12         0.09       0.22
+1192     MU 2026-06-25 2026-07-02       open            0.20          0.54            0.72              -1.74              -0.15         0.14       0.50
+1277   NVDA 2021-11-29 2021-12-13      final            0.10          0.23            0.20              10.34              -0.05         0.06       0.48
+1278   NVDA 2023-08-31 2023-09-21  recovered            0.02          0.92            0.65             -17.53              -0.15         0.03       0.86
+1279   NVDA 2024-03-25 2024-04-19  recovered            0.05          0.89            0.58              -4.87              -0.14         0.03       0.83
+1280   NVDA 2024-06-18 2024-07-24  recovered            0.15          0.71            0.37              -5.26              -0.09         0.06       0.57
+1653   SMCI 2022-08-25 2022-09-06  recovered            0.06          0.71            0.86             -16.88              -0.15         0.02       0.79
+1654   SMCI 2022-11-25 2022-12-19  recovered            0.06          0.86            0.57              -0.56              -0.14         0.02       0.56
+1655   SMCI 2023-04-18 2023-04-25  recovered            0.06          0.64            0.64               5.81              -0.12         0.02       0.68
+1656   SMCI 2023-06-09 2023-06-20  recovered            0.06          0.14            0.29              31.18              -0.04         0.02       0.11
+1657   SMCI 2023-08-07 2023-08-09      mixed            0.06          0.43            0.50               6.64              -0.06         0.02       0.59
+1658   SMCI 2024-02-15 2024-02-16  recovered            0.06          0.36            0.21              -1.39              -0.02         0.02       0.31
+1659   SMCI 2024-03-13 2024-03-18      final            0.06          0.36            0.29               1.32              -0.06         0.02       0.36
+1677   SNDK 2026-03-19 2026-03-26       open            0.06          0.50            0.67             -10.35              -0.11         0.03       0.73
+1678   SNDK 2026-06-22 2026-06-24       open            0.11          0.50            0.56             -13.10              -0.09         0.07       0.42
+1679   SNDK 2026-06-25 2026-07-02       open            0.17          0.56            0.72             -15.39              -0.14         0.10       0.48
+1731    STX 2022-01-04 2022-01-21      final            0.11          1.00            0.64             -11.57              -0.15         0.07       0.92
+1732    STX 2025-10-01 2025-10-10  recovered            0.11          0.25            0.25              -1.07              -0.06         0.04       0.40
+1733    STX 2025-11-10 2025-11-20  recovered            0.11          0.75            0.88             -16.25              -0.21         0.07       0.79
+1734    STX 2026-01-29 2026-03-02       open            0.06          0.50            0.56              -2.32              -0.06         0.02       0.48
+1735    STX 2026-06-22 2026-06-26       open            0.17          0.56            0.61             -26.02              -0.13         0.08       0.49
+1992    WDC 2025-11-10 2025-11-20  recovered            0.11          0.75            0.88             -16.25              -0.21         0.07       0.79
+1993    WDC 2026-02-18 2026-03-03       open            0.11          0.61            0.72               5.61              -0.10         0.05       0.58
+1994    WDC 2026-03-19 2026-03-30       open            0.11          0.78            0.72              -1.37              -0.16         0.08       0.84
+1995    WDC 2026-06-03 2026-06-10       open            0.11          0.33            0.50              -4.48              -0.13         0.16       0.36
+1996    WDC 2026-06-18 2026-06-26       open            0.17          0.56            0.61             -26.02              -0.13         0.08       0.49
