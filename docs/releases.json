@@ -12,7 +12,7 @@
         "Today: RS Top 30 map, nine boxes by industry place and link to SPY, each with its R since 2018. Tap a box for tonight's names",
         "Today: each name shows the next price to watch, for undercuts or breaks, and who moved to a better box. ▶ Flip them best box first",
         "Today: new Billboard sign, Leaders are moving with the market; breaks +0.47R while on, +0.11R for the whole list",
-        "Picks, Morning: one ▦ chip for #1 in industry, RS top 10, with SPY or on its own; tap it for the map. On Watch cards too",
+        "Picks, Morning: one ▦ chip, tap for the map: #1 in industry, RS top 10, with SPY, or on its own (breaks −0.27R vs +0.23R, no drug stocks)",
         "Picks, Lookup: open a stock to see its box, its R for undercuts and breaks, and next session's prices",
         "Lab: Stacked edges, #1 vs #2 and #3, $1B+ stocks on breakouts, 27 weekly facts. New data from the next evening"
       ],
@@ -21,7 +21,7 @@
         {
           "src": "whatsnew/2026-12-24-rs-map.webp",
           "w": 780,
-          "h": 1055,
+          "h": 1034,
           "cap": "RS Top 30 map: tap a box for tonight's names and their next price"
         }
       ]

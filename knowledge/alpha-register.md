@@ -13,8 +13,8 @@ and that every dated study is listed. R = a trade under the study's exits, next 
 | Top 30, undercut: #1 in industry, RS top 10, moves with SPY | +3.10R | whole list +0.34R | `stacked-edges-study-2026-12.md` | `analyze_stacked_edges.py` | Today map `stackTodayHtml` |
 | Top 30, prior-day-high break: the same three | +1.19R | whole list +0.14R | `stacked-edges-study-2026-12.md` | `analyze_stacked_edges.py` | Chart deck `stackDeck` |
 | #1 in industry and RS top 10, 21EMA undercut | +1.27R | whole list +0.40R | `rank-volume-study-2026-12.md` | `analyze_rank_volume.py` | Picks / Morning / Watch `stackChipHtml` |
-| #1 in industry, 21EMA undercut | +0.91R | the rest −0.15R | `winners-losers-2026-12.md` | `analyze_feature_split.py` | Map rows `STACK_GRID` |
-| Correlation with SPY climbs, breaks | −0.36R to +0.71R in seven steps | | `spy-linked-study-2026-12.md` | `analyze_spy_linked.py` | Map columns `STACK_LSUB` |
+| #1 in industry, 21EMA undercut | +0.91R | the rest −0.17R | `winners-losers-2026-12.md` | `analyze_feature_split.py` | Map rows `STACK_GRID` |
+| Correlation with SPY, breaks: under 0.1 to 0.6+ | −0.36R to +0.71R, flat from 0.2 to 0.5 | | `stacked-edges-study-2026-12.md` | `analyze_stacked_edges.py` | Map columns `STACK_LSUB` |
 | Moves on its own (under 0.2), breaks | −0.27R | the rest +0.23R | `spy-linked-study-2026-12.md` | `analyze_spy_linked.py` | Picks `ownMovesChipHtml` |
 | 21EMA undercut after a close under the 9EMA, in a #1 | +1.35R | straight down +0.25R | `stacked-edges-study-2026-12.md` | `analyze_stacked_edges.py` | Map names `stackDipText` |
 | 40%+ of the Top 30 follow SPY, breaks | +0.47R | other evenings +0.01R | `leaders-linked-study-2026-12.md` | `analyze_leaders_linked.py` | Billboard `linkedRead` |
@@ -23,7 +23,7 @@ and that every dated study is listed. R = a trade under the study's exits, next 
 | Rested leg: 90%+ in 40 sessions, then 3+ quiet ones | +3.27R | Top RS +0.48R | `stockbee-momentum-rank-2026-12.md` | `analyze_rested_leg_robust.py` | Today card and Picks `restedChipHtml` |
 | Off the list, back above the 9 or 21EMA after 1-10 closes under | +0.25R | same day +0.08R | `reclaim-study-2026-12.md` | `analyze_reclaim_watch.py` | Today card `reclaimTodayHtml` |
 | Top 20 by the prior day's RS | +0.25R | universe −0.04R | `picks-sources-study-2026-12.md` | `analyze_picks_sources.py` | Picks bucket `top_rs` |
-| The app's exits against the older ones | +0.11R | +0.05R | `entries-exits-study-2026-12.md` | `analyze_entries_exits.py` | Positions engine `advance.js` |
+| The app's exits against the older ones | +0.23R | +0.05R | `entries-exits-study-2026-12.md` | `analyze_entries_exits.py` | Positions engine `advance.js` |
 
 ## Not in the app the way it should be yet
 
@@ -32,11 +32,11 @@ and that every dated study is listed. R = a trade under the study's exits, next 
 | 5 or 6 of the 6 Top RS checks | +1.44R | −0.06R | `buried-findings-2026-12.md` | `check_buried_findings.py` | The n/6 pill, no result | CHECKS-RESULT |
 | Low near a gap zone without testing it | −0.01R | +0.54R | `gap-zones-study-2026-12.md` | `analyze_gap_zones.py` | The ▭ chip, no result | GAP-NEAR-CARD |
 | Follow-through day only, no uptrend | −0.27R | +0.54R | `buried-findings-2026-12.md` | `check_buried_findings.py` | An amber line, no result | BILLBOARD-FTD-ONLY |
-| Also top 20 by close ÷ 40-day average | +1.18R | +0.27R | `stockbee-momentum-rank-2026-12.md` | `analyze_momentum_rank.py` | The M40 chip, no result | M40-RESULT |
+| Also top 20 by close ÷ 40-day average | +1.18R | +0.26R | `stockbee-momentum-rank-2026-12.md` | `analyze_momentum_rank.py` | The M40 chip, no result | M40-RESULT |
 | Prior-low undercut with the 9EMA falling | −0.12R | rising +0.31R | `entries-exits-study-2026-12.md` | `analyze_entries_exits.py` | "9EMA ↓", no result | UAR-9EMA-RESULT |
 | 21EMA undercut 2+ ATR off the 20-day high | +0.59R | +0.23R | `entries-exits-study-2026-12.md` | `analyze_uar21_pullback.py` | Nothing | UAR-DEPTH |
-| 3+ green flags on a leader's 15% pullback, tight stop | +1.63R | all pullbacks +0.56R | `leader-greens-2026-12.md` | `leader_greens` | Nothing | LEADER-GREENS-CARD |
-| Undercut stop up to 0.5 ATR, filled during the day | +1.26R | wider −0.23R | `leader-greens-2026-12.md` | `leader_greens` | Stop width, no result | STOP-WIDTH-FILL |
+| 3+ green flags on a leader's 15% pullback, tight stop | +1.36R (width seen at the fill, 2024-26) | all pullbacks +0.56R (daily) | `leader-greens-2026-12.md` | `leader_greens` | Nothing | LEADER-GREENS-CARD |
+| Undercut stop up to 0.5 ATR, filled during the day | +1.26R (daily bars, width known only at the close) | wider −0.23R | `leader-greens-2026-12.md` | `leader_greens` | Stop width, no result | STOP-WIDTH-FILL |
 | Early-emergence flag before RS 90 | +0.51R | same RS +0.29R | `leader-greens-2026-12.md` | `leader_greens` | Nothing; needs a nightly score | EARLY-EMERGENCE |
 | Fallen leader closing back over its 200-day | +0.45R | never-leaders −0.11 to +0.10R | `leader-greens-2026-12.md` | `leader_greens` | Nothing | SECOND-WAVE |
 | 10 groups furthest above their 21EMA, SPY up | +0.17R | any group +0.03R | `theme-radar-study-2026-12.md` | `analyze_group_ev.py` | Themes → Ranks, no result | GROUP-EV-FLOORS |

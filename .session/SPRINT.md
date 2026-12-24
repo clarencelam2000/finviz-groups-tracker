@@ -1066,7 +1066,7 @@ After 7d data arrives: consider adding `rank_day_delta_7d` to the delta schema (
   - ✅ **STACKED-EDGES** (owner ask 2026-12-24): RS Top 30 map on Today, ▦ chip, Lookup card, chart deck, Billboard sign; `knowledge/stacked-edges-study-2026-12.md`.
   - **ALPHA-REGISTER** (owner 2026-12-24: "hidden alpha … is no alpha. This is a requirement"): `knowledge/alpha-register.md`. Open rows, in order; the owner's words are the go-ahead, app PRs follow the usual process:
     - ⬜ **CHECKS-RESULT**, **GAP-NEAR-CARD**, **BILLBOARD-FTD-ONLY** (see BURIED-FINDINGS above).
-    - ⬜ **M40-RESULT** (Top 30 name also top 20 by close ÷ 40-day average: +1.18 vs +0.27R) and **UAR-9EMA-RESULT** (prior-low undercut with the 9EMA falling: −0.12 vs +0.31R): the result where the chip is.
+    - ⬜ **M40-RESULT** (Top 30 name also top 20 by close ÷ 40-day average: +1.18 vs +0.26R) and **UAR-9EMA-RESULT** (prior-low undercut with the 9EMA falling: −0.12 vs +0.31R): the result where the chip is.
     - ⬜ **UAR-DEPTH**: 21EMA undercut 2+ ATR off the 20-day high (+0.59 vs +0.23R): stack it on the map first.
     - ⬜ **LEADER-GREENS-CARD** (3+ green flags on a leader's 15% pullback), **STOP-WIDTH-FILL** (stop up to 0.5 ATR: good on intraday fills, level on close fills), **EARLY-EMERGENCE** (needs a nightly score), **SECOND-WAVE** (200-day reclaim of a fallen leader).
     - ⬜ **BREAK-HOLD**: a breakout that closed back under the entry, held vs sold that close.

@@ -29,8 +29,10 @@ stock a day, bought at the close. Breaks = prior day's high, stop at its low. Fu
 | Not #1 | −0.50 (1,503) | −0.13 (5,848) | +0.47 (2,754) |
 
 - **It climbs both ways.** Undercuts rise at every one of the 12 steps, across and up. Breaks rise at 11 of 12; the other is level (#1 ranked 11-30, under 0.2 to 0.2-0.5).
-- **Both eras.** The best box: undercuts +1.31R before 2022, +4.79R since; breaks +0.30R and +2.00R.
-- **Payoff.** #1 and top 10, undercuts: 12% won, +18.1R on average, losers −1.03R; ahead of the whole list in 7 of 9 years. Without its three best stocks +0.47R, against +0.14R for the list.
+- **By era.** All years together the steps hold. Before 2022 the top step slipped: #1 and top 10 went from +1.47R (0.2-0.5) to +1.31R (0.5+) on undercuts, +0.64R to +0.30R on breaks. Since 2022 the best box made +4.79R and +2.00R.
+- **The best box by itself.** Ahead of the list in 5 of 9 years on undercuts, 4 of 9 on breaks. AXTI (8 and 15 trades, Nov 2025 to Jan 2026) is over half of its total. Without AXTI: undercuts +1.43R against +0.24R for the list, breaks +0.48R against +0.11R.
+  Without its three best and three worst stocks: +0.31R against +0.16R, and +0.11R against +0.07R.
+- **Payoff of the whole #1, top 10 row**, undercuts: 12% won, winners +18.1R, losers −1.03R; ahead of the whole list in 7 of 9 years. Without its three best stocks +0.47R, against +0.14R for the list.
 - **Same day.** #1 and top 10 beat that day's other Top 30 trades by +1.43R on undercuts and +0.51R on breaks.
 
 ## The steps by correlation
@@ -52,7 +54,7 @@ Without drug, biotech and diagnostics stocks. The owner called this one: *"the t
 | #1, ranked 11-30 | +0.96R (568) | +0.18R (393) | 7 of 9 |
 | Not #1 | −0.03R (924) | −0.32R (650) | 5 of 9 |
 
-It had been kept out of the app since 2026-12-23 because a shuffle test read 10-32%. That was too strict (working agreement rule 17). It holds for #1s before 2022 (+0.89 vs +0.22R) and since (+1.66 vs +0.28R).
+It had been kept out of the app since 2026-12-23 because a shuffle test read 10-32%. That was too strict (working agreement rule 17). It holds for #1s before 2022 (+0.89 vs +0.22R) and since (+1.66 vs +0.28R). Split at top 10, that half went the other way before 2022 (+0.74 vs +0.91R), so the app shows the #1 figure.
 Not on the other undercuts: +0.26R after a close under the 9EMA, +0.34R without (§ G).
 
 ## The market sign, judged evenly
@@ -67,7 +69,7 @@ Not on the other undercuts: +0.26R after a close under the 9EMA, +0.34R without 
 | QQQ pullback: undercuts | +0.74 / +0.78R | +0.15 / +0.55R | −0.10 / +0.26R |
 
 So it goes on the Billboard, with its weak spot stated. QQQ overbought was worse for breaks in all 13 of its stretches.
-**With the map:** on evenings with the sign on, #1s ranked 11-30 and stocks that aren't #1 gained most (breaks +0.62 vs +0.03R for the first); #1 and top 10 did well either way.
+**With the map:** on evenings with the sign on, #1s ranked 11-30 and stocks that aren't #1 gained most (breaks +0.61 vs +0.03R for the first); #1 and top 10 did well either way.
 
 ## What is weaker
 
@@ -103,7 +105,7 @@ Done in the main session, no subagent for the analysis.
 
 | Finding | Result vs its baseline | Floors and checks | Where it goes | Told the owner |
 |---|---|---|---|---|
-| #1, top 10 and with SPY | Undercuts +3.10 vs +0.34R, breaks +1.19 vs +0.14R | Passed: eras, steps both ways, the same day's others on each read. Not run: fresh stocks | Today map, Picks / Lookup / Morning (▦), chart deck | 2026-12-24, chat |
+| #1, top 10 and with SPY | Undercuts +3.10 vs +0.34R, breaks +1.19 vs +0.14R | Passed: above the list in both eras, steps both ways on all years, the same day's others on each read. Weak: 5 and 4 of 9 years, one stock over half, top step slips before 2022. Not run: fresh stocks | Today map, Picks / Lookup / Morning (▦), chart deck | 2026-12-24, chat |
 | Correlation steps | Breaks −0.36 to +0.71R, undercuts −0.43 to +1.18R | Climbs with a flat middle | The map's columns, Lab | 2026-12-24, chat |
 | 21EMA undercut after a close under the 9EMA, in a #1 | +1.35 vs +0.25R | Passed: eras, 6 of 9 years, both places. Weak: shuffle test on the pooled set | The map's row for a stock already under its 9EMA | 2026-12-24, chat |
 | Leaders moving with the market | Breaks +0.47 vs +0.11R list | Passed: halves, 23 of 25 entries, even trim on breaks. Failed: even trim on Top 30 undercuts, 2021, 2026 | Billboard, tag `other` | 2026-12-24, chat |

@@ -32,7 +32,7 @@ const [fn, args, waves] = JSON.parse(process.argv[2]);
 const state = { radarWaves: waves }, window = {};
 const guideInfoBtn = id => '<i data-guide="' + id + '"></i>';
 const api = eval(grab('escapeHtml') + oneLine('_rlDay') + s.slice(s.indexOf('    const NYSE_HOLIDAYS = '), s.indexOf('    // Local-calendar date ->')) + grab('barsLastIsOpen') + grab('nyseNextSession') + grab('nyseSessionOver') + s.slice(a, b)
-  + ';({STACK_GRID, STACK_ALL, STACK_DIP, STACK_SHAPE, stackData, stackSorted, stackLines, stackLineText, stackMove, stackTodayHtml, stackDeck, stackCardHtml, stackChipHtml, stackDipText})');
+  + ';({STACK_GRID, STACK_ALL, STACK_DIP, STACK_BEST, STACK_SHAPE, stackData, stackSorted, stackLines, stackLineText, stackMove, stackTodayHtml, stackDeck, stackCardHtml, stackChipHtml, stackDipText})');
 console.log(JSON.stringify(typeof api[fn] === 'function' ? api[fn](...args) : api[fn]));
 """
 
@@ -86,9 +86,17 @@ def test_app_numbers_are_the_saved_trades(trades):
             r = x[x.p == p][R]
             assert S[mode][p] == [round((r > 0).mean() * 100), round(r[r > 0].mean(), 1), round(r[r <= 0].mean(), 2)], (mode, p)
     x = se.pick(trades, "u21")
-    for p in se.PLACES:
-        y = x[x.p == p]
+    for p, y in (("first", x[x.p != "rest"]), ("rest", x[x.p == "rest"])):
         assert D[p] == [round(y[y.u9][R].mean(), 2), round(y[~y.u9][R].mean(), 2)], p
+
+
+def test_best_box_line_is_the_saved_trades(trades):
+    for mode, b in _js("STACK_BEST").items():
+        x = se.pick(trades, mode)
+        y = x[(x.p == "lead10") & (x.k == "with")]
+        assert y.groupby("sym")[R].sum().idxmax() == b["sym"]
+        got = [y[y.date < "2022"][R].mean(), y[y.date >= "2022"][R].mean(), y[y.sym != b["sym"]][R].mean(), x[x.sym != b["sym"]][R].mean()]
+        assert [round(v, 2) for v in got] == [b["old"], b["now"], b["without"], b["listWithout"]]
 
 
 # ── The map ──────────────────────────────────────────────────────────────────
@@ -109,6 +117,7 @@ def test_card_opens_on_the_best_box_and_counts_names():
     assert h.count('class="stack-cell') == 9 and re.search(r'data-cell="lead10\|with" aria-pressed="true"', h)
     assert 'data-sym="BEST"' in h and 'data-sym="NOPE"' not in h and "Moved to a better box tonight: UP" in h
     assert "+3.10R a trade over 442 trades, whole list +0.34R" in h and "2 of 5 not placed" in h and "▶ Flip 3 charts" in h
+    assert "Without AXTI, its biggest: +1.43R, list +0.24R" in h and "winners +18.1R" in h
     assert 'data-sym="NOPE"' in _js("stackTodayHtml", RD, "breaks", "rest|own", False)
     assert "Prices end Dec 21" in _js("stackTodayHtml", RD, "breaks", None, True)
 
@@ -137,7 +146,7 @@ def test_chip_is_one_and_falls_back():
 
 
 def test_dip_line_only_after_a_close_under_the_9ema():
-    assert _js("stackDipText", _it()) == "" and "+1.85R" in _js("stackDipText", _it(u9=2)) and _js("stackDipText", _it(u9=2, up=0)) == ""
+    assert _js("stackDipText", _it()) == "" and "+1.35R" in _js("stackDipText", _it(u9=2)) and _js("stackDipText", _it(u9=2, up=0)) == ""
 
 
 def test_moves_and_deck():
