@@ -168,6 +168,14 @@ held on both +0.17R (3,857); on closes only +0.03R (2,925); on wicks only -0.09R
 | Off-list 9/21EMA reclaims | Rest | 37% / 58% / 71% | 27% | 45% | +2.7 / -2.2 | -1.9% / -2.4% | 19% / 16% / 13% |
 | Off-list 9/21EMA reclaims | Held minus the same day's rest, points | +8 / +6 / +6 | +1 | +3 | -0.1 / +0.0 | mean -1.7% / -2.4% | -1 / -2 / -1 |
 
+New 252-day high within 20 sessions, held / the rest, by how far the high was the evening before (ATR):
+
+| Trades | Under 0.5 | 0.5-1 | 1-2 | 2-4 | 4+ |
+|---|---|---|---|---|---|
+| Top 30 undercuts (main) | 79% / 80% | 78% / 78% | 66% / 62% | 48% / 40% | 24% / 23% |
+| Top 30 prior-day-high breaks | 93% / 93% | 88% / 88% | 76% / 71% | 52% / 46% | 25% / 29% |
+| Off-list 9/21EMA reclaims | nan% / nan% | nan% / 100% | 68% / 74% | 51% / 44% | 18% / 17% |
+
 ## H. As a stop or an exit (Top 30)
 
 The app's exits rerun here match the table to 0e+00R.

@@ -79,250 +79,260 @@ prior-day-high breaks, `off21` off-list 21EMA U&Rs. (`rec`, `u21`: ranked as the
 
 | Feature | What it is | Sets tested | Best showing: gap in R (own luck) | Same sign on every set |
 |---|---|---|---|---|
-| `rs` | RS rating, 1-99 | 6 | pdh1b +0.42 (1.5%) | no |
-| `rs_chg5` | RS rating now minus 5 sessions ago | 6 | pdh1b +0.43 (0.1%) | no |
-| `rs_chg20` | RS rating now minus 20 sessions ago | 6 | pdh1b +0.43 (2.3%) | no |
-| `rs_max60` | Highest RS rating in 60 sessions | 6 | pdh1b +0.51 (0.5%) | no |
-| `ret5` | 1-week return, % | 6 | uar21 -1.47 (0.1%) | no |
-| `ret21` | 1-month return, % | 6 | pdh1b +0.46 (5.5%) | yes |
-| `ret63` | 3-month return, % | 6 | pdh -0.27 (14.8%) | no |
-| `ret126` | 6-month return, % | 6 | pdh1b_fresh -0.32 (20.6%) | no |
-| `ret252` | 12-month return, % | 6 | off +0.40 (3.3%) | no |
-| `ret_12_1` | 12-month return leaving out the last month, % | 6 | pdh1b +0.31 (31.5%) | no |
-| `accel` | 1-month return minus a third of the 3-month return | 6 | pdh +0.23 (9.5%) | yes |
-| `m40` | Close / 40-day average (Stockbee momentum) | 6 | uar21 +0.93 (4.2%) | no |
-| `rsl_off` | RS line vs SPY, % below its 252-session high | 6 | pdh1b +0.35 (11.1%) | no |
-| `rsl_slope20` | RS line vs SPY, % change over 20 sessions | 6 | pdh1b +0.50 (2.1%) | yes |
-| `rsl_above21` | RS line above its own 21EMA (1/0) | 6 | on +0.39 (5.4%) | yes |
-| `beta60` | Beta to SPY over 60 sessions | 6 | pdh +0.35 (0.5%) | no |
-| `corr60` | Correlation with SPY over 60 sessions | 6 | pdh +0.85 (0.0%) | yes |
-| `rs_downdays` | Mean daily gain over SPY on SPY's down days, last 40 sessions, % | 6 | pdh -0.21 (10.7%) | no |
-| `up_share60` | Share of the last 60 sessions that closed up | 6 | off -0.51 (0.1%) | no |
+| `rs` | RS rating, 1-99 | 9 | pdh1b +0.42 (1.5%) | no |
+| `rs_chg5` | RS rating now minus 5 sessions ago | 9 | pdh1b +0.43 (0.1%) | no |
+| `rs_chg20` | RS rating now minus 20 sessions ago | 9 | pdh1b +0.43 (2.3%) | no |
+| `rs_max60` | Highest RS rating in 60 sessions | 9 | pdh1b +0.51 (0.5%) | no |
+| `ret5` | 1-week return, % | 9 | uar21 -1.47 (0.1%) | no |
+| `ret21` | 1-month return, % | 9 | top30_uar +0.73 (0.6%) | no |
+| `ret63` | 3-month return, % | 9 | pdh -0.27 (14.8%) | no |
+| `ret126` | 6-month return, % | 9 | top30_uar +0.56 (4.8%) | no |
+| `ret252` | 12-month return, % | 9 | off +0.40 (3.3%) | no |
+| `ret_12_1` | 12-month return leaving out the last month, % | 9 | pdh1b +0.31 (31.5%) | no |
+| `accel` | 1-month return minus a third of the 3-month return | 9 | held_uar -0.85 (2.8%) | no |
+| `m40` | Close / 40-day average (Stockbee momentum) | 9 | top30_uar +0.65 (1.9%) | no |
+| `rsl_off` | RS line vs SPY, % below its 252-session high | 9 | pdh1b +0.35 (11.1%) | no |
+| `rsl_slope20` | RS line vs SPY, % change over 20 sessions | 9 | top30_uar +0.71 (0.3%) | no |
+| `rsl_above21` | RS line above its own 21EMA (1/0) | 9 | on +0.39 (5.4%) | no |
+| `beta60` | Beta to SPY over 60 sessions | 9 | top30_uar +0.85 (0.1%) | no |
+| `corr60` | Correlation with SPY over 60 sessions | 9 | pdh +0.85 (0.0%) | yes |
+| `rs_downdays` | Mean daily gain over SPY on SPY's down days, last 40 sessions, % | 9 | pdh -0.21 (10.7%) | no |
+| `up_share60` | Share of the last 60 sessions that closed up | 9 | off -0.51 (0.1%) | no |
+
+### Spy pair (5)
+
+| Feature | What it is | Sets tested | Best showing: gap in R (own luck) | Same sign on every set |
+|---|---|---|---|---|
+| `pair_low` | Held a higher closing low when SPY closed at a lower one, last 20 sessions (1/0; blank when SPY made none) | 3 | top30_uar -0.08 (68.0%) | no |
+| `pair_margin` | While that holds: close above the stock's first low, ATR | 3 | held_pdh +0.51 (9.3%) | yes |
+| `pair_share5` | Share of SPY's last 5 lower closing lows it held through | 3 | top30_uar +0.26 (16.7%) | no |
+| `pair_now` | Same as pair_low without the 2-session wait: SPY under its earlier low, the stock over its own (1/0) | 3 | top30_uar -0.19 (36.5%) | no |
+| `pair_high` | Lower closing high when SPY closed at a higher one, last 20 sessions (1/0) | 3 | held_pdh +0.13 (71.2%) | no |
 
 ### Trend (18)
 
 | Feature | What it is | Sets tested | Best showing: gap in R (own luck) | Same sign on every set |
 |---|---|---|---|---|
-| `ext_e9` | Close above the 9EMA, ATR | 6 | pdh1b +0.32 (13.6%) | no |
-| `slope_e9` | 9EMA change over 5 sessions, ATR | 6 | uar21 -0.94 (4.5%) | no |
-| `ext_e21` | Close above the 21EMA, ATR | 6 | pdh1b +0.37 (10.4%) | no |
-| `slope_e21` | 21EMA change over 5 sessions, ATR | 6 | pdh1b +0.30 (24.0%) | no |
-| `ext_s50` | Close above the 50-day, ATR | 6 | pdh1b +0.31 (22.9%) | no |
-| `slope_s50` | 50-day change over 10 sessions, ATR | 6 | pdh -0.28 (10.2%) | no |
-| `ext_s200` | Close above the 200-day, ATR | 6 | pdh -0.34 (3.4%) | no |
-| `slope_s200` | 200-day change over 20 sessions, ATR | 6 | uar21 -0.62 (19.9%) | no |
-| `e9_e21` | 9EMA above the 21EMA, ATR | 6 | uar21 +0.67 (13.8%) | no |
-| `e21_s50` | 21EMA above the 50-day, ATR | 6 | pdh -0.14 (36.4%) | no |
-| `s50_s200` | 50-day above the 200-day, % | 6 | off -0.40 (4.0%) | no |
-| `tt_met` | Trend template checks passed, 0-8 | 6 | pdh -0.49 (0.5%) | no |
-| `off_high` | % below the 52-week closing high | 6 | pdh1b +0.61 (0.5%) | no |
-| `since_high` | Sessions since a 52-week closing high | 6 | pdh +0.22 (4.8%) | yes |
-| `above50_run` | Sessions in a row above the 50-day | 6 | pdh -0.34 (1.0%) | no |
-| `above200_run` | Sessions in a row above the 200-day | 6 | pdh -0.20 (14.8%) | no |
-| `off_low` | % above the 52-week closing low | 6 | off +0.35 (7.6%) | no |
-| `age` | Sessions since the stock's first bar (10-year data) | 6 | pdh +0.22 (18.2%) | no |
+| `ext_e9` | Close above the 9EMA, ATR | 9 | pdh1b +0.32 (13.6%) | no |
+| `slope_e9` | 9EMA change over 5 sessions, ATR | 9 | uar21 -0.94 (4.5%) | no |
+| `ext_e21` | Close above the 21EMA, ATR | 9 | pdh1b +0.37 (10.4%) | no |
+| `slope_e21` | 21EMA change over 5 sessions, ATR | 9 | top30_uar +0.32 (17.0%) | no |
+| `ext_s50` | Close above the 50-day, ATR | 9 | pdh1b +0.31 (22.9%) | no |
+| `slope_s50` | 50-day change over 10 sessions, ATR | 9 | pdh -0.28 (10.2%) | no |
+| `ext_s200` | Close above the 200-day, ATR | 9 | pdh -0.34 (3.4%) | no |
+| `slope_s200` | 200-day change over 20 sessions, ATR | 9 | held_pdh +0.35 (13.8%) | no |
+| `e9_e21` | 9EMA above the 21EMA, ATR | 9 | top30_uar +0.47 (6.2%) | no |
+| `e21_s50` | 21EMA above the 50-day, ATR | 9 | held_uar -0.47 (28.1%) | no |
+| `s50_s200` | 50-day above the 200-day, % | 9 | off -0.40 (4.0%) | no |
+| `tt_met` | Trend template checks passed, 0-8 | 9 | pdh -0.49 (0.5%) | no |
+| `off_high` | % below the 52-week closing high | 9 | pdh1b +0.61 (0.5%) | no |
+| `since_high` | Sessions since a 52-week closing high | 9 | pdh +0.22 (4.8%) | no |
+| `above50_run` | Sessions in a row above the 50-day | 9 | pdh -0.34 (1.0%) | no |
+| `above200_run` | Sessions in a row above the 200-day | 9 | held_pdh -0.46 (5.5%) | no |
+| `off_low` | % above the 52-week closing low | 9 | off +0.35 (7.6%) | no |
+| `age` | Sessions since the stock's first bar (10-year data) | 9 | held_pdh +0.40 (16.2%) | no |
 
 ### Volatility (24)
 
 | Feature | What it is | Sets tested | Best showing: gap in R (own luck) | Same sign on every set |
 |---|---|---|---|---|
-| `atr_pct` | ATR, % of price | 6 | uar21 +0.91 (6.3%) | no |
-| `atr_ratio50` | ATR % vs its own 50-session average | 6 | pdh1b -1.09 (0.0%) | no |
-| `contr5_20` | Average true range, last 5 sessions / last 20 | 6 | pdh1b_fresh -0.16 (43.0%) | no |
-| `range3` | 3-session high-low range, ATR | 6 | off +0.22 (22.5%) | yes |
-| `range5` | 5-session high-low range, ATR | 6 | pdh -0.08 (43.6%) | no |
-| `range10` | 10-session high-low range, ATR | 6 | pdh1b_fresh -0.40 (2.7%) | no |
-| `range20` | 20-session high-low range, ATR | 6 | uar21 +0.90 (5.5%) | no |
-| `bbw_pct` | Bollinger width, rank within its last 120 sessions (0-1) | 6 | pdh1b -0.54 (2.1%) | no |
-| `nr7` | Prior day had the narrowest range of 7 (1/0) | 6 | pdh1b -0.48 (0.0%) | no |
-| `inside` | Prior day was an inside day (1/0) | 6 | pdh1b -0.33 (1.7%) | no |
-| `close_tight3` | Spread of the last 3 closes, ATR | 6 | off +0.22 (20.5%) | no |
-| `chop14` | Choppiness Index, 14 sessions | 6 | off -0.20 (22.2%) | no |
-| `line_slope` | Slope of a 20-session trend line, ATR a day | 6 | pdh1b +0.50 (4.7%) | no |
-| `line_dev` | Scatter of closes around that line, ATR | 6 | pdh1b -0.16 (42.9%) | no |
-| `tr_cv` | Unevenness of daily ranges, 20 sessions | 6 | on -0.55 (5.1%) | no |
-| `big_bar` | Largest daily range of 20 sessions, ATR | 6 | pdh1b -0.57 (0.2%) | no |
-| `gappiness` | Average overnight gap size, ATR | 6 | pdh1b -0.17 (48.7%) | no |
-| `ema_cross40` | Times it crossed the 21EMA in 40 sessions | 6 | pdh1b -0.40 (4.9%) | no |
-| `above10_share` | Share of 20 closes above the 10EMA | 6 | uar21 +0.85 (3.9%) | yes |
-| `ll_breaks` | Share of 20 sessions that broke a 5-day low | 6 | pdh1b -0.41 (9.2%) | no |
-| `pullback_atr` | Deepest pullback in 40 sessions, ATR | 6 | pdh1b +0.23 (44.8%) | no |
-| `down_up_range` | Range on down days / up days, 20 sessions | 6 | off -0.32 (5.1%) | no |
-| `down_up_vol` | Volume on down days / up days, 20 sessions | 6 | off -0.41 (1.4%) | yes |
-| `orderly` | Orderliness score, 0-1 (radar_measures) | 6 | pdh1b +0.42 (6.5%) | no |
+| `atr_pct` | ATR, % of price | 9 | uar21 +0.91 (6.3%) | no |
+| `atr_ratio50` | ATR % vs its own 50-session average | 9 | pdh1b -1.09 (0.0%) | no |
+| `contr5_20` | Average true range, last 5 sessions / last 20 | 9 | held_uar -0.65 (7.2%) | no |
+| `range3` | 3-session high-low range, ATR | 9 | off +0.22 (22.5%) | no |
+| `range5` | 5-session high-low range, ATR | 9 | pdh -0.08 (43.6%) | no |
+| `range10` | 10-session high-low range, ATR | 9 | pdh1b_fresh -0.40 (2.7%) | no |
+| `range20` | 20-session high-low range, ATR | 9 | top30_uar +0.51 (3.2%) | no |
+| `bbw_pct` | Bollinger width, rank within its last 120 sessions (0-1) | 9 | pdh1b -0.54 (2.1%) | no |
+| `nr7` | Prior day had the narrowest range of 7 (1/0) | 9 | pdh1b -0.48 (0.0%) | no |
+| `inside` | Prior day was an inside day (1/0) | 9 | pdh1b -0.33 (1.7%) | no |
+| `close_tight3` | Spread of the last 3 closes, ATR | 9 | top30_uar -0.32 (14.7%) | no |
+| `chop14` | Choppiness Index, 14 sessions | 9 | off -0.20 (22.2%) | no |
+| `line_slope` | Slope of a 20-session trend line, ATR a day | 9 | top30_uar +0.61 (1.4%) | no |
+| `line_dev` | Scatter of closes around that line, ATR | 9 | held_uar -0.42 (22.9%) | no |
+| `tr_cv` | Unevenness of daily ranges, 20 sessions | 9 | on -0.55 (5.1%) | no |
+| `big_bar` | Largest daily range of 20 sessions, ATR | 9 | pdh1b -0.57 (0.2%) | no |
+| `gappiness` | Average overnight gap size, ATR | 9 | pdh1b -0.17 (48.7%) | no |
+| `ema_cross40` | Times it crossed the 21EMA in 40 sessions | 9 | pdh1b -0.40 (4.9%) | no |
+| `above10_share` | Share of 20 closes above the 10EMA | 9 | uar21 +0.85 (3.9%) | no |
+| `ll_breaks` | Share of 20 sessions that broke a 5-day low | 9 | pdh1b -0.41 (9.2%) | no |
+| `pullback_atr` | Deepest pullback in 40 sessions, ATR | 9 | pdh1b +0.23 (44.8%) | no |
+| `down_up_range` | Range on down days / up days, 20 sessions | 9 | off -0.32 (5.1%) | no |
+| `down_up_vol` | Volume on down days / up days, 20 sessions | 9 | off -0.41 (1.4%) | no |
+| `orderly` | Orderliness score, 0-1 (radar_measures) | 9 | pdh1b +0.42 (6.5%) | no |
 
 ### Volume (16)
 
 | Feature | What it is | Sets tested | Best showing: gap in R (own luck) | Same sign on every set |
 |---|---|---|---|---|
-| `dvol` | 20-session average dollar volume, $M | 6 | pdh1b_fresh +0.33 (6.1%) | no |
-| `dvol_rank` | Dollar volume against all stocks that day, 0 to 1 (1 = most traded) | 8 | pdh1b +0.62 (0.1%) | no |
-| `dvol_growth` | Dollar volume, 20 sessions / 120 sessions | 6 | pdh1b_fresh -0.58 (0.5%) | no |
-| `dvol_yr` | Dollar volume, 20 sessions / the 20 a year (252 sessions) earlier | 3 | pdh1b_fresh -0.52 (2.2%) | no |
-| `dvol_rank_chg60` | Change in dollar volume rank over 60 sessions, 0 to 1 scale (+ = climbing) | 3 | pdh -0.18 (13.3%) | no |
-| `dvol_new1b` | Sessions of the last 252 at $1B or more a day (20-session average) | 3 | pdh +0.54 (0.1%) | yes |
-| `price` | Share price on the screen that day, $ (later splits undone) | 6 | off -0.47 (0.7%) | no |
-| `vdry3` | 3-day volume / 50-day average | 6 | pdh1b -0.41 (4.0%) | yes |
-| `vol10_50` | 10-day volume / 50-day average | 6 | pdh1b -0.53 (0.8%) | no |
-| `rvol_prior` | Prior day's volume / 50-day average | 6 | pdh -0.15 (16.9%) | no |
-| `distribution25` | Distribution days (down on higher volume) in 25 sessions | 6 | uar21 -0.62 (7.0%) | no |
-| `accumulation25` | Up days on higher volume in 25 sessions | 6 | pdh1b -0.37 (11.0%) | no |
-| `clv5` | Where the last 5 closes sat in their ranges, -1 to +1 | 6 | on -0.50 (7.9%) | no |
-| `clv20` | Same over 20 sessions | 6 | pdh1b_fresh +0.26 (20.0%) | no |
-| `money_flow20` | Chaikin money flow, 20 sessions | 6 | pdh1b +0.32 (17.0%) | no |
-| `bigvol_up` | The heaviest day of the last 40 closed up (1/0) | 6 | pdh1b -0.33 (0.9%) | no |
+| `dvol` | 20-session average dollar volume, $M | 9 | pdh1b_fresh +0.33 (6.1%) | no |
+| `dvol_rank` | Dollar volume against all stocks that day, 0 to 1 (1 = most traded) | 11 | pdh1b +0.62 (0.1%) | no |
+| `dvol_growth` | Dollar volume, 20 sessions / 120 sessions | 9 | pdh1b_fresh -0.58 (0.5%) | no |
+| `dvol_yr` | Dollar volume, 20 sessions / the 20 a year (252 sessions) earlier | 6 | pdh1b_fresh -0.52 (2.2%) | no |
+| `dvol_rank_chg60` | Change in dollar volume rank over 60 sessions, 0 to 1 scale (+ = climbing) | 6 | pdh -0.18 (13.3%) | no |
+| `dvol_new1b` | Sessions of the last 252 at $1B or more a day (20-session average) | 6 | pdh +0.54 (0.1%) | yes |
+| `price` | Share price on the screen that day, $ (later splits undone) | 9 | off -0.47 (0.7%) | no |
+| `vdry3` | 3-day volume / 50-day average | 9 | top30_uar -0.57 (1.5%) | yes |
+| `vol10_50` | 10-day volume / 50-day average | 9 | pdh1b -0.53 (0.8%) | no |
+| `rvol_prior` | Prior day's volume / 50-day average | 9 | held_pdh -0.37 (7.4%) | no |
+| `distribution25` | Distribution days (down on higher volume) in 25 sessions | 9 | uar21 -0.62 (7.0%) | no |
+| `accumulation25` | Up days on higher volume in 25 sessions | 9 | pdh1b -0.37 (11.0%) | no |
+| `clv5` | Where the last 5 closes sat in their ranges, -1 to +1 | 9 | on -0.50 (7.9%) | no |
+| `clv20` | Same over 20 sessions | 9 | pdh1b_fresh +0.26 (20.0%) | no |
+| `money_flow20` | Chaikin money flow, 20 sessions | 9 | held_pdh -0.58 (0.6%) | no |
+| `bigvol_up` | The heaviest day of the last 40 closed up (1/0) | 9 | pdh1b -0.33 (0.9%) | no |
 
 ### Pullback (18)
 
 | Feature | What it is | Sets tested | Best showing: gap in R (own luck) | Same sign on every set |
 |---|---|---|---|---|
-| `depth20` | Prior close below the 20-session high, ATR | 6 | pdh1b -0.61 (0.6%) | no |
-| `low_depth10` | 10-session low below the 40-session high, ATR | 6 | pdh1b -0.47 (6.5%) | yes |
-| `since_hi20` | Sessions since the 20-session high | 6 | pdh1b -0.48 (2.1%) | no |
-| `since_hi60` | Sessions since the 60-session high | 6 | pdh1b_fresh +0.39 (7.3%) | no |
-| `down_days10` | Down closes in the last 10 sessions | 6 | pdh1b_fresh +0.26 (8.6%) | no |
-| `down_run` | Down closes in a row | 6 | on +0.20 (41.3%) | no |
-| `rsi14` | RSI(14) | 6 | pdh1b +0.37 (12.2%) | no |
-| `rsi2` | RSI(2) | 6 | on -0.51 (6.2%) | no |
-| `leg40` | 40-session high / low | 6 | off +0.39 (3.7%) | yes |
-| `leg_retraced` | Share of the 40-session range given back at the 10-session low | 6 | pdh1b -0.59 (2.7%) | yes |
-| `low10_vs50` | 10-session low above the 50-day, ATR | 6 | pdh1b +0.42 (14.1%) | no |
-| `worst_day10` | Worst one-day drop in 10 sessions, ATR | 6 | pdh1b -0.48 (2.1%) | no |
-| `spike40` | Largest one-day gain in 40 sessions, ATR | 6 | pdh1b -0.68 (0.1%) | no |
-| `gaps_up60` | Up gaps of 0.5 ATR or more left open that day, 60 sessions | 6 | pdh1b_fresh -0.33 (6.0%) | no |
-| `gaps_dn60` | Down gaps of 0.5 ATR or more left open that day, 60 sessions | 6 | off +0.20 (17.5%) | no |
-| `bursts60` | Days up 4%+ on higher volume in 60 sessions | 6 | on +0.69 (1.3%) | no |
-| `higher_low` | 10-session low above the 10 sessions before it (1/0) | 6 | pdh1b +0.31 (6.5%) | yes |
-| `tests50` | Days whose low came within 0.25 ATR of the 50-day, 40 sessions | 6 | pdh1b_fresh -0.34 (6.3%) | no |
+| `depth20` | Prior close below the 20-session high, ATR | 9 | pdh1b -0.61 (0.6%) | no |
+| `low_depth10` | 10-session low below the 40-session high, ATR | 9 | pdh1b -0.47 (6.5%) | no |
+| `since_hi20` | Sessions since the 20-session high | 9 | held_uar +0.85 (0.7%) | no |
+| `since_hi60` | Sessions since the 60-session high | 9 | pdh1b_fresh +0.39 (7.3%) | no |
+| `down_days10` | Down closes in the last 10 sessions | 9 | pdh1b_fresh +0.26 (8.6%) | no |
+| `down_run` | Down closes in a row | 9 | on +0.20 (41.3%) | no |
+| `rsi14` | RSI(14) | 9 | pdh1b +0.37 (12.2%) | no |
+| `rsi2` | RSI(2) | 9 | on -0.51 (6.2%) | no |
+| `leg40` | 40-session high / low | 9 | off +0.39 (3.7%) | no |
+| `leg_retraced` | Share of the 40-session range given back at the 10-session low | 9 | pdh1b -0.59 (2.7%) | no |
+| `low10_vs50` | 10-session low above the 50-day, ATR | 9 | pdh1b +0.42 (14.1%) | no |
+| `worst_day10` | Worst one-day drop in 10 sessions, ATR | 9 | pdh1b -0.48 (2.1%) | no |
+| `spike40` | Largest one-day gain in 40 sessions, ATR | 9 | pdh1b -0.68 (0.1%) | no |
+| `gaps_up60` | Up gaps of 0.5 ATR or more left open that day, 60 sessions | 9 | held_pdh +0.42 (1.0%) | no |
+| `gaps_dn60` | Down gaps of 0.5 ATR or more left open that day, 60 sessions | 9 | held_uar -0.44 (8.8%) | no |
+| `bursts60` | Days up 4%+ on higher volume in 60 sessions | 9 | top30_uar +0.75 (0.7%) | no |
+| `higher_low` | 10-session low above the 10 sessions before it (1/0) | 9 | top30_uar +0.56 (0.8%) | no |
+| `tests50` | Days whose low came within 0.25 ATR of the 50-day, 40 sessions | 9 | pdh1b_fresh -0.34 (6.3%) | no |
 
 ### Entry day (18)
 
 | Feature | What it is | Sets tested | Best showing: gap in R (own luck) | Same sign on every set |
 |---|---|---|---|---|
-| `d_change` | Entry day's change, ATR | 6 | pdh +1.61 (0.0%) | yes |
-| `d_gap` | Entry day's opening gap, ATR | 6 | pdh +0.22 (2.1%) | no |
-| `d_range` | Entry day's range, ATR | 6 | off +0.22 (20.4%) | no |
-| `d_close_pos` | Where it closed in the day's range, 0-1 | 6 | pdh +1.34 (0.0%) | no |
-| `d_body` | Close minus open, ATR | 6 | pdh +1.54 (0.0%) | yes |
-| `d_rvol` | Entry day's volume / 50-day average | 6 | pdh +0.25 (1.7%) | yes |
-| `d_vol_vs_prior` | Entry day's volume / the day before's | 6 | pdh +0.34 (0.0%) | yes |
-| `d_over_pdh` | Closed over the prior day's high (1/0) | 6 | pdh +0.97 (0.0%) | no |
-| `d_over_hi5` | Closed over the 5-day high (1/0) | 6 | pdh +0.74 (0.0%) | yes |
-| `d_under_pdl` | Went under the prior day's low (1/0) | 6 | pdh -1.38 (0.0%) | no |
-| `d_vs_spy` | Entry day's % change minus SPY's | 6 | pdh +1.38 (0.0%) | yes |
-| `d_mas_above` | Averages it closed above (9, 21, 50, 200) | 6 | pdh +0.74 (0.0%) | no |
-| `d_mas_won` | Averages it closed above that it was under the day before | 6 | pdh +0.42 (0.0%) | no |
-| `d_ext21` | Entry close above the 21EMA, ATR | 6 | pdh +0.89 (0.0%) | yes |
-| `d_ext50` | Entry close above the 50-day, ATR | 6 | pdh +0.67 (0.0%) | yes |
-| `d_spy` | SPY's change that day, % | 6 | pdh +0.71 (0.0%) | no |
-| `d_breadth` | Share of all stocks up that day | 6 | pdh +0.59 (0.0%) | yes |
-| `d_weekday` | Day of the week, Monday 0 | 6 | uar21 +0.60 (7.1%) | no |
+| `d_change` | Entry day's change, ATR | 9 | held_pdh +1.59 (0.0%) | yes |
+| `d_gap` | Entry day's opening gap, ATR | 9 | held_pdh +0.45 (2.0%) | no |
+| `d_range` | Entry day's range, ATR | 9 | held_pdh -0.30 (12.7%) | no |
+| `d_close_pos` | Where it closed in the day's range, 0-1 | 9 | held_pdh +1.28 (0.0%) | no |
+| `d_body` | Close minus open, ATR | 9 | held_pdh +1.37 (0.0%) | yes |
+| `d_rvol` | Entry day's volume / 50-day average | 9 | pdh +0.25 (1.7%) | no |
+| `d_vol_vs_prior` | Entry day's volume / the day before's | 9 | pdh +0.34 (0.0%) | no |
+| `d_over_pdh` | Closed over the prior day's high (1/0) | 9 | held_pdh +0.94 (0.0%) | no |
+| `d_over_hi5` | Closed over the 5-day high (1/0) | 9 | pdh +0.74 (0.0%) | no |
+| `d_under_pdl` | Went under the prior day's low (1/0) | 9 | held_pdh -1.38 (0.0%) | no |
+| `d_vs_spy` | Entry day's % change minus SPY's | 9 | held_pdh +1.25 (0.0%) | yes |
+| `d_mas_above` | Averages it closed above (9, 21, 50, 200) | 9 | held_pdh +0.89 (0.0%) | no |
+| `d_mas_won` | Averages it closed above that it was under the day before | 9 | pdh +0.42 (0.0%) | no |
+| `d_ext21` | Entry close above the 21EMA, ATR | 9 | held_pdh +0.91 (0.0%) | yes |
+| `d_ext50` | Entry close above the 50-day, ATR | 9 | pdh +0.67 (0.0%) | yes |
+| `d_spy` | SPY's change that day, % | 9 | pdh +0.71 (0.0%) | no |
+| `d_breadth` | Share of all stocks up that day | 9 | pdh +0.59 (0.0%) | yes |
+| `d_weekday` | Day of the week, Monday 0 | 9 | top30_uar +0.33 (4.3%) | no |
 
 ### Group (21)
 
 | Feature | What it is | Sets tested | Best showing: gap in R (own luck) | Same sign on every set |
 |---|---|---|---|---|
-| `ind_ret20` | Industry's 20-session return, % | 6 | uar21 -1.08 (4.2%) | no |
-| `ind_rank20` | Industry's rank by that return, 1 = best | 6 | uar21 -1.11 (2.1%) | no |
-| `ind_p21` | Industry: % of stocks above the 21EMA | 6 | off -0.23 (33.6%) | no |
-| `ind_p21_chg10` | Industry: change in that share over 10 sessions | 6 | off -0.18 (40.2%) | no |
-| `ind_p50` | Industry: % of stocks above the 50-day | 6 | pdh1b_fresh -0.18 (48.4%) | no |
-| `ind_hi20` | Industry: % of stocks at a 20-session high | 6 | pdh1b_fresh -0.19 (28.5%) | no |
-| `ind_ext21` | Industry basket above its 21EMA, % | 6 | uar21 -0.84 (11.5%) | no |
-| `ind_flow` | Industry: share of dollar volume on up days | 6 | pdh1b +0.37 (14.8%) | no |
-| `ind_dvol` | Industry: dollar volume, 10 / 50 sessions | 6 | pdh -0.34 (1.9%) | yes |
-| `ind_leader` | Stock's RS rank inside its industry, 1 = best | 6 | pdh +0.31 (0.1%) | no |
-| `ind_first` | Highest RS score in its industry, ties broken by the unrounded score (1/0) | 6 | pdh +0.32 (0.0%) | no |
-| `ind_on_list` | Stocks from its industry on the Top 30 | 6 | pdh1b +0.65 (0.0%) | no |
-| `th_ret20` | Best theme's 20-session return, % | 6 | pdh +0.27 (29.0%) | no |
-| `th_rank20` | Best theme's rank by that return, 1 = best | 6 | on +0.90 (1.5%) | no |
-| `th_p21` | Best theme: % of stocks above the 21EMA | 6 | on -0.76 (7.9%) | no |
-| `th_p21_chg10` | Best theme: change in that share over 10 sessions | 6 | pdh -0.34 (8.0%) | no |
-| `th_p50` | Best theme: % of stocks above the 50-day | 6 | on -0.44 (33.8%) | no |
-| `th_hi20` | Best theme: % of stocks at a 20-session high | 6 | uar21 -0.99 (13.7%) | no |
-| `th_ext21` | Best theme basket above its 21EMA, % | 6 | on -1.20 (0.9%) | no |
-| `th_flow` | Best theme: share of dollar volume on up days | 6 | pdh1b +0.44 (9.9%) | no |
-| `th_dvol` | Best theme: dollar volume, 10 / 50 sessions | 6 | on -0.48 (26.3%) | no |
+| `ind_ret20` | Industry's 20-session return, % | 9 | uar21 -1.08 (4.2%) | no |
+| `ind_rank20` | Industry's rank by that return, 1 = best | 9 | held_uar -1.42 (0.0%) | no |
+| `ind_p21` | Industry: % of stocks above the 21EMA | 9 | off -0.23 (33.6%) | no |
+| `ind_p21_chg10` | Industry: change in that share over 10 sessions | 9 | held_uar +0.59 (17.4%) | no |
+| `ind_p50` | Industry: % of stocks above the 50-day | 9 | held_uar -0.44 (32.9%) | no |
+| `ind_hi20` | Industry: % of stocks at a 20-session high | 9 | pdh1b_fresh -0.19 (28.5%) | no |
+| `ind_ext21` | Industry basket above its 21EMA, % | 9 | uar21 -0.84 (11.5%) | no |
+| `ind_flow` | Industry: share of dollar volume on up days | 9 | held_uar -0.67 (9.8%) | no |
+| `ind_dvol` | Industry: dollar volume, 10 / 50 sessions | 9 | held_pdh -0.65 (1.6%) | yes |
+| `ind_leader` | Stock's RS rank inside its industry, 1 = best | 9 | top30_uar +0.90 (0.0%) | no |
+| `ind_first` | Highest RS score in its industry, ties broken by the unrounded score (1/0) | 9 | top30_uar +0.78 (0.0%) | no |
+| `ind_on_list` | Stocks from its industry on the Top 30 | 9 | pdh1b +0.65 (0.0%) | no |
+| `th_ret20` | Best theme's 20-session return, % | 9 | held_pdh +0.37 (27.2%) | no |
+| `th_rank20` | Best theme's rank by that return, 1 = best | 9 | on +0.90 (1.5%) | no |
+| `th_p21` | Best theme: % of stocks above the 21EMA | 9 | on -0.76 (7.9%) | no |
+| `th_p21_chg10` | Best theme: change in that share over 10 sessions | 9 | pdh -0.34 (8.0%) | no |
+| `th_p50` | Best theme: % of stocks above the 50-day | 9 | on -0.44 (33.8%) | no |
+| `th_hi20` | Best theme: % of stocks at a 20-session high | 9 | held_uar +0.96 (6.5%) | no |
+| `th_ext21` | Best theme basket above its 21EMA, % | 9 | on -1.20 (0.9%) | no |
+| `th_flow` | Best theme: share of dollar volume on up days | 9 | pdh1b +0.44 (9.9%) | no |
+| `th_dvol` | Best theme: dollar volume, 10 / 50 sessions | 9 | top30_uar -0.41 (26.0%) | no |
 
 ### Market (24)
 
 | Feature | What it is | Sets tested | Best showing: gap in R (own luck) | Same sign on every set |
 |---|---|---|---|---|
-| `spy_ext21` | SPY above its 21EMA, % | 6 | on -0.75 (4.5%) | no |
-| `spy_ext50` | SPY above its 50-day, % | 6 | on -0.75 (5.6%) | yes |
-| `spy_ext200` | SPY above its 200-day, % | 6 | pdh1b -0.92 (1.7%) | yes |
-| `spy_ret20` | SPY 20-session return, % | 6 | on -0.48 (21.0%) | no |
-| `spy_dd` | SPY below its 52-week closing high, % | 6 | pdh -0.51 (5.4%) | yes |
-| `spy_vol20` | SPY daily volatility, 20 sessions, % | 6 | pdh +0.22 (42.2%) | yes |
-| `qqq_ext21` | QQQ above its 21EMA, % | 6 | on -1.21 (0.1%) | no |
-| `qqq_ext50` | QQQ above its 50-day, % | 6 | on -1.11 (0.4%) | yes |
-| `qqq_ext200` | QQQ above its 200-day, % | 6 | pdh1b_fresh -0.70 (3.2%) | yes |
-| `qqq_ret20` | QQQ 20-session return, % | 6 | on -1.00 (0.9%) | no |
-| `qqq_dd` | QQQ below its 52-week closing high, % | 6 | on -0.63 (11.4%) | yes |
-| `qqq_vol20` | QQQ daily volatility, 20 sessions, % | 6 | uar21 +0.59 (39.6%) | no |
-| `qqq_rsi` | QQQ RSI(14) | 6 | uar21 -1.83 (0.4%) | no |
-| `qqq_vs_spy20` | QQQ minus SPY, 20-session return | 6 | uar21 -1.79 (0.2%) | no |
-| `breadth21` | % of all stocks above the 21-day | 6 | on -0.63 (9.0%) | no |
-| `breadth21_chg10` | Change in that share over 10 sessions | 6 | on -0.39 (22.9%) | no |
-| `breadth50` | % of all stocks above the 50-day | 6 | pdh1b +0.24 (50.8%) | no |
-| `breadth50_chg10` | Change in that share over 10 sessions | 6 | on -0.66 (5.5%) | no |
-| `breadth200` | % of all stocks above the 200-day | 6 | pdh -0.37 (16.8%) | yes |
-| `breadth200_chg10` | Change in that share over 10 sessions | 6 | on -0.69 (4.2%) | no |
-| `nh_nl` | % of all stocks at a 52-week high minus % at a low | 6 | uar21 -1.01 (7.5%) | no |
-| `list_ret20` | Top 30 list: median 20-session return, % | 6 | uar21 -0.99 (10.0%) | no |
-| `list_under21` | Top 30 list: share under the 21EMA | 6 | uar21 +0.96 (6.1%) | no |
-| `list_follow5` | How the Top 30 of 5 sessions ago has done since, median % | 6 | uar21 -1.40 (0.7%) | yes |
+| `spy_ext21` | SPY above its 21EMA, % | 9 | on -0.75 (4.5%) | no |
+| `spy_ext50` | SPY above its 50-day, % | 9 | on -0.75 (5.6%) | yes |
+| `spy_ext200` | SPY above its 200-day, % | 9 | pdh1b -0.92 (1.7%) | yes |
+| `spy_ret20` | SPY 20-session return, % | 9 | on -0.48 (21.0%) | no |
+| `spy_dd` | SPY below its 52-week closing high, % | 9 | pdh -0.51 (5.4%) | yes |
+| `spy_vol20` | SPY daily volatility, 20 sessions, % | 9 | pdh +0.22 (42.2%) | yes |
+| `qqq_ext21` | QQQ above its 21EMA, % | 9 | on -1.21 (0.1%) | no |
+| `qqq_ext50` | QQQ above its 50-day, % | 9 | on -1.11 (0.4%) | yes |
+| `qqq_ext200` | QQQ above its 200-day, % | 9 | pdh1b_fresh -0.70 (3.2%) | yes |
+| `qqq_ret20` | QQQ 20-session return, % | 9 | on -1.00 (0.9%) | no |
+| `qqq_dd` | QQQ below its 52-week closing high, % | 9 | on -0.63 (11.4%) | yes |
+| `qqq_vol20` | QQQ daily volatility, 20 sessions, % | 9 | uar21 +0.59 (39.6%) | no |
+| `qqq_rsi` | QQQ RSI(14) | 9 | uar21 -1.83 (0.4%) | no |
+| `qqq_vs_spy20` | QQQ minus SPY, 20-session return | 9 | uar21 -1.79 (0.2%) | no |
+| `breadth21` | % of all stocks above the 21-day | 9 | on -0.63 (9.0%) | no |
+| `breadth21_chg10` | Change in that share over 10 sessions | 9 | held_uar +0.65 (19.4%) | no |
+| `breadth50` | % of all stocks above the 50-day | 9 | pdh1b +0.24 (50.8%) | no |
+| `breadth50_chg10` | Change in that share over 10 sessions | 9 | on -0.66 (5.5%) | no |
+| `breadth200` | % of all stocks above the 200-day | 9 | pdh -0.37 (16.8%) | yes |
+| `breadth200_chg10` | Change in that share over 10 sessions | 9 | on -0.69 (4.2%) | no |
+| `nh_nl` | % of all stocks at a 52-week high minus % at a low | 9 | uar21 -1.01 (7.5%) | no |
+| `list_ret20` | Top 30 list: median 20-session return, % | 9 | uar21 -0.99 (10.0%) | no |
+| `list_under21` | Top 30 list: share under the 21EMA | 9 | uar21 +0.96 (6.1%) | no |
+| `list_follow5` | How the Top 30 of 5 sessions ago has done since, median % | 9 | uar21 -1.40 (0.7%) | no |
 
 ### List (6)
 
 | Feature | What it is | Sets tested | Best showing: gap in R (own luck) | Same sign on every set |
 |---|---|---|---|---|
-| `since_list` | Sessions since it was on the Top 30 (0 = on it) | 6 | pdh1b -0.53 (0.4%) | no |
-| `list_days20` | Days on the Top 30 in the last 20 | 6 | pdh1b +0.41 (2.9%) | no |
-| `list_days120` | Days on the Top 30 in the last 120 | 6 | off -0.20 (24.0%) | no |
-| `list_first` | Sessions since it first joined within the last 250 | 6 | pdh -0.26 (2.8%) | yes |
-| `rs_off_best25` | RS rating below its best of 25 sessions | 6 | on -0.58 (0.3%) | no |
-| `vs_last_list` | Price vs its last close on the Top 30, ATR | 6 | pdh1b +0.66 (0.2%) | yes |
+| `since_list` | Sessions since it was on the Top 30 (0 = on it) | 9 | pdh1b -0.53 (0.4%) | no |
+| `list_days20` | Days on the Top 30 in the last 20 | 9 | pdh1b +0.41 (2.9%) | no |
+| `list_days120` | Days on the Top 30 in the last 120 | 9 | off -0.20 (24.0%) | no |
+| `list_first` | Sessions since it first joined within the last 250 | 9 | held_pdh -0.81 (0.0%) | yes |
+| `rs_off_best25` | RS rating below its best of 25 sessions | 9 | on -0.58 (0.3%) | no |
+| `vs_last_list` | Price vs its last close on the Top 30, ATR | 9 | pdh1b +0.66 (0.2%) | yes |
 
 ### Weekly (27)
 
 | Feature | What it is | Sets tested | Best showing: gap in R (own luck) | Same sign on every set |
 |---|---|---|---|---|
-| `w_vol10` | Last week's volume / its 10-week average (per session) | 8 | pdh1b -0.80 (0.0%) | no |
-| `w_vol3_10` | Last 3 weeks' volume / 10-week average | 8 | pdh1b -0.58 (0.2%) | no |
-| `w_vol_low10` | Last week's volume was the lowest of 10 weeks (1/0) | 8 | pdh1b +0.65 (0.1%) | no |
-| `w_updown_vol10` | Share of 10 weeks' volume traded in up weeks | 8 | off21 +1.18 (1.8%) | no |
-| `w_accum10` | Up weeks minus down weeks on above-average volume, last 10 | 8 | off21 +0.96 (1.6%) | no |
-| `w_heaviest_up` | The heaviest week of the last 26 closed up (1/0) | 8 | pdh -0.12 (8.4%) | no |
-| `w_since_heaviest` | Weeks since the heaviest week of the last 26 | 8 | pdh1b_fresh +0.60 (0.5%) | no |
-| `w_dvol4_26` | Dollar volume, last 4 weeks / 26 weeks | 8 | pdh1b_fresh -0.59 (0.4%) | no |
-| `w_down_vol` | Volume in the last down week / the last up week | 8 | rec -0.24 (19.9%) | no |
-| `wtd_vol` | This week so far: volume per session / 10-week average | 8 | uar -0.55 (2.9%) | yes |
-| `wtd_ret` | This week so far, % (for a Monday entry, the full week before) | 8 | uar -0.42 (10.0%) | no |
-| `w_run_up` | Weeks up in a row | 8 | pdh1b_fresh +0.18 (18.9%) | no |
-| `w_run_down` | Weeks down in a row | 8 | pdh1b -0.24 (16.6%) | no |
-| `w_up13` | Up weeks in the last 13 | 8 | rec -0.15 (36.1%) | no |
-| `w_ext10` | Close vs the 10-week average, weekly ATRs | 8 | uar +0.47 (9.4%) | no |
-| `w_slope10` | 10-week average, % change over 4 weeks | 8 | pdh -0.36 (4.6%) | no |
-| `w_ext40` | Close vs the 40-week average, % | 8 | uar +0.58 (7.3%) | no |
-| `w_above10_run` | Weeks in a row closing above the 10-week average | 8 | uar -0.41 (10.6%) | no |
-| `w_test10` | Weeks of the last 10 that touched the 10-week average and closed above it | 8 | off21 -0.58 (13.5%) | no |
-| `w_inside` | Last week traded inside the week before (1/0) | 8 | pdh1b_fresh +0.27 (9.9%) | no |
-| `w_tight3` | Spread of the last 3 weekly closes, weekly ATRs | 8 | pdh1b -0.46 (2.8%) | no |
-| `w_range` | Last week's range / its 10-week average | 8 | pdh1b -0.52 (1.2%) | no |
-| `w_close_pos` | Where last week closed in its range, 0 low to 1 high | 8 | u21 -1.23 (0.9%) | no |
-| `w_body` | Last week's close vs its open, weekly ATRs | 8 | u21 -0.61 (20.9%) | no |
-| `w_since_hi52` | Weeks since the highest weekly close of 52 | 8 | pdh +0.27 (0.7%) | no |
-| `w_rsi14` | Weekly RSI(14) | 8 | pdh -0.26 (8.7%) | no |
-| `w_rsl_hi26` | RS line vs SPY at a 26-week weekly high (1/0) | 8 | uar +0.25 (14.7%) | no |
+| `w_vol10` | Last week's volume / its 10-week average (per session) | 11 | pdh1b -0.80 (0.0%) | no |
+| `w_vol3_10` | Last 3 weeks' volume / 10-week average | 11 | pdh1b -0.58 (0.2%) | no |
+| `w_vol_low10` | Last week's volume was the lowest of 10 weeks (1/0) | 11 | pdh1b +0.65 (0.1%) | no |
+| `w_updown_vol10` | Share of 10 weeks' volume traded in up weeks | 11 | off21 +1.18 (1.8%) | no |
+| `w_accum10` | Up weeks minus down weeks on above-average volume, last 10 | 11 | off21 +0.96 (1.6%) | no |
+| `w_heaviest_up` | The heaviest week of the last 26 closed up (1/0) | 11 | held_pdh +0.40 (0.5%) | no |
+| `w_since_heaviest` | Weeks since the heaviest week of the last 26 | 11 | pdh1b_fresh +0.60 (0.5%) | no |
+| `w_dvol4_26` | Dollar volume, last 4 weeks / 26 weeks | 11 | pdh1b_fresh -0.59 (0.4%) | no |
+| `w_down_vol` | Volume in the last down week / the last up week | 11 | held_uar +0.92 (1.3%) | no |
+| `wtd_vol` | This week so far: volume per session / 10-week average | 11 | uar -0.55 (2.9%) | yes |
+| `wtd_ret` | This week so far, % (for a Monday entry, the full week before) | 11 | uar -0.42 (10.0%) | no |
+| `w_run_up` | Weeks up in a row | 11 | pdh1b_fresh +0.18 (18.9%) | no |
+| `w_run_down` | Weeks down in a row | 11 | pdh1b -0.24 (16.6%) | no |
+| `w_up13` | Up weeks in the last 13 | 11 | held_pdh +0.22 (24.2%) | no |
+| `w_ext10` | Close vs the 10-week average, weekly ATRs | 11 | top30_uar +0.44 (9.3%) | no |
+| `w_slope10` | 10-week average, % change over 4 weeks | 11 | pdh -0.36 (4.6%) | no |
+| `w_ext40` | Close vs the 40-week average, % | 11 | uar +0.58 (7.3%) | no |
+| `w_above10_run` | Weeks in a row closing above the 10-week average | 11 | uar -0.41 (10.6%) | no |
+| `w_test10` | Weeks of the last 10 that touched the 10-week average and closed above it | 11 | held_pdh -0.41 (2.5%) | no |
+| `w_inside` | Last week traded inside the week before (1/0) | 11 | held_uar +0.71 (2.5%) | no |
+| `w_tight3` | Spread of the last 3 weekly closes, weekly ATRs | 11 | pdh1b -0.46 (2.8%) | no |
+| `w_range` | Last week's range / its 10-week average | 11 | pdh1b -0.52 (1.2%) | no |
+| `w_close_pos` | Where last week closed in its range, 0 low to 1 high | 11 | u21 -1.23 (0.9%) | no |
+| `w_body` | Last week's close vs its open, weekly ATRs | 11 | held_uar +0.79 (2.2%) | no |
+| `w_since_hi52` | Weeks since the highest weekly close of 52 | 11 | pdh +0.27 (0.7%) | no |
+| `w_rsi14` | Weekly RSI(14) | 11 | pdh -0.26 (8.7%) | no |
+| `w_rsl_hi26` | RS line vs SPY at a 26-week weekly high (1/0) | 11 | uar +0.25 (14.7%) | no |
 
 ### Trade (5)
 
 | Feature | What it is | Sets tested | Best showing: gap in R (own luck) | Same sign on every set |
 |---|---|---|---|---|
-| `stop_atr` | Stop width, ATR | 6 | pdh1b +0.34 (4.2%) | yes |
-| `stop_pct` | Stop width, % of price | 6 | uar21 +0.85 (5.6%) | no |
+| `stop_atr` | Stop width, ATR | 9 | held_uar +1.21 (0.0%) | yes |
+| `stop_pct` | Stop width, % of price | 9 | held_uar +1.10 (0.1%) | no |
 | `days_under` | Closes under the average before the reclaim | 2 | on +0.13 (57.8%) | yes |
-| `is_e21` | Reclaimed the 21EMA, not only the 9EMA (1/0) | 2 | off +0.08 (45.1%) | yes |
-| `same_day` | Trades of this set that day | 6 | pdh +0.53 (0.1%) | no |
+| `is_e21` | Reclaimed the 21EMA, not only the 9EMA (1/0) | 4 | off +0.08 (45.1%) | yes |
+| `same_day` | Trades of this set that day | 9 | pdh +0.53 (0.1%) | no |
 <!-- table:end -->
