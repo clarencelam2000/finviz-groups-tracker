@@ -44,16 +44,44 @@ One comparison each. #1 was found among 165 features, so the luck figure of that
 - **Limits.** 100 shuffles on the 10-year table, so a luck of 5% could be 3 to 7. Few quarters (about 19 a half) make that test strict. Today's
   members and industries, so names that died are missing.
 
+## Worth another look, with the luck test off (REVISIT-LIST, 2026-12-24)
+
+Owner: "if we reduce strictness, what can we mark as something to revisit and have potential to actually have alpha?" The same rules on 21EMA and
+50-day undercuts, scored on R only (`entries_exits/rule_shortlist.md`): +0.15R over the same day's others and ahead in 7+ years, above zero in
+both halves and with months counted equally. 327 of about 12,800 pass, some of them repeats of one rule and most versions of a few ideas.
+`rule_shortlist_check.md` then reads each idea on **never searched** trades (weeks with no industry burst: same stocks and years, so a second look,
+not proof) and on the app's **Top 30, which is not fresh evidence**: most of those trades were in the search too. Idea against the rest of its pool:
+
+| Order | Idea | Exit | Searched | Never searched | On the Top 30 |
+|---|---|---|---|---|---|
+| 1 | 21EMA undercut in a stock trading $1B+ a day | 50-day | +0.20 vs +0.05R | +0.27 vs +0.03R | +1.19 vs +0.20R; app's exits **+0.60 vs +0.14R** (564 trades) |
+| 2 | 50-day undercut in a wide mover (ADR 4.5%+; 4.6%+ on the Top 30) | 50-day | +0.43 vs +0.07R | +0.37 vs +0.05R | +0.58 vs +0.16R (1,129); level since 2022 (+0.36 vs +0.40R) |
+| 3 | 21EMA undercut in a wide mover (ADR 4.6%+) | 50-day | +0.25 vs +0.01R | +0.35 vs 0.00R, ahead 9 of 10 years | +0.33 vs +0.24R; behind since 2022 (+0.12 vs +0.81R) |
+| 4 | Idea 2 in an industry with 4+ burst days in 20 | 50-day | +0.58 vs +0.08R | can't be tested there | not read |
+| 5 | 50-day undercut, stop within 0.36 ATR, behind its group | 21EMA | +0.48 vs +0.07R | +0.15 vs +0.04R | not read |
+| Drop | 50-day undercut with a tight stop alone | 21EMA | +0.21 vs +0.05R | −0.02 vs +0.06R | not read |
+
+**Idea 1 up close** (Top 30, app's exits): ahead of the rest in 8 of 9 years (all but 2019; 2026 so far −0.15 vs −0.37R). With the 21EMA exit it misses
+the bar in the searched trades (+0.09 vs +0.03R, 5 of 10 years). 504 of the 564 trades were in the search; the 52 known to be outside it made
++1.17 vs +0.33R. One trade per stock per week +0.42 vs +0.13R; without SMCI (7 trades, +137R) +0.36R. More volume isn't steadily better:
+$500M to $1B +0.10R, $1B to $2B +1.03R, $2B+ +0.23R. Off the list it adds nothing.
+
+Next test for 1: other entries, the cutoff (the steps above are uneven), and beside #1 in its industry.
+
 ## Where each finding goes
 
 | Finding | Passes the bar? | Where it goes | Why | Told the owner |
 |---|---|---|---|---|
 | 50-day undercut and rally beats the same days' other trades, +0.08 vs −0.02R | Yes, luck under 1% | Ledger 218; already an app setup | Confirms it | 2026-12-24 |
 | Wide movers, industry rank and frequent bursts add nothing sure | No | `knowledge/` only | Inside luck once months count together | 2026-12-24 |
+| $1B+ a day on Top 30 21EMA undercuts, +0.60 vs +0.14R | Not yet: 564 trades, mostly seen in the search, no luck test | SPRINT REVISIT-LIST | First in line to test | 2026-12-24 |
 | Picks filters | No | `knowledge/` only | 48 dates | 2026-12-24 |
 | Off-list reclaims and #1 in industry pass the stricter test | Yes | Already on Today and Picks | Confirms them | 2026-12-24 |
 
 ## Rerun
+
+The shortlist: `python3 scripts/shortlist_rules.py --trades /tmp/stages.pkl --md knowledge/entries_exits/rule_shortlist.md` (several minutes), then with
+`--check --app /tmp/ee_app/top30/trades.pkl --md knowledge/entries_exits/rule_shortlist_check.md` (~5 s; check figure: +0.60R on 564).
 
 ```bash
 python3 scripts/analyze_radar_stages.py --bars-cache /tmp/bars10y --trades-out /tmp/stages.pkl
