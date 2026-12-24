@@ -1,6 +1,28 @@
 {
-  "current": "2026.12.24.2",
+  "current": "2026.12.24.3",
   "releases": [
+    {
+      "version": "2026.12.24.3",
+      "date": "2026-12-24",
+      "title": "Charts: weekly above daily, linked",
+      "tag": "feature",
+      "tab": "lookup",
+      "why": "See where a day sits in the bigger trend without switching back and forth.",
+      "go": "#lookup/NVDA",
+      "shots": [
+        {
+          "src": "whatsnew/2026-12-24-linked.webp",
+          "w": 780,
+          "h": 1200,
+          "cap": "NVDA: weekly over daily, one week marked on both"
+        }
+      ],
+      "notes": [
+        "Charts: in full screen (⛶), + Weekly adds a small weekly chart over the daily one; slide on either and the other marks that week",
+        "Charts: on 1D and 5D the button is + Daily; slide the intraday chart and its day lights up on the daily one",
+        "Charts: lift your finger on an earlier week and the daily chart goes there; Zoom out returns"
+      ]
+    },
     {
       "version": "2026.12.24.2",
       "date": "2026-12-24",
