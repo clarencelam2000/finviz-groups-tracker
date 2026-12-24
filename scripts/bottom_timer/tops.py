@@ -1,10 +1,10 @@
 """Top timer: composite of complacency + deterioration near highs. Hillclimb on 1991-2016, test 2017-2026.
 Usage: python3 tops.py <restarts> <iters> <seed>"""
-import sys, json, warnings, time
+import sys, json, warnings
 warnings.filterwarnings("ignore")
 import numpy as np, pandas as pd
 from multiprocessing import Pool
-from model import get_data, label_tops, fwd_table
+from model import get_data, label_tops
 from features import rz
 
 C, Lo, H, f, Z = get_data()

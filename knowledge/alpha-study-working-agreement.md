@@ -377,11 +377,14 @@ The quotes above are the owner's. Everything below in this rule is ours.
   pay, how it was judged) go into the repo in the same session, even when the study ran in a channel without the repo.
   An input that can't be refetched byte for byte (a bar cache, a pickle) goes on the `research-data` branch with its
   sha256 (findings-index § Data).
-- **"Alpha" here, our reading:** a finding that passes rule 15's floors. Such a finding gets a place on a trading screen
-  (card, marker, billboard sign, alert) built or on the sprint board with an owner-tier PR, in the same study or the
-  next one. A finding whose floors were "not run" gets them run or a sprint row (rule 15 already says so); a finding that
-  failed them stays in Lab. If the owner means something wider (for example a failed-floor finding shown with its
-  failure), this reading is the part to change.
+- **"Alpha" here, our reading:** any finding with a tested edge, whether or not it passed rule 15's floors (those floors
+  are ours, and rule 16 says he doesn't want false negatives from our own criteria). Each gets a place on a trading screen
+  (card, marker, billboard sign, alert), built or on the sprint board with an owner-tier PR, in the same study or the
+  next one. A finding that failed a floor is shown with that failure on the card ("failed the shuffle test", "+X without
+  its best 3 trades"), not held back in Lab; a finding whose floors were "not run" gets them run or a sprint row (rule 15)
+  and is shown meanwhile marked "not yet checked against noise". Lab or a doc alone is not "surfaced". Whether a
+  failed-floor finding should reach a trading screen at all is his call; until he says otherwise we show it with its
+  failure, since that keeps the decision with him.
 - **"Prompt me to act or help me make better or earlier decisions", our reading:** the app shows the result at the moment
   the decision comes up (on the row, the card or the push where he would act), not only in Lab or a doc.
 

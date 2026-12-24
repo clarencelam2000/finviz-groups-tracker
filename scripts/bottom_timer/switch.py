@@ -10,7 +10,6 @@ Lift = mean R of events inside ON windows - mean R of events on drawdown days (S
 252d high) when the switch is OFF. All thresholds here are research choices, not Clarence's rules.
 """
 import numpy as np, pandas as pd
-from features import load, build, rz
 
 UNIV = ["XLK", "XLF", "XLE", "XLV", "XLI", "XLB", "XLY", "XLP", "XLU", "IWM", "RSP", "KRE", "SPY"]
 DATA = "/mnt/project-files/bottom-timer/data/yahoo_adj.pkl"

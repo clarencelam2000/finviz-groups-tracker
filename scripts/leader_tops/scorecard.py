@@ -26,7 +26,7 @@ for k in (3, 4):
             for c, q in zip(combo, qs):
                 f, d = CAND[c]
                 ths[c] = float(np.nanquantile(tr[f], q if d == "<=" else 1 - q))
-            def score(D):
+            def score(D, ths=ths, combo=combo):
                 return sum(((D[CAND[c][0]] <= ths[c]) if CAND[c][1] == "<=" else (D[CAND[c][0]] >= ths[c])).astype(int) for c in combo)
             s = score(tr)
             hi = s >= 2
@@ -38,7 +38,7 @@ best.sort(key=lambda x: -x[0])
 print("combos tried", len(best))
 out = []
 for gap_tr, combo, qs, ths in best[:15]:
-    def score(D):
+    def score(D, ths=ths, combo=combo):
         return sum(((D[CAND[c][0]] <= ths[c]) if CAND[c][1] == "<=" else (D[CAND[c][0]] >= ths[c])).astype(int) for c in combo)
     st = score(te)
     out.append({"flags": combo, "thresholds": ths, "train_gap": gap_tr, "test_final_if_2plus": float(te.y[st >= 2].mean()),

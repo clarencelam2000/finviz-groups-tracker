@@ -169,6 +169,9 @@ def test_studies_say_where_each_finding_goes():
 
 
 FINDINGS_INDEX = ROOT / "knowledge" / "findings-index.md"
+# Docs in knowledge/ that report figures but aren't studies (rules, ledgers, inventories, metric definitions).
+NOT_STUDIES = {"alpha-study-working-agreement", "app-feature-inventory", "eval-metrics-harness", "feature-library",
+               "findings-index", "moaty-metrics", "owner-question-patterns", "setup-ledger", "swing-style-rulings"}
 
 
 def test_studies_are_in_the_findings_index():
@@ -177,6 +180,9 @@ def test_studies_are_in_the_findings_index():
 
     The owner (2026-12-24): "We must ensure that any and all alpha is never lost"."""
     index = FINDINGS_INDEX.read_text()
-    missing = [p.name for p in sorted((ROOT / "knowledge").glob("*-20[0-9][0-9]-[0-9][0-9]*.md"))
-               if ("study" in p.name or _is_study(p.read_text())) and p.stem not in index]
+    docs = sorted((ROOT / "knowledge").glob("*.md")) + sorted((ROOT / "knowledge" / "investigations").glob("*.md"))
+    missing = [str(p.relative_to(ROOT / "knowledge")) for p in docs
+               if p.stem not in NOT_STUDIES
+               and ("study" in p.name or "alpha" in p.name or _is_study(p.read_text()))
+               and p.stem not in index]
     assert not missing, f"add a row for each finding of these studies to knowledge/findings-index.md: {missing}"

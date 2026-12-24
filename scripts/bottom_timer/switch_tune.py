@@ -7,7 +7,7 @@ import sys, json, warnings, time
 warnings.filterwarnings("ignore")
 import numpy as np, pandas as pd
 from multiprocessing import Pool
-from evaluate import C, Lo, H, f, idx, spx, n
+from evaluate import C, f, idx, spx, n
 
 FAM, RESTARTS, ITERS, SEED = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
 import os

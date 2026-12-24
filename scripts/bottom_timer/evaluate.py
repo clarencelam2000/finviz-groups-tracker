@@ -1,5 +1,5 @@
 """Evaluate tuned models: ensemble, baselines (random + simple rules), forward returns, Omega side by side."""
-import sys, json, warnings
+import json, warnings
 warnings.filterwarnings("ignore")
 import numpy as np, pandas as pd
 from model import *

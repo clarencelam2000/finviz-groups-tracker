@@ -4,7 +4,7 @@ Usage: python3 -I timeline_depth.py <results dir>   (reads <results dir>/../data
 Copied unchanged into the repo 2026-12-24 (FINDINGS-AUDIT) from the quant-2 channel's leader-tops/code/.
 Known limit (ours, FINDINGS-AUDIT): the 441 / 975 weights below are the original run's final / pullback counts, typed in.
 A rerun on different data must change them to the counts timeline.py prints. Study doc: knowledge/leader-tops-2026-12.md."""
-import sys, os, numpy as np, pandas as pd
+import sys, os, pandas as pd
 R = sys.argv[1]
 T = pd.read_csv(os.path.join(R, "timeline_events.csv"), parse_dates=["peak_date"])
 S = pd.read_csv(os.path.join(R, "timeline_signals.csv"))

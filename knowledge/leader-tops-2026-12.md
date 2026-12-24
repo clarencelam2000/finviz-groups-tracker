@@ -68,7 +68,7 @@ is `knowledge/leader-greens-2026-12.md`; its four green flags are this study's f
 From the repo root (needs pandas, pyarrow, scikit-learn, lightgbm; ~10 minutes on 4 cores):
 
 ```bash
-git fetch origin research-data && git archive origin/research-data bars10y | tar x -C /tmp
+git fetch origin research-data:refs/remotes/origin/research-data && git archive origin/research-data bars10y | tar x -C /tmp
 cat /tmp/bars10y/bars10y.tar.gz.part-* | tar xz -C /tmp          # -> /tmp/bars10y/<TICKER>.json (2,308 files)
 S=scripts/leader_tops; P=/tmp/lt/panel; D=/tmp/lt/data; R=/tmp/lt/results; mkdir -p $D $R
 python3 -I $S/load.py /tmp/bars10y $P                              # panels + etfs.txt

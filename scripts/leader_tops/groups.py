@@ -46,7 +46,7 @@ for kind in ("industry", "theme"):
     for j, g in enumerate(names):
         for m in G[g]:
             M[st.index(m), j] = 1
-    def share(X):
+    def share(X, M=M, names=names):
         v = np.nan_to_num(X.values); ok = (~np.isnan(X.values)).astype(float)
         return pd.DataFrame((v @ M) / np.maximum(ok @ M, 1), index=idx, columns=names)
     gb50, gb21, goff, gbrk10, gbrk20 = share(below50), share(below21), share(off15), share(brk10 * C.notna()), share(brk20 * C.notna())

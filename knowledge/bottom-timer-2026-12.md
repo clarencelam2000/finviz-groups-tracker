@@ -56,13 +56,17 @@ work folder and point the paths there (the audit used `/tmp/btrun`):
 W=/tmp/btrun; mkdir -p $W/data && cd $W
 cp -r <repo>/scripts/bottom_timer code && cp -r <repo>/knowledge/bottom_timer/results results
 cp <repo>/knowledge/bottom_timer/data/his_markers.csv data/
-git -C <repo> fetch origin research-data
+git -C <repo> fetch origin research-data:refs/remotes/origin/research-data
 git -C <repo> archive origin/research-data bottom_timer/data | tar x --strip-components=1 -C .   # -> data/*.pkl
 sed -i "s#/mnt/project-files/bottom-timer#$W#g" code/*.py
 cd code && python3 final.py && python3 eval2.py && python3 current.py   # round 1 tables from the saved tune_*.json
 python3 tune.py major 48 4000 6                             # one hill-climb run (objective, restarts, steps, seed)
 python3 kpi_eval.py; python3 switch_eval.py                 # round 2 KPIs and the U&R switch
 ```
+
+`read_markers_chart2.py` (reading the Omega markers off the chart image) opens an upload path the sed above doesn't touch.
+The image is `bottom_timer/screenshots/omega_chart_fullres.jpeg` on `research-data`; its output, `knowledge/bottom_timer/data/his_markers.csv`,
+is committed, so only that one step needs the path changed by hand.
 
 `fetch.py` refetches the 37 Yahoo series (yfinance); a refetch won't match the frozen `yahoo_adj.pkl` exactly, so use
 the frozen copy to reproduce. Every tune run's settings and seed are in its `results/tune_*.json` / `switch_*.json` file

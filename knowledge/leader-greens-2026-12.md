@@ -276,7 +276,7 @@ sim for options 1–4.
 The owner asked (2026-12-24): *"Talk about your findings and also the concept being each one and logically how each one
 might be producing more alpha - in more detail. Pitch me and convince me and talk about the evals"*, and then that
 *"all of the good findings that you told me in the write up and here"* be committed so that nothing is lost. Below is
-that post, as sent in the quant-3 channel, so the reasoning lives next to the numbers. The "why it pays" lines are our
+that post, lightly edited (a few phrases reworded, the next-steps list condensed and the later dynamic-sizing ask added), so the reasoning lives next to the numbers. The "why it pays" lines are our
 reasoning (a hypothesis about the mechanism), not a tested fact; the evals are the tested part.
 
 **1. Pullback green flags (strongest)**
@@ -361,7 +361,7 @@ point there; change `PANEL` in `lg_core.py` to your copy). Inputs: extract the 1
 2. `python3 -I addon_opt1_fills.py` → `events_{15,10}b.parquet` (honest E5 / E6 entries)
 3. `python3 -I analyze_events.py opt1/events_15.parquet opt1/an15 --lib opt1/lib_15.parquet --labels nh60,nh120,final250,rs90_at63,race_2_1,half_back60,leg2x_250 --main-r E2_R_st_01atr_daylow_x_s50` (and `events_15b` with `--main-r E5_R_st_01atr_daylow_x_s50`)
 4. `python3 -I opt1_green_flags.py` → check figure: 15% depth, 4 greens, n 748, new high ≤ 120 0.718, E5 R +0.956.
-5. `python3 -I build_model_book.py` → 2,372 runs, 655 core.
+5. `python3 -I build_model_book.py` → 3,176 runs, 797 core (after the review fix; 2,372 / 655 before it).
 Options 2–5: each `optN/` folder's scripts carry their own Rerun block (see the copied REPORTs).
 
 **Who ran what:** option 1, the shared code, the model-book list and this write-up: the main session (Claude, default
