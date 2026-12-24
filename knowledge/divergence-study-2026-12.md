@@ -304,7 +304,7 @@ Working agreement rule 15. Nothing here goes on a trading screen; the bar's thre
 
 ```bash
 tar xzf /mnt/project-files/stockbee/cache/bars10y.tar.gz -C /tmp   # frozen copy (claude-is-my-quant channel folder; sha256 in knowledge/findings-index.md § Data) -> /tmp/bars10y
-# no channel folder: python3 scripts/analyze_momentum_rank.py --bars-cache /tmp/bars10y --out /tmp/momrank --prefetch   # refetch from Yahoo: close, not byte-identical
+# no channel folder: python3 scripts/analyze_entries_exits.py fetch --cache /tmp/bars10y   # refetch from Yahoo: close, not byte-identical
 python3 scripts/analyze_divergence.py build --bars-cache /tmp/bars10y --out /tmp/div    # ~5 min on 4 cores
 python3 scripts/analyze_divergence.py report --in /tmp/div \
     --momrank /mnt/project-files/stockbee/momrank/momrank_trades.pkl \

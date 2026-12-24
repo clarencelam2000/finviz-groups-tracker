@@ -415,7 +415,8 @@ The same message carried the hidden-alpha line quoted in rule 17. The quote abov
 - **Inputs.** Each study says exactly how to fetch its inputs (source, symbols, dates, script). An input that can't be
   refetched byte for byte (a bar cache, a pickle) is kept in a channel folder, with its sha256 and fetch recipe in the
   repo (findings-index § Data). Not in the repo: it is public, and third-party data (Yahoo bars, others' screenshots)
-  isn't ours to share. The owner chose this on 2026-12-25, after asking on PR #718 whether data belongs in the repo.
+  isn't ours to share. Asked whether to delete the `research-data` branch from the public repo, the owner said "Delete it"
+  (2026-12-24 18:05 UTC). Keeping the frozen copies in a channel folder, and the reason, are ours.
 - **"Prompt me to act or help me make better or earlier decisions", our reading:** the app shows the result at the moment
   the decision comes up (on the row, the card or the push where he would act), not only in Lab or a doc. How to judge
   whether a finding is alpha is rule 17's order.

@@ -56,7 +56,7 @@ work folder and point the paths there (the audit used `/tmp/btrun`):
 W=/tmp/btrun; mkdir -p $W/data && cd $W
 cp -r <repo>/scripts/bottom_timer code && cp -r <repo>/knowledge/bottom_timer/results results
 cp <repo>/knowledge/bottom_timer/data/his_markers.csv data/
-cp /mnt/project-files/frozen-research-data/bottom_timer/data/*.pkl data/   # frozen copy (claude-is-my-quant-3 channel folder; sha256 in its SHA256SUMS); also in the main channel's bottom-timer-handoff.zip
+cp /mnt/project-files/frozen-research-data/bottom_timer/data/*.pkl data/   # frozen copy (claude-is-my-quant-3 channel folder; check with sha256sum -c bottom_timer/SHA256SUMS from frozen-research-data/); also in the main channel's bottom-timer-handoff.zip
 sed -i "s#/mnt/project-files/bottom-timer#$W#g" code/*.py
 cd code && python3 final.py && python3 eval2.py && python3 current.py   # round 1 tables from the saved tune_*.json
 python3 tune.py major 48 4000 6                             # one hill-climb run (objective, restarts, steps, seed)

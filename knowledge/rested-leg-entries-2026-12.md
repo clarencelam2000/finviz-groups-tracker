@@ -227,7 +227,7 @@ have always counted every trigger (rule 6). Each line: trades kept, and the R of
 
 ```
 tar xzf /mnt/project-files/stockbee/cache/bars10y.tar.gz -C /tmp   # frozen copy (claude-is-my-quant channel folder; sha256 in knowledge/findings-index.md § Data) -> /tmp/bars10y
-# no channel folder: python3 scripts/analyze_momentum_rank.py --bars-cache /tmp/bars10y --out /tmp/momrank --prefetch   # refetch from Yahoo: close, not byte-identical
+# no channel folder: python3 scripts/analyze_entries_exits.py fetch --cache /tmp/bars10y   # refetch from Yahoo: close, not byte-identical
 python3 scripts/analyze_rested_leg_entries.py build --bars-cache /tmp/bars10y --out /tmp/rle/entries.pkl
 python3 scripts/analyze_rested_leg_entries.py report --trades /tmp/rle/entries.pkl \
     --json knowledge/rested_leg/entries.json > knowledge/rested_leg/entries_out.txt

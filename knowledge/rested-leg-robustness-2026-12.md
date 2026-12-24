@@ -284,7 +284,7 @@ walk-forward rules are in the output file.
 
 ```bash
 tar xzf /mnt/project-files/stockbee/cache/bars10y.tar.gz -C /tmp   # frozen copy (claude-is-my-quant channel folder; sha256 in knowledge/findings-index.md § Data) -> /tmp/bars10y
-# no channel folder: python3 scripts/analyze_momentum_rank.py --bars-cache /tmp/bars10y --out /tmp/momrank --prefetch   # refetch from Yahoo: close, not byte-identical
+# no channel folder: python3 scripts/analyze_entries_exits.py fetch --cache /tmp/bars10y   # refetch from Yahoo: close, not byte-identical
 python3 scripts/analyze_momentum_rank_triage.py --bars-cache /tmp/bars10y --out knowledge/stockbee > knowledge/stockbee/triage_out.txt   # ~2 min, writes triage_trades.pkl
 python3 scripts/analyze_rested_leg_features.py --bars-cache /tmp/bars10y --out knowledge/rested_leg > knowledge/rested_leg/rl_out.txt      # the longest step; writes rl_trades.pkl
 python3 scripts/analyze_rested_leg_robust.py --triage knowledge/stockbee/triage_trades.pkl \

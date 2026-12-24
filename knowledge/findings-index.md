@@ -8,7 +8,7 @@ earlier decisions) is no alpha"*. This file is how we keep the first half (the m
 each finding goes` table, at least the ones with an edge). `tests/test_repo_guards.py` fails if a study doc in
 `knowledge/` isn't named here. Columns:
 
-- **Reruns from the repo**: yes = code, run order and inputs are in the repo or frozen in a channel folder with a sha256 (§ Data); partly =
+- **Reruns from the repo**: yes = code, run order and inputs are in the repo or frozen in a channel folder with a sha256 (§ Data; without that folder a refetch is close, not byte-identical); partly =
   the code is here but something (run order, an input, a path) is missing, said in the row; refetch = the inputs are
   refetched from Yahoo, so a rerun is close but not byte-identical.
 - **In the app**: where it shows as something that prompts a decision (card, chip, billboard sign, banner), or why not.
@@ -19,8 +19,8 @@ each finding goes` table, at least the ones with an edge). `tests/test_repo_guar
 
 | Input | Where | Used by |
 |---|---|---|
-| 10-year Yahoo daily bar cache (2,308 symbols, 2016-12-21 → 2026-12-18) | claude-is-my-quant channel folder, `stockbee/cache/bars10y.tar.gz` (129,722,349 bytes, sha256 `ec1899815b86f5d5cc82d15ee8c449d50d30692cbdc25cd5e3c851319ff684e8`). Not in the repo (owner's call, 2026-12-25; our reason: the repo is public and Yahoo's data isn't ours to share). | setup ledger, stockbee, rested leg, divergence, entries/exits, reclaim, winners/losers, rank-volume, SPY-linked, leaders-linked, big-volume, leader tops, leader greens, lab trades |
-| Bottom-timer series and screenshots | claude-is-my-quant-3 channel folder, `frozen-research-data/bottom_timer/` (sha256 in its `SHA256SUMS`); also the main channel's `bottom-timer-handoff.zip` | bottom timer |
+| 10-year Yahoo daily bar cache (2,308 symbols, 2016-12-21 → 2026-12-18) | claude-is-my-quant channel folder, `stockbee/cache/bars10y.tar.gz` (129,722,349 bytes, sha256 `ec1899815b86f5d5cc82d15ee8c449d50d30692cbdc25cd5e3c851319ff684e8`). Not in the repo (owner said "Delete it" to removing the `research-data` branch, 2026-12-24 UTC; our reason: the repo is public and Yahoo's data isn't ours to share). | setup ledger, stockbee, rested leg, divergence, entries/exits, reclaim, winners/losers, rank-volume, SPY-linked, leaders-linked, big-volume, leader tops, leader greens, lab trades |
+| Bottom-timer series and screenshots | claude-is-my-quant-3 channel folder, `frozen-research-data/bottom_timer/` (run `sha256sum -c bottom_timer/SHA256SUMS` from `frozen-research-data/`); also the main channel's `bottom-timer-handoff.zip` | bottom timer |
 | 30-minute / 5-minute bar archive | `bars` branch (app archive, weekly) | bars-entry, reclaim (5-minute) |
 | App history (picks, snapshots, deltas, themes) | default branch `data/` | picks-sources, r-expectancy, ATRP, theme radar, rotation |
 | Dated index members | `data/market/ndx_membership.csv`, `sp500_membership.csv` | market breadth |
@@ -28,7 +28,7 @@ each finding goes` table, at least the ones with an edge). `tests/test_repo_guar
 | Derived trade tables (momrank, triage, rested-leg pickles) | rebuilt by the committed scripts from the bar cache (minutes); copies in the quant channel folder | stockbee, rested leg, divergence |
 
 Get the bar cache: `tar xzf /mnt/project-files/stockbee/cache/bars10y.tar.gz -C /tmp` from the claude-is-my-quant channel (check the sha256 first), → `/tmp/bars10y/<TICKER>.json`.
-Without that folder, refetch it: `python3 scripts/analyze_momentum_rank.py --bars-cache /tmp/bars10y --out /tmp/momrank --prefetch` (today's
+Without that folder, refetch it: `python3 scripts/analyze_entries_exits.py fetch --cache /tmp/bars10y` (today's
 basket symbols, 10 years from Yahoo; close to the frozen copy but not byte-identical, since Yahoo revises adjusted prices and drops delisted names).
 
 ## Market-wide reads

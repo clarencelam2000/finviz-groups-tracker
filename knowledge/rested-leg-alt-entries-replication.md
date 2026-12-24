@@ -35,11 +35,11 @@ ledger row and a check figure. Findings and reasoning live in the study docs it 
 | 136–145 | Prior-day-high, N-day-high (high set K+ days back), swing-high, RMVP, pocket-pivot and next-open entries; close-confirmed forms; 12 stops, 5 exits, 73 features | as named | `analyze_rested_leg_entries.py` (PR #632) | 136: 1,069, +1.21R; 145: 436, +2.01R |
 | 146–147 | Cool-offs and up-day skips (section J) | as the row they cut | `analyze_rested_leg_entries.py` → `cool_off`, `first_per_setup` | 146: 290, +1.89R; 147: 504, +3.39R |
 
-Commands (bars from the cache; nothing is fetched):
+Commands (bars from the frozen cache; the refetch line is only for when the channel folder isn't there):
 
 ```
 tar xzf /mnt/project-files/stockbee/cache/bars10y.tar.gz -C /tmp   # frozen copy (claude-is-my-quant channel folder; sha256 in knowledge/findings-index.md § Data) -> /tmp/bars10y
-# no channel folder: python3 scripts/analyze_momentum_rank.py --bars-cache /tmp/bars10y --out /tmp/momrank --prefetch   # refetch from Yahoo: close, not byte-identical
+# no channel folder: python3 scripts/analyze_entries_exits.py fetch --cache /tmp/bars10y   # refetch from Yahoo: close, not byte-identical
 python3 scripts/analyze_momentum_rank_triage.py --bars-cache /tmp/bars10y --out knowledge/stockbee          # rows 101-117
 python3 scripts/analyze_rested_leg_features.py --bars-cache /tmp/bars10y --out knowledge/rested_leg       # 118-121
 python3 scripts/analyze_rested_leg_robust.py --triage knowledge/stockbee/triage_trades.pkl \

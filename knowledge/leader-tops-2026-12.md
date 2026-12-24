@@ -69,7 +69,7 @@ From the repo root (needs pandas, pyarrow, scikit-learn, lightgbm; ~10 minutes o
 
 ```bash
 tar xzf /mnt/project-files/stockbee/cache/bars10y.tar.gz -C /tmp   # frozen copy (claude-is-my-quant channel folder; sha256 in knowledge/findings-index.md § Data) -> /tmp/bars10y
-# no channel folder: python3 scripts/analyze_momentum_rank.py --bars-cache /tmp/bars10y --out /tmp/momrank --prefetch   # refetch from Yahoo: close, not byte-identical
+# no channel folder: python3 scripts/analyze_entries_exits.py fetch --cache /tmp/bars10y   # refetch from Yahoo: close, not byte-identical
 S=scripts/leader_tops; P=/tmp/lt/panel; D=/tmp/lt/data; R=/tmp/lt/results; mkdir -p $D $R
 python3 -I $S/load.py /tmp/bars10y $P                              # panels + etfs.txt
 python3 -I $S/features.py $P $D/rows.parquet                       # 324 features, 72,282 rows, episodes.csv (~3 min)
