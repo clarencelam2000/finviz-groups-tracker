@@ -1,0 +1,10 @@
+done 27 s
+0.877 [0.917 1.128] val -0.132 329 6 ['P_dd', 'P_thrust', 'C_hy_rec', 'V_crush'] {'P_dd': 0.123, 'P_thrust': 0.781, 'C_hy_rec': 0.023, 'V_crush': 0.866} 43 13
+0.747 [0.799 0.787] val 0.854 124 4 ['V_crush', 'C_hy_rec', 'P_dd', 'P_bounce'] {'V_crush': 0.804, 'C_hy_rec': 0.022, 'P_dd': 0.1, 'P_bounce': 0.015} 19 9
+0.689 [0.709 0.712] val 0.345 404 15 ['V_crush', 'V_arm'] {'V_crush': 0.804, 'V_arm': 26.907} 24 7
+0.604 [0.624 0.63 ] val 0.488 224 7 ['C_hy_dd', 'V_arm'] {'C_hy_dd': 0.046, 'V_arm': 24.015} 17 9
+0.603 [0.642 0.633] val -0.15 325 10 ['V_crush', 'P_thrust', 'V_arm'] {'V_crush': 0.818, 'P_thrust': 0.784, 'V_arm': 27.131} 38 8
+0.592 [0.645 0.632] val -0.072 534 15 ['P_thrust', 'P_dd', 'P_bounce', 'C_ig_dd'] {'P_thrust': 0.658, 'P_dd': 0.06, 'P_bounce': 0.027, 'C_ig_dd': 0.011} 34 8
+0.551 [0.587 0.571] val 0.46 756 17 ['P_dd', 'V_crush'] {'P_dd': 0.049, 'V_crush': 0.813} 44 11
+0.54 [0.56  0.566] val 0.323 472 5 ['C_ig_dd', 'C_hy_dd'] {'C_ig_dd': 0.021, 'C_hy_dd': 0.03} 53 26
+val lift median 0.280  share>0 0.75  spearman(J,val) 0.12

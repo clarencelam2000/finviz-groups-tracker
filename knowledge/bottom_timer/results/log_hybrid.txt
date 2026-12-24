@@ -1,0 +1,10 @@
+done 326 s -> /mnt/project-files/bottom-timer/results/tune_hybrid_s5.json
+obj 0.749 | truth tr 0.70 te 0.40 | omega tr 0.80 te 0.50 | nsig_te 9
+obj 0.747 | truth tr 0.65 te 0.55 | omega tr 0.89 te 0.27 | nsig_te 12
+obj 0.743 | truth tr 0.65 te 0.55 | omega tr 0.89 te 0.25 | nsig_te 13
+obj 0.741 | truth tr 0.65 te 0.59 | omega tr 0.89 te 0.24 | nsig_te 14
+obj 0.719 | truth tr 0.60 te 0.51 | omega tr 0.89 te 0.24 | nsig_te 14
+obj 0.712 | truth tr 0.58 te 0.54 | omega tr 0.89 te 0.29 | nsig_te 11
+obj 0.708 | truth tr 0.75 te 0.33 | omega tr 0.80 te 0.20 | nsig_te 7
+obj 0.706 | truth tr 0.65 te 0.41 | omega tr 0.89 te 0.17 | nsig_te 10
+all restarts: truth test median 0.50  omega test median 0.26

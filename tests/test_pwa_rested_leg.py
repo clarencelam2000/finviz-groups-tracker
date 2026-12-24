@@ -17,7 +17,7 @@ _HARNESS = r"""
 const fs = require('fs');
 const s = fs.readFileSync(process.argv[1], 'utf8');
 const a = s.indexOf('    // ── RESTED-LEG (owner ask 2026-12-20)');
-const b = s.indexOf('    // The "M40 #k" chip for one ticker');
+const b = s.indexOf('    // ── STACKED-EDGES (owner ask');
 const grabFn = f => { const i = s.indexOf('\n    function ' + f + '('); if (i < 0) throw new Error(f); return s.slice(i, s.indexOf('\n    }\n', i) + 7); };
 const [fn, args, ctx] = JSON.parse(process.argv[2]);
 const state = { radarWaves: ctx.waves || null, radarData: null, marketState: ctx.ms || null, tab: 'x' };

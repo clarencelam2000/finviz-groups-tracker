@@ -972,3 +972,63 @@ def test_a_failing_reclaim_list_never_costs_the_radar(monkeypatch):
     p = tr.build_payload({"industry": {"X": list(b)}}, b)
     assert p["dates"] and "reclaims" not in p and "reclaims" not in tr.waves_payload(p)
     assert tr.RC_LIST_N == __import__("picks_config").TOP_RS_SLOTS
+
+
+# ── STACKED-EDGES (2026-12-24) ────────────────────────────────────────────────
+def _stack(bench=True, last=1.0, **kw):
+    C, H, L, V = _rc_frames(last)
+    b = pd.Series(100 * np.cumprod(1 + np.random.default_rng(5).normal(0, .01, len(C))), index=C.index)
+    C = C.mul(b / b.iloc[0], axis=0) if kw.get("follow") else C
+    if kw.get("mixed"):                                  # even names follow the benchmark, odd ones their own noise
+        own = np.cumprod(1 + np.random.default_rng(9).normal(0, .01, C.shape), axis=0)
+        C = C.mul(pd.DataFrame({t: b / b.iloc[0] if k % 2 == 0 else own[:, k] for k, t in enumerate(C.columns)}))
+    ind = {"Chips": ["SLIP", "S39", "S38", "S37", "S36"], "Tiny": ["S35", "S34"], tr.RC_OWN_SKIP[0]: [f"S{k}" for k in range(28, 34)]}
+    return tr.stack(C, C * 1.025, C * 0.975, tr.name_flags(C, V), ind, C.index[-1], b if bench else None), C, b
+
+
+def test_stack_places_the_list_and_gives_tomorrows_prices():
+    r, C, b = _stack(follow=True)
+    n = r["names"]
+    assert len(n) == tr.RC_LIST_N and sorted(v["k"] for v in n.values()) == list(range(1, 31)) and json.loads(json.dumps(r)) == r
+    first = [t for t in ("SLIP", "S39", "S38", "S37", "S36") if n.get(t, {}).get("pl") == 1]
+    assert len(first) == 1 and n[first[0]]["p"] == "lead10" and n["S38"]["n"] == 5
+    assert n["S35"]["pl"] is None and n["S35"]["p"] is None                      # under RC_MIN_INDUSTRY members
+    x = n["S38"]
+    want = C["S38"].pct_change().iloc[-60:].corr(b.pct_change().iloc[-60:])
+    assert x["corr"] == round(want, 3) and x["l"] == "with" and x["hi"] == pytest.approx(C["S38"].iloc[-1] * 1.025, rel=1e-3)
+    assert x["was"][1] == "with" and x["e9"] == pytest.approx(C["S38"].ewm(span=9, adjust=False).mean().iloc[-1], rel=1e-3)
+    s = r["sign"]
+    assert s["on"] and s["share"][-1] == 1 and len(s["share"]) == tr.RC_SIGN_SESSIONS and s["on_sessions"] <= tr.RC_SIGN_SESSIONS
+
+
+def test_stack_sign_matches_the_study_share():
+    from analyze_leaders_linked import share_linked
+    r, C, b = _stack(mixed=True)
+    assert .1 < r["sign"]["share"][-1] < .9
+    flags = tr.name_flags(C, pd.DataFrame(2e6, index=C.index, columns=C.columns))
+    s50 = C.rolling(50, min_periods=50).mean()
+    pre = (C > s50) & (flags["_dv"] >= tr.MOM_RANK_MIN_DOLLAR_VOL_M) & (flags["_h52"] >= -tr.MOM_RANK_NEAR_HIGH_PCT)
+    on = pd.DataFrame({d: tr._list_ranks(flags["_rs"].loc[d], flags["_dv"].loc[d], pre.loc[d]) <= tr.RC_LIST_N for d in C.index[-10:]}).T
+    want = share_linked(C.pct_change(), b.pct_change(), on.reindex(columns=C.columns).fillna(False).reindex(C.index).fillna(False).astype(bool))
+    assert r["sign"]["share"][-10:] == pytest.approx(want.iloc[-10:].tolist(), abs=1e-3)
+
+
+def test_stack_needs_the_benchmark_and_never_costs_the_radar():
+    assert _stack(bench=False)[0] is None
+    assert tr.stack_cell(None, True, .6, False) == (None, "with") and tr.stack_cell(1, True, None, False) == ("lead10", None)
+
+
+def test_stack_name_facts_by_hand():
+    r, C, _ = _stack(last=.94)
+    c, x = C["SLIP"], r["names"]["SLIP"]
+    e9, e21 = (c.ewm(span=n, adjust=False).mean() for n in (9, 21))
+    assert x["u9"] == 4 == int((c < e9).iloc[-4:].sum()) and c.iloc[-5] > e9.iloc[-5] and r["names"]["S39"]["u9"] == 0
+    h, lo, pc = c * 1.025, c * .975, c.shift()
+    atr = pd.concat([h - lo, (h - pc).abs(), (lo - pc).abs()], axis=1).max(axis=1).iloc[-14:].mean()
+    assert x["atr"] == pytest.approx(atr, rel=1e-3) and x["ext"] == pytest.approx((c.iloc[-1] - c.iloc[-50:].mean()) / atr, abs=.01)
+    assert x["up"] == int(e21.iloc[-1] > e21.iloc[-6]) and r["names"]["S39"]["up"] == 1
+    C2, H, L, V = _rc_frames(1.0)
+    C2 = C2.copy()
+    C2.iloc[-8:] = C2.iloc[-9].to_numpy() * .95        # above the 50-day, 21EMA turning down
+    f = tr.stack(C2, C2 * 1.025, C2 * .975, tr.name_flags(C2, V), {}, C2.index[-1], pd.Series(np.arange(len(C2)) + 100., C2.index))
+    assert f["names"] and all(v["up"] == 0 for v in f["names"].values())

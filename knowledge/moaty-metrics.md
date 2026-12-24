@@ -1021,6 +1021,11 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 - **Display:** a Today card under the rested legs: names back above, then the nearest names still under (`RECLAIM_WATCH_SHOWN` 6, Show all), the backtest beside its same-day baseline, chart flip, Lab link. No size, no advice. Research: `knowledge/reclaim-study-2026-12.md` § On the radar's own list (Lab section `reclaim-watch`).
 - **User one-liner:** "Stocks that were in the radar's RS Top 30 in the last 25 sessions, dropped off, and closed back above the 21 or 9EMA after 1–10 closes under it."
 
+## RS Top 30, where the R was (STACKED-EDGES, 2026-12-24)
+- **Source:** radar `stack` (`scripts/theme_radar.py stack()`): place in industry and on the list by unrounded `rs_score`, 60-session correlation with SPY, tomorrow's lines. R per box = `STACK_GRID` in `docs/index.html`, from `knowledge/entries_exits/stacked_edges.md`.
+- **Display:** Today map, one ▦ chip on Picks / Morning / Watch, card in an open Picks row and Lookup, chart deck best box first. Research: `knowledge/stacked-edges-study-2026-12.md`.
+- **User one-liner:** "The radar's RS Top 30 on a map of nine boxes: its place in its industry by how closely it follows SPY, each with what trades there made since 2018."
+
 ## #1 in industry (RECLAIM-CARD, 2026-12-23)
 - **Source:** `reclaims.first`: tonight's Top RS list members with the highest `rs_score` (unrounded RS) of their Finviz industry, `RC_MIN_INDUSTRY` 5+ scored members.
 - **Display:** a neutral chip on Picks rows. Not on the off-list card: there it didn't beat the same day's other names. `reclaims.first_top` (RANK-VOLUME) adds "RS top 10". Research: `knowledge/winners-losers-2026-12.md`, `rank-volume-study-2026-12.md`.

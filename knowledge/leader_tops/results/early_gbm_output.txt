@@ -1,0 +1,54 @@
+y_dd20_first
+   year     n    auc   base  top10  bot10  top10_xr63  bot10_xr63
+0  2020  2010  0.564  0.313  0.279  0.119       0.043       0.044
+1  2021  1671  0.480  0.470  0.401  0.494      -0.014      -0.030
+2  2022  2173  0.479  0.444  0.408  0.477       0.017       0.016
+3  2023  2319  0.459  0.356  0.272  0.405      -0.018      -0.071
+4  2024  2630  0.475  0.372  0.297  0.338       0.026       0.008
+5  2025  2156  0.581  0.358  0.560  0.218      -0.020       0.016
+6  2026  1362  0.577  0.422  0.496  0.314      -0.212      -0.090
+{'qqq_dd252': 3087.0, 'spy_dd252': 2602.0, 'brd_above200': 2523.0, 'n_leaders': 2422.0, 'brd_above50': 2044.0, 'gain_from_low252': 1792.0, 'qqq_dist_sma200': 1540.0, 'ldr_med_dd252': 1442.0, 'bases10_n252': 1394.0, 'dsince_low63': 1342.0, 'dsince_below_sma200': 1318.0, 'spy_dist_sma200': 1242.0, 'gain_from_low504': 1179.0, 'spy_ret63': 1170.0, 'qqq_ret63': 1160.0}
+y_top_here
+   year     n    auc   base  top10  bot10  top10_xr63  bot10_xr63
+0  2020  2010  0.570  0.040  0.065  0.025       0.052       0.034
+1  2021  1671  0.543  0.115  0.150  0.083      -0.057      -0.029
+2  2022  2173  0.510  0.109  0.124  0.115       0.003       0.024
+3  2023  2319  0.445  0.069  0.052  0.091      -0.009      -0.056
+4  2024  2630  0.514  0.072  0.072  0.038      -0.011      -0.045
+5  2025  2156  0.472  0.061  0.069  0.106       0.012      -0.016
+6  2026  1362  0.545  0.073  0.124  0.058      -0.194       0.101
+{'qqq_dd252': 1519.0, 'brd_above50': 984.0, 'qqq_dist_sma200': 831.0, 'dsince_low63': 797.0, 'brd_above200': 772.0, 'spy_ret63': 763.0, 'spy_dd252': 718.0, 'dsince_maxvol252': 683.0, 'last_event_clv': 657.0, 'spy_dist_ema21': 624.0, 'dvol_rank_chg63': 610.0, 'dsince_below_sma200': 585.0, 'gain_from_low504': 575.0, 'ldr_med_dd252': 555.0, 'last_event_dayret_atr': 554.0}
+y_under63
+   year     n    auc   base  top10  bot10  top10_xr63  bot10_xr63
+0  2020  2010  0.487  0.242  0.254  0.254       0.088       0.034
+1  2021  1671  0.489  0.442  0.545  0.542      -0.118      -0.117
+2  2022  2173  0.498  0.281  0.216  0.298      -0.001       0.020
+3  2023  2319  0.541  0.374  0.474  0.349      -0.086      -0.046
+4  2024  2630  0.523  0.367  0.388  0.342      -0.010      -0.018
+5  2025  2156  0.512  0.341  0.454  0.338      -0.050      -0.021
+6  2026  1362  0.529  0.504  0.577  0.423      -0.170      -0.047
+{'ext50_max63': 2318.0, 'rv126': 2082.0, 'dsince_low63': 2006.0, 'bases15_n252': 1640.0, 'last_event_dayret_atr': 1586.0, 'bases10_n252': 1425.0, 'last_event_clv': 1394.0, 'last_event_gap': 1386.0, 'n_leaders': 1384.0, 'ldr_med_ext50': 1337.0, 'dsince_maxvol252': 1314.0, 'depth_pullback_126': 1194.0, 'qqq_ret63': 1152.0, 'spy_dd252': 1148.0, 'peer_med_rs': 1113.0}
+Traceback (most recent call last):
+  File "/home/claude/finviz-groups-tracker/scripts/leader_tops/early_gbm.py", line 28, in <module>
+    wf.append({"year": Y, "n": len(tst), "auc": roc_auc_score(tst[y], p), "base": tst[y].mean(), "top10": tst[y].values[d == 9].mean(), "bot10": tst[y].values[d == 0].mean(),
+                                                ~~~~~~~~~~~~~^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/sklearn/utils/_param_validation.py", line 218, in wrapper
+    return func(*args, **kwargs)
+  File "/usr/local/lib/python3.13/dist-packages/sklearn/metrics/_ranking.py", line 718, in roc_auc_score
+    y_type = type_of_target(y_true, input_name="y_true")
+  File "/usr/local/lib/python3.13/dist-packages/sklearn/utils/multiclass.py", line 418, in type_of_target
+    _assert_all_finite(data, input_name=input_name)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/sklearn/utils/validation.py", line 133, in _assert_all_finite
+    _assert_all_finite_element_wise(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        X,
+        ^^
+    ...<4 lines>...
+        input_name=input_name,
+        ^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/usr/local/lib/python3.13/dist-packages/sklearn/utils/validation.py", line 182, in _assert_all_finite_element_wise
+    raise ValueError(msg_err)
+ValueError: Input y_true contains NaN.

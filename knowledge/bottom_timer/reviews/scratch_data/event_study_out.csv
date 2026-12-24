@@ -1,0 +1,12 @@
+event,tr_n,tr_prec,tr_rec,tr_f20,tr_f60,tr_win60,tr_mae,te_n,te_prec,te_rec,te_f20,te_f60,te_win60,te_mae
+"TS inversion ends (max>=1.05 in 15d, >=3 inverted days in 10, now<0.97)",14,0.14,0.06,1.49,-1.23,57,-1.4,12,0.42,0.36,0.66,6.1,83,-3.2
+"VIX9D/VIX spike>=1.10 in 10d, now<=1.0",24,0.12,0.09,1.44,3.53,79,-1.5,29,0.24,0.5,1.84,4.17,79,-2.5
+"VVIX/VIX<=3.5 (VIX high, VVIX not confirming)",14,0.21,0.09,0.51,0.31,71,-3.7,11,0.27,0.21,2.57,7.34,73,-4.1
+"VIX crush: VIX>=30 in 10d, now <=0.75x that peak",18,0.44,0.24,0.36,3.16,61,-2.9,12,0.58,0.5,4.85,8.18,67,-1.7
+"Credit recovery: XR 63d dd<=-3%, XR +1% off 10d low",48,0.17,0.24,0.63,1.9,69,-2.9,19,0.26,0.36,0.37,4.51,79,-2.6
+"Credit-equity divergence: SPX 20d-low close in 3d, XR>=1% above 20d low, dd<=-7%",20,0.45,0.27,1.11,1.62,70,-4.0,10,0.6,0.43,2.06,6.16,90,-3.9
+Sector thrust: share>10dMA from <=1/9 to >=8/9 within 10d,115,0.19,0.67,0.2,1.02,64,-2.8,51,0.24,0.86,1.82,4.31,80,-1.7
+"Capitulation volume (>=1.6x 50d, -2% day, dd<=-7%) then first up close in 5d",5,0.6,0.09,-1.85,-0.9,60,-3.2,3,0.67,0.14,-1.07,8.58,67,-6.5
+"Realized>implied: 10d RV > VIX, dd<=-7%",47,0.49,0.7,1.1,1.98,60,-3.5,18,0.44,0.57,-0.21,3.01,67,-3.8
+Stretch: SPX <= -10% below 50dMA then +2% off 5d low,11,0.64,0.21,2.27,3.1,73,-3.8,5,0.6,0.21,2.9,8.39,100,-5.1
+BASE: first day dd<=-10%,22,0.23,0.15,3.01,5.21,73,-2.8,12,0.25,0.21,-0.03,4.85,67,-3.1

@@ -1,0 +1,65 @@
+# Alpha register
+
+**Every finding that sorted trades, with where it is in the app or the task that will put it there.** The owner (2026-12-24): *"hidden alpha (that doesn’t prompt me to act or help me make
+better or earlier decisions or surface top options for me to enter) is no alpha. This is a requirement."* How to judge one: `alpha-study-working-agreement.md` rule 17.
+
+A study adds its rows here in the same PR. `tests/test_alpha_register.py` checks that each study and script exists, that the code named under "In the app" is still in the app, that each open task is on the sprint board,
+and that every dated study is listed. R = a trade under the study's exits, next to the same trades without the finding; exits and years differ between studies, so compare across a row, not down the column.
+
+## In the app
+
+| Finding | R | Beside | Study | Script | In the app |
+|---|---|---|---|---|---|
+| Top 30, undercut: #1 in industry, RS top 10, moves with SPY | +3.10R | whole list +0.34R | `stacked-edges-study-2026-12.md` | `analyze_stacked_edges.py` | Today map `stackTodayHtml` |
+| Top 30, prior-day-high break: the same three | +1.19R | whole list +0.14R | `stacked-edges-study-2026-12.md` | `analyze_stacked_edges.py` | Chart deck `stackDeck` |
+| #1 in industry and RS top 10, 21EMA undercut | +1.27R | whole list +0.40R | `rank-volume-study-2026-12.md` | `analyze_rank_volume.py` | Picks / Morning / Watch `stackChipHtml` |
+| #1 in industry, 21EMA undercut | +0.91R | the rest −0.17R | `winners-losers-2026-12.md` | `analyze_feature_split.py` | Map rows `STACK_GRID` |
+| Correlation with SPY, breaks: under 0.1 to 0.6+ | −0.36R to +0.71R, flat from 0.2 to 0.5 | | `stacked-edges-study-2026-12.md` | `analyze_stacked_edges.py` | Map columns `STACK_LSUB` |
+| Moves on its own (under 0.2), breaks | −0.27R | the rest +0.23R | `spy-linked-study-2026-12.md` | `analyze_spy_linked.py` | Picks `ownMovesChipHtml` |
+| 21EMA undercut after a close under the 9EMA, in a #1 | +1.35R | straight down +0.25R | `stacked-edges-study-2026-12.md` | `analyze_stacked_edges.py` | Map names `stackDipText` |
+| 40%+ of the Top 30 follow SPY, breaks | +0.47R | other evenings +0.01R | `leaders-linked-study-2026-12.md` | `analyze_leaders_linked.py` | Billboard `linkedRead` |
+| QQQ pullback above its 200-day, breaks | +0.56R | list +0.09R | `market-breadth-study-2026-12.md` | `analyze_billboard_signs.py` | Billboard `QQQ_PB_TESTED` |
+| QQQ overbought after a long calm run, breaks | −0.57R | list +0.09R | `market-breadth-study-2026-12.md` | `analyze_overheat_twin_sweep.py` | Billboard and Picks banner `QQQ_OB_TESTED` |
+| Rested leg: 90%+ in 40 sessions, then 3+ quiet ones | +3.27R | Top RS +0.48R | `stockbee-momentum-rank-2026-12.md` | `analyze_rested_leg_robust.py` | Today card and Picks `restedChipHtml` |
+| Off the list, back above the 9 or 21EMA after 1-10 closes under | +0.25R | same day +0.08R | `reclaim-study-2026-12.md` | `analyze_reclaim_watch.py` | Today card `reclaimTodayHtml` |
+| Top 20 by the prior day's RS | +0.25R | universe −0.04R | `picks-sources-study-2026-12.md` | `analyze_picks_sources.py` | Picks bucket `top_rs` |
+| The app's exits against the older ones | +0.23R | +0.05R | `entries-exits-study-2026-12.md` | `analyze_entries_exits.py` | Positions engine `advance.js` |
+| 5 or 6 of the 6 Top RS checks (counted out of 6, U&R days) | +1.44R | 4 or fewer −0.06R | `buried-findings-2026-12.md` | `check_buried_findings.py` | Picks pill and Checklist `topRsChecksTestedText` |
+
+## Not in the app the way it should be yet
+
+| Finding | R | Beside | Study | Script | What the app has now | Task |
+|---|---|---|---|---|---|---|
+| Low near a gap zone without testing it | −0.01R | +0.54R | `gap-zones-study-2026-12.md` | `analyze_gap_zones.py` | The ▭ chip, no result | GAP-NEAR-CARD |
+| Follow-through day only, no uptrend | −0.27R | +0.54R | `buried-findings-2026-12.md` | `check_buried_findings.py` | An amber line, no result | BILLBOARD-FTD-ONLY |
+| Also top 20 by close ÷ 40-day average | +1.18R | +0.26R | `stockbee-momentum-rank-2026-12.md` | `analyze_momentum_rank.py` | The M40 chip, no result | M40-RESULT |
+| Prior-low undercut with the 9EMA falling | −0.12R | rising +0.31R | `entries-exits-study-2026-12.md` | `analyze_entries_exits.py` | "9EMA ↓", no result | UAR-9EMA-RESULT |
+| 21EMA undercut 2+ ATR off the 20-day high | +0.59R | +0.23R | `entries-exits-study-2026-12.md` | `analyze_uar21_pullback.py` | Nothing | UAR-DEPTH |
+| 3+ green flags on a leader's 15% pullback, tight stop | +1.36R (width seen at the fill, 2024-26) | all pullbacks +0.56R (daily) | `leader-greens-2026-12.md` | `leader_greens` | Nothing | LEADER-GREENS-CARD |
+| Undercut stop up to 0.5 ATR, filled during the day | +1.26R (daily bars, width known only at the close) | wider −0.23R | `leader-greens-2026-12.md` | `leader_greens` | Stop width, no result | STOP-WIDTH-FILL |
+| Early-emergence flag before RS 90 | +0.51R | same RS +0.29R | `leader-greens-2026-12.md` | `leader_greens` | Nothing; needs a nightly score | EARLY-EMERGENCE |
+| Fallen leader closing back over its 200-day | +0.45R | never-leaders −0.11 to +0.10R | `leader-greens-2026-12.md` | `leader_greens` | Nothing | SECOND-WAVE |
+| 10 groups furthest above their 21EMA, SPY up | +0.17R | any group +0.03R | `theme-radar-study-2026-12.md` | `analyze_group_ev.py` | Themes → Ranks, no result | GROUP-EV-FLOORS |
+| Leaders follow SPY while QQQ is under its 200-day, breaks | +0.33R | −0.39R | `leaders-linked-study-2026-12.md` | `analyze_leaders_linked.py` | The sign, not split | LEADERS-LINKED-RECOVERY |
+| Breakout that closes back under the entry: held to the stop | −0.14R | sold that close −0.34R | `big-volume-breakout-2026-12.md` | `analyze_big_volume.py` | No rule sells there; no result | BREAK-HOLD |
+| MACD-line divergence before a Top 20 pullback buy | −0.07R | +0.66R | `divergence-study-2026-12.md` | `analyze_divergence.py` | Divergence lines on charts | DIVERGENCE-RS-CARD |
+| A leader's 15% break on heavy volume | final top 41% vs 31% (2022-25), 42% vs 24% (2017-20) | any 15% break | `leader-tops-2026-12.md` | `leader_tops` | Nothing; red flag on the leader health card in the works | LEADER-GREENS-CARD |
+| A failed 50-day retest after a leader's peak | +14 points over plain drawdown, both periods | drawdown alone | `leader-tops-2026-12.md` | `leader_tops` | Nothing | LEADER-RETEST-LINE |
+| Price-only dip-and-bounce rule for market bottoms | F1 0.74, 10 of 11 markers, found after the fact | credit/VIX timer F1 0.64, random weights the same | `bottom-timer-2026-12.md` | `bottom_timer` | Nothing; needs a holdout test first | BOTTOM-PRICE-RULE |
+
+## Tested, nothing here to act on
+
+Read these before testing the idea again. Several fed a row above; the rest came out flat, or their gain is only in the Lab.
+
+`atrp-regime-study-2026-12.md`, `atrp-run20-2026-12.md`, `atrp-sensitivity-2026-12.md`, `bars-entry-study-2026-12.md`, `divergence-followup-2026-12.md`, `leaders-bottom-up-2026-12.md`, `noise-line-recheck-2026-12.md`,
+`r-expectancy-2026-12.md`, `rank-chart-radar-waves-2026-12.md`, `rested-leg-entries-2026-12.md`, `rested-leg-features-2026-12.md`, `rested-leg-price-vs-r-2026-12.md`, `rested-leg-robustness-2026-12.md`, `rmvp-study-2026-12.md`,
+`rmvp-tune-study-2026-12.md`, `rs-entry-conditions-2026-12.md`, `rs-lab-round3-2026-12.md`, `rs-lab-round4-2026-12.md`, `rs-lab-round5-3r-2026-12.md`, `rs-winners-losers-features-2026-12.md`, `stockbee-v2-harness-2026-12.md`,
+`theme-breadth-overheat-2026-12.md`, `theme-ranks-2026-12.md`
+
+Not a trading study: `ai-model-audit-2026-12.md`.
+
+## Can it be rebuilt from nothing?
+
+Checked 2026-12-24 by reading every dated study for a recipe and for scripts that no longer exist. No script is missing. Studies behind the first table all carry one. Weaker spots, tracked as REPLICATE-OLD:
+the round 3 to 5 scripts in `knowledge/picks-sources/` have scratch-folder paths at the top that must be edited; `atrp-run20-2026-12.md` and `rank-chart-radar-waves-2026-12.md` were run inline and no script was
+kept (neither is in the tables above).
