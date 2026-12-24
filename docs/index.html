@@ -25518,11 +25518,12 @@
       const notes = noteList.length
         ? `<ul class="list-disc pl-5 mt-3 text-xs text-slate-400 space-y-1">${noteList.map(n => `<li>${labInline(n)}</li>`).join('')}</ul>` : '';
       const id = String(sec.id || '').replace(/[^A-Za-z0-9_-]/g, ''), tr = !!(id && id === sec.id && sec.trades && Array.isArray(sec.trades.where));   // LAB-LIVE block, filled by labPaint()
-      const idAttr = sec.id ? ` id="lab-${escapeHtml(id)}"${tr ? ` ontoggle="__labToggle('${id}',this.open)"` : ''}` : '';
+      const book = !!(id && id === sec.id && sec.book === true && !tr);   // MODEL-BOOK-LAB list, filled by __labBook when opened
+      const idAttr = sec.id ? ` id="lab-${escapeHtml(id)}"${tr ? ` ontoggle="__labToggle('${id}',this.open)"` : book ? ' ontoggle="__labBook(this.open,this)"' : ''}` : '';
       const added = labAddedLabel(sec.added);
       const addedChip = added ? ` <span class="lab-added text-[0.6rem] font-normal text-slate-500 whitespace-nowrap">· added ${escapeHtml(added)}</span>` : '';
       return `<details${idAttr} class="lab-section bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 mb-2"${open ? ' open' : ''}>
-        <summary class="cursor-pointer text-sm font-semibold text-slate-100">${escapeHtml(sec.title)}${addedChip}${tr ? `<span class="lab-count hidden" data-sec="${id}"></span>` : ''}</summary>${callout}${kpis}${tr ? `<div id="labt-${id}" class="lab-trades mt-3"></div><div class="text-xs font-semibold text-slate-200 mt-4">The study</div>` : ''}${LAB_TONIGHT[id] ? `<div id="labn-${id}"></div>` : ''}${paras}${chart}${table}${examples}${notes}</details>`;
+        <summary class="cursor-pointer text-sm font-semibold text-slate-100">${escapeHtml(sec.title)}${addedChip}${tr ? `<span class="lab-count hidden" data-sec="${id}"></span>` : ''}</summary>${callout}${kpis}${tr ? `<div id="labt-${id}" class="lab-trades mt-3"></div><div class="text-xs font-semibold text-slate-200 mt-4">The study</div>` : ''}${LAB_TONIGHT[id] ? `<div id="labn-${id}"></div>` : ''}${paras}${chart}${table}${book ? `<div id="labb-${id}" class="lab-book mt-2"></div>` : ''}${examples}${notes}</details>`;
     }
     // Pure: whole file → HTML. false/null/no sections → the "didn't load" state with Retry.
     function labHtml(data) {
@@ -26100,6 +26101,110 @@
       const head = `<div class="lab-reveal rounded-lg border border-slate-600 bg-slate-900 px-2.5 py-2 mb-1.5"><div class="text-sm text-slate-100">${mine === null ? 'You passed.' : `You made <b class="${labCls(mine)}">${labR(mine)}</b>${open ? ' so far, still holding' : ''}.`} The rule made <b class="${labCls(r)}">${labR(r)}</b>.</div><div class="text-[0.7rem] text-slate-400 mt-0.5">${labScoreText(s)}</div></div>`;
       labOpenPast(T, q.row, q.b, `<div class="mb-1.5">${labNavBtn('__labPractice()', '▶ Next setup', false, 'w-full bg-sky-600 border-sky-500 text-white font-semibold')}</div>`, head);
     };
+    // ── MODEL-BOOK-LAB (owner's vision, 2026-12-24: a model-book style list of liquid leaders "added into my app maybe lab
+    // or its own tab") ─────────────────────────────────────────────────────────────────────────────────────────────
+    // A lab.json section with `book: true` gets a browsable list of past leader runs from data/research/model_book.json
+    // (scripts/leader_greens/export_model_book.py ← knowledge/leader_greens/model_book.csv; definitions in
+    // knowledge/leader-greens-2026-12.md § Model-book list). Loaded only when the section is opened. Facts about what each
+    // stock did; a tap opens its chart around the run with the start, the first 52-week high, the first RS 90 day and the peak.
+    const MODEL_BOOK_URL = `${BASE}/research/model_book.json`;
+    const MODEL_BOOK_ROWS = 30;          // rows before "More"
+    const MODEL_BOOK_BEFORE_DAYS = 120;  // calendar days of bars before the run's start on its chart
+    const MODEL_BOOK_AFTER_DAYS = 90;    // and after its peak; the worker's window is at most 800 days, so a longer run shows its last part
+    const MODEL_BOOK_WINDOW_DAYS = 790;
+    const MODEL_BOOK_SORTS = [['gain', 'Biggest gain'], ['rs', 'Highest RS'], ['fast', 'Fewest days'], ['recent', 'Latest peak']];
+    let _mbook = null, _mbookP = null;   // null = not loaded, false = failed
+    const _mbookUi = { year: '', ind: '', core: true, sort: 'gain', q: '', shown: MODEL_BOOK_ROWS };
+    function loadModelBook() {
+      if (_mbookP) return _mbookP;
+      _mbookP = fetchSide(MODEL_BOOK_URL).then(r => (r.ok ? r.json() : null)).then(j => { _mbook = j && Array.isArray(j.rows) && Array.isArray(j.cols) ? j : false; })
+        .catch(() => { _mbook = false; }).finally(() => { _mbookP = null; document.querySelectorAll('.lab-book').forEach(el => modelBookPaint(el)); });
+      return _mbookP;
+    }
+    // Pure: one file row → named fields.
+    function modelBookRun(book, row) {
+      const o = {};
+      book.cols.forEach((c, i) => { o[c] = row[i]; });
+      o.ind = o.ind == null ? '' : book.inds[o.ind] || '';
+      return o;
+    }
+    // Pure: the runs that pass the filters, sorted. year = the run was under way that year (start to peak).
+    function modelBookRows(book, ui) {
+      if (!book || !Array.isArray(book.rows)) return [];
+      const y = ui.year ? String(ui.year) : '', q = String(ui.q || '').trim().toUpperCase();
+      const runs = book.rows.map(r => modelBookRun(book, r)).filter(r => (!ui.core || r.core === 1) && (!ui.ind || r.ind === ui.ind)
+        && (!y || (String(r.s).slice(0, 4) <= y && String(r.pk).slice(0, 4) >= y)) && (!q || String(r.t).startsWith(q)));
+      const by = { gain: (a, b) => b.g - a.g, rs: (a, b) => (b.rs ?? -1) - (a.rs ?? -1) || b.g - a.g, fast: (a, b) => a.d - b.d || b.g - a.g,
+        recent: (a, b) => String(b.pk).localeCompare(String(a.pk)) || b.g - a.g }[ui.sort] || ((a, b) => b.g - a.g);
+      return runs.sort((a, b) => by(a, b) || (a.t < b.t ? -1 : 1));
+    }
+    // Pure: the years and industries the filters offer.
+    function modelBookChoices(book) {
+      const years = new Set();
+      (book.rows || []).forEach(r => { const o = modelBookRun(book, r); for (let y = +String(o.s).slice(0, 4); y <= +String(o.pk).slice(0, 4); y++) years.add(y); });
+      return { years: [...years].sort((a, b) => b - a), inds: (book.inds || []).slice() };
+    }
+    function _mbPct(g) { return g >= 10000 ? `+${Math.round(g / 100).toLocaleString('en-US')}×` : `+${Math.round(g).toLocaleString('en-US')}%`; }
+    // Pure: one run as a tappable row.
+    function modelBookRowHtml(r, k) {
+      const facts = [`${r.d} sessions`, r.rs != null ? `peak RS ${r.rs}` : 'before the RS panel', `${r.b} base${r.b === 1 ? '' : 's'}`, `$${r.dv}M/day at the peak`];
+      return `<button type="button" class="lab-book-row block w-full text-left border-t border-slate-700/50 py-1.5 active:bg-slate-700/40 min-h-[44px]" data-k="${k}" onclick="__labBookShow(${k})">
+          <div class="flex items-baseline justify-between gap-2 text-xs"><span><b class="text-slate-100">${escapeHtml(r.t)}</b> <span class="text-slate-400">${escapeHtml(r.ind)}</span></span><span class="tabular-nums text-slate-100 font-semibold">${_mbPct(r.g)}</span></div>
+          <div class="text-[0.65rem] text-slate-400 tabular-nums">${escapeHtml(r.s)} → ${escapeHtml(r.pk)}${r.on ? ' · still running at the data\'s end' : ''} · ${facts.join(' · ')}${r.core ? '' : ' · not core'}${r.jump ? ' · has a 2.5× one-day jump' : ''}</div></button>`;
+    }
+    // Pure: the whole list block (filters, count, rows, More). The file's own counts head it.
+    function modelBookHtml(book, ui) {
+      if (book === false) return `<div class="text-xs text-slate-500 mt-2">The model book didn’t load. <button class="text-sky-400" onclick="__labBookRetry()">Retry</button></div>`;
+      if (!book) return '<div class="text-xs text-slate-500 mt-2">Loading the model book…</div>';
+      const rows = modelBookRows(book, ui), ch = modelBookChoices(book);
+      const sel = (key, val, opts, label) => `<label class="flex items-center gap-1 text-[0.65rem] text-slate-400">${label}<select class="lab-book-${key} bg-slate-900 border border-slate-600 rounded text-[0.7rem] text-slate-200 px-1 py-0.5" onchange="__labBookSet('${key}',this.value)"><option value="">Any</option>${opts.map(o => `<option value="${escapeHtml(String(o))}"${String(o) === String(val) ? ' selected' : ''}>${escapeHtml(String(o))}</option>`).join('')}</select></label>`;
+      const pill = (k, t) => `<button type="button" class="lab-book-sort text-[0.65rem] px-2 py-1 rounded ${ui.sort === k ? 'bg-slate-600 text-white' : 'bg-slate-800 text-slate-400 border border-slate-700'}" onclick="__labBookSet('sort','${k}')">${t}</button>`;
+      return `<div class="text-[0.7rem] text-slate-400 mt-2">${book.n.toLocaleString('en-US')} runs, ${book.core.toLocaleString('en-US')} core. Showing <b class="lab-book-count text-slate-200">${rows.length.toLocaleString('en-US')}</b>.</div>
+        <div class="flex flex-wrap gap-2 items-center mt-1.5">
+          ${sel('year', ui.year, ch.years, 'Year')}${sel('ind', ui.ind, ch.inds, 'Industry')}
+          <label class="flex items-center gap-1 text-[0.65rem] text-slate-400"><input type="checkbox" class="lab-book-core" ${ui.core ? 'checked' : ''} onchange="__labBookSet('core',this.checked)"> Core only</label>
+          <input type="search" class="lab-book-q bg-slate-900 border border-slate-600 rounded text-[0.7rem] text-slate-200 px-1.5 py-0.5 w-20" placeholder="Ticker" value="${escapeHtml(ui.q)}" onchange="__labBookSet('q',this.value)">
+        </div>
+        <div class="flex flex-wrap gap-1 mt-1.5">${MODEL_BOOK_SORTS.map(([k, t]) => pill(k, t)).join('')}</div>
+        <div class="lab-book-list mt-1.5">${rows.slice(0, ui.shown).map((r, k) => modelBookRowHtml(r, k)).join('') || '<div class="text-xs text-slate-500 py-2">No run passes these filters.</div>'}</div>
+        ${rows.length > ui.shown ? `<button type="button" class="lab-book-more text-[0.7rem] text-sky-400 mt-1 min-h-[44px]" onclick="__labBookMore()">More (${(rows.length - ui.shown).toLocaleString('en-US')})</button>` : ''}`;
+    }
+    function modelBookPaint(el) { if (el) el.innerHTML = modelBookHtml(_mbook, _mbookUi); }
+    function modelBookPaintAll() { document.querySelectorAll('.lab-book').forEach(modelBookPaint); }
+    window.__labBook = function (open, el) {
+      if (!open) return;
+      const box = el && el.querySelector('.lab-book');
+      if (_mbook === null && !_mbookP) loadModelBook();
+      modelBookPaint(box);
+    };
+    window.__labBookSet = function (key, v) { _mbookUi[key] = key === 'core' ? !!v : v; _mbookUi.shown = MODEL_BOOK_ROWS; modelBookPaintAll(); };
+    window.__labBookMore = function () { _mbookUi.shown += MODEL_BOOK_ROWS; modelBookPaintAll(); };
+    window.__labBookRetry = function () { _mbook = null; modelBookPaintAll(); loadModelBook(); };
+    // Pure: the chart window for a run: [from, to] in calendar days, at most MODEL_BOOK_WINDOW_DAYS, ending after the peak.
+    function modelBookWindow(r, today) {
+      const to0 = labShift(r.pk, MODEL_BOOK_AFTER_DAYS), to = to0 > today ? today : to0;
+      let from = labShift(r.s, -MODEL_BOOK_BEFORE_DAYS);
+      const min = labShift(to, -MODEL_BOOK_WINDOW_DAYS), cut = from < min;
+      if (cut) from = min;
+      return { from, to, cut };
+    }
+    // Pure: the dashed lines on a run's chart.
+    function modelBookLevels(r) {
+      return [{ p: r.sp, label: `Start ${r.s}`, cls: 'text-slate-300' }, { p: r.pp, label: `Peak ${r.pk}`, cls: 'text-emerald-300' }].filter(l => Number.isFinite(l.p));
+    }
+    window.__labBookShow = async function (k) {
+      const r = modelBookRows(_mbook, _mbookUi)[k];
+      if (!r) return;
+      const w = modelBookWindow(r, etClock().date), seq = ++_labSeq;
+      labBusy('Loading the chart…');
+      const b = await labWindow(r.t, w.from, w.to);
+      if (seq !== _labSeq) return;
+      if (b.error) { labFail(b.error); return; }
+      labBusy('');
+      const marks = [['first 52-week high', r.h52], ['first RS 90', r.r90]].filter(([, d]) => d).map(([t, d]) => `${t} ${escapeHtml(d)}`).join(' · ');
+      labOpenChart(b, { title: `${r.t} ${r.s} → ${r.pk}`, lab: { book: 1 }, levels: modelBookLevels(r), range: { key: 'fit', n: b.d.length, fit: b.d.length },
+        note: `<div class="text-xs text-slate-200 mb-0.5"><b>${_mbPct(r.g)}</b> in ${r.d} sessions, ${r.b} base${r.b === 1 ? '' : 's'} of 15%+ inside, deepest pullback ${r.dd}%</div><div class="text-[0.65rem] text-slate-400">${marks}${marks ? ' · ' : ''}${r.g52 != null ? `${_mbPct(r.g52)} from the first 52-week high` : ''}${r.g90 != null ? ` · ${_mbPct(r.g90)} from the first RS 90 day` : ''}${w.cut ? ' · the run started before this window' : ''}. ${escapeHtml(r.ind)}. <button type="button" class="text-sky-400 underline" onclick="__pcFullClose();__lookupSym('${escapeHtml(r.t)}')">${escapeHtml(r.t)} today</button></div>` });
+    };
     function renderLab() {
       const el = document.getElementById('lab-content');
       if (!el) return;
@@ -26118,6 +26223,7 @@
         labPaintChips(); labPaintExamples(); loadLabTrades(); labDayBars();
       }
       labPaintTonight();
+      el.querySelectorAll('details.lab-section[open] .lab-book').forEach(b => __labBook(true, b.closest('details')));
       if (state.radarWaves === null) loadRadarWaves().then(() => { if (state.tab === 'lab') labPaintTonight(); });
     }
     window.__labRetry = function () {

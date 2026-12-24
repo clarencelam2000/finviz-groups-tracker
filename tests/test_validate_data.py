@@ -196,6 +196,16 @@ def test_check_lab_shape_added_and_batch():
     assert vd.check_lab_shape("lab.json", {"sections": [{"title": "A", "batch": 3}]}) != []
 
 
+def test_check_lab_shape_model_book_key():
+    assert vd.check_lab_shape("lab.json", {"sections": [{"title": "A", "id": "model-book", "book": True}]}) == []
+    assert vd.check_lab_shape("lab.json", {"sections": [{"title": "A", "book": True}]}) != []          # needs an id
+    assert vd.check_lab_shape("lab.json", {"sections": [{"title": "A", "id": "x", "book": "yes"}]}) != []
+
+
+def test_leader_health_signals_are_append_only():
+    assert vd.APPEND_ONLY["data/themes/leader_health_signals.csv"] == ["kind", "break_date", "ticker"]
+
+
 def test_check_lab_shape_schema2():
     good = {"schema": 2, "sections": [{
         "id": "x", "title": "A", "callout": "**Big** claim",

@@ -73,6 +73,8 @@ APPEND_ONLY = {
     "data/benchmark/snapshots.csv": ["date", "ticker"],
     "data/picks/sessions/morning.csv": ["date", "session", "list_category", "ticker"],
     "data/picks/sessions/pre_close.csv": ["date", "session", "list_category", "ticker"],
+    # LEADER-HEALTH live record (scripts/leader_health.py): one row per break and per tested entry, never rewritten.
+    "data/themes/leader_health_signals.csv": ["kind", "break_date", "ticker"],
 }
 PICKS_KEY = ["date", "list_category", "ticker"]
 
@@ -272,6 +274,9 @@ def check_lab_shape(label, obj):
             errs.append(f"{w}.added must be YYYY-MM-DD")
         if "batch" in sec and not isinstance(sec["batch"], str):
             errs.append(f"{w}.batch must be a string")
+        # MODEL-BOOK-LAB: `book: true` = the section lists data/research/model_book.json (needs an id).
+        if "book" in sec and (sec["book"] is not True or not sec.get("id")):
+            errs.append(f"{w}.book must be true, on a section with an id")
         # LAB-NOTES-STR (issue #643): a string here (not a list) threw in the PWA and blanked the Lab tab.
         for key in ("paras", "notes"):
             if key in sec and (not isinstance(sec[key], list) or any(not isinstance(x, str) for x in sec[key])):

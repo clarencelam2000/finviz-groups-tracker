@@ -208,7 +208,7 @@ sessions), 347 features, labels: reaches RS ≥ 90 / a leader high within 63 ses
 
 ## Model-book list (for the app later)
 
-`knowledge/leader_greens/model_book.csv` (a JSON copy stays out of `data/`, which is owner tier, until the app needs it), built by `scripts/leader_greens/build_model_book.py`.
+`knowledge/leader_greens/model_book.csv`, built by `scripts/leader_greens/build_model_book.py`; the app's copy is `data/research/model_book.json` (`export_model_book.py`, MODEL-BOOK-LAB 2026-12-24).
 A run = an up-leg on closes cut by a 35% fall (zigzag), kept at a 100%+ gain, RS ≥ 90 on some day of the leg (panel runs)
 and $20M+ daily dollar volume at the peak. 3,176 runs: 2,965 from the 2017–26 panel, 211 classics 1995–2016 from Yahoo
 full history for 57 past model-book names (AAPL, NFLX, CMG, LULU, ISRG, QCOM, MNST, …; no RS, as there is no universe).
@@ -219,7 +219,7 @@ data_jump, core. Counts after the review fix (the leg finder started at row 0, s
 incl. PLTR, APP, HOOD and SNDK, had no runs): **3,176 runs (2,965 panel, 211 classic), 797 core (711 panel, 86 classic).**
 **How it could slot in:** a Lab section or its own tab: a sortable table of runs (filter by year, industry, gain, tier),
 each row opening the price chart with the leg shaded and markers at the first 52-week high, the first RS ≥ 90 day, each
-15% base and the peak, plus the option 1 green-flag count at each 15% pullback inside the run. Not built.
+15% base and the peak, plus the option 1 green-flag count at each 15% pullback inside the run. **Built 2026-12-24 (MODEL-BOOK-LAB):** Lab section `model-book`: filter by the year a run was under way, industry, core or all; sort by gain, peak RS, fewest sessions, latest peak; a tap opens the chart from before the start to after the peak with the start and peak lines and the first 52-week high and first RS 90 dates in the note. Not yet: the leg shading, base markers and green-flag counts on the chart.
 Gaps: the 35% zigzag merges multi-year runs into one leg (LLY 2016–26, SMCI +7,335% with 30 bases) and lets very short legs
 in (SMCI, 12 sessions in Feb 2025); a tighter cut (25%), a minimum length or a time cap would fix both. A leg's start is the
 zigzag low, not always the base low (NVDA 2017).
@@ -283,7 +283,7 @@ sim for options 1–4.
 | Early-emergence flag | same RS bucket | halves, tapes, every entry; 4 of 7 years | Lab; needs a live score pipeline first | 2026-12-24 |
 | Group breadth thrust | same-date members | entry lift gone on honest fills (+0.06R) | group fact only, not an entry filter | 2026-12-24 |
 | Ex-leader second wave (200SMA reclaim, RS through 80) | never-leaders, random days | halves; bursty years | Lab | 2026-12-24 |
-| Model-book list | — | data checks (jump flag) | Lab section or own tab (owner's vision) | 2026-12-24 |
+| Model-book list | — | data checks (jump flag) | Lab section `model-book` (owner's vision), built 2026-12-24 | 2026-12-24 |
 
 ## Rerun
 

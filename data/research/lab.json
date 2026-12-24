@@ -2805,6 +2805,41 @@
     "On the app: Today card, a chip on Picks rows and a card on Lookup and the expanded Picks row, with the flags, the leader-tops study's later signs (heavy-volume break, failed 50-day retest, 10 closes under the 50-day) and the tested entry's prices. Breaks from Dec 24 on are logged and scored as they play out.",
     "Study: knowledge/leader-greens-2026-12.md option 1; card numbers knowledge/leader_greens/card_numbers.json."
    ]
+  },
+  {
+   "id": "model-book",
+   "title": "Model book: 3,176 leader runs, 1995–2026",
+   "added": "2026-12-24",
+   "batch": "Leader green flags",
+   "callout": "Every big up-leg of a liquid leader in 10 years of bars, plus 57 classic model-book names back to 1995: start, peak, gain, sessions, bases and peak RS. Tap a run for its chart.",
+   "kpis": [
+    {
+     "label": "Runs",
+     "value": "3,176",
+     "sub": "2,965 since 2017, 211 classics"
+    },
+    {
+     "label": "Core",
+     "value": "797",
+     "sub": "$100M+/day at the peak, 100%+ after the first 52-week high"
+    },
+    {
+     "label": "Core median",
+     "value": "+458%",
+     "sub": "566 sessions, 10 bases of 15%+"
+    }
+   ],
+   "paras": [
+    "**A run** = an up-leg on closes, cut where the stock falls 35% (a zigzag), kept when it gained 100%+, had an RS 90+ day on the leg (2017–26 panel) and traded $20M+ a day at the peak. The 211 classics (AAPL, NFLX, CMG, LULU, ISRG, QCOM, MNST and others, 1995–2016) come from Yahoo's full history and have no RS: there is no universe to rank them against.",
+    "**Core** = $100M+ a day at the peak, 100%+ from the first 52-week high on, and no 2.5× one-day jump (bad data or a buyout).",
+    "Filter by the year a run was under way (start to peak), by industry, core or all; sort by gain, peak RS, fewest sessions or latest peak. A tap opens the chart from a few months before the start to after the peak, with the start and peak marked; a run longer than the chart window shows its last part."
+   ],
+   "book": true,
+   "notes": [
+    "Gaps: the 35% cut merges a multi-year advance into one leg (LLY 2016–26, SMCI 2020–24) and lets very short legs in (SMCI, 12 sessions in Feb 2025). A run's start is the zigzag low, not always the base low (NVDA 2017).",
+    "Survivorship: the panel is today's member lists, so leaders that later died are missing. The 2.5× flag marks runs with a one-day jump that may be a data break.",
+    "Facts about what each stock did; nothing here says what to buy. Built by scripts/leader_greens/build_model_book.py; the app's copy by export_model_book.py. Study: knowledge/leader-greens-2026-12.md § Model-book list."
+   ]
   }
 ]
 }
