@@ -32,7 +32,8 @@ CLASSICS = ["AAPL", "GOOGL", "AMZN", "NFLX", "CMG", "BKNG", "ISRG", "LULU", "FSL
 def zigzag_legs(c):
     """Up-legs (lo_i, hi_i) on a close series, cut at a REVERSAL fall from the running high."""
     legs = []
-    i0 = int(np.nanargmin(c[: min(len(c), 60)])) if np.isfinite(c[:60]).any() else 0
+    first = int(np.argmax(np.isfinite(c))) if np.isfinite(c).any() else 0  # first real close (review fix 2026-12-24)
+    i0 = first + int(np.nanargmin(c[first:first + 60]))
     lo_i, hi_i, mode = i0, i0, "up"
     for t in range(i0, len(c)):
         x = c[t]
