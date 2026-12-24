@@ -1,6 +1,21 @@
 {
-  "current": "2026.12.23.24",
+  "current": "2026.12.24",
   "releases": [
+    {
+      "version": "2026.12.24",
+      "date": "2026-12-24",
+      "title": "Chart flippers in more places",
+      "tag": "feature",
+      "tab": "lab",
+      "why": "Go through any list as charts, one tap each, wherever the names are.",
+      "notes": [
+        "Lab: ▶ Flip tonight's list, the names that meet a finding, its past winners or losers, and the study's examples that have a trade on file",
+        "Themes: ▶ Flip the ETF board in the order shown, with return, vs SPY and the group each one tracks",
+        "Picks, Morning: ▶ Flip one bucket, group or status, not only the whole list",
+        "Today, Lookup, Positions: ▶ Flip each saved scan (best RS first), pinned and recent tickers, and your closed trades with buy and sale marked",
+        "Fixes: links to Lab, a Radar group or a Morning status land on it, not below or behind the header; links to a tab open at its top"
+      ]
+    },
     {
       "version": "2026.12.23.24",
       "date": "2026-12-22",
