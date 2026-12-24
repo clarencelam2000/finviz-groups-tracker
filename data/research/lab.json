@@ -2569,43 +2569,43 @@
      "2018–21"
     ],
     "rows": [
-     [
-      "Close under the 50-day",
-      "+0.25",
-      "+0.38"
-     ],
-     [
-      "Old app rules",
-      "+0.05",
-      "+0.18"
-     ],
-     [
-      "App rules, with the two-close exit",
-      "+0.11",
-      "+0.24"
-     ],
-     [
-      "App rules now (no two-close exit)",
-      "+0.23",
-      "+0.30"
-     ],
-     [
-      "With two-close: no stop to entry at +3R",
-      "+0.13",
-      "+0.26"
-     ],
-     [
-      "With two-close: plus 15% sold at +3R",
-      "+0.09",
-      "+0.19"
-     ],
-     [
-      "All sold at 7 ATR over the 50-day",
-      "+0.35",
-      "+0.32"
-     ]
-    ],
-    "tone_cols": [
+        [
+          "Close under the 50-day",
+          "+0.25",
+          "+0.38"
+        ],
+        [
+          "Old app rules",
+          "+0.05",
+          "+0.18"
+        ],
+        [
+          "App rules, with the two-close exit",
+          "+0.11",
+          "+0.24"
+        ],
+        [
+          "App rules now (no two-close exit)",
+          "+0.23",
+          "+0.30"
+        ],
+        [
+          "With two-close: no stop to entry at +3R",
+          "+0.13",
+          "+0.26"
+        ],
+        [
+          "With two-close: plus 15% sold at +3R",
+          "+0.09",
+          "+0.19"
+        ],
+        [
+          "All sold at 7 ATR over the 50-day",
+          "+0.35",
+          "+0.32"
+        ]
+      ],
+      "tone_cols": [
      1,
      2
     ],

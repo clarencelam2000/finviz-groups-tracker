@@ -4,27 +4,15 @@
     {
       "version": "2026.12.24.8",
       "date": "2026-12-24",
-      "title": "Leaders: 15% pullback health score, flags, model book",
+      "title": "Leaders and Picks: 15% pullback health, tested checks",
       "tag": "feature",
       "tab": "today",
-      "why": "When a top RS leader breaks 15%, see its health score, its flags and what breaks like it did next, and browse 3,176 past leader runs.",
+      "why": "When a top RS leader breaks 15%, see its health score, flags and what breaks like it did next; and see what the Top RS checks made in testing.",
       "notes": [
-        "Today: leaders in a 15% pullback, counted by green flags, with new breaks, the day's tested entries and names that left",
-        "Picks: a ↘ 15% pullback chip with its green-flag count; the expanded row and Lookup show the card",
-        "Lookup: the four flags, the tops study's later signs, the tested entry, and what breaks with that count did since 2018",
+        "Today, Picks, Lookup: leaders in a 15% pullback with a ↘ chip, the four flags, the tops study's later signs and the tested entry",
         "Today, Picks, Lookup: a health score, −2 to +3, re-read every close, with what each score did since 2018 and where it's weak",
         "Today, Lookup: a live record of every break from today on, scored as it plays out",
-        "Lab: the model book, 3,176 leader runs since 1995; filter by year, industry or core, tap one for its chart"
-      ]
-    },
-    {
-      "version": "2026.12.24.7",
-      "date": "2026-12-24",
-      "title": "Picks: what the Top RS checks made in testing",
-      "tag": "feature",
-      "tab": "picks",
-      "why": "See what 5 or 6 checks met made in testing, not just the count, right on the chip and the Checklist.",
-      "notes": [
+        "Lab: the model book, 3,176 leader runs since 1995; filter by year, industry or core, tap one for its chart",
         "Picks: the n/6 checks chip and Checklist show the tested result: 5 or 6 met +1.44R a trade vs −0.06R for 4 or fewer, 2018–26",
         "Picks: the same line says how it was tested, its losing years, and that a count out of 5 wasn't tested"
       ]
