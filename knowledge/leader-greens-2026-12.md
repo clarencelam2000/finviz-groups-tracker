@@ -271,9 +271,9 @@ point-in-time membership (survivorship); intraday fills before 2024 (the "p" rul
 the owner's own fills (a trade log would settle fill realism); market-cap history (dollar volume stands in); a portfolio
 sim for options 1–4.
 
-## Where each finding goes (rule 15)
+## Where each finding goes
 
-| Finding | Baseline | Checks passed | Where it goes | Owner told |
+| Finding | Baseline | Checks passed | Where it goes | Told the owner |
 |---|---|---|---|---|
 | Option 1 green-flag count at a 15% break | all breaks +0.56R / 58% new high | halves, years, two overlapping depths, thresholds from the tops study (same data); hourly check on 2024–26 | Candidate card or Lab line on a Top RS name in a 10–20% pullback: "3 of 4 green flags"; owner's call | 2026-12-24 |
 | Stop ≤ 0.5 ATR on level entries (width at the fill) | same entry, all stops | halves, 9 / 9 years, tapes; hourly size about 15–30% under daily | Lab finding; maybe a stop-width fact on the U&R card; owner's call | 2026-12-24 |
