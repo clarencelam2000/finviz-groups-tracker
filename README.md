@@ -6,7 +6,7 @@ Made 2026-12-24 (FINDINGS-AUDIT, knowledge/findings-index.md on the default bran
 
 Fetch without checking it out:
 
-    git fetch origin research-data
+    git fetch origin research-data:refs/remotes/origin/research-data   # this refspec also works in a single-branch clone
     git archive origin/research-data bars10y | tar x -C /tmp          # or: git show origin/research-data:<path> > file
 
 | Path | What it is | Used by |
