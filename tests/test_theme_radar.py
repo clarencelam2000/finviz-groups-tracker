@@ -889,6 +889,19 @@ def test_reclaims_leaves_out_names_still_on_the_list_or_too_long_under():
     assert "SLIP" not in r["items"]
 
 
+def test_drop_picks_only_same_date_top_rs():
+    b = {"date": "2026-12-22", "items": {"AA": {}, "BRK-B": {}}, "watch": {"CC": {}, "DD": {}}, "first": {"AA": "x"}}
+    p = pd.DataFrame({"date": ["2026-12-22"] * 3 + ["2026-12-21"], "list_category": ["top_rs", "top_rs", "leaders", "top_rs"], "ticker": ["BRK.B", "CC", "DD", "AA"]})
+    out = tr.drop_picks(b, p)
+    assert list(out["items"]) == ["AA"] and list(out["watch"]) == ["DD"] and out["first"] == b["first"]
+    assert tr.drop_picks(None, p) is None
+
+
+def test_reclaims_never_lists_a_stock_twice():
+    r, _ = _rc(0.965, off=4)
+    assert not set(r["items"]) & set(r["watch"])
+
+
 def test_industry_firsts_needs_five_scored_members():
     sc = pd.Series({"A": 1.0, "B": 3.0, "C": 2.0, "D": 0.5, "E": 0.1, "F": 9.0})
     assert tr.industry_firsts(sc, {"X": list("ABCDE"), "Y": ["F", "A"]}) == {"B": "X"}

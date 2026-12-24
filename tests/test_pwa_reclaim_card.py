@@ -44,6 +44,7 @@ def test_card_lists_reclaims_then_the_nearest_watch_names():
 def test_card_shows_the_result_beside_its_baseline_and_no_advice():
     h = _js("reclaimTodayHtml", RD, False)
     assert "+0.25R</b> a trade, against +0.08R" in h and "+0.11R against −0.06R" in h and "+0.23R against −0.02R" in h
+    assert "stop at the day's low, the app's exits" in h
     assert not any(w in h.lower() for w in ("skip", "avoid", "size", "should", "nan", "undefined"))
 
 
@@ -63,3 +64,9 @@ def test_industry_chip_only_for_tonights_list_leaders():
     h = _js("indFirstChipHtml", "brk.b", waves={"reclaims": RD})
     assert "#1 in industry" in h and "Insurance - Diversified" in h and "+0.91R" in h and "−0.15R" in h
     assert _js("indFirstChipHtml", "ANF", waves={"reclaims": RD}) == "" and _js("indFirstChipHtml", "ANF", waves=False) == ""
+
+
+def test_card_says_when_prices_are_behind_and_shows_the_upper_limit():
+    rd = {**RD, "watch": {"AA": {**W, "cap": 11}}}
+    assert "over 10.20, under 11.00" in _js("reclaimTodayHtml", rd, False)
+    assert "Prices end Dec 22" in _js("reclaimTodayHtml", rd, False, True) and "Prices end" not in _js("reclaimTodayHtml", rd, False, False)

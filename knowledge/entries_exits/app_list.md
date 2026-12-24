@@ -1,6 +1,6 @@
 # The same two studies on the list as the app shows it (`build --app-list`): same-close ratings, ties by dollar volume
 
-Generated: `analyze_reclaim_watch.py` parts watch and next-open, then `analyze_market_link.py`. See `reclaim-study-2026-12.md` § On the app's own list.
+Generated: `analyze_reclaim_watch.py` parts watch and next-open, then `analyze_market_link.py`. See `reclaim-study-2026-12.md` § On the radar's own list.
 
 ## The watch list: stocks off the Top 30, back above the 9 or 21EMA
 

@@ -100,9 +100,9 @@ Bought at the close, stop at the day's low, once per stock-day. Baseline: every 
 
 Tables: `knowledge/entries_exits/reclaim_watch.md`.
 
-## On the app's own list (RECLAIM-CARD, `entries_exits/app_list.md`)
+## On the radar's own list (RECLAIM-CARD, `entries_exits/app_list.md`)
 
-The study ranked on the close two sessions before the entry and broke rating ties alphabetically. The app ranks on the last close and breaks
+The study ranked on the close two sessions before the entry and broke rating ties alphabetically. The radar ranks on the last close and breaks
 ties by dollar volume. Rebuilt that way (`build --app-list`), off-list reclaims after 1–10 closes under, the app's exits:
 
 | Period | Trades | At the close | Same-day baseline | Bought at the next open | Same-day baseline |
@@ -111,10 +111,13 @@ ties by dollar volume. Rebuilt that way (`build --app-list`), off-list reclaims 
 | 2022–26 | 5,674 | +0.11 | −0.06 | +0.14 | −0.11 |
 | 2018–21 | 4,324 | +0.43 | +0.27 | +0.34 | +0.10 |
 
+- **Not exactly Picks' Top 30:** Picks adds a $2B floor and Finviz's filters, so 7–11 of 30 names differ a night. Names in tonight's Picks Top RS
+  are left off the card (`drop_picks`); the test didn't leave them out.
 - **Why the next open:** the card is read in the evening, after the tested close. 452 opens at or under the stop aren't bought. R at the open
   is worked out from the close's trades, so break-even and trim points are close, not exact.
 - **Noise:** random same-day picks do as well 4% of the time over all years in R (since 2022 8%), 0% in ATR. 21% won, +4.6R on average, the rest −0.91R.
-- **The card matches the trades:** `theme_radar.reclaims` listed 159 of 161 over 30 recent sessions, none extra, and all 162 next-day reclaims
+- **The card matches the trades:** `theme_radar.reclaims` listed 159 of 161 over 30 recent sessions, none extra (the 2 misses had 21–22 closes under the 21EMA: the study then
+  reads the 9EMA, the card doesn't list them), and all 162 next-day reclaims
   were on the evening before's "still under" list (31 names a night, about 1 in 6 reclaims).
 - **#1 in its industry is not on the card:** +0.56R against +0.78R for the same day's other off-list reclaims. On Top 30 21EMA U&Rs on this
   list it is +0.91R (1,687) vs −0.15R (1,574), and +1.01 vs −0.24R against the same day's others: marked on Picks.
@@ -135,7 +138,7 @@ ties by dollar volume. Rebuilt that way (`build --app-list`), off-list reclaims 
 | Buy the cross back over the average, or wait for the close | 21EMA −0.02R (best-case fills +0.13R) vs +0.36R at the close (0.05 ATR slippage); 9EMA +0.08 (+0.22) vs +0.24R; prior low +0.17 (+0.30) vs +0.23R | Passed: 21EMA, whichever fills, both lists, 5-minute bars, noise. Failed: 9EMA and prior low level on best-case fills and inside noise; the 50-day favours the cross on few trades. Not run: before 2024 (no bars) | The chart's past-undercut read keeps buying the close; Lab | 2026-12-23, chat |
 | Buying at 3:30pm if back above | 9EMA +0.26 vs +0.24R at the close; 21EMA +0.28 vs +0.36R; prior low +0.32 vs +0.23R; 50-day +0.55 vs +0.48R | About level with the close on every level, both lists. Not run: before 2024 | Lab; the app already reads the tape at 3:30pm | 2026-12-23, chat |
 | 21EMA U&R after a close under the 9EMA | +0.74R better than straight down (app's exits, all years) | Passed: both windows, 9 of 9 years, sizes, noise with the app's exits (3%). Failed: noise with the 50-day exit (11%), the fresh stocks | Lab, wording corrected; no card | 2026-12-23, chat |
-| Off-list reclaims after 1–10 closes under | +0.20R vs +0.04R same day (10,279) | Passed: both windows, four list sizes, top 3 off, noise over all years, days-under curve. Failed: noise in R before 2022 | On the app's own list +0.25R vs +0.08R, next open +0.23R vs −0.02R. App: Today card (RECLAIM-CARD, owner yes) | 2026-12-23, chat |
+| Off-list reclaims after 1–10 closes under | +0.20R vs +0.04R same day (10,279) | Passed: both windows, four list sizes, top 3 off, noise over all years, days-under curve. Failed: noise in R before 2022 | On the radar's own list +0.25R vs +0.08R, next open +0.23R vs −0.02R. App: Today card (RECLAIM-CARD, owner yes) | 2026-12-23, chat |
 | Reclaims after 11–20 closes under the 9EMA | −0.15R vs +0.13R same day (1,247, 50-day exit) | Passed: noise over all years (3%), both windows behind the 1–10 day row. Failed: noise since 2022 alone (10–13%) | Lab; the card would leave these out | 2026-12-23, chat |
 
 ## Rerun
@@ -149,7 +152,7 @@ python3 scripts/analyze_ma_cross.py run --cache /tmp/bars10y --out /tmp/ee/top30
 python3 scripts/analyze_reclaim_watch.py --cache /tmp/bars10y --out /tmp/ee/top30 --md knowledge/entries_exits/reclaim_watch.md   # ~1 min
 ```
 
-On the app's own list:
+On the radar's own list:
 
 ```bash
 python3 scripts/analyze_entries_exits.py build --app-list --cache /tmp/bars10y --out /tmp/ee_app/top30     # ~4 min
