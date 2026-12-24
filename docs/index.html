@@ -13104,7 +13104,7 @@
       el.setAttribute('role', 'dialog');
       el.setAttribute('aria-label', 'Full-screen chart');
       el.innerHTML = `<div class="pc-full-body"><div class="flex flex-wrap gap-y-1 items-center justify-between mb-1"><span class="pc-full-title font-mono ${o.title ? 'text-sm' : 'text-lg'} font-bold text-white whitespace-nowrap">${escapeHtml(o.title || o.symbol || '')}</span>
-          <span class="pc-flip-n ml-2 text-xs text-slate-400 tabular-nums"></span><label class="pc-replay-date relative ml-2 inline-flex items-center"><span class="pc-replay-read text-xs text-amber-200"></span><input type="date" class="pc-replay-day hidden absolute left-0 w-full opacity-0" style="top:-10px;height:44px" aria-label="Replay from a day" onclick="__pcReplayPick(this)" onchange="__pcReplayDate(this.value)"></label>
+          <label class="pc-replay-date relative ml-2 inline-flex items-center"><span class="pc-replay-read text-xs text-amber-200"></span><input type="date" class="pc-replay-day hidden absolute left-0 w-full opacity-0" style="top:-10px;height:44px" aria-label="Replay from a day" onclick="__pcReplayPick(this)" onchange="__pcReplayDate(this.value)"></label>
           <span class="ml-auto"></span><button type="button" class="tap touch-manipulation pc-ctx-btn hidden mr-2 px-2 rounded-lg border border-slate-600 bg-slate-800 text-slate-200 text-sm whitespace-nowrap" onclick="__pcCtxToggle()"></button>
           <button type="button" class="tap pc-replay-btn mr-2 px-2 whitespace-nowrap rounded-lg border border-slate-600 bg-slate-800 text-slate-200 text-sm" title="Hide what came after a day, then step forward" onclick="__pcReplay()">↺ Replay</button>
           <button type="button" class="tap pc-full-close px-2 whitespace-nowrap rounded-lg border border-slate-600 bg-slate-800 text-slate-200 text-sm" onclick="__pcFullClose()">✕ Close</button></div><div class="pc-ctx"></div><div class="pc-full-chart"></div><div class="pc-full-note mt-2"></div><div class="pc-replay-bar sticky z-20 bg-slate-950" style="bottom:calc(-1 * max(0.5rem, env(safe-area-inset-bottom)));margin-bottom:calc(-1 * max(0.5rem, env(safe-area-inset-bottom)));padding-bottom:max(0.5rem, env(safe-area-inset-bottom))"></div><div class="pc-flip-bar sticky z-20 bg-slate-950" style="bottom:calc(-1 * max(0.5rem, env(safe-area-inset-bottom)));margin-bottom:calc(-1 * max(0.5rem, env(safe-area-inset-bottom)))"></div></div>`;
@@ -13124,22 +13124,22 @@
       return (deck && deck.items[_flipIdx]) || null;
     }
     // What the full screen shows; a deck that re-registers (a watchlist or radar load) keeps the same key, so a redraw never drops a measurement.
-    function pcFlipKey() { const it = pcFlipItem(); return it ? `${it.ticker}|${(it.story && it.story.d0) || ''}` : ''; }
+    function pcFlipKey() { const it = pcFlipItem(); return it ? `${it.ticker}|${(it.story && it.story.d0) || ''}|${JSON.stringify((it.levels || []).map(l => l.p))}` : ''; }
     function pcFlipBar() {
       const el = document.getElementById('chart-full'), box = el && el.querySelector('.pc-flip-bar');
       if (!box) return;
       const it = _pcReplay ? null : pcFlipItem(), n = it ? _flipDecks[_flipDeck].items.length : 0;
-      el.querySelector('.pc-flip-n').textContent = it ? `${_flipIdx + 1}/${n}` : '';
-      box.innerHTML = it ? chartFlipNavHtml(n, chartFlipMarks().includes(it.ticker)) : '';
+      box.innerHTML = it ? chartFlipNavHtml(n, chartFlipMarks().includes(it.ticker), true) : '';
     }
     function pcFlipSync() {
       const el = document.getElementById('chart-full'), it = pcFlipItem();
-      if (!it) return;
+      if (!it) { if (el && _pcFullFrom === 'pc-flip') __pcFullClose(); return; }   // the list emptied
       if (_flipGrid) { __pcFullClose(); return; }   // Done ▦: the list, with the marked names on top
       const key = pcFlipKey(), t = it.ticker, tools = [_pcSel, _pcPin, _pcArm, _pcRuler, _pcZoom, ...Object.values(_pcPicksAside).flat()];
       if (el._flipKey !== key) {
         if (_pcReplay) pcReplayEnd();
         const k = pcToolKey(PC_FULL_ID);
+        if (_priceCharts[PC_FULL_ID]) pcCopyTools(k, k.replace(PC_FULL_ID, 'pc-flip'));   // back to that name's card, as closing does
         tools.forEach(x => { delete x[k]; });
         el._flipKey = key; el._flipDrawn = false;   // the scroll stays: someone reading RSI down the list keeps it in view
       } else if (el._flipDrawn !== false) { pcFlipBar(); return; }
@@ -13148,18 +13148,19 @@
       el.querySelector('.pc-replay-btn').disabled = !ok;
       _priceChartOpts[PC_FULL_ID] = ok ? o : { symbol: t };
       if (ok) {
-        const k = pcToolKey(PC_FULL_ID);
-        tools.forEach(x => { delete x[k]; });
+        pcCopyTools(pcToolKey('pc-flip'), pcToolKey(PC_FULL_ID));
         el._flipDrawn = true;
         _priceCharts[PC_FULL_ID] = _priceCharts['pc-flip'];
         box.innerHTML = `<div id="${PC_FULL_ID}"></div>`;
         pcRerender(PC_FULL_ID);
+        box.style.minHeight = '';
       } else {
         // Nothing of the last name may stay on screen under the new one's title.
         delete _priceCharts[PC_FULL_ID]; delete _pcDrawn[PC_FULL_ID];
         const bad = e && e.status === 'error';
+        box.style.minHeight = `${box.offsetHeight}px`;   // keeps the scroll while it loads
         box.innerHTML = `<div class="pc-flip-wait text-sm text-slate-400 text-center" style="padding:5rem 0">${bad ? `${e.error === 'ticker_not_found' ? 'No price history for this symbol.' : "Chart didn't load."} <button type="button" class="tap px-2 text-sky-400" onclick="__pcFlipRetry()">Retry</button>` : 'Loading chart…'}</div>`;
-        if (!bad) pcFlipWait(t);
+        if (!e || e.status === 'loading' || !_barsCache.SPY || _barsCache.SPY.status === 'loading') pcFlipWait(t);
         pcCtxPaint();
       }
       pcFullNote();
@@ -13187,7 +13188,7 @@
       if (_pcReplay) pcReplayEnd();   // the card gets its own tools and view back
       el.remove();
       document.body.style.overflow = _pcFullOverflow;
-      if (_priceCharts[from]) { pcCopyTools(pcToolKey(PC_FULL_ID), pcToolKey(from)); rerenderPriceCharts(); }
+      if (_priceCharts[from]) { if (_priceCharts[PC_FULL_ID]) pcCopyTools(pcToolKey(PC_FULL_ID), pcToolKey(from)); rerenderPriceCharts(); }
       [_pcSel, _pcPin, _pcArm, _pcRuler, _pcZoom, ...Object.values(_pcPicksAside).flat()].forEach(t => { delete t[pcToolKey(PC_FULL_ID)]; });
       delete _priceCharts[PC_FULL_ID]; delete _pcDrawn[PC_FULL_ID];
     };
@@ -14442,14 +14443,16 @@
       if (!_flipUndo || _flipUndo.deck !== _flipDeck) return '';
       return `<div class="flip-undo ${pos} flex justify-center pointer-events-none z-30"><div class="pointer-events-auto flex items-center gap-2 rounded-lg bg-slate-700 border border-slate-600 pl-3 pr-1 text-xs text-slate-100 shadow-lg" role="status">★ ${escapeHtml(_flipUndo.t)} marked<button class="tap px-3 py-2 text-sky-300 font-semibold" onclick="__chartFlipUndo()">Undo</button></div></div>`;
     }
-    function chartFlipNavHtml(n, marked) {
+    // count: the place in the list on the last button (full screen, whose header has no room for it).
+    function chartFlipNavHtml(n, marked, count) {
+      const at = count ? ` <span class="pc-flip-n text-xs font-normal opacity-70 tabular-nums">${_flipIdx + 1}/${n}</span>` : '';
       const last = _flipIdx >= n - 1, b = 'touch-manipulation py-3 rounded-lg font-semibold';
       const undo = chartFlipUndoHtml('absolute left-0 right-0 bottom-full mb-2');
       return `<div class="flip-bar sticky bottom-0 mt-auto -mx-3 px-3 pt-2 bg-slate-950 border-t border-slate-800 z-30" style="padding-bottom:max(0.5rem, env(safe-area-inset-bottom))">${undo}<div class="flex gap-2">
           <button class="${b} w-1/4 text-base ${_flipIdx === 0 ? 'bg-slate-800/50 text-slate-600' : 'bg-slate-800 text-slate-200 active:bg-slate-700'}" ${_flipIdx === 0 ? 'disabled' : ''} onclick="__chartFlipStep(-1)" aria-label="Previous chart">‹ Prev</button>
           <button class="flip-mark ${b} flex-1 text-base border ${marked ? 'bg-amber-500/20 text-amber-200 border-amber-500/60' : 'bg-slate-800 text-slate-200 border-slate-600 active:bg-amber-500/20'}" aria-pressed="${marked}" onclick="__chartFlipMark()">${marked ? '★ Marked' : '☆ Mark'}</button>
-          ${last ? `<button class="${b} flex-1 text-base bg-sky-700/60 text-sky-100" onclick="__chartFlipGrid(true)" aria-label="End of list">Done ▦</button>`
-        : `<button class="${b} flex-1 text-base bg-slate-800 text-slate-200 active:bg-slate-700" onclick="__chartFlipStep(1)" aria-label="Next chart">Next ›</button>`}
+          ${last ? `<button class="${b} flex-1 text-base bg-sky-700/60 text-sky-100" onclick="__chartFlipGrid(true)" aria-label="End of list">Done ▦${at}</button>`
+        : `<button class="${b} flex-1 text-base bg-slate-800 text-slate-200 active:bg-slate-700" onclick="__chartFlipStep(1)" aria-label="Next chart">Next ›${at}</button>`}
         </div></div>`;
     }
     window.__chartFlipUndo = function () {

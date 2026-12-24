@@ -54,11 +54,16 @@ def test_steps_in_place_and_a_measurement_stays_with_its_own_name():
         assert _ev(page, T) == "BBB 2/4" and _ev(page, "_priceChartOpts['pc-full'].symbol") == "BBB"
         assert _ev(page, "Object.keys(_pcPin).filter(k => k.startsWith('pc-full'))") == []
         assert _ev(page, "pcRangeNow('pc-full').key") == "3M"
+        _tap(page, "[aria-label='Previous chart']")
+        assert _ev(page, "!!_pcPin[pcToolKey('pc-full')]")          # AAA's own measurement is still there
+        _tap(page, NEXT)
+        assert not _ev(page, "_pcPin[pcToolKey('pc-full')]")
         _tap(page, ".flip-mark")                                    # marks and moves on, as in the flipper
         assert _ev(page, T) == "SLOW 3/4" and _ev(page, "chartFlipMarks()") == ["BBB"]
         _tap(page, ".flip-undo button")
         assert _ev(page, T) == "BBB 2/4" and _ev(page, "chartFlipMarks()") == []
         page.evaluate("__pcFullClose()")
+        assert _ev(page, "!!_pcPin['pc-flip|AAA'] && !_pcPin['pc-flip|BBB']")
         assert "2 / 4" in page.locator("#chart-flip").inner_text()  # the flipper is where the full screen was
     _run(check, _lookup_any)
 
@@ -112,5 +117,33 @@ def test_full_screen_from_elsewhere_has_no_flip_buttons():
         page.locator("#pc-setup .pc-plot").wait_for(state="attached")
         page.evaluate("__pcFull('pc-setup')")
         page.wait_for_timeout(200)
-        assert page.locator("#chart-full").count() == 1 and page.locator("#chart-full .flip-bar").count() == 0 and _ev(page, "document.querySelector('.pc-flip-n').textContent") == ""
+        assert page.locator("#chart-full").count() == 1 and page.locator("#chart-full .flip-bar").count() == 0 and page.locator("#chart-full .pc-flip-n").count() == 0
+    _run(check, _lookup_any)
+
+
+@pytest.mark.functional
+def test_same_ticker_twice_takes_its_own_lines_and_an_emptied_list_closes():
+    def check(page, _):
+        _open(page)
+        _ev(page, "chartFlipRegister('t', [100, 150].map(p => ({ ticker: 'AAA', sub: '', facts: '', levels: [{ p, label: 'Stop', cls: '' }] })), 'Test')")
+        _ev(page, "renderChartFlip()")
+        assert _ev(page, "_priceChartOpts['pc-full'].levels[0].p") == 100
+        _tap(page, NEXT)
+        assert _ev(page, "_priceChartOpts['pc-full'].levels[0].p") == 150
+        _ev(page, "chartFlipRegister('t', [], 'Test')")
+        _ev(page, "renderChartFlip()")
+        assert page.locator("#chart-full").count() == 0
+    _run(check, _lookup_any)
+
+
+@pytest.mark.functional
+def test_a_name_the_card_cannot_draw_is_not_asked_for_again_and_again():
+    def check(page, _):
+        _open(page)
+        key = _ev(page, "CARD_CHART_SRC_KEY")
+        page.evaluate("k => localStorage.setItem(k, 'tv')", key)          # another tab switched to TradingView
+        _ev(page, "(() => { window.__n = 0; window.__obs = new MutationObserver(() => window.__n++); window.__obs.observe(document.getElementById('chart-flip'), { childList: true }); })()")
+        _tap(page, NEXT)
+        page.wait_for_timeout(400)
+        assert page.evaluate("window.__n") <= 3
     _run(check, _lookup_any)
