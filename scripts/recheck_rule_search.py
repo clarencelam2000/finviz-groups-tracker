@@ -7,8 +7,9 @@ averages swing most, so a big rule with a real edge can't pass. Here every rule 
   stat    per chronological half: (rule's R/trade - R/trade of all trades of that half) / spread of that gap over the shuffles;
           a rule's score is its WORSE half
   luck    share of shuffled runs in which ANY rule scores as high (max-T, Westfall-Young): all rules tried are paid for
-  shuffle signs flipped for whole clusters: once per stock and quarter, once per week (picks: per stock, per day); the worse luck counts.
-          Sliding results along the calendar was tried first and passed far too much: a stock traded ten days running counted ten times
+  shuffle signs flipped for whole clusters, one way at a time: by stock and quarter, by stock, by month, by quarter (picks: by
+          stock, day, week); the worst luck counts. Blocks must be as long as the trades: with weeks, 50-day-exit rules passed
+          that months and quarters throw out (review of PR 702)
 R is uncapped, per trade (search_r_criteria averages per date first). `--cap 10` is the second reading.
 
 Rerun:
@@ -68,19 +69,18 @@ def fair_search(M: np.ndarray, feats: list[str], r: np.ndarray, clusters: list[n
     real, rng = fast(r), np.random.default_rng(seed)
     pool = [r[ix].mean() for ix in H]
     e = r - np.where(half == 1, pool[1], pool[0])
-    score, luck, raw = np.full(len(iu), np.inf), np.zeros(len(iu)), []
+    score, luck = np.full(len(iu), np.inf), np.zeros(len(iu))
     for cl in clusters:
         sh = np.stack([fast(flip(e, cl, rng)) for _ in range(runs)])        # runs, 2, rules
         sd = np.maximum(sh.std(0), 1e-9)
         s, best = (real / sd).min(0), np.sort((sh / sd).min(1).max(1))
         score = np.minimum(score, s)
         luck = np.maximum(luck, 1 - np.searchsorted(best, s, side="left") / runs)
-        raw.append(np.percentile(np.stack([sh[:, h] + pool[h] for h in (0, 1)]).min(0).max(1), 95))
     t = pd.DataFrame({"i": iu, "k": ku, "n": (n[0] + n[1]).astype(int), "h1": real[0] + pool[0], "h2": real[1] + pool[1], "score": score})
     t["exp"] = (t.h1 * n[0] + t.h2 * n[1]) / t.n
     t["floor"] = t[["h1", "h2"]].min(axis=1)
     t["luck"] = luck
-    return t.sort_values("score", ascending=False), float(max(raw)), float((real.min(0) > 0).mean())
+    return t.sort_values("score", ascending=False)
 
 
 def ids(x) -> np.ndarray:
@@ -96,18 +96,23 @@ def same_day(r: np.ndarray, day: np.ndarray, m: np.ndarray) -> tuple[float, floa
     return (float(ra[d].sum() / a[d].sum()), float((rb[d] / b[d] * a[d]).sum() / a[d].sum())) if d.any() else (np.nan, np.nan)
 
 
-def report(name: str, labels: list[str], T, old: float, ahead: float, base: tuple[float, float, int], M, r, day, show=SHOW) -> list[str]:
+def pct(p: float, runs: int) -> str:
+    """PURE. A luck share; none of the runs reads as under one run, not zero."""
+    return f"{p * 100:.1f}%" if p > 0 else f"<{100 / runs:g}%"
+
+
+def report(name: str, labels: list[str], T, base: tuple[float, float, int], M, r, day, runs, show=SHOW) -> list[str]:
     lab = lambda x: labels[x.i] if x.i == x.k else f"{labels[x.i]} & {labels[x.k]}"  # noqa: E731
-    good, was = T[(T.luck <= .05) & (T.floor > 0)], T[T.floor >= old]
-    out = [f"### {name}", "", f"All trades: {base[0]:+.2f} / {base[1]:+.2f}R by half, {base[2]:,}. {len(T):,} rules. Old line: worse half ≥ {old:+.2f}R, "
-           f"{len(was)} pass. Fair (luck ≤ 5%, both halves above zero): **{len(good)} pass**.", ""]
+    good = T[(T.luck <= .05) & (T.floor > 0)]
+    out = [f"### {name}", "", f"All trades: {base[0]:+.2f} / {base[1]:+.2f}R by half, {base[2]:,}. {len(T):,} rules. "
+           f"Luck ≤ 5% and both halves above zero: **{len(good)} pass**.", ""]
     for title, rows in (("Surest first", T[T.floor > 0].head(show)), ("Biggest R/trade among those that pass", good.sort_values("exp", ascending=False).head(show))):
         if not len(rows):
             continue
-        out += [f"{title}:", "", "| Rule | Trades | R/trade | By half | Luck | Same day: rule / others | Old line |", "|---|---|---|---|---|---|---|"]
+        out += [f"{title}:", "", "| Rule | Trades | R/trade | By half | Luck | Same day: rule / others |", "|---|---|---|---|---|---|"]
         for x in rows.itertuples():
             sd = same_day(r, day, M[:, x.i] & M[:, x.k])
-            out.append(f"| {lab(x)} | {x.n:,} | {x.exp:+.2f} | {x.h1:+.2f} / {x.h2:+.2f} | {x.luck * 100:.1f}% | {sd[0]:+.2f} / {sd[1]:+.2f} | {'pass' if x.floor >= old else '-'} |")
+            out.append(f"| {lab(x)} | {x.n:,} | {x.exp:+.2f} | {x.h1:+.2f} / {x.h2:+.2f} | {pct(x.luck, runs)} | {sd[0]:+.2f} / {sd[1]:+.2f} |")
         out.append("")
     return out
 
@@ -125,8 +130,8 @@ def stages(path: Path, cap: float | None, runs: int) -> list[str]:
             C = cut_conditions(T)
             half = (T.j.to_numpy() > np.median(T.j)).astype(int)
             M = np.stack([c[2] for c in C], 1)
-            t, old, ahead = fair_search(M, [c[0] for c in C], r, [ids(T.sym + (T.j // 63).astype(str)), ids(T.j // 5)], half, CUT_MIN_TRADES, runs)
-            out += report(f"{name}, {'21EMA' if ex == 'r_ema21' else '50-day'} close exit", [c[1] for c in C], t, old, ahead, (r[half == 0].mean(), r[half == 1].mean(), len(T)), M, r, T.j.to_numpy())
+            t = fair_search(M, [c[0] for c in C], r, [ids(T.sym + (T.j // 63).astype(str)), ids(T.sym), ids(T.j // 21), ids(T.j // 63)], half, CUT_MIN_TRADES, runs)
+            out += report(f"{name}, {'21EMA' if ex == 'r_ema21' else '50-day'} close exit", [c[1] for c in C], t, (r[half == 0].mean(), r[half == 1].mean(), len(T)), M, r, T.j.to_numpy(), runs)
     return out
 
 
@@ -144,8 +149,8 @@ def picks(cap: float | None, runs: int) -> list[str]:
         d = np.unique(g.date, return_inverse=True)[1]
         half = (d >= (d.max() + 1) // 2).astype(int)
         M = np.stack([c[2] for c in C], 1)
-        T, old, ahead = fair_search(M, [c[0] for c in C], r, [ids(g.ticker), d], half, MIN_PICKS, runs)
-        out.append((T.luck[T.floor > 0].min() if (T.floor > 0).any() else 1.0, report(f"{setup}, exit {ex}", [c[1] for c in C], T, old, ahead, (r[half == 0].mean(), r[half == 1].mean(), len(g)), M, r, d, 4)))
+        T = fair_search(M, [c[0] for c in C], r, [ids(g.ticker), d, d // 5], half, MIN_PICKS, runs)
+        out.append((T.luck[T.floor > 0].min() if (T.floor > 0).any() else 1.0, report(f"{setup}, exit {ex}", [c[1] for c in C], T, (r[half == 0].mean(), r[half == 1].mean(), len(g)), M, r, d, runs, 4)))
     out.sort(key=lambda x: x[0])
     n = sum(a <= .05 for a, _ in out)
     return [f"{len(out)} setup and exit pairs searched; {n} have a rule that makes money in both halves at luck ≤ 5% (chance alone: up to about {len(out) * .05:.0f}).", "", *(x for _, b in out for x in b)]
@@ -160,7 +165,7 @@ def flip_luck(gap, e: np.ndarray, real: float, clusters: dict[str, np.ndarray], 
     return out
 
 
-def shipped(path: Path, cache: Path, runs: int = 2000) -> list[str]:
+def shipped(path: Path, cache: Path, runs: int) -> list[str]:
     """The two results the app shows (off-list reclaims, #1 in its industry) with repeats of one stock counted once."""
     from analyze_entries_exits import symbols
     from analyze_radar_stages import load_bars
@@ -181,7 +186,7 @@ def shipped(path: Path, cache: Path, runs: int = 2000) -> list[str]:
 
     def add(name, d, e, gap, real, per):
         cl = {k: ids(d.sym + x) for k, x in (("s", ""), ("q", d.date.dt.to_period("Q").astype(str)))} | {k: ids(d.date.dt.to_period(k).astype(str)) for k in "WM"}
-        out.append(f"| {name} | {per} | {len(d):,} | {real:+.2f} | " + " | ".join(f"{v * 100:.1f}%" for v in flip_luck(gap, e, real, cl, runs).values()) + " |")
+        out.append(f"| {name} | {per} | {len(d):,} | {real:+.2f} | " + " | ".join(pct(v, runs) for v in flip_luck(gap, e, real, cl, runs).values()) + " |")
     rec, base = split_watch(T)
     rec = rec[rec.days <= 10]
     u = T[(T.setup == "uar_e21") & T.now & T.e21_up & (T.stop_atr <= 1)]
@@ -207,12 +212,15 @@ def main(argv=None) -> int:
     ap.add_argument("--trades", type=Path)
     ap.add_argument("--cache", type=Path, help="shipped: the daily chart cache")
     ap.add_argument("--cap", type=float)
-    ap.add_argument("--runs", type=int, default=RUNS)
+    ap.add_argument("--runs", type=int, help="shuffles; default 100 stages, 200 picks, 2000 shipped")
     ap.add_argument("--md", type=Path)
     a = ap.parse_args(argv)
-    body = {"stages": lambda: stages(a.trades, a.cap, a.runs), "picks": lambda: picks(a.cap, a.runs), "shipped": lambda: shipped(a.trades, a.cache)}[a.what]()
+    a.runs = a.runs or {"stages": 100, "picks": 200, "shipped": 2000}[a.what]
+    if a.cap and a.what == "shipped":
+        ap.error("--cap works with stages and picks")
+    body = {"stages": lambda: stages(a.trades, a.cap, a.runs), "picks": lambda: picks(a.cap, a.runs), "shipped": lambda: shipped(a.trades, a.cache, a.runs)}[a.what]()
     text = "\n".join([f"# Older rule search, each rule against its own shuffles: {a.what}" + (f" (winners capped at {a.cap:g}R)" if a.cap else ""), "",
-                      f"Generated by `scripts/recheck_rule_search.py`, {2000 if a.what == "shipped" else a.runs} shuffles. See `noise-line-recheck-2026-12.md`.", "", *body])
+                      f"Generated by `scripts/recheck_rule_search.py`, {a.runs} shuffles. See `noise-line-recheck-2026-12.md`.", "", *body])
     if a.md:
         a.md.write_text(text)
     print(text)

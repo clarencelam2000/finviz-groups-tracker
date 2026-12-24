@@ -612,7 +612,7 @@ def main(argv=None) -> int:
         T = build_trades(F, mem_of, gflags, WARMUP, mem=mem, spy_close=None if spy is None else spy["close"])
         print(f"trades {len(T):,} over {out['span'][0]} → {out['span'][1]}", flush=True)
         if args.trades_out:
-            T.assign(year=np.array([d.year for d in C.index])[T["j"].to_numpy()]).to_pickle(args.trades_out)
+            T.to_pickle(args.trades_out)
         NC = next_close_trades(F, mem, gflags, WARMUP)
         out["stage1"] = stage1(T, gflags, mem, C.index, WARMUP)
         out.update(summarize(T, NC, C.index))

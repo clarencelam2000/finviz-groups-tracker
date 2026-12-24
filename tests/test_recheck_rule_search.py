@@ -1,4 +1,4 @@
-"""recheck_rule_search.py: pair sums, the slide, and a planted rule found among noise."""
+"""recheck_rule_search.py: pair sums, the cluster flips, and a planted rule found among noise."""
 import sys
 from pathlib import Path
 
@@ -33,23 +33,42 @@ def test_one_stock_repeated_is_not_a_rule():
     r = np.repeat(g.normal(0, 2, 200), 30) + g.normal(0, .1, n)
     half = np.tile([0, 1], n // 2)
     f = [str(i) for i in range(12)]
-    assert rs.fair_search(M, f, r, [np.arange(n)], half, 200, 100)[0].luck.min() <= .01      # each trade on its own: fooled
-    assert rs.fair_search(M, f, r, [stock], half, 200, 100)[0].luck.min() > .05
+    assert rs.fair_search(M, f, r, [np.arange(n)], half, 200, 100).luck.min() <= .01      # each trade on its own: fooled
+    assert rs.fair_search(M, f, r, [stock], half, 200, 100).luck.min() > .05
 
 
 def test_planted_rule_is_found_and_noise_is_not():
-    t, _, _ = rs.fair_search(*_data(1.0), least=200, runs=120)
+    t = rs.fair_search(*_data(1.0), least=200, runs=120)
     top = t.iloc[0]
     assert (top.i, top.k) == (0, 1) and top.luck <= .02
-    assert rs.fair_search(*_data(0), least=200, runs=120)[0].luck.min() > .05
+    assert rs.fair_search(*_data(0), least=200, runs=120).luck.min() > .05
 
 
 def test_pairs_need_different_features_and_enough_trades():
     M, f, r, y, h = _data(0, 2000, 4)
-    t, _, _ = rs.fair_search(M, ["a", "a", "b", "c"], r, y, h, least=100, runs=10)
+    t = rs.fair_search(M, ["a", "a", "b", "c"], r, y, h, least=100, runs=10)
     assert not ((t.i == 0) & (t.k == 1)).any() and (t.n >= 100).all()
 
 
 def test_same_day_compares_only_days_with_both():
     r, day = np.array([2.0, 0, 4, 9]), np.array([0, 0, 1, 2])
     assert rs.same_day(r, day, np.array([True, False, True, False])) == (2.0, 0.0)
+
+
+def test_a_good_month_for_everyone_is_not_a_rule_and_the_worst_clustering_counts():
+    g = np.random.default_rng(4)
+    n, month = 6000, np.repeat(np.arange(40), 150)
+    M = np.repeat(g.random((40, 12)) < .4, 150, 0)
+    r, half = np.repeat(g.normal(0, 1, 40), 150) + g.normal(0, .5, n), (month >= 20).astype(int)
+    f = [str(i) for i in range(12)]
+    assert rs.fair_search(M, f, r, [np.arange(n)], half, 200, 100).luck.min() <= .01
+    assert rs.fair_search(M, f, r, [np.arange(n), month], half, 200, 100).luck.min() > .05
+
+
+def test_flip_luck_and_its_print():
+    g = np.random.default_rng(5)
+    e = g.normal(0, 1, 500)
+    e -= e.mean()
+    out = rs.flip_luck(np.mean, e, .3, {"each": np.arange(500), "two": np.repeat([0, 1], 250)}, 400)
+    assert out["each"] < .01 < out["two"] or out["two"] == 0
+    assert rs.pct(0, 100) == "<1%" and rs.pct(.05, 100) == "5.0%"
