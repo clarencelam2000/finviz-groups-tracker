@@ -1,0 +1,177 @@
+{
+ "nh60_2020": {
+  "relevant": 113,
+  "used": 113,
+  "train_rows": 573
+ },
+ "nh60_2021": {
+  "relevant": 581,
+  "used": 300,
+  "train_rows": 1069
+ },
+ "nh60_2022": {
+  "relevant": 587,
+  "used": 300,
+  "train_rows": 1659
+ },
+ "nh60_2023": {
+  "relevant": 564,
+  "used": 300,
+  "train_rows": 2220
+ },
+ "nh60_2024": {
+  "relevant": 599,
+  "used": 300,
+  "train_rows": 2654
+ },
+ "nh60_2025": {
+  "relevant": 572,
+  "used": 300,
+  "train_rows": 3153
+ },
+ "nh60_2026": {
+  "relevant": 673,
+  "used": 300,
+  "train_rows": 3790
+ },
+ "nh120_2020": {
+  "relevant": 77,
+  "used": 77,
+  "train_rows": 475
+ },
+ "nh120_2021": {
+  "relevant": 459,
+  "used": 300,
+  "train_rows": 916
+ },
+ "nh120_2022": {
+  "relevant": 496,
+  "used": 300,
+  "train_rows": 1580
+ },
+ "nh120_2023": {
+  "relevant": 517,
+  "used": 300,
+  "train_rows": 2150
+ },
+ "nh120_2024": {
+  "relevant": 566,
+  "used": 300,
+  "train_rows": 2503
+ },
+ "nh120_2025": {
+  "relevant": 544,
+  "used": 300,
+  "train_rows": 3004
+ },
+ "nh120_2026": {
+  "relevant": 569,
+  "used": 300,
+  "train_rows": 3656
+ },
+ "good250_2020": {
+  "relevant": 0,
+  "used": 0,
+  "train_rows": 391
+ },
+ "good250_2021": {
+  "relevant": 0,
+  "used": 0,
+  "train_rows": 612
+ },
+ "good250_2022": {
+  "relevant": 452,
+  "used": 300,
+  "train_rows": 1211
+ },
+ "good250_2023": {
+  "relevant": 210,
+  "used": 210,
+  "train_rows": 1795
+ },
+ "good250_2024": {
+  "relevant": 343,
+  "used": 300,
+  "train_rows": 2283
+ },
+ "good250_2025": {
+  "relevant": 306,
+  "used": 300,
+  "train_rows": 2748
+ },
+ "good250_2026": {
+  "relevant": 357,
+  "used": 300,
+  "train_rows": 3350
+ },
+ "leg2x_250_2020": {
+  "relevant": 343,
+  "used": 300,
+  "train_rows": 391
+ },
+ "leg2x_250_2021": {
+  "relevant": 356,
+  "used": 300,
+  "train_rows": 612
+ },
+ "leg2x_250_2022": {
+  "relevant": 674,
+  "used": 300,
+  "train_rows": 1211
+ },
+ "leg2x_250_2023": {
+  "relevant": 642,
+  "used": 300,
+  "train_rows": 1795
+ },
+ "leg2x_250_2024": {
+  "relevant": 727,
+  "used": 300,
+  "train_rows": 2283
+ },
+ "leg2x_250_2025": {
+  "relevant": 740,
+  "used": 300,
+  "train_rows": 2748
+ },
+ "leg2x_250_2026": {
+  "relevant": 830,
+  "used": 300,
+  "train_rows": 3350
+ },
+ "rs90_at63_2020": {
+  "relevant": 640,
+  "used": 300,
+  "train_rows": 572
+ },
+ "rs90_at63_2021": {
+  "relevant": 786,
+  "used": 300,
+  "train_rows": 1067
+ },
+ "rs90_at63_2022": {
+  "relevant": 913,
+  "used": 300,
+  "train_rows": 1658
+ },
+ "rs90_at63_2023": {
+  "relevant": 886,
+  "used": 300,
+  "train_rows": 2218
+ },
+ "rs90_at63_2024": {
+  "relevant": 923,
+  "used": 300,
+  "train_rows": 2644
+ },
+ "rs90_at63_2025": {
+  "relevant": 951,
+  "used": 300,
+  "train_rows": 3145
+ },
+ "rs90_at63_2026": {
+  "relevant": 1014,
+  "used": 300,
+  "train_rows": 3782
+ }
+}

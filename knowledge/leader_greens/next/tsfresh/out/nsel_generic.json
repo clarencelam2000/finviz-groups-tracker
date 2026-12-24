@@ -1,0 +1,82 @@
+{
+ "y_nh60_2020": {
+  "relevant": 877,
+  "used": 300,
+  "train_rows": 9518
+ },
+ "y_nh60_2022": {
+  "relevant": 1033,
+  "used": 300,
+  "train_rows": 21113
+ },
+ "y_nh60_2024": {
+  "relevant": 915,
+  "used": 300,
+  "train_rows": 33910
+ },
+ "y_nh60_2026": {
+  "relevant": 973,
+  "used": 300,
+  "train_rows": 48663
+ },
+ "y_race_2020": {
+  "relevant": 98,
+  "used": 98,
+  "train_rows": 9518
+ },
+ "y_race_2022": {
+  "relevant": 299,
+  "used": 299,
+  "train_rows": 21113
+ },
+ "y_race_2024": {
+  "relevant": 147,
+  "used": 147,
+  "train_rows": 33910
+ },
+ "y_race_2026": {
+  "relevant": 24,
+  "used": 24,
+  "train_rows": 48663
+ },
+ "y_rs90_at63_2020": {
+  "relevant": 928,
+  "used": 300,
+  "train_rows": 9518
+ },
+ "y_rs90_at63_2022": {
+  "relevant": 1063,
+  "used": 300,
+  "train_rows": 21113
+ },
+ "y_rs90_at63_2024": {
+  "relevant": 1034,
+  "used": 300,
+  "train_rows": 33910
+ },
+ "y_rs90_at63_2026": {
+  "relevant": 948,
+  "used": 300,
+  "train_rows": 48663
+ },
+ "y_rank60_2020": {
+  "relevant": 274,
+  "used": 274,
+  "train_rows": 9518
+ },
+ "y_rank60_2022": {
+  "relevant": 316,
+  "used": 300,
+  "train_rows": 21113
+ },
+ "y_rank60_2024": {
+  "relevant": 344,
+  "used": 300,
+  "train_rows": 33910
+ },
+ "y_rank60_2026": {
+  "relevant": 332,
+  "used": 300,
+  "train_rows": 48663
+ }
+}

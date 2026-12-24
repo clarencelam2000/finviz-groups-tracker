@@ -1,0 +1,80 @@
+{
+ "brk_all": {
+  "components": {
+   "signal": [
+    "signal",
+    "stop_width",
+    "<=0.7ATR",
+    "+",
+    "f10"
+   ],
+   "signal_no_stop": [
+    "signal",
+    "greens",
+    ">=3",
+    "+",
+    "f10"
+   ],
+   "market": [
+    "market",
+    "VIX",
+    "<=25",
+    "inv",
+    "f10"
+   ],
+   "stream": [
+    "stream",
+    "stream_win20",
+    ">=0.1",
+    "inv",
+    "f20"
+   ],
+   "journal": [
+    "journal",
+    "last100_mR",
+    ">=0.0",
+    "inv",
+    "f10"
+   ]
+  }
+ },
+ "brk_g3": {
+  "components": {
+   "signal": [
+    "signal",
+    "stop_width",
+    "<=0.7ATR",
+    "+",
+    "f10"
+   ],
+   "signal_no_stop": [
+    "signal",
+    "industry_1",
+    "#1",
+    "inv",
+    "f10"
+   ],
+   "market": [
+    "market",
+    "VIX",
+    "<=25",
+    "inv",
+    "f20"
+   ],
+   "stream": [
+    "stream",
+    "stream_win10",
+    ">=0.1",
+    "+",
+    "f10"
+   ],
+   "journal": [
+    "journal",
+    "losing_streak",
+    "<5",
+    "+",
+    "f20"
+   ]
+  }
+ }
+}
