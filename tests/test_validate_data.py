@@ -206,6 +206,20 @@ def test_leader_health_signals_are_append_only():
     assert vd.APPEND_ONLY["data/themes/leader_health_signals.csv"] == ["kind", "break_date", "ticker"]
 
 
+def test_leader_health_signals_header_and_unique_key(tmp_path):
+    import leader_health as lh
+    p = tmp_path / "leader_health_signals.csv"
+    row = ["break", "2026-12-21", "AAA", "2026-12-21"] + [""] * (len(lh.LH_SIGNAL_COLS) - 4)
+    p.write_text(",".join(lh.LH_SIGNAL_COLS) + "\n" + ",".join(row) + "\n")
+    assert vd.check_leader_health_signals(p) == []
+    p.write_text(",".join(lh.LH_SIGNAL_COLS) + "\n")                               # header only (the first run)
+    assert vd.check_leader_health_signals(p) == []
+    p.write_text(",".join(lh.LH_SIGNAL_COLS) + "\n" + ",".join(row) + "\n" + ",".join(row) + "\n")
+    assert any("share a" in e for e in vd.check_leader_health_signals(p))
+    p.write_text(",".join(lh.LH_SIGNAL_COLS[:-1]) + "\n")
+    assert any("header differs" in e for e in vd.check_leader_health_signals(p))
+
+
 def test_check_lab_shape_schema2():
     good = {"schema": 2, "sections": [{
         "id": "x", "title": "A", "callout": "**Big** claim",

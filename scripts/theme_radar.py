@@ -1191,12 +1191,13 @@ def mom_ranks(names: dict[str, list], fields: list[str]) -> dict[str, int]:
 def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.DataFrame],
                   sessions=RADAR_SESSIONS, generated_at: str | None = None,
                   symbols_total: int | None = None, bench: pd.DataFrame | None = None,
-                  prev_rested: dict | None = None, lh_logged: list[dict] | None = None) -> dict:
+                  prev_rested: dict | None = None, lh_logged: list[dict] | None = None, lh_first_run: bool = False) -> dict:
     """PURE. Members per basket type + bars per Yahoo symbol → the radar_recent.json dict.
     bench: RS_BENCH_SYMBOL's bars (close column) for the RS line; None leaves it out.
     prev_rested: the stored file's `rested` block (rested_legs carries its forming names one session).
     lh_logged: the rows already in leader_health.LH_SIGNALS_CSV; when given, tonight's new rows go in
-    payload["_lh_new"] (main() appends them and drops the key) and the live tally in leader_health.live."""
+    payload["_lh_new"] (main() appends them and drops the key) and the live tally in leader_health.live.
+    lh_first_run: no signal log yet, so tonight's rows catch up every break since leader_health.LH_LIVE_FROM once."""
     C = trim_thin_sessions(pd.DataFrame({s: b["close"] for s, b in bars.items()}).sort_index())
     V = pd.DataFrame({s: b["volume"] for s, b in bars.items()}).reindex(index=C.index, columns=C.columns)
     bclose = bench["close"].reindex(C.index) if bench is not None and len(bench) else None
@@ -1260,7 +1261,7 @@ def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.D
             print(f"::warning::theme_radar: stacked list failed, left out this run: {e!r}")
         try:
             payload.update(leader_health_block(C, V, bars, flags["_rs"], baskets.get(BASKET_TYPE_INDUSTRY, {}), lh_logged,
-                                               generated_at))
+                                               generated_at, first_run=lh_first_run))
         except Exception as e:  # noqa: BLE001  (same: never fatal)
             print(f"::warning::theme_radar: leader health failed, left out this run: {e!r}")
     return payload
@@ -1268,10 +1269,11 @@ def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.D
 
 def leader_health_block(C: pd.DataFrame, V: pd.DataFrame, bars: dict[str, pd.DataFrame], rs: pd.DataFrame,
                         industries: dict[str, list[str]], logged: list[dict] | None = None,
-                        logged_at: str | None = None) -> dict:
+                        logged_at: str | None = None, first_run: bool = False) -> dict:
     """PURE. {"leader_health": block} (+ "_lh_new": new signal rows when `logged` is given): top RS leaders in a 15%
     pullback on the last session (scripts/leader_health.py; LEADER-HEALTH, schema 9). An industry is a stock's first
-    Finviz industry, as in the study (knowledge/leader-greens-2026-12.md option 1)."""
+    Finviz industry, as in the study (knowledge/leader-greens-2026-12.md option 1). The live tally is worked out in a try
+    of its own: if it fails the card still ships, without `live`. first_run: see build_payload's lh_first_run."""
     H, L, O = (pd.DataFrame({s: b[f] for s, b in bars.items() if f in b}).reindex(index=C.index, columns=C.columns)
                for f in ("high", "low", "open"))
     ind_of = {}
@@ -1282,10 +1284,14 @@ def leader_health_block(C: pd.DataFrame, V: pd.DataFrame, bars: dict[str, pd.Dat
     out = {"leader_health": block}
     if logged is not None:
         have = {(r.get("kind"), r.get("break_date"), r.get("ticker")) for r in logged}
-        new = leader_health.signal_rows(C, H, L, V, rs, ind_of, have, logged_at, O=O)
+        new = leader_health.signal_rows(C, H, L, V, rs, ind_of, have, logged_at, O=O, catch_up_all=first_run)
         out["_lh_new"] = new
         rows = logged + [dict(zip(leader_health.LH_SIGNAL_COLS, r)) for r in new]
-        block["live"] = leader_health.score([{k: str(v) for k, v in r.items()} for r in rows], C, L, O)
+        try:
+            block["live"] = leader_health.score([{k: "" if v is None else str(v) for k, v in r.items()} for r in rows],
+                                                C, L, O)
+        except Exception as e:  # noqa: BLE001  (never fatal: the card ships without the live line)
+            print(f"::warning::theme_radar: leader-health live tally failed, left out this run: {e!r}")
     return out
 
 
@@ -1442,14 +1448,15 @@ def main(argv=None) -> int:
         prev_rested = json.loads(RADAR_WAVES_JSON.read_text()).get("rested") if RADAR_WAVES_JSON.exists() else None
     except (OSError, ValueError):
         prev_rested = None   # never fatal: without it a trigger on a name that slipped out of the top 20 is missed
+    lh_first = not leader_health.LH_SIGNALS_CSV.exists()   # the log's first run catches up since LH_LIVE_FROM
     try:
         lh_logged = leader_health.read_signals()
     except (OSError, ValueError) as e:
         print(f"::warning::theme_radar: leader-health signal log not read, no live tally this run: {e!r}")
         lh_logged = None
     payload = build_payload(baskets, bars, generated_at=stamp, symbols_total=len(symbols), bench=bench,
-                            prev_rested=prev_rested, lh_logged=lh_logged)
-    lh_new = payload.pop("_lh_new", [])
+                            prev_rested=prev_rested, lh_logged=lh_logged, lh_first_run=lh_first)
+    lh_new = payload.pop("_lh_new", None)   # None: the block failed or the log wasn't read; write nothing (keeps the catch-up)
     if not payload["dates"]:
         print("::error::theme_radar: no session left after dropping thin ones; keeping the old radar files")
         return 1
@@ -1477,7 +1484,7 @@ def main(argv=None) -> int:
     n_rl = append_rested_signals(rl, logged_at=payload.get("generated_at"))
     print(f"rested legs on {rl.get('date')}: " + ", ".join(f"{t} {it['st']}" for t, it in (rl.get("items") or {}).items())
           + f"; {n_rl} new signal(s) logged")
-    n_lh = leader_health.append_signals(lh_new)
+    n_lh = leader_health.append_signals(lh_new) if lh_new is not None else 0
     lh = payload.get("leader_health") or {}
     print(f"leader health on {lh.get('date')}: {len(lh.get('items') or {})} leaders in a 15% pullback, "
           f"{len(lh.get('gone') or {})} left lately; {n_lh} new signal row(s) logged")

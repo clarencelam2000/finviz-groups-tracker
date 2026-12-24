@@ -201,7 +201,8 @@ def test_score_counts_open_trades_apart_and_waits_for_120_sessions():
     rows = [{k: str(v) for k, v in zip(lh.LH_SIGNAL_COLS, r)} for r in lh.signal_rows(C, H, L, V, rs, {}, set(), "n", live_from=bd, O=O)]
     assert [r["kind"] for r in rows] == ["break", "ur"]
     s = lh.score(rows, C, L, O)
-    assert s["breaks"] == 1 and s["by"]["2"] == {"n": 1, "hit": 0, "miss": 0, "open": 1, "final": 0, "not_final": 0}
+    assert s["breaks"] == 1 and s["by"]["2"] == {"n": 1, "hit": 0, "miss": 0, "open": 1, "final": 0, "not_final": 0,
+                                                 "n_full": 0, "hit_full": 0, "f_full": 0, "final_full": 0}
     assert s["trades"]["closed"] == {"n": 0} and s["trades"]["open"] == 1 and s["trades"]["open_r"][0] != 0   # never 0R
     # later: a close under the 50SMA ends the trade (closed, EV notes), then a close above the old peak = a new high
     c2 = c + [170.0, 205.0]
@@ -209,8 +210,85 @@ def test_score_counts_open_trades_apart_and_waits_for_120_sessions():
     L.iloc[301, 0], H.iloc[301, 0] = L.iloc[300, 0] - 2, L.iloc[300, 0] + 1
     s = lh.score(rows, C, L, O)
     assert s["by"]["2"]["hit"] == 1 and s["by"]["2"]["open"] == 0
+    assert s["by"]["2"]["n_full"] == 0 and s["bad"] == 0     # a hit at once, but not yet in the full-window rate
     assert s["trades"]["open"] == 0 and s["trades"]["closed"]["n"] == 1 and "win" in s["trades"]["closed"]
     assert lh.score(rows + [{**rows[0], "ticker": "ZZZ"}], C, L, O)["nobars"] == 1
+
+
+def _one_break(extra):
+    """A break at session 300 and the U&R at 301, then `extra` closes."""
+    c = list(np.linspace(50, 200, 300)) + [169.0, 168] + list(extra)
+    C, H, L, V, O = _frame(c)
+    L.iloc[301, 0] = L.iloc[300, 0] - 2
+    H.iloc[301, 0] = L.iloc[300, 0] + 1
+    rs = pd.DataFrame(95.0, index=C.index, columns=C.columns)
+    return C, H, L, V, O, rs, C.index[300].strftime("%Y-%m-%d")
+
+
+def test_live_rate_counts_only_breaks_with_the_full_window():
+    # a new high 10 sessions after the break, read 130 sessions on: in the full-window rate
+    C, H, L, V, O, rs, bd = _one_break([170.0] * 8 + [205.0] + [190.0] * 120)
+    rows = [{k: str(v) for k, v in zip(lh.LH_SIGNAL_COLS, r)} for r in
+            lh.signal_rows(C, H, L, V, rs, {}, set(), "n", live_from=bd, O=O, catch_up_all=True)]
+    g = lh.score(rows, C, L, O)["by"]["2"]
+    assert (g["hit"], g["n_full"], g["hit_full"], g["f_full"]) == (1, 1, 1, 0)
+    # no new high, 125 sessions on: a miss, in the full-window rate as 0 of 1
+    C, H, L, V, O, rs, bd = _one_break([170.0] * 125)
+    rows = [{k: str(v) for k, v in zip(lh.LH_SIGNAL_COLS, r)} for r in
+            lh.signal_rows(C, H, L, V, rs, {}, set(), "n", live_from=bd, O=O, catch_up_all=True)]
+    g = lh.score(rows, C, L, O)["by"]["2"]
+    assert (g["hit"], g["miss"], g["n_full"], g["hit_full"]) == (0, 1, 1, 0)
+
+
+def test_signal_rows_log_only_fresh_breaks_unless_first_run():
+    C, H, L, V, O, rs, bd = _one_break([170.0] * 5)          # the break is 6 sessions before the last one
+    assert lh.LH_CATCHUP == 3
+    assert lh.signal_rows(C, H, L, V, rs, {}, set(), "n", live_from=bd, O=O) == []   # appeared in the past: not logged
+    rows = lh.signal_rows(C, H, L, V, rs, {}, set(), "n", live_from=bd, O=O, catch_up_all=True)
+    assert [r[0] for r in rows] == ["break", "ur"]           # the first run catches up once
+    C, H, L, V, O, rs, bd = _one_break([170.0] * 2)           # 3 sessions back: a missed night or two is caught up
+    assert [r[0] for r in lh.signal_rows(C, H, L, V, rs, {}, set(), "n", live_from=bd, O=O)] == ["break", "ur"]
+    # a break logged earlier still gets its tested fill logged when the fill is fresh
+    c = list(np.linspace(50, 200, 300)) + [169.0, 170, 171, 172, 173, 174, 175]   # rising: no U&R until we make one
+    C, H, L, V, O = _frame(c)
+    L.iloc[306, 0], H.iloc[306, 0] = L.iloc[305, 0] - 2, L.iloc[305, 0] + 1
+    rs = pd.DataFrame(95.0, index=C.index, columns=C.columns)
+    bd = C.index[300].strftime("%Y-%m-%d")
+    assert lh.signal_rows(C, H, L, V, rs, {}, set(), "n", live_from=bd, O=O) == []          # 6 sessions old, not logged
+    rows = lh.signal_rows(C, H, L, V, rs, {}, {("break", bd, "AAA")}, "n", live_from=bd, O=O)
+    assert [r[0] for r in rows] == ["ur"] and rows[0][1] == C.index[306].strftime("%Y-%m-%d")
+
+
+def test_score_skips_a_bad_row_and_counts_it():
+    C, H, L, V, O, rs, bd = _one_break([170.0, 205.0])
+    rows = [{k: str(v) for k, v in zip(lh.LH_SIGNAL_COLS, r)} for r in
+            lh.signal_rows(C, H, L, V, rs, {}, set(), "n", live_from=bd, O=O)]
+    bad = [{**rows[1], "atr": ""}, {**rows[0], "peak": "None"}]
+    s = lh.score(rows + bad, C, L, O)
+    assert s["bad"] == 2 and s["breaks"] == 1 and s["trades"]["closed"]["n"] == 1
+
+
+def test_append_signals_writes_blank_not_none_and_marks_the_first_run(tmp_path):
+    p = tmp_path / "s.csv"
+    assert lh.append_signals([], p) == 0 and p.exists()        # the header alone: the first run's catch-up is done
+    assert lh.read_signals(p) == []
+    row = ["ur", "2026-12-22", "AAA", "2026-12-21", "2026-12-01", 100.0, 85.0, -15.0, 1, 1, 1, 1, 4, 0, 0, 12.0, 40.0,
+           1.2, 80.0, 95, 86.0, 84.0, None, 2.0, 3, 2, "x"]
+    assert lh.append_signals([row], p) == 1
+    assert lh.read_signals(p)[0]["stop_atr"] == ""
+
+
+def test_radar_block_keeps_the_card_when_the_live_tally_fails(monkeypatch):
+    c = list(np.linspace(50, 200, 300)) + [169.0, 172]
+    C, H, L, V, O = _frame(c, tk="AAA")
+    bars = {"AAA": pd.DataFrame({"close": C["AAA"], "high": H["AAA"], "low": L["AAA"], "volume": V["AAA"], "open": O["AAA"]})}
+    rs = pd.DataFrame(95.0, index=C.index, columns=C.columns)
+
+    def boom(*a, **k):
+        raise ValueError("bad row")
+    monkeypatch.setattr(lh, "score", boom)
+    out = tr.leader_health_block(C, V, bars, rs, {"Semis": ["AAA"]}, logged=[], logged_at="z")
+    assert "AAA" in out["leader_health"]["items"] and "live" not in out["leader_health"] and "_lh_new" in out
 
 
 # ── real breaks from the study ────────────────────────────────────────────
@@ -241,7 +319,7 @@ def test_radar_block_and_waves_copy():
     bars = {"AAA": pd.DataFrame({"close": C["AAA"], "high": H["AAA"], "low": L["AAA"], "volume": V["AAA"], "open": O["AAA"]})}
     rs = pd.DataFrame(95.0, index=C.index, columns=C.columns)
     out = tr.leader_health_block(C, V, bars, rs, {"Semis": ["AAA"]}, logged=[], logged_at="z")
-    assert "AAA" in out["leader_health"]["items"] and out["leader_health"]["live"]["breaks"] == 0   # live from 2026-12-24
+    assert "AAA" in out["leader_health"]["items"] and out["leader_health"]["live"]["breaks"] == 0   # live from 2026-12-21
     assert tr.waves_payload({"schema": tr.SCHEMA, "generated_at": "z", "dates": [], "baskets": {},
                              "leader_health": out["leader_health"]})["leader_health"] is out["leader_health"]
     assert tr.SCHEMA >= 9

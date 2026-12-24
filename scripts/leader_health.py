@@ -15,8 +15,11 @@ numbers (knowledge/leader_greens/card_numbers.json) describe exactly what is lis
   flags   read at the break close. G1 close more than LH_G1_S200_PCT % above the 200SMA; G2 LH_RET_SESSIONS-session return
           >= LH_G2_RET_PCT %; G3 break-day volume under LH_G3_VOL_X x its LH_VOL_AVG-day average (today included); G4 the
           median RS of the other stocks in its Finviz industry (LH_PEER_MIN or more) >= LH_G4_PEER_RS. A flag with no read
-          counts as not green, as in the study. Red = 4 - green: the quant-2 tops study's red flags are the complements at
-          its own thresholds. `heavy` = break-day volume >= LH_G3_VOL_X x average, the tops study's best single red flag.
+          counts as not green, as in the study. Red = 4 - green: the complements at the quant-2 tops study's own thresholds
+          (knowledge/leader-tops-2026-12.md item 3). G1-G3 are its first three red flags flipped exactly; its weak-group
+          flag read the 10 most-correlated peers, while G4 reads the Finviz industry peers (the green-flag study's
+          definition), so G4 is the same threshold on a different peer set. `heavy` = break-day volume >= LH_G3_VOL_X x
+          average, the tops study's best single red flag.
   after   read from the break day to tonight (the tops study's post-break confirmations, definitions as relayed in the
           follow-on brief): `rt` failed 50-day retest = LH_RETEST_CLOSES+ closes under the 50SMA since the break, then a
           session whose high comes within LH_RETEST_PCT % of the 50SMA (or above it) and closes under it; `u50` =
@@ -86,8 +89,14 @@ LH_SCORE_RS_WEAK = 80           # -1: RS rating below 80 (the tops study's post-
 LH_SCORE_POINTS = (1, 1, 1, -1, -1)
 LH_SCORE_MIN, LH_SCORE_MAX = -2, 3
 # The live track record (owner: "from today onward"): breaks on or after LH_LIVE_FROM, and their tested U&R entries,
-# are appended to LH_SIGNALS_CSV once each and never rewritten. The study's bars end 2026-12-18.
-LH_LIVE_FROM = "2026-12-24"
+# are appended to LH_SIGNALS_CSV once each and never rewritten. The study's bars end 2026-12-18 (a Friday), so the record
+# starts with the next session, 2026-12-21: every break is in the backtest or in the live record, none in neither.
+LH_LIVE_FROM = "2026-12-21"
+# A break (or a tested fill) is logged only while it is within LH_CATCHUP sessions of the run's last session: that covers
+# a missed night or two, and keeps out a "past" break that only appears later because the bars changed (the RS
+# cross-section shifts as names join or leave the radar; a split adjustment rewrites old closes). The first run (no log
+# file yet) is exempt and catches up every break since LH_LIVE_FROM once.
+LH_CATCHUP = 3
 LH_SIGNALS_CSV = Path(__file__).resolve().parent.parent / "data" / "themes" / "leader_health_signals.csv"
 LH_SIGNAL_COLS = ["kind", "date", "ticker", "break_date", "peak_date", "peak", "close", "depth", "g1", "g2", "g3", "g4",
                   "greens", "red", "heavy", "s200_pct", "ret126", "vol_x", "peer_rs", "rs", "entry", "stop", "stop_atr",
@@ -179,7 +188,7 @@ def flags_at(F: dict, rs: np.ndarray, t: int, j: int, peers: dict[int, list[int]
              lambda x: x >= LH_G4_PEER_RS]
     g = [None if not np.isfinite(x) else int(bool(f(x))) for x, f in zip(v, tests)]
     n = sum(1 for x in g if x == 1)
-    return {"v": [_rd(v[0]), _rd(v[1]), _rd(v[2], 2), _rd(v[3], 0)], "g": g, "n": n, "red": 4 - n,
+    return {"v": [_rd(v[0]), _rd(v[1]), _rd(v[2], 2), _rd(v[3])], "g": g, "n": n, "red": 4 - n,
             "heavy": None if g[2] is None else 1 - g[2]}
 
 
@@ -195,7 +204,7 @@ def lh_score(F: dict, rs: np.ndarray, i: int, j: int, peers: dict[int, list[int]
           int(np.isfinite(d50) and d50 > 0), int(np.isfinite(d200) and d200 < 0),
           int(np.isfinite(r) and r < LH_SCORE_RS_WEAK)]
     return {"sc": int(sum(p * x for p, x in zip(LH_SCORE_POINTS, si))), "si": si,
-            "sv": [_rd(d200), _rd(pm, 0), _rd(d50)]}
+            "sv": [_rd(d200), _rd(pm), _rd(d50)]}
 
 
 def after_break(F: dict, t: int, j: int, end: int) -> dict:
@@ -348,10 +357,13 @@ def rules() -> dict:
 
 # ── the live track record ──────────────────────────────────────────────────────
 def signal_rows(C, H, L, V, rs, industry_of, existing: set, logged_at: str | None, live_from: str = LH_LIVE_FROM,
-                O=None) -> list[list]:
+                O=None, catch_up_all: bool = False) -> list[list]:
     """PURE. New LH_SIGNALS_CSV rows: one "break" row per break on or after live_from and one "ur" row when its tested
     entry triggered, each whose (kind, break_date, ticker) isn't in `existing`. Every break in the bars counts, listed or
-    not, so a night the radar didn't run is caught up the next night."""
+    not, but only while it is within LH_CATCHUP sessions of the last session (a night or two the radar didn't run is caught
+    up; a break that appears in the past only because the bars changed is not logged). A "ur" row needs its break logged
+    (now or before) and its fill within LH_CATCHUP sessions too. catch_up_all (the first run, no log yet) lifts the
+    LH_CATCHUP limit so every break since live_from is logged once."""
     F = frames(C, H, L, V, O)
     R = rs.reindex(index=C.index, columns=C.columns).to_numpy(float)
     end = len(C) - 1
@@ -364,17 +376,21 @@ def signal_rows(C, H, L, V, rs, industry_of, existing: set, logged_at: str | Non
             t, pki, _, pk = ev
             if d[t] < live_from:
                 continue
+            fresh = catch_up_all or end - t <= LH_CATCHUP
+            logged = ("break", d[t], tk) in existing
+            if not (logged or fresh):
+                continue
             fl = flags_at(F, R, t, j, peers)
             base = [tk, d[t], d[pki], _sig(pk), _sig(F["c"][t, j]), _rd((F["c"][t, j] / pk - 1) * 100),
                     *["" if g is None else g for g in fl["g"]], fl["n"], fl["red"], "" if fl["heavy"] is None else fl["heavy"],
                     *["" if v is None else v for v in fl["v"]], "" if not np.isfinite(R[t, j]) else int(R[t, j])]
             sb = lh_score(F, R, t, j, peers)["sc"]
-            if ("break", d[t], tk) not in existing:
+            if not logged:
                 out.append(["break", d[t], *base, "", "", "", "", sb, "", logged_at])
             ur = ur_trade(F, t, j, end)
-            if "k" in ur and ("ur", d[t], tk) not in existing:
-                out.append(["ur", d[ur["k"]], *base, ur["e"], ur["s"], ur["sa"], ur["a"], sb,
-                            lh_score(F, R, ur["k"] - 1, j, peers)["sc"], logged_at])
+            if "k" in ur and ("ur", d[t], tk) not in existing and (catch_up_all or end - ur["k"] <= LH_CATCHUP):
+                out.append(["ur", d[ur["k"]], *base, *("" if x is None else x for x in (ur["e"], ur["s"], ur["sa"], ur["a"])),
+                            sb, lh_score(F, R, ur["k"] - 1, j, peers)["sc"], logged_at])
     return sorted(out, key=lambda r: (r[1], r[2], r[0]))
 
 
@@ -386,25 +402,32 @@ def read_signals(path: Path = LH_SIGNALS_CSV) -> list[dict]:
 
 
 def append_signals(rows: list[list], path: Path = LH_SIGNALS_CSV) -> int:
-    """Append rows to the signal log (header on first write). Returns rows added."""
-    if not rows:
-        return 0
+    """Append rows to the signal log (header on first write, even with no rows: the file's existence marks that the
+    first run's catch-up is done, see LH_CATCHUP). Returns rows added."""
     new = not path.exists()
+    if not rows and not new:
+        return 0
     with path.open("a", newline="") as f:
         w = csv.writer(f)
         if new:
             w.writerow(LH_SIGNAL_COLS)
-        w.writerows(rows)
+        w.writerows([["" if x is None else x for x in r] for r in rows])
     return len(rows)
 
 
 def score(signals: list[dict], C: pd.DataFrame, L: pd.DataFrame, O: pd.DataFrame | None = None) -> dict:
     """PURE. The live tally from the logged rows and tonight's bars: per green count (`by`) and per LH score at the break
-    (`by_lh`), breaks and their new-high outcome (hit within LH_NH_SESSIONS / missed / still open), final tops (no new high
-    within LH_FINAL_SESSIONS) where known, and the tested trades with the logged entry and stop: closed ones through
-    eval_harness.distribution (EV notes), open ones counted apart with their R at tonight's close (never as 0R); per LH
-    score at the close before the fill (`trades_lh`: closed n, mean, win, 10R+ share; open n). Rows logged without a score
-    count under "na". Rows whose ticker has no bars are counted as `nobars`.
+    (`by_lh`), breaks and their new-high outcome, final tops, and the tested trades with the logged entry and stop: closed
+    ones through eval_harness.distribution (EV notes), open ones counted apart with their R at tonight's close (never as
+    0R); per LH score at the close before the fill (`trades_lh`: closed n, mean, win, 10R+ share; open n). Rows logged
+    without a score count under "na". Rows whose ticker has no bars are counted as `nobars`; a row that can't be read
+    (a blank or bad number) is counted as `bad` and skipped, so one bad row never drops the tally.
+    Outcome counts per group: `hit` = a new high within LH_NH_SESSIONS so far, `miss` = LH_NH_SESSIONS passed with none,
+    `open` = neither yet. A hit is known at once but a miss only after LH_NH_SESSIONS, so hit ÷ (hit + miss) reads high
+    while breaks are young. The rate to quote is the full-window one: `n_full` = breaks with LH_NH_SESSIONS sessions since
+    them, `hit_full` = those that made the new high in time (the backtest counts the same way). Final tops the same:
+    `f_full` = breaks with LH_FINAL_SESSIONS sessions since them, `final_full` = those with no new high in that time;
+    `final` / `not_final` are the early counts.
     The radar pulls 2 years of bars, so a row older than that can't be rescored and lands in `nobars`; before the first
     rows reach that age (late 2028) their settled outcomes need a file of their own (sprint row to add: LH-LIVE-ARCHIVE)."""
     from eval_harness import distribution
@@ -416,70 +439,103 @@ def score(signals: list[dict], C: pd.DataFrame, L: pd.DataFrame, O: pd.DataFrame
     by_lh: dict[str, dict] = {}
     lh_closed: dict[str, list] = {}
     lh_open: dict[str, int] = {}
-    closed, opened, years, nobars = [], [], [], 0
+    closed, opened, years, nobars, bad = [], [], [], 0, 0
     first = None
     for row in signals:
         tk, bd = row.get("ticker"), row.get("break_date")
         if tk not in C.columns or bd not in pos:
             nobars += 1
             continue
-        t, j = pos[bd], C.columns.get_loc(tk)
+        if row.get("kind") == "ur" and row.get("date") not in pos:
+            nobars += 1
+            continue
+        try:
+            out = _score_row(row, pos, end, C, Cf, L, O)
+        except (TypeError, ValueError, KeyError):
+            bad += 1
+            continue
         first = bd if first is None or bd < first else first
-        c = Cf.iloc[:, j].to_numpy(float)
-        if row["kind"] == "break":
-            pk = float(row["peak"])
-            up = next((i for i in range(t + 1, end + 1) if np.isfinite(c[i]) and c[i] > pk), None)
+        if out[0] == "break":
             for g in (by.setdefault(str(row.get("greens")), _tally()), by_lh.setdefault(_lvl(row.get("lh_break")), _tally())):
-                g["n"] += 1
-                if up is not None and up - t <= LH_NH_SESSIONS:
-                    g["hit"] += 1
-                elif end - t >= LH_NH_SESSIONS:
-                    g["miss"] += 1
-                else:
-                    g["open"] += 1
-                if up is not None and up - t <= LH_FINAL_SESSIONS:
-                    g["not_final"] += 1
-                elif end - t >= LH_FINAL_SESSIONS:
-                    g["final"] += 1
-        elif row["kind"] == "ur" and row.get("date") in pos:
-            k = pos[row["date"]]
-            e, s, a0 = float(row["entry"]), float(row["stop"]), float(row["atr"])
-            cost = 2 * LH_SLIP_ATR * a0
-            risk = e - s + cost
-            lo = L.reindex_like(C).iloc[:, j].fillna(Cf.iloc[:, j]).to_numpy(float)
-            o = O.reindex_like(C).iloc[:, j].fillna(Cf.iloc[:, j]).to_numpy(float) if O is not None else c
-            s50 = pd.Series(c).rolling(LH_SMA_MID, min_periods=LH_SMA_MID).mean().to_numpy()
-            r = None
-            for i in range(k + 1, min(end, k + LH_MAX_HOLD) + 1):
-                if lo[i] <= s:
-                    r = (min(s, o[i]) - e - cost) / risk
-                    break
-                if np.isfinite(s50[i]) and c[i] < s50[i]:
-                    r = (c[i] - e - cost) / risk
-                    break
-            if r is None and end - k >= LH_MAX_HOLD:
-                r = (c[k + LH_MAX_HOLD] - e - cost) / risk
+                for k, v in out[1].items():
+                    g[k] += v
+        else:
+            r, yr = out[1], out[2]
             lv = _lvl(row.get("lh_entry"))
-            if r is None:
-                opened.append((c[end] - e - cost) / risk)
+            if out[0] == "open":
+                opened.append(r)
                 lh_open[lv] = lh_open.get(lv, 0) + 1
             else:
                 closed.append(r)
-                years.append(int(row["date"][:4]))
+                years.append(yr)
                 lh_closed.setdefault(lv, []).append(r)
-        elif row["kind"] == "ur":
-            nobars += 1
     ev = distribution(np.array(closed), years=np.array(years)) if closed else {"n": 0}
     keep = ("n", "mean", "median", "win", "avg_win", "avg_loss", "share_10r", "max", "min")
     return {"from": first, "date": dates[end] if dates else None, "by": dict(sorted(by.items())),
             "breaks": sum(g["n"] for g in by.values()),
             "trades": {"closed": {k: (round(v, 3) if isinstance(v, float) and math.isfinite(v) else v) for k, v in ev.items() if k in keep},
                        "open": len(opened), "open_r": [round(float(x), 2) for x in opened]},
-            "by_lh": dict(sorted(by_lh.items())), "trades_lh": _lh_trades(lh_closed, lh_open), "nobars": nobars}
+            "by_lh": dict(sorted(by_lh.items())), "trades_lh": _lh_trades(lh_closed, lh_open), "nobars": nobars, "bad": bad}
+
+
+def _score_row(row: dict, pos: dict, end: int, C: pd.DataFrame, Cf: pd.DataFrame, L: pd.DataFrame, O) -> tuple:
+    """PURE. One logged row scored on tonight's bars: ("break", counts to add to its groups), or ("closed" | "open", R,
+    year). Raises ValueError / TypeError / KeyError on a row it can't read (score() counts it as bad)."""
+    t, j = pos[row["break_date"]], C.columns.get_loc(row["ticker"])
+    c = Cf.iloc[:, j].to_numpy(float)
+    if row["kind"] == "break":
+        pk = float(row["peak"])
+        if not math.isfinite(pk):
+            raise ValueError("peak")
+        up = next((i for i in range(t + 1, end + 1) if np.isfinite(c[i]) and c[i] > pk), None)
+        n = {k: 0 for k in _tally()}
+        n["n"] = 1
+        if up is not None and up - t <= LH_NH_SESSIONS:
+            n["hit"] = 1
+        elif end - t >= LH_NH_SESSIONS:
+            n["miss"] = 1
+        else:
+            n["open"] = 1
+        if end - t >= LH_NH_SESSIONS:
+            n["n_full"] = 1
+            n["hit_full"] = int(up is not None and up - t <= LH_NH_SESSIONS)
+        if up is not None and up - t <= LH_FINAL_SESSIONS:
+            n["not_final"] = 1
+        elif end - t >= LH_FINAL_SESSIONS:
+            n["final"] = 1
+        if end - t >= LH_FINAL_SESSIONS:
+            n["f_full"] = 1
+            n["final_full"] = int(not (up is not None and up - t <= LH_FINAL_SESSIONS))
+        return "break", n
+    if row["kind"] != "ur":
+        raise ValueError("kind")
+    k = pos[row["date"]]
+    e, s, a0 = float(row["entry"]), float(row["stop"]), float(row["atr"])
+    cost = 2 * LH_SLIP_ATR * a0
+    risk = e - s + cost
+    if not (math.isfinite(risk) and risk > 0):
+        raise ValueError("risk")
+    lo = L.reindex_like(C).iloc[:, j].fillna(Cf.iloc[:, j]).to_numpy(float)
+    o = O.reindex_like(C).iloc[:, j].fillna(Cf.iloc[:, j]).to_numpy(float) if O is not None else c
+    s50 = pd.Series(c).rolling(LH_SMA_MID, min_periods=LH_SMA_MID).mean().to_numpy()
+    r = None
+    for i in range(k + 1, min(end, k + LH_MAX_HOLD) + 1):
+        if lo[i] <= s:
+            r = (min(s, o[i]) - e - cost) / risk
+            break
+        if np.isfinite(s50[i]) and c[i] < s50[i]:
+            r = (c[i] - e - cost) / risk
+            break
+    if r is None and end - k >= LH_MAX_HOLD:
+        r = (c[k + LH_MAX_HOLD] - e - cost) / risk
+    if r is None:
+        return "open", (c[end] - e - cost) / risk, None
+    return "closed", r, int(row["date"][:4])
 
 
 def _tally() -> dict:
-    return {"n": 0, "hit": 0, "miss": 0, "open": 0, "final": 0, "not_final": 0}
+    return {"n": 0, "hit": 0, "miss": 0, "open": 0, "final": 0, "not_final": 0, "n_full": 0, "hit_full": 0, "f_full": 0,
+            "final_full": 0}
 
 
 def _lvl(x) -> str:
