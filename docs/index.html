@@ -220,6 +220,7 @@
       <div id="today-market-state"></div>
       <div id="today-breadth"></div>
       <div id="today-rested"></div>
+      <div id="today-reclaim"></div>
       <div id="today-radar-line"></div>
       <div id="today-leaders-line"></div>
       <div id="today-scans-line"></div>
@@ -1761,6 +1762,12 @@
         { id: 'rested_leg', label: 'Rested leg', tabs: ['today', 'picks', 'lookup', 'morning'],
           oneLiner: "A Top RS leader after a 90%+ 40-day run, paused 3+ sessions with no one-day spike. ◇ forming: tomorrow can trigger; ◆ triggered: dipped under a line, closed above.",
           detail: ["Quiet = 5-session volume ≤ 0.8× the 15 before. Quiet, QQQ above its 200-day: +6.5R a trade, 228 trades; 4 in 5 lost ~1R; 2020/2025 made most.", "Trigger: dip under the prior low, 9/10/21EMA or 50-day, close above. Stop that low (≤ 1 ATR); exit under the 50-day. Top 10 RS: breakout too.", "↗ = still making highs, not a setup. One that drops off says which rule it fails for 5 sessions. Lab → Rested leg."] },
+        { id: 'off_list_reclaim', label: 'Slipped off the RS Top 30, coming back', tabs: ['today'],
+          oneLiner: "Stocks that were in the radar's RS Top 30 in the last 25 sessions, dropped off, and closed back above the 21 or 9EMA after 1–10 closes under it.",
+          detail: ["Green = closed back above. Grey = still under: a next close over the price shown is a close back above. 'Under X' = above X it also clears a 21EMA after 11+ closes, not listed.", "$15M+/day, at most 4 ATR over the 50-day. After 11–20 closes under the 9EMA it stopped working.", "The radar ranks $1B+ stocks by RS; Picks adds a $2B floor and Finviz's filters, so the lists differ. Names in tonight's Picks Top RS are left out."] },
+        { id: 'ind_first', label: '#1 in industry', tabs: ['picks'],
+          oneLiner: "The highest RS score among its Finviz industry's largest stocks ($1B+, up to 40), marked on stocks in the radar's RS Top 30.",
+          detail: ["RS ratings stop at 99, so ties are broken by the unrounded 3/6/9/12-month score.", "Tested on the Top 30's 21EMA undercuts with the 21EMA rising and a stop within 1 ATR, 2018–26: +0.91R a trade, the rest −0.15R. It also held against the same day's others. It didn't on stocks off the list, so it isn't shown there."] },
         { id: 'rs_dvol', label: 'RS rating and $ volume', tabs: ['picks', 'morning'],
           oneLiner: "RS 98 · $312M/day: the stock's RS rating (1–99, prior session) and its 20-day average dollar volume, shown as plain facts on every pick.",
           detail: ["RS rating = the radar's 1–99 rank of the stock's 3/6/9/12-month returns (3-month counts double) vs the ~2,300 radar stocks; as of the prior session.", "$ volume = 20-day average of close × volume. If that is missing, Price × Avg Volume from the scrape. Each half is hidden when unknown."] },
@@ -4604,6 +4611,7 @@
       renderTodayBillboard();
       renderTodayBreadth();
       renderTodayRested();
+      renderTodayReclaim();
       renderTodayRadarLine();
       renderTodayLeadersLine();
       renderTodayScansLine();
@@ -17154,7 +17162,7 @@
       // render on their own wrapping line under the row. Inside the fixed w-16 ticker column
       // they overflowed onto the extension number on phones (e.g. DEO "3-up +2.3 ATR" over
       // "4.7×"). The short Focus score and E badges stay beside the ticker.
-      const rowChipsHtml = `${restedChipHtml(ticker)}${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${waveChip}${ttChip}${rslChip}${mom40ChipHtml(ticker)}${rsDvolChipHtml(r)}${topRsChipHtml(r)}${trendChipHtml(r)}${gapPickChipHtml(r)}${rmvpChipHtml(ticker, opts.rmvpFilter ? state.pickFilters : null, _pF(r.Price), _pF(r.ATR))}${runRankChipHtml(r)}${extChipHtml(ticker)}`;
+      const rowChipsHtml = `${restedChipHtml(ticker)}${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${waveChip}${ttChip}${rslChip}${mom40ChipHtml(ticker)}${rsDvolChipHtml(r)}${topRsChipHtml(r)}${indFirstChipHtml(ticker)}${trendChipHtml(r)}${gapPickChipHtml(r)}${rmvpChipHtml(ticker, opts.rmvpFilter ? state.pickFilters : null, _pF(r.Price), _pF(r.ATR))}${runRankChipHtml(r)}${extChipHtml(ticker)}`;
       const rowBorderCls = 'border-b border-slate-700/40 last:border-0';
 
       const rowClick = opts.expandable ? `onclick="__togglePickRow('${key}','${expandKey}')" style="cursor:pointer"` : '';
@@ -17805,6 +17813,75 @@
       const x0 = a < 0 ? 0 : a, x1 = b < 0 ? dates.length - 1 : b;
       return { legFrom: Math.min(x0, x1), legTo: Math.max(x0, x1), lo: it.lo[1], hi: it.hi[1],
         restFrom: it.st === 'running' || r < 0 ? null : r, pct: Math.round((it.leg - 1) * 100), days: it.ld, rest: it.rest, quiet: !!it.quiet, vdu: it.vdu };
+    }
+    // ── RECLAIM-CARD (owner yes, 2026-12-23) ─────────────────────────────────────────────────
+    // Stocks that slipped off the Top RS list within 25 sessions: closed back above the 21 or 9EMA tonight (`items`), or
+    // closed under one tonight (`watch`, with the price that would reclaim it tomorrow). Read each evening by
+    // theme_radar.reclaims → radar `reclaims`; a file without the key draws nothing. Numbers: knowledge/reclaim-study-2026-12.md
+    // § On the radar's own list. Update RECLAIM_HISTORY / IND_FIRST_HISTORY when that study is rerun.
+    // RECLAIM_WATCH_SHOWN = names shown before "Show all"; ordered by distance to the average, so the likeliest come first.
+    const RECLAIM_WATCH_SHOWN = 6;
+    const RECLAIM_HISTORY = { n: 9998, r: 0.25, base: 0.08, r22: 0.11, base22: -0.06, open: 0.23, openBase: -0.02, win: 21, avgWin: 4.6, avgLoss: 0.9 };
+    const IND_FIRST_HISTORY = { r: 0.91, n: 1687, rest: -0.15, nRest: 1574 };
+    const RECLAIM_MA = { e21: '21EMA', e9: '9EMA' };
+    let _reclaimAll = false;
+    function reclaimData(data) { return data && data.reclaims && data.reclaims.items && data.reclaims.watch ? data.reclaims : null; }
+    function _rcR(v) { return (v < 0 ? '−' : '+') + Math.abs(v).toFixed(2) + 'R'; }
+    // Pure: a watch item's nearest line → {p, label}. The lower average is the first one a rising price meets.
+    function reclaimLevel(it) {
+      const l = Object.entries((it && it.lv) || {}).filter(([, v]) => v && Number.isFinite(v[0])).sort((a, b) => a[1][0] - b[1][0])[0];
+      return l ? { p: l[1][0], n: l[1][1], label: RECLAIM_MA[l[0]] || l[0] } : null;
+    }
+    function reclaimItems(rd) { return Object.entries(rd.items).sort((a, b) => ((b[1].rs || 0) - (a[1].rs || 0)) || (b[1].dv || 0) - (a[1].dv || 0) || (a[0] < b[0] ? -1 : 1)); }
+    function reclaimWatch(rd) { return Object.entries(rd.watch).filter(([, it]) => reclaimLevel(it)).sort((a, b) => (a[1].gap - b[1].gap) || (a[0] < b[0] ? -1 : 1)); }
+    function _rcP(p) { return Number(p).toFixed(p < 1 ? 3 : 2); }
+    function _rcDays(n) { return `${n} close${n === 1 ? '' : 's'} under`; }
+    // Pure: the radar's `reclaims` block → Today's card, or '' without one.
+    function reclaimTodayHtml(rd, showAll, behind) {
+      if (!rd) return '';
+      const items = reclaimItems(rd), watch = reclaimWatch(rd), H = RECLAIM_HISTORY;
+      const btn = (t, main, sub, cls) => `<button class="today-reclaim-name block text-left rounded-lg active:bg-slate-700 border ${cls} px-2 py-1.5 min-h-[44px]" data-sym="${escapeHtml(t)}"><div class="text-xs leading-tight"><b class="text-slate-100">${escapeHtml(t)}</b> <span class="text-slate-300">${main}</span></div><div class="text-[0.6rem] text-slate-400 leading-tight mt-0.5">${sub}</div></button>`;
+      const back = ([t, it]) => btn(t, `back above ${RECLAIM_MA[it.ma] || it.ma}`, `${it.n}d under · RS ${it.rs ?? '–'} · low ${_rcP(it.stop)}`, 'border-emerald-700/60 bg-emerald-900/20');
+      const soon = ([t, it]) => { const l = reclaimLevel(it); return btn(t, `over ${_rcP(l.p)}${it.cap ? `, under ${_rcP(it.cap)}` : ''}`, `${l.label} · ${it.gap < 0.05 ? '&lt;0.1' : it.gap.toFixed(1)} ATR away · RS ${it.rs ?? '–'}`, 'border-slate-600 bg-slate-900/40'); };
+      const shown = showAll ? watch : watch.slice(0, RECLAIM_WATCH_SHOWN), n = items.length + watch.length;
+      return `<div class="today-reclaim rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 mb-3">
+          <div class="flex items-center justify-between gap-2"><span class="text-xs font-semibold text-slate-200">↩ Off the RS Top 30, coming back ${guideInfoBtn('off_list_reclaim')}</span><span class="text-[0.6rem] text-slate-500 whitespace-nowrap">${_rlDay(rd.date)} close</span></div>
+          <div class="text-[0.65rem] text-slate-400 mt-1">${items.length ? `Closed back above at this close: ${items.length}` : 'None closed back above at this close.'}</div>
+          ${behind ? `<div class="reclaim-behind text-[0.65rem] text-amber-300 mt-1">Prices end ${_rlDay(rd.date)}, behind the newest group data: later closes aren't counted.</div>` : ''}
+          ${items.length ? `<div class="reclaim-back grid grid-cols-2 gap-1.5 mt-1">${items.map(back).join('')}</div>` : ''}
+          ${watch.length ? `<div class="text-[0.65rem] text-slate-400 mt-2">Next close over this price would do it, nearest first: ${watch.length}</div><div class="reclaim-watch grid grid-cols-2 gap-1.5 mt-1">${shown.map(soon).join('')}</div>` : ''}
+          ${watch.length > RECLAIM_WATCH_SHOWN ? `<button class="today-reclaim-more w-full text-[0.65rem] text-sky-400 min-h-[44px]">${showAll ? 'Show fewer' : `Show all ${watch.length}`}</button>` : ''}
+          <div class="reclaim-tested text-[0.65rem] text-slate-300 leading-snug mt-1.5">Tested 2018–26, ${H.n.toLocaleString('en-US')} trades: <b>${_rcR(H.r)}</b> a trade, against ${_rcR(H.base)} for other off-list stocks the same day. Since 2022 ${_rcR(H.r22)} against ${_rcR(H.base22)}. Bought at the next open: ${_rcR(H.open)} against ${_rcR(H.openBase)}. ${H.win}% won, ${H.avgWin}R on average; the rest lost ${H.avgLoss}R. As tested: bought at that close, stop at the day's low, the app's exits.</div>
+          <div class="flex gap-4 text-[0.65rem]">${n ? `<button class="today-reclaim-flip text-sky-400 min-h-[44px]">▶ Flip ${n} chart${n === 1 ? '' : 's'}</button>` : ''}<button class="today-reclaim-lab text-slate-400 underline min-h-[44px]" onclick="openLab('reclaim-watch')">How it was tested → Lab</button></div>
+        </div>`;
+    }
+    // Pure: chart deck, reclaims first, then the watch list in the card's order, each with its line drawn.
+    function reclaimDeck(rd) {
+      return reclaimItems(rd).map(([t, it]) => ({ ticker: t, badge: `Back above ${RECLAIM_MA[it.ma] || it.ma}`, sub: `${_rcDays(it.n)}, off the Top 30 for ${it.left} session${it.left === 1 ? '' : 's'}`,
+        levels: [{ p: it.stop, label: 'Tested stop', cls: 'text-rose-300' }] }))
+        .concat(reclaimWatch(rd).map(([t, it]) => { const l = reclaimLevel(it); return { ticker: t, badge: `Under ${l.label}`, sub: `${_rcDays(l.n)}, ${it.gap.toFixed(1)} ATR away`,
+          levels: [{ p: l.p, label: l.label + ' now', cls: 'text-emerald-300' }] }; }));
+    }
+    function renderTodayReclaim() {
+      const el = document.getElementById('today-reclaim');
+      if (!el) return;
+      if (state.radarWaves === null) { el.innerHTML = ''; loadRadarWaves().then(() => { if (state.tab === 'today' && state.radarWaves !== null) renderTodayReclaim(); }); return; }
+      const rd = reclaimData(state.radarWaves);
+      const fr = radarFreshness(state.radarWaves, state.latestSnapshotDate);
+      el.innerHTML = reclaimTodayHtml(rd, _reclaimAll, !!(fr && fr.behind));
+      el.querySelectorAll('.today-reclaim-name').forEach(b => b.addEventListener('click', () => window.__lookupSym(b.dataset.sym)));
+      const more = el.querySelector('.today-reclaim-more');
+      if (more) more.addEventListener('click', () => { _reclaimAll = !_reclaimAll; renderTodayReclaim(); });
+      const fb = el.querySelector('.today-reclaim-flip');
+      if (fb) fb.addEventListener('click', () => { chartFlipRegister('reclaim', reclaimDeck(rd), 'Coming back to the list'); window.__openChartFlip('reclaim', 0); });
+    }
+    // "#1 in industry" on Picks rows: tonight's Top RS list members with the best RS score of their Finviz industry.
+    // Top 30 only: on off-list reclaims the reading didn't hold against the same day's others.
+    function indFirstChipHtml(ticker) {
+      const rd = state.radarWaves && state.radarWaves.reclaims, g = rd && rd.first && rd.first[String(ticker || '').toUpperCase().replace(/\./g, '-')];
+      if (!g) return '';
+      const H = IND_FIRST_HISTORY;
+      return `<span class="pick-ind1-chip text-[0.55rem] px-1 rounded font-bold ml-1 bg-slate-700 text-slate-200" title="${escapeHtml(`Highest RS score in ${g} at the last close. Tested on Top 30 21EMA undercuts (21EMA rising, stop within 1 ATR), 2018–26: ${_rcR(H.r)} a trade (${H.n.toLocaleString('en-US')}), the rest ${_rcR(H.rest)} (${H.nRest.toLocaleString('en-US')}).`)}">#1 in industry</span>`;
     }
     // The "M40 #k" chip for one ticker (Picks rows): '' above MOM40_CHIP_MAX_RANK or without a read.
     function mom40ChipHtml(ticker) {

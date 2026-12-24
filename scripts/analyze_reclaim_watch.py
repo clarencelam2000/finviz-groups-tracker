@@ -28,7 +28,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import analyze_uar21_pullback as up  # noqa: E402
-from analyze_entries_exits import MAIN_FROM  # noqa: E402
+from analyze_entries_exits import MAIN_FROM, SLIPPAGE_ATR  # noqa: E402
 from entries_exits_report import table  # noqa: E402
 
 RUNS = 4000          # shuffles / draws per line
@@ -217,11 +217,55 @@ def watch_checks(paths: dict[int, Path]) -> list[str]:
     return out
 
 
+def at_next_open(t: pd.DataFrame, col: str = "r_eng_no2c") -> pd.Series:
+    """PURE. The same trades bought at the next session's open, same stop and exit day; NaN when it opens at or under the
+    stop. Close, not exact: rules set in R (break-even, trims) were run from the close's price."""
+    risk = t.entry + SLIPPAGE_ATR * t.atr - t.stop
+    return ((t[col] * risk - t.next_gap) / (risk + t.next_gap)).where(t.entry + t.next_gap > t.stop)
+
+
+def next_open(T: pd.DataFrame) -> list[str]:
+    """The card is read in the evening, after the tested close: is the next open still worth it?"""
+    one, base = split_watch(T)
+    one = one[one.days <= 10]
+    out = ["", "## Bought at the next open instead of the close, the app's exit rules", "",
+           "| Period | Trades | At the close | Same-day baseline | Next open | Same-day baseline |", "|---|---|---|---|---|---|"]
+    for lab, y0, y1 in (("all", 0, 9999), ("2022-26", MAIN_FROM, 9999), ("before", 0, MAIN_FROM - 1)):
+        a, b = one[one.year.between(y0, y1)], base[base.year.between(y0, y1)]
+        line = f"| {lab} | {len(a):,} |"
+        for ra, rb in ((a.r_eng_no2c, b.r_eng_no2c), (at_next_open(a), at_next_open(b))):
+            m = a.date.map(rb.groupby(b.date).mean())[ra.notna()]
+            line += f" {ra.mean():+.2f} ({ra.notna().sum():,}) | {m.mean():+.2f} |"
+        out.append(line)
+    return out
+
+
+def parity(T: pd.DataFrame, cache: Path, sessions: int = 30) -> list[str]:
+    """theme_radar.reclaims (the nightly card) against these trades on `sessions` recent sessions. --app-list trades only."""
+    import theme_radar as tr
+    from analyze_entries_exits import symbols
+    from analyze_radar_stages import load_bars
+    F = {k: v.iloc[-504:] for k, v in load_bars(cache, [s for s in symbols() if s not in ("SPY", "QQQ")], "10y").items()}
+    C, flags, ind = F["close"], tr.name_flags(F["close"], F["volume"]), tr.load_baskets()["industry"]
+    one = split_watch(T)[0]
+    one = one[one.days <= 10]
+    want = {d: set(g.sym) for d, g in one.groupby("date")}
+    days = [d for d in C.index if d <= T.date.max()][-2 * sessions - 1:-1:2]
+    n = hit = extra = nxt = seen = watch = 0
+    for d in days:
+        r = tr.reclaims(C, F["high"], F["low"], flags, ind, d)
+        a, w, tomorrow = want.get(d, set()), set(r["watch"]), want.get(C.index[C.index.get_loc(d) + 1], set())
+        n, hit, extra = n + len(a), hit + len(a & set(r["items"])), extra + len(set(r["items"]) - a)
+        nxt, seen, watch = nxt + len(tomorrow), seen + len(tomorrow & w), watch + len(w)
+    return [f"Parity on {len(days)} sessions to {days[-1].date()}: {hit} of {n} study trades listed, {extra} extra; "
+            f"{seen} of {nxt} next-day reclaims were on the evening's watch list, {watch / len(days):.0f} names a night."]
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--cache", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True, help="folder holding trades.pkl (Top 30)")
-    ap.add_argument("--part", choices=("noise", "watch", "sizes", "all"), default="all")
+    ap.add_argument("--part", choices=("noise", "watch", "sizes", "all", "next-open", "parity"), default="all")
     ap.add_argument("--md", type=Path)
     a = ap.parse_args(argv)
     T = pd.read_pickle(a.out / "trades.pkl")
@@ -233,6 +277,10 @@ def main(argv=None) -> int:
         out += [f"Check figure: {chk.r_s50a.mean():+.2f}R on {len(chk):,}.", "", *noise_audit(U)]
     if a.part in ("watch", "all"):
         out += watch(T)
+    if a.part in ("next-open", "watch", "all"):
+        out += next_open(T)
+    if a.part == "parity":
+        out += parity(T, a.cache)
     if a.part in ("sizes", "all"):      # the size builds sit beside --out as top10, top20, top50
         out += watch_checks({n: p for n in (10, 20, 30, 50) if (p := a.out.parent / f"top{n}" / "trades.pkl").exists()})
     text = "\n".join(out) + "\n"
