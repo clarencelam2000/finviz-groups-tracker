@@ -95,7 +95,7 @@ def test_emergence_card_has_inputs_results_floors_and_no_advice():
     assert h.count('class="em-in ') == 6 and h.count("✓") >= it["p"]
     for s in ("12.2%", "1.71%", "27.7%", "+0.99R a trade", "7,352", "+0.29R", "+0.58R more", "Without the best 3 trades +0.90R",
               "+1.41R (2020–21) / +0.60R (2022–26)", "4 of 7 years", "p 0.003", "years partial", "pieces partial",
-              "Not tested: a portfolio sim", "typical trade lost about 1R", "+10.51R"):
+              "Tested on companies as they were", "typical trade lost about 1R", "+10.51R"):
         assert s in txt, s
     assert "0–0.25 ATR +4.84R (566)" in txt and "1+ ATR −0.11R (1,126)" in txt
     assert "2017–21" not in txt                                            # the entries start in 2020

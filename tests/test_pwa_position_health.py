@@ -56,7 +56,6 @@ def test_the_line_compares_leaders_at_the_same_distance():
     c = STUDY["cells"][i]
     assert "Leader health +2 , was +3 the close before" in t and "Since its 15% drop on Dec 1, now 12% under its peak." in t
     assert f"leaders 10–15% under their peak at +2 made a new high within 120 sessions {_pct(c['2'])} of the time; at −2 {_pct(c['-2'])}, all scores {_pct(STUDY['all'][i])}." in t
-    assert "Stocks that later sank are missing, so these shares read high." in t
     assert "Against SPY the scores differed little outside 2020 and 2025." in t
     assert not re.search(r"\b(sell|skip|avoid|hold off|size|reduce|exit now|wait)\b", t, re.I) and not re.search(r"-(emerald|green|rose|red)-\d", h) and "—" not in t
 
