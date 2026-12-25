@@ -233,7 +233,10 @@ def ur_trade(F: dict, t: int, j: int, end: int) -> dict:
     {"st": "watch", "lv", "left"} while it can still trigger (lv = tonight's low, the level the next session must dip under
     and trade back up to), {"st": "none"} when the window passed with no trigger, else
     {"st": "open"|"stopped"|"exit", "k": entry index, "e", "s", "sa" (stop width in ATR), "a" (ATR), "x" (exit index),
-    "r" (R; for an open trade, at tonight's close)}."""
+    "r" (R; for an open trade, at tonight's close), "ou" (1 = the entry day opened under the prior low, 0 = at or above it),
+    "sf" (the width seen at the fill, in ATR: prior low - open + LH_STOP_ATR, when it opened under; else None: the day's
+    low, and so the width, came after the fill)}. sa reads the width from the day's whole low (known at the close); sf is
+    the PR #722 review's "width seen at the fill" (knowledge/leader_greens/stop_width.json `reclaim`)."""
     c, h, l, o, a, s50 = (F[k][:, j] for k in ("c", "h", "l", "o", "atr", "s50"))
     k = None
     for i in range(t + 1, min(end, t + LH_ENTRY_SESSIONS) + 1):
@@ -248,7 +251,9 @@ def ur_trade(F: dict, t: int, j: int, end: int) -> dict:
     s = l[k] - LH_STOP_ATR * a0
     cost = 2 * LH_SLIP_ATR * a0
     risk = e - s + cost
-    out = {"k": k, "e": _sig(e), "s": _sig(s), "sa": _rd((e - s) / a0, 2) if a0 > 0 else None, "a": _sig(a0)}
+    ou = int(o[k] < e) if np.isfinite(o[k]) else None
+    out = {"k": k, "e": _sig(e), "s": _sig(s), "sa": _rd((e - s) / a0, 2) if a0 > 0 else None, "a": _sig(a0), "ou": ou,
+           "sf": _rd((e - o[k]) / a0 + LH_STOP_ATR, 2) if ou and a0 > 0 else None}
     if not (np.isfinite(risk) and risk > 0):
         return {**out, "st": "open", "x": None, "r": None}
     last = min(end, k + LH_MAX_HOLD)
@@ -308,7 +313,8 @@ def item(F: dict, rs: np.ndarray, j: int, ev: tuple, end: int, peers: dict[int, 
     ur = ur_trade(F, t, j, end)
     day = lambda i: None if i is None else d[i]  # noqa: E731
     if "k" in ur:
-        ur = {"st": ur["st"], "d": d[ur["k"]], "e": ur["e"], "s": ur["s"], "sa": ur["sa"], "x": day(ur.get("x")),
+        ur = {"st": ur["st"], "d": d[ur["k"]], "e": ur["e"], "s": ur["s"], "sa": ur["sa"], "ou": ur["ou"], "sf": ur["sf"],
+              "x": day(ur.get("x")),
               "r": ur.get("r"), "se": lh_score(F, rs, ur["k"] - 1, j, peers)["sc"]}
     rs_now = rs[end, j]
     fl.pop("red")    # = 4 - n; the app works it out (kept small: this block is copied to radar_waves.json)

@@ -53,6 +53,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import leader_edges  # noqa: E402
 import leader_health  # noqa: E402
 import yahoo_splits  # noqa: E402
 from price_history import yahoo_symbol  # noqa: E402
@@ -65,7 +66,7 @@ RADAR_JSON = THEMES_DIR / "radar_recent.json"
 # RADAR_WAVES_JSON — burst counts per basket only (~1/10 the size), so the Today tab's "New burst
 # waves" line doesn't download the full radar file (RADAR-TODAY-SIZE).
 RADAR_WAVES_JSON = THEMES_DIR / "radar_waves.json"
-SCHEMA = 9  # 2: + coverage {symbols, priced}; 3: idx compounds the median daily move (was mean)
+SCHEMA = 10  # 2: + coverage {symbols, priced}; 3: idx compounds the median daily move (was mean)
 #            4: + trend template / RS / 52-week high (LEADERS: name fields rs, tt, h52, nh; counts tt, tt_n, nh)
 #            5: + RS line vs SPY (RS-LINE-RADAR: name field rsl; counts rsl, rslp; waves rsl_names)
 #            6: + close, ATR, ADR% and 9/21 EMA + 50 SMA levels per name (SCREEN-LEVELS: c, atr, adr, e9, e21, s50)
@@ -73,6 +74,8 @@ SCHEMA = 9  # 2: + coverage {symbols, priced}; 3: idx compounds the median daily
 #            8: + rested-leg setups (RESTED-LEG: top-level `rested`, copied to waves; see RL_* below)
 #            9: + top RS leaders in a 15% pullback (LEADER-HEALTH: top-level `leader_health`, copied to waves;
 #               scripts/leader_health.py LH_*); bars keep the open (the tested stop fills at a gap's open)
+#           10: + three study edges (LEADER-EDGES, scripts/leader_edges.py): `emergence` and `fallen` (both copied to waves),
+#               `group_slope` (radar_recent.json only: Themes → Ranks reads it there)
 
 # ── Prices ──────────────────────────────────────────────────────────────────
 # CHART_URL — Yahoo v8 chart, one symbol, daily OHLCV.
@@ -1264,7 +1267,34 @@ def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.D
                                                generated_at, first_run=lh_first_run))
         except Exception as e:  # noqa: BLE001  (same: never fatal)
             print(f"::warning::theme_radar: leader health failed, left out this run: {e!r}")
+        payload.update(leader_edges_blocks(C, V, flags.get("_rs"), bclose, baskets, bars))
     return payload
+
+
+def leader_edges_blocks(C: pd.DataFrame, V: pd.DataFrame, rs: pd.DataFrame, bench: pd.Series | None,
+                        baskets: dict[str, dict[str, list[str]]],
+                        bars: dict[str, pd.DataFrame] | None = None) -> dict:
+    """PURE. The three study edges (LEADER-EDGES, schema 10; scripts/leader_edges.py, knowledge/leader-edges-2026-12.md):
+    {"emergence", "fallen", "group_slope"}, each worked out in a try of its own and left out (with a warning) if it fails, so
+    one block never costs the radar or the other two. An industry is a stock's first Finviz industry, as in the study.
+    bars: the raw bars (high, open) for tonight's high `h` and the 200-day trigger's tested entry `pe`; None leaves them null."""
+    ind_of = {}
+    for g, tickers in baskets.get(BASKET_TYPE_INDUSTRY, {}).items():
+        for t in tickers:
+            ind_of.setdefault(yahoo_symbol(t), g)
+    H = O = None
+    if bars:
+        H, O = (pd.DataFrame({s: b[f] for s, b in bars.items() if f in b}).reindex(index=C.index, columns=C.columns)
+                for f in ("high", "open"))
+    out = {}
+    for key, fn in (("emergence", lambda: leader_edges.emergence(C, V, rs, bench, ind_of, H=H)),
+                    ("fallen", lambda: leader_edges.fallen_leaders(C, V, rs, H=H, O=O)),
+                    ("group_slope", lambda: leader_edges.group_slope(C, V, rs, baskets, sym=yahoo_symbol))):
+        try:
+            out[key] = fn()
+        except Exception as e:  # noqa: BLE001  (never fatal)
+            print(f"::warning::theme_radar: {key} failed, left out this run: {e!r}")
+    return out
 
 
 def leader_health_block(C: pd.DataFrame, V: pd.DataFrame, bars: dict[str, pd.DataFrame], rs: pd.DataFrame,
@@ -1343,6 +1373,9 @@ def waves_payload(payload: dict) -> dict:
         out["reclaims"] = payload["reclaims"]
     if payload.get("leader_health") is not None:
         out["leader_health"] = payload["leader_health"]
+    for k in ("emergence", "fallen"):   # LEADER-EDGES (schema 10); group_slope stays in radar_recent.json
+        if payload.get(k) is not None:
+            out[k] = payload[k]
     if payload.get("stack") is not None:
         out["stack"] = payload["stack"]
     return out
@@ -1488,6 +1521,10 @@ def main(argv=None) -> int:
     lh = payload.get("leader_health") or {}
     print(f"leader health on {lh.get('date')}: {len(lh.get('items') or {})} leaders in a 15% pullback, "
           f"{len(lh.get('gone') or {})} left lately; {n_lh} new signal row(s) logged")
+    em, fl, gs = (payload.get(k) or {} for k in ("emergence", "fallen", "group_slope"))
+    print(f"leader edges: early-emergence list {(em.get('n') or {}).get('flag')} (+{(em.get('n') or {}).get('watch')} at 4 points); "
+          f"ex-leader comebacks {len(fl.get('items') or {})}, armed {fl.get('n_armed')}; "
+          f"group takeoffs {len(gs.get('takeoff') or [])}")
     return 0
 
 

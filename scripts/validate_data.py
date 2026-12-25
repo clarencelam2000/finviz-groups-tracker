@@ -366,6 +366,13 @@ def check_radar_shape(label: str, obj: dict) -> list[str]:
         bad = [t for t, row in names.items() if not isinstance(row, list) or len(row) != len(fields)]
         if bad:
             errs.append(f"{label}: {len(bad)} names rows don't have {len(fields)} values (e.g. {bad[0]})")
+    # `emergence` items (LEADER-EDGES, schema 10): `x` and `ok` are read by position, six inputs in leader_edges.EM_INPUTS order.
+    em = obj.get("emergence")
+    if isinstance(em, dict) and isinstance(em.get("items"), dict):
+        bad = [t for t, it in em["items"].items()
+               if not isinstance(it, dict) or len(it.get("x") or []) != 6 or len(it.get("ok") or []) != 6]
+        if bad:
+            errs.append(f"{label}: {len(bad)} emergence items don't have six inputs (e.g. {bad[0]})")
     return errs[:10]
 
 
