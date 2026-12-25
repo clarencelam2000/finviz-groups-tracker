@@ -18,5 +18,7 @@ if __name__ == "__main__":
         m = P["uni"].reindex(index=C.index, columns=C.columns).fillna(False)
         return {**t, "h52": t["h52"].where(m)}
     tr.trend_template = trend_template
+    import analyze_entries_exits as ee
+    ee.symbols = lambda: [*P["F"]["close"].columns, "SPY", "QQQ"]
     sys.argv = [script, *rest]
     runpy.run_path(str(ROOT / "scripts" / script), run_name="__main__")
