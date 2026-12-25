@@ -54,6 +54,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import leader_edges  # noqa: E402
+import washout as washout_switch  # noqa: E402
 import leader_health  # noqa: E402
 import yahoo_splits  # noqa: E402
 from price_history import yahoo_symbol  # noqa: E402
@@ -1194,12 +1195,14 @@ def mom_ranks(names: dict[str, list], fields: list[str]) -> dict[str, int]:
 def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.DataFrame],
                   sessions=RADAR_SESSIONS, generated_at: str | None = None,
                   symbols_total: int | None = None, bench: pd.DataFrame | None = None,
-                  prev_rested: dict | None = None, lh_logged: list[dict] | None = None, lh_first_run: bool = False) -> dict:
+                  prev_rested: dict | None = None, lh_logged: list[dict] | None = None, lh_first_run: bool = False,
+                  qqq: pd.DataFrame | None = None) -> dict:
     """PURE. Members per basket type + bars per Yahoo symbol → the radar_recent.json dict.
     bench: RS_BENCH_SYMBOL's bars (close column) for the RS line; None leaves it out.
     prev_rested: the stored file's `rested` block (rested_legs carries its forming names one session).
     lh_logged: the rows already in leader_health.LH_SIGNALS_CSV; when given, tonight's new rows go in
     payload["_lh_new"] (main() appends them and drops the key) and the live tally in leader_health.live.
+    qqq: QQQ's bars for the washout switch (scripts/washout.py); None leaves the block out.
     lh_first_run: no signal log yet, so tonight's rows catch up every break since leader_health.LH_LIVE_FROM once."""
     C = trim_thin_sessions(pd.DataFrame({s: b["close"] for s, b in bars.items()}).sort_index())
     V = pd.DataFrame({s: b["volume"] for s, b in bars.items()}).reindex(index=C.index, columns=C.columns)
@@ -1268,6 +1271,12 @@ def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.D
         except Exception as e:  # noqa: BLE001  (same: never fatal)
             print(f"::warning::theme_radar: leader health failed, left out this run: {e!r}")
         payload.update(leader_edges_blocks(C, V, flags.get("_rs"), bclose, baskets, bars))
+        try:
+            wo = washout_switch.washout(C, qqq["close"]) if qqq is not None and len(qqq) else None
+            if wo is not None:
+                payload["washout"] = wo
+        except Exception as e:  # noqa: BLE001  (never fatal)
+            print(f"::warning::theme_radar: washout switch failed, left out this run: {e!r}")
     return payload
 
 
@@ -1294,6 +1303,9 @@ def leader_edges_blocks(C: pd.DataFrame, V: pd.DataFrame, rs: pd.DataFrame, benc
             out[key] = fn()
         except Exception as e:  # noqa: BLE001  (never fatal)
             print(f"::warning::theme_radar: {key} failed, left out this run: {e!r}")
+    ranks = ((out.get("group_slope") or {}).get("kinds") or {}).get(BASKET_TYPE_INDUSTRY) or {}
+    for t, it in ((out.get("emergence") or {}).get("items") or {}).items():   # WASHOUT-SWITCH: the industry's 200-day trend rank, 0-1
+        it["g"] = (ranks.get(ind_of.get(t)) or [None, None])[1]
     return out
 
 
@@ -1373,7 +1385,7 @@ def waves_payload(payload: dict) -> dict:
         out["reclaims"] = payload["reclaims"]
     if payload.get("leader_health") is not None:
         out["leader_health"] = payload["leader_health"]
-    for k in ("emergence", "fallen"):   # LEADER-EDGES (schema 10); group_slope stays in radar_recent.json
+    for k in ("emergence", "fallen", "washout"):   # LEADER-EDGES (schema 10), WASHOUT-SWITCH; group_slope stays in radar_recent.json
         if payload.get(k) is not None:
             out[k] = payload[k]
     if payload.get("stack") is not None:
@@ -1409,13 +1421,13 @@ def rsl_names(payload: dict) -> dict | None:
 
 # ── Driver ──────────────────────────────────────────────────────────────────
 def fetch_bench(sym: str = RS_BENCH_SYMBOL, cache_dir: Path | None = None, get_json=_get_json,
-                throttle: Throttle | None = None) -> pd.DataFrame | None:
-    """The RS line benchmark's bars (one more chart request). Never fatal: None + a warning,
+                throttle: Throttle | None = None, what: str = "RS line fields") -> pd.DataFrame | None:
+    """The RS line benchmark's bars (one more chart request); also QQQ's for the washout switch. Never fatal: None + a warning,
     and the run writes the radar without the RS line fields."""
     payload = fetch_one(sym, get_json=get_json, cache_dir=cache_dir, throttle=throttle or Throttle())
     df = bars_from_chart(payload) if payload else None
     if df is None or not len(df):
-        print(f"::warning::theme_radar: {sym} didn't load; RS line fields left out this run")
+        print(f"::warning::theme_radar: {sym} didn't load; {what} left out this run")
         return None
     return df
 
@@ -1475,6 +1487,8 @@ def main(argv=None) -> int:
     bars = {s: drop_unsettled(b, now) for s, b in bars.items()}
     bench = fetch_bench(cache_dir=args.bars_cache, throttle=throttle)
     bench = drop_unsettled(bench, now) if bench is not None else None
+    qqq = fetch_bench("QQQ", cache_dir=args.bars_cache, throttle=throttle, what="washout switch")
+    qqq = drop_unsettled(qqq, now) if qqq is not None else None
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     prev_rested = None
     try:
@@ -1488,7 +1502,7 @@ def main(argv=None) -> int:
         print(f"::warning::theme_radar: leader-health signal log not read, no live tally this run: {e!r}")
         lh_logged = None
     payload = build_payload(baskets, bars, generated_at=stamp, symbols_total=len(symbols), bench=bench,
-                            prev_rested=prev_rested, lh_logged=lh_logged, lh_first_run=lh_first)
+                            prev_rested=prev_rested, lh_logged=lh_logged, lh_first_run=lh_first, qqq=qqq)
     lh_new = payload.pop("_lh_new", None)   # None: the block failed or the log wasn't read; write nothing (keeps the catch-up)
     if not payload["dates"]:
         print("::error::theme_radar: no session left after dropping thin ones; keeping the old radar files")
@@ -1522,6 +1536,9 @@ def main(argv=None) -> int:
     print(f"leader health on {lh.get('date')}: {len(lh.get('items') or {})} leaders in a 15% pullback, "
           f"{len(lh.get('gone') or {})} left lately; {n_lh} new signal row(s) logged")
     em, fl, gs = (payload.get(k) or {} for k in ("emergence", "fallen", "group_slope"))
+    wo = payload.get("washout") or {}
+    print(f"washout switch: {'on since ' + str(wo.get('on_since')) if wo.get('on') else 'off'}; lowest share above the 200-day "
+          f"{wo.get('low')} on {wo.get('low_date')} (line {washout_switch.WO_LINE}), QQQ {wo.get('qqq')} vs {wo.get('sma200')}")
     print(f"leader edges: early-emergence list {(em.get('n') or {}).get('flag')} (+{(em.get('n') or {}).get('watch')} at 4 points); "
           f"ex-leader comebacks {len(fl.get('items') or {})}, armed {fl.get('n_armed')}; "
           f"group takeoffs {len(gs.get('takeoff') or [])}")

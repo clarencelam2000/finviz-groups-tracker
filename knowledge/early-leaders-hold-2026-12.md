@@ -194,12 +194,12 @@ Ten names of 183 made the whole lead. That is how a leader list pays, and the re
 
 | Finding | Number | Floors (halves / best names out / other) | In the app | Told the owner |
 |---|---|---|---|---|
-| Washout switch: 35% or fewer above the 200-day in 126 sessions, then QQQ over its 200-day | List +28.5% a year later vs QQQ +15.6%, 11 of 11; other weeks the list trails QQQ | both eras ahead; best 3 out 18.8%; refit +2.4 / +2.9 points | Not yet: WASHOUT-SWITCH (Billboard sign and the state line on Today's early-leaders card) | Report and Doc 2026-12-25 |
+| Washout switch: 35% or fewer above the 200-day in 126 sessions, then QQQ over its 200-day | List +28.5% a year later vs QQQ +15.6%, 11 of 11; other weeks the list trails QQQ | both eras ahead; best 3 out 18.8%; refit +2.4 / +2.9 points | Billboard sign and the state line on Today's early-leaders card (`washout-switch-2026-12.md`) | Report and Doc 2026-12-25 |
 | Washout basket inside his risk rule: 60 slots, 20% stop, one year | 18.3% vs 15.6% a year | 14.0 vs 13.8 and 25.8 vs 18.7 | Not yet: EARLY-BASKET-VIEW (basket since the switch, Lab study) | Report and Doc 2026-12-25 |
-| Industry in the top 40% by 200-day slope | 21.4% vs 16.3% a year | both eras | Not yet: WASHOUT-SWITCH (sort and mark the card's names) | Report and Doc 2026-12-25 |
+| Industry in the top 40% by 200-day slope | 21.4% vs 16.3% a year | both eras | ▲ and first place on the early-leaders card | Report and Doc 2026-12-25 |
 | The card's +0.99R vs +0.29R rests on today's names | +0.80R vs +0.34R on names as they were, same years; prior-low stop +0.33R vs +0.01R (published +0.66R vs −0.02R) | 2003–26 +0.66R vs +0.41R; 2020 and 2025 carry it | Not yet: EARLY-CARD-FIX | Report and Doc 2026-12-25 |
-| Swing entry on listed names by switch | +1.11R on, −0.18R off | fails 2003–17; 2020 and 2025 only | Not shown alone; a clause on WASHOUT-SWITCH at most | Report and Doc 2026-12-25 |
-| Any washout gauge works; QQQ 15%+ off its high is the simplest | 19–21% a year | four gauges | WASHOUT-SWITCH can name it | Doc 2026-12-25 |
+| Swing entry on listed names by switch | +1.11R on, −0.18R off | fails 2003–17; 2020 and 2025 only | Not shown (fails 2003–17) | Report and Doc 2026-12-25 |
+| Any washout gauge works; QQQ 15%+ off its high is the simplest | 19–21% a year | four gauges | The app's switch counts either of two; pop-up table | Doc 2026-12-25 |
 | Weekly DCA into the list | 0.2–2.1 points a year behind QQQ; only while on +0.03 to +0.7 | six start years | Nowhere (says don't) | Report and Doc 2026-12-25 |
 | Stops, trailing exits, trims, 1/volatility, spike skip, RS line | none beats holding a year | both eras | Lab study (EARLY-BASKET-VIEW) | Doc 2026-12-25 |
 | Top RS lists' published R rests on today's names | Top 30 +0.28R → +0.16R; +0.23R → +0.10R | 2018–26 | Not yet: DATED-UNIVERSE-RERUN | Report and Doc 2026-12-25 |

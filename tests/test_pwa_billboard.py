@@ -36,7 +36,7 @@ const escapeHtml = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').r
 const guideInfoBtn = id => `[guide:${id}]`;
 const F = eval(
     grab('const BILLBOARD_TAGS', "    // Opens a sign's pop-up in the shared slide-up sheet")
-  + ';({qqqObRead, qqqObFacts, qqqObPopupHtml, qqqPbNeeds, BILLBOARD_FAILED, QQQ_PB_TESTED, billboardLive, billboardPosts, billboardTagCounts, billboardHtml, billboardPicksHtml, BILLBOARD_TAGS, BILLBOARD_SIGNS, QQQ_OB_TESTED})');
+  + ';({qqqObRead, qqqObFacts, qqqObPopupHtml, qqqPbNeeds, BILLBOARD_FAILED, QQQ_PB_TESTED, billboardLive, billboardPosts, billboardTagCounts, billboardHtml, billboardPicksHtml, BILLBOARD_TAGS, BILLBOARD_SIGNS, QQQ_OB_TESTED, WASHOUT_TESTED, washoutLineHtml, washoutNeeds})');
 const req = JSON.parse(process.argv[2]);
 const out = {};
 if (req.signs) out.signs = F.BILLBOARD_SIGNS.map(g => ({ id: g.id, title: g.title, tags: g.tags, lab: g.lab, study: g.study }));
@@ -44,6 +44,7 @@ if (req.tags) out.tags = F.BILLBOARD_TAGS.map(t => t.id);
 if (req.pb) out.pb = F.QQQ_PB_TESTED;
 if (req.failed) out.failed = F.BILLBOARD_FAILED;
 if (req.tested) out.tested = F.QQQ_OB_TESTED;
+if (req.wo) out.wo = F.WASHOUT_TESTED;
 // Every rendered piece of one sign for one ctx (on or off), for the contract checks.
 if (req.render) out.render = req.render.map(([id, ctx]) => {
   const g = F.BILLBOARD_SIGNS.find(x => x.id === id); const r = g.read(ctx);
@@ -92,7 +93,20 @@ def _lk(share, on, run, last_on):
     return {"stack": {"date": "2026-12-21", "rules": {"share": .4, "list_n": 30}, "names": {}, "sign": {"share": share, "on": on, "on_sessions": run, "last_on": last_on}}}
 
 
+def _wo(**kw):
+    """The 2026-12-24 reading: washed out by QQQ's fall, QQQ still 1.1% under its 200-day."""
+    o = {"date": "2026-12-24", "on": False, "on_sessions": 0, "on_since": None, "share": 0.476, "low": 0.372, "low_date": "2026-12-15", "low_met": False,
+         "off_low": -19.9, "off_date": "2026-11-20", "off_met": True, "washed": True, "left": 120, "qqq": 680.84, "sma200": 688.55, "turned": False, "n": 1960,
+         "rules": {"line": 0.35, "look": 126, "sma": 200, "qqq_off": 15.0}}
+    o.update(kw)
+    return {"washout": o}
+
+
+WO_ON = dict(on=True, on_sessions=3, on_since="2026-12-28", turned=True, qqq=692.10, sma200=688.90, date="2026-12-30", left=116)
+
+
 SIGNS = {
+    "washout_switch": {"on": {"waves": _wo(**WO_ON)}, "off": {"waves": _wo()}},
     "leaders_linked": {"on": {"waves": _lk([.3] * 8 + [.43, .5], True, 2, None)},
                        "off": {"waves": _lk([None, .43] + [.17] * 8, False, 0, {"start": "2026-06-17", "end": "2026-06-29"})}},
     "qqq_overbought": {"on": {"ms": _ms()}, "off": {"ms": _ms(**OFF)}},
@@ -134,11 +148,12 @@ def test_every_sign_renders_on_and_off_without_advice():
         assert off["picks"] == "", f"{sid}: no Picks banner while off"
         assert on["results"], f"{sid}: a posted sign states its tested result"
         assert 1 <= len(on["tested"]) <= 3 and on["base"], f"{sid}: tested rows beside the list's"
+        baseline = "sign off" if sid == "washout_switch" else "whole list"
         assert off["needs"], f"{sid}: says what would turn it on"
         for part in (on, off):
             for _, r_on, r_list, _note in part["tested"]:       # baseline beside every result, on or off
                 assert isinstance(r_on, (int, float)) and isinstance(r_list, (int, float)), sid
-            assert part["board"].count("whole list") >= 1, sid
+            assert part["board"].count(baseline) >= 1, sid
             text = json.dumps(part).lower()
             for w in ADVICE + WORKING_NAMES:
                 assert w not in text, f"{sid}: '{w}' in app copy"
@@ -282,3 +297,42 @@ def test_tags_match_rule_15_list():
                          capture_output=True, text=True, check=True)
     for tag in json.loads(res.stdout):
         assert tag["label"].lower() in " ".join(block.split()), f"tag '{tag['label']}' missing from rule 15's list"
+
+
+# ── Sign: the washout switch (WASHOUT-SWITCH, 2026-12-25) ─────────────────────
+
+def test_washout_says_how_far_each_half_is():
+    waves = [_wo(), _wo(washed=False, off_met=False, off_low=-9.4, left=None), _wo(washed=False, off_met=False, off_low=-9.4, left=None, turned=True, qqq=700.0)]
+    one, both, wash = _node(calls=[["washoutNeeds", [w["washout"]]] for w in waves])["calls"]
+    assert one.startswith("Needs a QQQ close over its 200-day (688.55): last close 680.84, 1.1% under. The washout half is met")
+    assert "19.9% off its high on Nov 20" in one and "37.2% of stocks" in one
+    assert "Needs a washout (QQQ 15% off its high: deepest was 9.4%; or 35% of stocks over their 200-day: lowest was 37.2%" in both and "1.1% under" in both
+    assert "a washout" in wash and "last close" not in wash and "half is met" not in wash
+
+
+def test_washout_board_and_card_line():
+    off, on = _node(render=[["washout_switch", {"waves": _wo()}], ["washout_switch", {"waves": _wo(**WO_ON)}]])["render"]
+    for v in ("One year later", "sign off", "+46.2%", "+16.3%", "+31.2%", "+17.5%"):
+        assert v in off["board"] and v in on["board"], v
+    assert "R per trade" not in off["board"] and "on 3 sessions" in on["board"] and "ahead of QQQ in 9 of 12" in on["board"]
+    assert "Washout / reset · 1" in on["board"] and on["picks"] == ""
+    assert off["popup"].count("20") > 12 and "2025" in off["popup"] and "+84.8%" in off["popup"]
+    line, on_line, none = _node(calls=[["washoutLineHtml", [w]] for w in (_wo()["washout"], _wo(**WO_ON)["washout"], None)])["calls"]
+    assert ">off<" in line and "680.84 vs 688.55, 1.1% under" in line and "19.9% under its high on Nov 20 (line 15%)" in line and "(line 35%)" in line
+    assert "Counts for 120 more sessions" in line and line.count("✓") == 1 and line.count("✗") == 1
+    assert "on 3 sessions" in on_line and on_line.count("✓") == 2 and "0.5% over" in on_line
+    assert none == ""
+    for h in (line, on_line, off["popup"]):
+        assert not any(w in h.lower() for w in ADVICE)
+
+
+def test_washout_old_file_shows_nothing():
+    assert _node(render=[["washout_switch", {"waves": {"schema": 10}}]])["render"] == [None]
+
+
+def test_washout_numbers_match_the_study_output():
+    d, T = json.loads((ROOT / "knowledge" / "washout_switch" / "tested.json").read_text()), _node(wo=1)["wo"]
+    e = d["either"]
+    assert T["on"] == e["on"] and T["off"] == e["off"] and T["washouts"] == e["washouts"] and T["ahead"] == e["ahead"] and T["avg"] == e["avg"]
+    assert [T["account"][k] for k in ("list", "before", "since", "qqq")] == [*e["a60"][:3], d["qqq_cagr"]]
+    assert [g[1:] for g in T["gauges"]] == [[d[k]["a60"][0], d[k]["ahead"], len(d[k]["washouts"])] for k in ("either", "breadth", "qqq", "both")]

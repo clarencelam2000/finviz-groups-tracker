@@ -128,6 +128,17 @@ def test_emergence_today_card_counts_and_show_all():
     assert _js("emergenceTodayHtml", None, False) == ""
 
 
+def test_emergence_card_carries_the_washout_line_and_marks_top_industries():
+    b = json.loads(json.dumps(FX["emergence"]))
+    flag = [k for k, v in b["items"].items() if v["p"] >= 5]
+    b["items"][flag[0]]["g"] = 0.61
+    for k in flag[1:]:
+        b["items"][k]["g"] = 0.59
+    h = _js("emergenceTodayHtml", b, False, {"line": "<i>LINE</i>", "note": "<i>NOTE</i>"})
+    assert h.count('class="em-grp ') == 1 and "LINE" in h and "NOTE" in h
+    assert "NOTE" not in _js("emergenceTodayHtml", FX["emergence"], False, {"line": "", "note": "NOTE"})   # an older file has no industry rank
+
+
 # ── ex-leader comebacks ──
 def test_fallen_chip_and_card_fired_and_armed():
     assert FIRED and ARMED
