@@ -30,7 +30,7 @@ numbers (knowledge/leader_greens/card_numbers.json) describe exactly what is lis
           checked first and a gap through it fills at the open; R counts LH_SLIP_ATR per side.
   listed  from the break until a close above the old peak (resumed) or LH_TRACK_SESSIONS sessions; a name that left stays
           in `gone` LH_GONE_SESSIONS sessions with why.
-  score   the leader-health score (LH, the score study: knowledge/leader-greens-2026-12.md § The leader-health score; ours),
+  score   (item `sc` tonight, `sp` the close before, `sb` at the break) the leader-health score (LH, the score study: knowledge/leader-greens-2026-12.md § The leader-health score; ours),
           read at any session's close, the same rules at the break and every later session: +1 close >= LH_SCORE_S200_FAR_PCT %
           above the 200SMA; +1 the industry peers' median RS (as G4) >= LH_SCORE_PEER_RS; +1 close above the 50SMA; -1 close
           below the 200SMA; -1 RS rating below LH_SCORE_RS_WEAK. Range LH_SCORE_MIN..LH_SCORE_MAX. An input with no read
@@ -322,7 +322,7 @@ def item(F: dict, rs: np.ndarray, j: int, ev: tuple, end: int, peers: dict[int, 
     return {"bd": d[t], "pk": [d[pki], _sig(pk)], "ses": end - t, "dep": _rd((c[end] / pk - 1) * 100),
             **fl, "rs": None if not np.isfinite(rs_now) else int(rs_now),
             "cu": ab["cu"], "rt": day(ab["rt"]), "u50": day(ab["u50"]), "ur": ur, "s50": _sig(F["s50"][end, j]),
-            "sb": lh_score(F, rs, t, j, peers)["sc"], **now}
+            "sb": lh_score(F, rs, t, j, peers)["sc"], "sp": lh_score(F, rs, end - 1, j, peers)["sc"], **now}   # sp: the close before
 
 
 def leader_health(C: pd.DataFrame, H: pd.DataFrame, L: pd.DataFrame, V: pd.DataFrame, rs: pd.DataFrame,

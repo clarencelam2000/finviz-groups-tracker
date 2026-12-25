@@ -18380,6 +18380,26 @@
     ];
     function _lhSc(x) { return x == null ? '—' : (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x); }
     function _lhLv(moment, x) { return LEADER_HEALTH_SCORE[moment].lv[String(x)] || null; }
+    // POSITIONS-HEALTH (2026-12-25): the leader-health score on a held stock, only from a leader's 15% drop until a new high or 126
+    // sessions (the radar's list), where it sorts which ones got back to a new high. In an ordinary open trade it has little to
+    // sort, so no score there. POSITION_HEALTH = knowledge/leader_greens/position_health.json (scripts/leader_greens/position_health.py;
+    // a test checks they're equal): share with a new high within `nh` sessions, by distance under the old peak (`bands`, %) and
+    // score (`cells`), and for all scores (`all`). Same distance on purpose: a stock nearer its peak gets there more often anyway.
+    const POSITION_HEALTH = {"version":"2026-12-25","first":2018,"last":2026,"nh":120,"bands":[[0,5],[5,10],[10,15],[15,20],[20,30],[30,100]],"all":[0.88,0.74,0.6,0.49,0.34,0.17],"cells":[{"0":0.76,"1":0.91,"2":0.89,"3":0.9},{"-1":0.57,"0":0.64,"1":0.76,"2":0.78,"3":0.81},{"-2":0.43,"-1":0.48,"0":0.54,"1":0.64,"2":0.69,"3":0.75},{"-2":0.31,"-1":0.41,"0":0.5,"1":0.58,"2":0.64,"3":0.69},{"-2":0.22,"-1":0.32,"0":0.43,"1":0.5,"2":0.51,"3":0.53},{"-2":0.12,"-1":0.19,"0":0.25,"1":0.28,"2":0.3,"3":0.45}]};
+    // Pure: radar item (or undefined) → the line under the facts on a Positions card. sp = the score at the close before.
+    function posHealthHtml(it, sym) {
+      if (!it || typeof it.sc !== 'number' || typeof it.dep !== 'number') return '';
+      const P = POSITION_HEALTH, dep = Math.max(0, -it.dep), i = P.bands.findIndex(([lo, hi]) => dep >= lo && dep < hi);
+      if (i < 0) return '';
+      const [lo, hi] = P.bands[i], C = P.cells[i], own = C[String(it.sc)], low = Object.keys(C).map(Number).sort((a, b) => a - b)[0];
+      const was = typeof it.sp !== 'number' ? '' : it.sp === it.sc ? ', same as the close before' : `, was ${_lhSc(it.sp)} the close before`;
+      const where = hi >= 100 ? `${lo}%+ under` : lo === 0 ? `within ${hi}% of` : `${lo}–${hi}% under`;
+      const res = own == null ? `too few leaders ${where} their peak at ${_lhSc(it.sc)} to read; at all scores` : `leaders ${where} their peak at ${_lhSc(it.sc)} made a new high within ${P.nh} sessions <b class="text-slate-200">${_lhPct(own)}</b> of the time; ${low !== it.sc ? `at ${_lhSc(low)} ${_lhPct(C[String(low)])}, ` : ''}all scores`;
+      return `<div class="pos-health text-[11px] leading-snug text-slate-300 mt-1.5" data-score="${it.sc}">
+          <button class="pos-health-open inline text-left py-1" onclick="event.stopPropagation();__lookupSym('${escapeHtml(sym)}')">↘ Leader health <b class="text-slate-100">${_lhSc(it.sc)}</b>${was}</button>${guideInfoBtn('leader_health_score')}
+          <div class="text-slate-400">Since its 15% drop on ${_rlDay(it.bd)}, now ${dep.toFixed(0)}% under its peak. ${P.first}–${String(P.last).slice(2)}: ${res} ${_lhPct(P.all[i])}. Stocks that later sank are missing, so these shares read high. Against SPY the scores differed little outside 2020 and 2025.</div>
+        </div>`;
+    }
     // Pure: the five inputs tonight as ✓ / ✗ rows with their points (neutral colours).
     function leaderHealthInputsHtml(it) {
       const vals = [it.sv && it.sv[0], it.sv && it.sv[1], it.sv && it.sv[2], it.sv && it.sv[0], it.rs];
@@ -23298,6 +23318,7 @@
           ${posRestedLineHtml(p)}
           ${posLevelsHtml(d)}
           ${posFactsHtml(p.ticker)}
+          ${(b => b ? posHealthHtml(b.items[_lhKey(p.ticker)], p.ticker) : '')(leaderHealthRadar())}
           ${extLineHtml(p.ticker, p)}
           ${posStopMovedHtml(p, d)}
           ${posOverlaysHtml(p, d)}
