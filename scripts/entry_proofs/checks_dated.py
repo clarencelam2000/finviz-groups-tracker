@@ -41,7 +41,7 @@ def table():
 def acc(T,C,dt,risk,cap,d0,n=60):
     rng=np.random.default_rng(7); O=[]
     for _ in range(n):
-        o=np.lexsort((rng.random(len(T)),T.j.to_numpy())); o=o[rng.random(len(T))[o]<.8]; Y=T.iloc[o]; f=lambda c:Y[c].to_numpy(float); r=np.broadcast_to(risk,len(T))[o].astype(float).copy()
+        o=np.lexsort((rng.random(len(T)),T.j.to_numpy())); o=o[rng.random(len(T))[o]<.8]; Y=T.iloc[o]; f=lambda c,Y=Y:Y[c].to_numpy(float); r=np.broadcast_to(risk,len(T))[o].astype(float).copy()
         cu,ex,p,tk=acct(Y.j.to_numpy(np.int64),Y.cj.to_numpy(np.int64),f("entry"),f("stop"),f("atr"),Y.xi.to_numpy(np.int64),f("xpx"),(Y.why==3).to_numpy(),r,C,cap,1.,.05,d0,np.ones(len(Y),bool)); s=int(dt.searchsorted("2022-01-01"))-d0
         O.append(dict(zip(("CAGR","DD","MAR"),cs(cu)),upto21=cs(cu[:s])[0],from22=cs(cu[s:])[0],trades=tk,expo=ex.mean()*100))
     return pd.DataFrame(O)

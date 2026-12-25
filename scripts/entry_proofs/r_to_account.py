@@ -13,7 +13,7 @@ def versions(T,n=60,seed=7,sub=.8,risk=.005,add=None,**kw):
     rng=np.random.default_rng(seed); out=[]
     for _ in range(n):
         keep=rng.random(len(X))<sub; u=rng.random(len(X)); ok=keep&T.R.notna().to_numpy(); Y=T.assign(u=u,rk=risk)[ok]
-        if add is not None: Z=add[keep[add.q.to_numpy()]].assign(u=lambda d:u[d.q.to_numpy()],rk=lambda d:d.risk); Y=pd.concat([Y,Z])
+        if add is not None: Z=add[keep[add.q.to_numpy()]].assign(u=lambda d,u=u:u[d.q.to_numpy()],rk=lambda d:d.risk); Y=pd.concat([Y,Z])
         o=np.lexsort((Y.u.to_numpy(),Y.k.to_numpy())); Y=Y.iloc[o]; out.append(run(Y,**kw))
     return pd.DataFrame(out)
 C2=np.vstack([Cf,Cf])                      # an add is held under the ticker's second row, so both legs can be open
