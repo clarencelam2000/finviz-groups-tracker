@@ -215,7 +215,7 @@
       <div id="today-watch"></div>
       <div id="today-week"></div>
       <div id="today-since-last"></div>
-      <div id="today-edges"></div>
+      <div id="today-edges" style="display:flow-root"></div>
       <div id="market-tape" class="mb-3"></div>
       <div id="today-stack"></div>
       <div id="today-billboard"></div>
@@ -19458,18 +19458,39 @@
       };
       setTimeout(go, 150);
     }
+    // The section's height the last time it was drawn closed on this device: the room kept for it while it loads.
+    const EB_HEIGHT_KEY = 'fvt_edges_px', EB_HEIGHT_FIRST = 1300;
+    function ebHeldPx() {
+      let h = NaN;
+      try { h = parseInt(localStorage.getItem(EB_HEIGHT_KEY), 10); } catch {}
+      return h >= 60 && h <= 4000 ? h : EB_HEIGHT_FIRST;
+    }
     function renderTodayEdges() {
       const el = document.getElementById('today-edges');
       if (!el) return;
-      if (state.edgeBoard === null) { el.innerHTML = ''; loadEdgeBoard().then(() => { if (state.tab === 'today' && state.edgeBoard !== null) renderTodayEdges(); }); return; }
+      if (state.edgeBoard === null) {
+        // Hold the section's place, so the page doesn't move under a finger when the list lands. A refresh keeps the old list up.
+        if (!el.firstElementChild) {
+          const h = ebHeldPx();
+          el.style.minHeight = `${h}px`;
+          el.innerHTML = `<div class="today-edges-wait rounded-xl bg-slate-800 border border-slate-600 px-3 py-2 mb-3 text-xs text-slate-400" style="min-height:${h - 12}px;box-sizing:border-box">Loading live edges…</div>`;
+        }
+        loadEdgeBoard().then(() => { if (state.tab === 'today' && state.edgeBoard !== null) renderTodayEdges(); });
+        return;
+      }
       const b = ebData(state.edgeBoard);
-      if (!b) { el.innerHTML = ''; return; }
+      if (!b) { el.innerHTML = ''; el.style.minHeight = ''; return; }
       if (state.marketState === null) loadMarketState().then(() => { if (state.tab === 'today' && state.marketState !== null) renderTodayEdges(); });
       el.innerHTML = edgeBoardHtml(b, _ebOpen, nyseNextSession(b.date), !!(state.latestSnapshotDate && b.date < state.latestSnapshotDate), restedQqqOn(state.marketState));
       el.querySelectorAll('.eb-name, .eb-trade').forEach(x => x.addEventListener('click', () => openEdgeCard(x.dataset.sym, x.dataset.edge)));
       el.querySelectorAll('.eb-more').forEach(x => x.addEventListener('click', () => { _ebOpen[x.dataset.edge] = !_ebOpen[x.dataset.edge]; renderTodayEdges(); }));
       const det = el.querySelector('.eb-score');
       if (det) det.addEventListener('toggle', () => { _ebTrades = det.open; });
+      if (state.marketState !== null) {     // until then the QQQ lines are still to come: keep the held height
+        el.style.minHeight = '';
+        const px = el.offsetHeight;
+        if (px && !_ebTrades && !Object.values(_ebOpen).some(Boolean)) { try { localStorage.setItem(EB_HEIGHT_KEY, String(px)); } catch {} }
+      }
       const fb = el.querySelector('.eb-flip');
       if (fb) fb.addEventListener('click', () => { chartFlipRegister('edges', edgeDeck(b), 'Live edges'); window.__openChartFlip('edges', 0); });
     }

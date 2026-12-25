@@ -67,6 +67,7 @@ class TestTapeChips:
         page.goto(f"http://localhost:{self.PORT}/", wait_until="domcontentloaded")
         page.wait_for_selector("#market-tape .tape-chip", timeout=15000)
         page.wait_for_selector("#market-tape .tape-participation", timeout=15000)
+        page.wait_for_function("!document.querySelector('#today-edges').firstElementChild")   # its held place is released
 
     def test_rows_numbers_and_tap(self):
         from playwright.sync_api import sync_playwright

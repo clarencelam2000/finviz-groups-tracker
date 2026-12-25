@@ -44,3 +44,45 @@ def test_section_on_today_and_a_tap_opens_the_lookup_card():
             b.close()
     finally:
         server.terminate()
+
+
+def test_the_page_stays_still_while_the_list_loads():
+    """The section sits above the market tape and loads after it: its place is held at the height it last had on this device."""
+    server = start_static_server(ROOT / "docs")
+    try:
+        with sync_playwright() as p:
+            b = p.chromium.launch(headless=True)
+            page = b.new_page(viewport={"width": 390, "height": 844})
+            held = []
+            page.route("**/raw.githubusercontent.com/**", lambda r: r.fulfill(status=404))
+            page.route("**/cdn.tailwindcss.com/**", lambda r: r.fulfill(body="/* stub */", content_type="application/javascript"))
+            papa = (ROOT / "tests" / "fixtures" / "papaparse.min.js").read_text(encoding="utf-8")
+            page.route("**/cdnjs.cloudflare.com/**", lambda r: r.fulfill(body=papa, content_type="application/javascript"))
+            for f in ("snapshots.csv", "deltas.csv"):
+                page.route(f"**/{f}", lambda r: r.fulfill(body="date,name\n", content_type="text/plain"))
+            page.route("**/edge_board.json", lambda r: held.append(r))
+            page.add_init_script("try { localStorage.setItem('fvt_intro_seen_v3','true'); } catch(e){}")
+            top = "document.querySelector('#market-tape').getBoundingClientRect().top + scrollY"
+
+            def load(status=200):
+                held.clear()
+                page.goto(f"http://localhost:{server.port}/", wait_until="domcontentloaded")
+                wait_app_ready(page)
+                page.wait_for_selector("#today-edges .today-edges-wait")
+                page.wait_for_function("state.marketState !== null")
+                before = page.evaluate(top)
+                for r in list(held):
+                    r.fulfill(status=status, body=json.dumps(BOARD), content_type="application/json")
+                return before
+
+            load()                                              # first visit: a guess, then the real height is kept
+            page.wait_for_selector("#today-edges .eb-group")
+            before = load()
+            page.wait_for_selector("#today-edges .eb-group")
+            assert abs(page.evaluate(top) - before) <= 1
+            load(status=404)                                    # no file: the place is given back
+            page.wait_for_function("!document.querySelector('#today-edges').firstElementChild")
+            assert page.evaluate("document.querySelector('#today-edges').offsetHeight") == 0
+            b.close()
+    finally:
+        server.terminate()
