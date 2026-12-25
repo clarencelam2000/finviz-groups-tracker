@@ -58,10 +58,10 @@ if __name__ == "__main__":
             f = np.isfinite(ic)
             q[f"ic{h}"], q[f"t{h}"] = ic[f].mean(), nw(ic[f], h // 5 + 1)
             q[f"top5th_{h}"], q[f"bot5th_{h}"] = np.nanmean(Y[h][r > .8]), np.nanmean(Y[h][r <= .2])
-            if h == 63:
+            if h in (63, 126):
                 for e, (a, b) in ERAS.items():
                     m = f & (gy >= a) & (gy <= b)
-                    q[f"ic63_{e}"] = ic[m].mean()
+                    q[f"ic{h}_{e}"] = ic[m].mean()
         q["top5th_dbl"] = np.nanmean(dbl[r > .8])
         q["corr_slope"] = np.nanmean(corr_rows(r, pct_rank(np.where(ok, F["slope200"], np.nan).astype(np.float32), ok)))
         R.append(q)
