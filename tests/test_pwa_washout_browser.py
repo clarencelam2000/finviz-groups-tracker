@@ -25,7 +25,7 @@ def test_line_sign_and_popup():
             page.click("[data-tab='today']")
             page.wait_for_selector("#today-emergence .em-washout")
             text = page.inner_text("#today-emergence .em-washout")
-            assert "680.84 vs 688.55, 1.1% under" in text and "+46.2% vs +31.2% for QQQ" in text
+            assert "680.84 vs 688.55, 1.1% under" in text and "+47.9% when bought while it was on" in text
             assert "1.1% under" in page.inner_text("#today-billboard [data-watch='washout_switch']")
             page.click("#today-emergence .em-washout .billboard-open")
             page.wait_for_selector("#peek-body .washout-popup")

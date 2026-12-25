@@ -33,19 +33,25 @@ def _read(C, q):
     return w.washout(C, q, min_names=20)
 
 
-def test_calm_market_is_off_with_both_gauges_read():
+def test_calm_market_is_off():
     o = _read(_panel(), _qqq())
-    assert not o["on"] and not o["washed"] and o["turned"] and o["left"] is None
+    assert not o["on"] and not o["washed"] and not o["near"] and o["turned"] and o["left"] is None
     assert o["low"] == 1.0 and o["off_low"] == 0.0 and o["on_since"] is None
 
 
-def test_either_gauge_makes_the_washout_half():
-    share = _read(_panel(0.35), _qqq())
-    assert share["on"] and share["low_met"] and not share["off_met"] and share["low"] == 0.35 and share["low_date"] == D[500].strftime("%Y-%m-%d")
+def test_the_share_line_makes_the_washout_half():
+    o = _read(_panel(0.35), _qqq())
+    assert o["on"] and o["washed"] and o["low"] == 0.35 and o["low_date"] == D[500].strftime("%Y-%m-%d")
     assert not _read(_panel(0.375), _qqq())["washed"]
-    fall = _read(_panel(), _qqq(dip=0.15))
-    assert fall["on"] and fall["off_met"] and not fall["low_met"]
-    assert not _read(_panel(), _qqq(dip=0.13))["washed"]
+
+
+def test_a_near_miss_needs_qqq_down_too_and_never_turns_it_on():
+    assert not _read(_panel(0.4), _qqq())["near"] and not _read(_panel(0.4), _qqq(dip=0.13))["near"]
+    o = _read(_panel(0.4), _qqq(dip=0.15))
+    assert o["near"] and o["turned"] and not o["washed"] and not o["on"]
+    assert not _read(_panel(0.425), _qqq(dip=0.2))["near"]
+    fall = _read(_panel(), _qqq(dip=0.3))                # QQQ's fall alone is no washout
+    assert not fall["washed"] and not fall["near"] and not fall["on"]
 
 
 def test_qqq_under_its_200_day_keeps_it_off():
@@ -57,13 +63,25 @@ def test_the_washout_leaves_after_126_sessions():
     last = len(D) - 1
     at = last - (w.WO_LOOK - 1) - 2                      # the third washed-out close is the oldest one that still counts
     o = _read(_panel(0.3, at=at), _qqq())
-    assert o["washed"] and o["left"] == 1
+    assert o["washed"] and o["left"] == 0                # tonight is the last session it counts
+    assert _read(_panel(0.3, at=at + 1), _qqq())["left"] == 1
     assert not _read(_panel(0.3, at=at - 1), _qqq())["washed"]
 
 
 def test_on_since_is_the_first_session_of_the_run():
     o = _read(_panel(0.3), _qqq())
     assert o["on_since"] == D[500].strftime("%Y-%m-%d") and o["on_sessions"] == len(D) - 500
+
+
+def test_no_reading_when_tonights_qqq_is_missing():
+    """Yahoo serves null closes after some closes: an older QQQ price must not be shown under tonight's date."""
+    q = _qqq(end=300)
+    assert _read(_panel(0.3), q.iloc[:-1]) is None
+    q.iloc[-1] = np.nan
+    assert _read(_panel(0.3), q) is None
+    q = _qqq()
+    q.iloc[550] = np.nan                                 # an interior gap is filled
+    assert _read(_panel(0.3), q)["on"]
 
 
 def test_no_reading_on_thin_or_short_data():

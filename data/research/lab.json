@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "updated": "2026-12-24",
+ "updated": "2026-12-25",
  "title": "Lab: backtest findings",
  "intro": [
   "Ten years of daily bars (2017–2026, ~1,600 stocks with full history in today's radar lists), each trade measured in **R** after 0.02 ATR slippage per side.",
@@ -3200,6 +3200,123 @@
     "Live in the app: Today's Early leaders and Ex-leader comebacks cards, chips on Picks rows, cards on Lookup, and the 200-day trend rank on Themes → Ranks.",
     "Study: knowledge/leader-edges-2026-12.md; scripts scripts/leader_greens/edges/; nightly port scripts/leader_edges.py.",
     "Not tested: a portfolio sim of any of the three lists; fundamentals; themes through entries."
+   ]
+  },
+  {
+   "id": "washout-switch",
+   "title": "The washout switch: when the early leaders are worth holding a year",
+   "added": "2026-12-25",
+   "batch": "Leader green flags",
+   "callout": "Early leaders bought after a market washout, with QQQ over its 200-day, made +47.9% a year later against +31.6% for QQQ. Bought at any other time they made +14.2% against +18.0%.",
+   "kpis": [
+    {
+     "label": "One year later, switch on",
+     "value": "+47.9% vs +31.6%",
+     "sub": "487 buys vs QQQ the same days, 2003–26"
+    },
+    {
+     "label": "One year later, switch off",
+     "value": "+14.2% vs +18.0%",
+     "sub": "659 buys"
+    },
+    {
+     "label": "Washouts ahead of QQQ",
+     "value": "11 of 11",
+     "sub": "average +28.5% vs +15.5%"
+    },
+    {
+     "label": "As an account",
+     "value": "18.3% vs 15.6% a year",
+     "sub": "60 slots, 20% stop, QQQ in between"
+    }
+   ],
+   "paras": [
+    "**The rule** (ours): on when, at some close in the last 126 sessions, 35% or fewer of the $1B+ stocks were over their 200-day average, and QQQ closes over its own 200-day. The names are the early leaders (5 or 6 of six points) in an industry that ranks in the top 40% by 200-day trend.",
+    "**Why it can work:** in a washout, funds that must sell drop good and bad stocks together. When QQQ is over its 200-day again, money tends to return first to the stocks already up the most from their lows. In a calm market the same six points mostly find junk that is bouncing.",
+    "**How it was judged:** every name bought at the next open and held 252 sessions, on companies worth $1B or more on that day, one buy a name a year. The median name made +29.6% and 50.5% beat QQQ. Without 2020 and 2025 the list made +29.9% against +23.3%. As an account it led QQQ by little in 2003–17 (14.0% vs 13.8% a year) and by more since (25.8% vs 18.7%). We expect 2 to 4 points a year from here.",
+    "**QQQ's fall alone is no signal.** QQQ 15%+ off its high without the 35%: +2.4% vs +13.6%, ahead in 0 of 5. A near miss (35 to 40% of stocks, with QQQ 15%+ off its high) happened 3 times and was ahead in 2.",
+    "**Weak spots:** eleven washouts, and 2009, 2020, 2023 and 2025 hold most of the names. The rule was picked on this history. Most companies delisted before mid-2024 are missing: our estimate with them back is +23.9% vs +15.6% a washout. The signal can be early: after May 2008, Feb 2020 and Feb 2022 QQQ fell further first."
+   ],
+   "table": {
+    "cols": [
+     "First buys",
+     "Names",
+     "List",
+     "QQQ"
+    ],
+    "rows": [
+     [
+      "2003-01",
+      "23",
+      "+22.3%",
+      "+15.4%"
+     ],
+     [
+      "2008-05",
+      "3",
+      "−23.7%",
+      "−27.1%"
+     ],
+     [
+      "2009-04",
+      "68",
+      "+28.0%",
+      "+25.0%"
+     ],
+     [
+      "2010-07",
+      "4",
+      "+26.5%",
+      "+12.5%"
+     ],
+     [
+      "2011-09",
+      "11",
+      "+16.5%",
+      "+10.9%"
+     ],
+     [
+      "2014-10",
+      "19",
+      "+29.4%",
+      "+19.9%"
+     ],
+     [
+      "2018-10",
+      "19",
+      "+27.5%",
+      "+21.3%"
+     ],
+     [
+      "2020-02",
+      "200",
+      "+56.6%",
+      "+43.5%"
+     ],
+     [
+      "2022-02",
+      "7",
+      "+5.5%",
+      "−12.1%"
+     ],
+     [
+      "2023-01",
+      "107",
+      "+40.6%",
+      "+31.5%"
+     ],
+     [
+      "2025-05",
+      "126",
+      "+84.8%",
+      "+30.2%"
+     ]
+    ],
+    "caption": "Average name one year later against QQQ bought the same days."
+   },
+   "notes": [
+    "Live in the app: Today's Billboard and the Early leaders card.",
+    "Study: knowledge/washout-switch-2026-12.md and knowledge/early-leaders-hold-2026-12.md; live rule scripts/washout.py."
    ]
   }
  ]

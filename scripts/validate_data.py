@@ -376,7 +376,7 @@ def check_radar_shape(label: str, obj: dict) -> list[str]:
     # `washout` (WASHOUT-SWITCH): the app reads these without a fallback; absent on older files and on a failed step.
     wo = obj.get("washout")
     if wo is not None:
-        need = ("date", "on", "washed", "turned", "low", "low_date", "off_low", "off_date", "qqq", "sma200", "rules")
+        need = ("date", "on", "washed", "near", "turned", "low", "low_date", "off_low", "off_date", "qqq", "sma200", "rules")
         gone = [k for k in need if not isinstance(wo, dict) or wo.get(k) is None]
         if gone:
             errs.append(f"{label}: washout has no {', '.join(gone)}")

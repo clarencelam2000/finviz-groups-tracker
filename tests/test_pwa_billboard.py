@@ -94,15 +94,15 @@ def _lk(share, on, run, last_on):
 
 
 def _wo(**kw):
-    """The 2026-12-24 reading: washed out by QQQ's fall, QQQ still 1.1% under its 200-day."""
-    o = {"date": "2026-12-24", "on": False, "on_sessions": 0, "on_since": None, "share": 0.476, "low": 0.372, "low_date": "2026-12-15", "low_met": False,
-         "off_low": -19.9, "off_date": "2026-11-20", "off_met": True, "washed": True, "left": 120, "qqq": 680.84, "sma200": 688.55, "turned": False, "n": 1960,
-         "rules": {"line": 0.35, "look": 126, "sma": 200, "qqq_off": 15.0}}
+    """The 2026-12-24 reading: a near miss (37.2% against 35%, QQQ 19.9% off its high), QQQ still 1.1% under its 200-day."""
+    o = {"date": "2026-12-24", "on": False, "on_sessions": 0, "on_since": None, "washed": False, "share": 0.4756, "low": 0.3724, "low_date": "2026-12-15", "left": None,
+         "near": True, "off_low": -19.9, "off_date": "2026-11-20", "qqq": 680.84, "sma200": 688.55, "turned": False, "n": 1960,
+         "rules": {"line": 0.35, "near": 0.4, "look": 126, "sma": 200, "qqq_off": 15.0}}
     o.update(kw)
     return {"washout": o}
 
 
-WO_ON = dict(on=True, on_sessions=3, on_since="2026-12-28", turned=True, qqq=692.10, sma200=688.90, date="2026-12-30", left=116)
+WO_ON = dict(on=True, on_sessions=3, on_since="2026-12-28", washed=True, near=False, low=0.3412, left=110, turned=True, qqq=692.10, sma200=688.90, date="2026-12-30")
 
 
 SIGNS = {
@@ -302,25 +302,28 @@ def test_tags_match_rule_15_list():
 # ── Sign: the washout switch (WASHOUT-SWITCH, 2026-12-25) ─────────────────────
 
 def test_washout_says_how_far_each_half_is():
-    waves = [_wo(), _wo(washed=False, off_met=False, off_low=-9.4, left=None), _wo(washed=False, off_met=False, off_low=-9.4, left=None, turned=True, qqq=700.0)]
-    one, both, wash = _node(calls=[["washoutNeeds", [w["washout"]]] for w in waves])["calls"]
-    assert one.startswith("Needs a QQQ close over its 200-day (688.55): last close 680.84, 1.1% under. The washout half is met")
-    assert "19.9% off its high on Nov 20" in one and "37.2% of stocks" in one
-    assert "Needs a washout (QQQ 15% off its high: deepest was 9.4%; or 35% of stocks over their 200-day: lowest was 37.2%" in both and "1.1% under" in both
-    assert "a washout" in wash and "last close" not in wash and "half is met" not in wash
+    waves = [_wo(), _wo(near=False, low=0.48, off_low=-9.4), _wo(turned=True, qqq=700.0), _wo(washed=True, near=False, low=0.31, left=1)]
+    near, far, turned, washed = _node(calls=[["washoutNeeds", [w["washout"]]] for w in waves])["calls"]
+    assert near == ("Needs both. Washed out: not yet, 37.2% of stocks were over their 200-day on Dec 15, 2.2 points over the 35% line. A near miss: QQQ was 19.9% off its high on Nov 20. "
+                    "QQQ over its 200-day: not yet, 680.84 vs 688.55, 1.1% under.")
+    assert "13.0 points over the 35% line." in far and "near miss" not in far
+    assert "QQQ over its 200-day: yes, 700.00 vs 688.55, 1.7% over." in turned
+    assert "Washed out: yes, 31.0% of stocks" in washed and "counts for 1 more session." in washed
 
 
 def test_washout_board_and_card_line():
     off, on = _node(render=[["washout_switch", {"waves": _wo()}], ["washout_switch", {"waves": _wo(**WO_ON)}]])["render"]
-    for v in ("One year later", "sign off", "+46.2%", "+16.3%", "+31.2%", "+17.5%"):
+    for v in ("One year later", "sign off", "+47.9%", "+14.2%", "+31.6%", "+18.0%", "top-40% industries"):
         assert v in off["board"] and v in on["board"], v
-    assert "R per trade" not in off["board"] and "on 3 sessions" in on["board"] and "ahead of QQQ in 9 of 12" in on["board"]
+    assert "R per trade" not in off["board"] and "on 3 sessions" in on["board"] and "Ahead of QQQ in 11 of 11 washouts" in on["board"]
+    assert "Without 2020 and 2025: +29.9% vs +23.3%" in on["board"] and "2 to 4 points a year" in on["board"]        # the level isn't told without what holds it down
     assert "Washout / reset · 1" in on["board"] and on["picks"] == ""
-    assert off["popup"].count("20") > 12 and "2025" in off["popup"] and "+84.8%" in off["popup"]
-    line, on_line, none = _node(calls=[["washoutLineHtml", [w]] for w in (_wo()["washout"], _wo(**WO_ON)["washout"], None)])["calls"]
-    assert ">off<" in line and "680.84 vs 688.55, 1.1% under" in line and "19.9% under its high on Nov 20 (line 15%)" in line and "(line 35%)" in line
-    assert "Counts for 120 more sessions" in line and line.count("✓") == 1 and line.count("✗") == 1
-    assert "on 3 sessions" in on_line and on_line.count("✓") == 2 and "0.5% over" in on_line
+    assert "2025" in off["popup"] and "+84.8%" in off["popup"] and "0 of 5" in off["popup"] and "missing" in off["popup"] and "Our rule" in off["popup"]
+    line, on_line, half, none = _node(calls=[["washoutLineHtml", [w]] for w in (_wo()["washout"], _wo(**WO_ON)["washout"], _wo(turned=True, qqq=700.0)["washout"], None)])["calls"]
+    assert ">off<" in line and "680.84 vs 688.55, 1.1% under" in line and "2.2 points over the 35% line" in line
+    assert line.count("≈") == 1 and line.count("✗") == 1 and "▲ names held a year: +47.9%" in line
+    assert "on 3 sessions" in on_line and on_line.count("✓") == 2 and "0.5% over" in on_line and "counts for 110 more sessions" in on_line
+    assert ">near miss<" in half
     assert none == ""
     for h in (line, on_line, off["popup"]):
         assert not any(w in h.lower() for w in ADVICE)
@@ -332,7 +335,10 @@ def test_washout_old_file_shows_nothing():
 
 def test_washout_numbers_match_the_study_output():
     d, T = json.loads((ROOT / "knowledge" / "washout_switch" / "tested.json").read_text()), _node(wo=1)["wo"]
-    e = d["either"]
-    assert T["on"] == e["on"] and T["off"] == e["off"] and T["washouts"] == e["washouts"] and T["ahead"] == e["ahead"] and T["avg"] == e["avg"]
-    assert [T["account"][k] for k in ("list", "before", "since", "qqq")] == [*e["a60"][:3], d["qqq_cagr"]]
-    assert [g[1:] for g in T["gauges"]] == [[d[k]["a60"][0], d[k]["ahead"], len(d[k]["washouts"])] for k in ("either", "breadth", "qqq", "both")]
+    e = d["share"]
+    for k in ("on", "off"):
+        assert T[k] == {**{f: e[k][f] for f in ("n", "list", "qqq", "median", "x2", "beat")}, "noBig": e[k]["noBig"][:2]}
+    assert T["washouts"] == e["washouts"] and T["ahead"] == e["ahead"] and T["avg"] == e["avg"]
+    assert T["account"] == {"list": e["a60"][:3], "qqq": d["qqq_cagr"]}
+    assert [g[1:] for g in T["gauges"]] == [[*d[k]["avg"], d[k]["ahead"], len(d[k]["washouts"])] for k in ("share", "qqq", "either", "both", "qqqonly")]
+    assert T["near"] == {"ahead": d["near"]["ahead"], "washouts": d["near"]["washouts"]}

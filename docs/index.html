@@ -1883,8 +1883,8 @@
           oneLiner: "Market signs that passed our backtests: posted on Today while they're on, and listed with what would turn them on while they're off.",
           detail: ["Pullback: QQQ closed 8%+ under its 52-week closing high in the last 20 sessions and is above its 200-day. Overbought: RSI(14) over 70 and no such close in 120 sessions.", "R: Top 30 RS backtests; QQQ signs 2017–26, 50-day exit; leaders 2018–26, app's exits. Sign on = trades while it was on; whole list = all.", "Leaders with the market: 40%+ of the RS Top 30 follow SPY (correlation 0.5+). Picks: a banner for overbought."] },
         { id: 'washout_switch', label: 'Washout switch', tabs: ['today'],
-          oneLiner: "Washed out: within 126 sessions QQQ was 15%+ off its high, or 35% or fewer stocks were over their 200-day. On once QQQ is back over its own 200-day.",
-          detail: ["Early leaders in top-40% industries, held a year, 2003–26: +46% while on (QQQ +31%), +16% while off (QQQ +18%). Ahead of QQQ in 9 of 12 washouts.", "Our rule, picked on this history. ▲ = the name's industry is in the top 40% by 200-day trend."] },
+          oneLiner: "On when 35% or fewer of the radar's stocks were over their 200-day within the last 126 sessions, and QQQ closes over its own 200-day.",
+          detail: ["Early leaders in top-40% industries, held a year, 2003–26: +48% while on (QQQ +32%), +14% while off (QQQ +18%). Ahead of QQQ in 11 of 11 washouts.", "≈ = a near miss: 35 to 40% of stocks, with QQQ 15%+ off its high. It doesn't turn the switch on.", "Our rule, picked on this history. ▲ = the name's industry is in the top 40% by 200-day trend."] },
         { id: 'top_rs_uar', label: 'Top RS chip: U&R prior low', tabs: ['picks', 'morning'],
           oneLiner: "On Top RS names: the day traded under the prior day's low and closed above it, with whether the 9 and 21 EMAs are rising and the stop distance in ATR.",
           detail: ["9/21 rising = each EMA is above its value 5 sessions earlier, as of the prior close; otherwise the falling one shows (9EMA ↓ / 21EMA ↓).", "Stop = (close − the day's low) ÷ ATR(14). On Morning it uses the live price and the day's low so far. A fact only, no entry or exit rule."] },
@@ -3409,69 +3409,70 @@
     }
 
     // ── Sign: the washout switch ──
-    // radar_waves.json `washout` (theme_radar.py, scripts/washout.py WO_*): washed out = within 126 sessions 35% or fewer of the radar's stocks closed above their
-    // 200-day, or QQQ closed 15%+ under its 52-week closing high; turned = QQQ closes over its 200-day. On = both. The rule is ours.
-    // Numbers: knowledge/washout-switch-2026-12.md, copied from knowledge/washout_switch/tested.json (`either`; `gauges` = the other readings), never recomputed here.
-    const WASHOUT_TITLE = 'Washout, and QQQ is back over its 200-day';
+    // radar_waves.json `washout` (theme_radar.py, scripts/washout.py WO_*): washed = within 126 sessions 35% or fewer of the radar's stocks closed above their
+    // 200-day; turned = QQQ closes over its 200-day. On = both. `near` = a miss at 40% or less with QQQ 15%+ off its high; it doesn't turn the sign on. The rule is ours.
+    // Numbers: knowledge/washout-switch-2026-12.md, equal to knowledge/washout_switch/tested.json (`share` = this rule, the rest = `gauges`), never recomputed here.
+    // Every figure is for early leaders in a top-40% industry by 200-day trend (the ▲ names).
+    const WASHOUT_TITLE = 'Washout, with QQQ over its 200-day';
     const WASHOUT_TESTED = {
-      on: { n: 651, list: 46.2, qqq: 31.2, median: 27.4, x2: 14.3, years: '13 of 19' }, off: { n: 691, list: 16.3, qqq: 17.5, median: 4.9, x2: 8.4, years: '8 of 22' },
-      ahead: 9, avg: [21.8, 14.0], account: { list: 18.2, before: 14.0, since: 25.6, qqq: 15.6 },
-      washouts: [['2003-01', 26, 22.1, 13.9], ['2004-10', 3, 1.9, 3.8], ['2006-09', 2, -12.1, 9.0], ['2008-05', 3, -23.7, -27.1], ['2009-04', 80, 25.8, 24.1], ['2011-09', 11, 16.5, 10.9], ['2014-10', 19, 29.4, 19.9], ['2018-10', 19, 27.5, 21.3], ['2020-02', 200, 56.6, 43.5], ['2022-02', 7, 5.5, -12.1], ['2023-01', 155, 27.7, 31.0], ['2025-05', 126, 84.8, 30.2]],
-      gauges: [['Either one (this sign)', 18.2, 9, 12], ['Stocks over their 200-day only', 18.3, 11, 11], ['QQQ off its high only', 18.6, 9, 12], ['Both', 18.6, 11, 11]],
-      group: { top: 21.4, all: 16.3 },
+      on: { n: 487, list: 47.9, qqq: 31.6, median: 29.6, x2: 15.8, beat: 50.5, noBig: [29.9, 23.3] }, off: { n: 659, list: 14.2, qqq: 18.0, median: 4.6, x2: 7.7, beat: 35.8, noBig: [12.4, 16.4] },
+      ahead: 11, avg: [28.5, 15.5], account: { list: [18.3, 14.0, 25.8], qqq: [15.6, 13.8, 18.7] },   // [2003–26, 2003–17, 2018–26] % a year
+      washouts: [['2003-01', 23, 22.3, 15.4], ['2008-05', 3, -23.7, -27.1], ['2009-04', 68, 28.0, 25.0], ['2010-07', 4, 26.5, 12.5], ['2011-09', 11, 16.5, 10.9], ['2014-10', 19, 29.4, 19.9], ['2018-10', 19, 27.5, 21.3], ['2020-02', 200, 56.6, 43.5], ['2022-02', 7, 5.5, -12.1], ['2023-01', 107, 40.6, 31.5], ['2025-05', 126, 84.8, 30.2]],
+      gauges: [["Under 35% over their 200-day (this sign)", 28.5, 15.5, 11, 11], ["QQQ 15%+ off its high", 23.8, 15.0, 9, 12], ["Either one", 21.8, 14.0, 9, 12], ["Both", 32.0, 17.4, 11, 11], ["QQQ's fall alone, without the 35%", 2.4, 13.6, 0, 5]],
+      near: { ahead: 2, washouts: [['2003-09', 8, -5.2, 4.0], ['2009-11', 8, 28.2, 22.4], ['2023-05', 26, 50.0, 34.1]] },
     };
     function washoutRead(w) { const o = w && w.washout; return o && o.date && o.rules && typeof o.sma200 === 'number' ? o : null; }
     const _woPct = v => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}%`;
     const _woShare = v => `${(v * 100).toFixed(1)}%`;
     const _woGap = o => (o.qqq / o.sma200 - 1) * 100;
-    // Pure: read → [[label, met, how far]] for the two halves; the washout half lists both gauges.
-    function washoutHalves(o) {
-      const k = o.rules, line = _lkPct(k.line);
-      const q = `QQQ closed ${Math.abs(o.off_low).toFixed(1)}% under its high on ${_obMon(o.off_date)} (line ${k.qqq_off}%)`;
-      const s = `${_woShare(o.low)} of stocks over their 200-day on ${_obMon(o.low_date)} (line ${line})`;
-      return [
-        ['Washed out', o.washed, `${o.off_met || !o.low_met ? `${q}; ${s}` : `${s}; ${q}`}${o.washed ? `. Counts for ${_plural(o.left, 'more session')}` : ''}`],
-        ['QQQ over its 200-day', o.turned, `${Number(o.qqq).toFixed(2)} vs ${Number(o.sma200).toFixed(2)}, ${Math.abs(_woGap(o)).toFixed(1)}% ${o.turned ? 'over' : 'under'}`],
-      ];
+    const _woN = n => Number(n).toLocaleString('en-US');
+    // Pure: read → how the washout half stands, in words. The share is shown to one decimal; a miss says by how much.
+    function washoutShareText(o) {
+      const k = o.rules, at = `${_woShare(o.low)} of stocks were over their 200-day on ${_obMon(o.low_date)}`;
+      if (o.washed) return `${at} (line ${_lkPct(k.line)}); counts for ${_plural(o.left, 'more session')}`;
+      return `${at}, ${((o.low - k.line) * 100).toFixed(1)} points over the ${_lkPct(k.line)} line${o.near ? `. A near miss: QQQ was ${Math.abs(o.off_low).toFixed(1)}% off its high on ${_obMon(o.off_date)}` : ''}`;
     }
-    const _woHalvesHtml = o => washoutHalves(o).map(([n, ok, t]) => `<div class="wo-half"><span class="${ok ? 'text-emerald-400' : 'text-slate-500'}">${ok ? '✓' : '✗'}</span> <b class="text-slate-200 font-semibold">${n}</b>: ${escapeHtml(t)}</div>`).join('');
+    const washoutQqqText = o => `${Number(o.qqq).toFixed(2)} vs ${Number(o.sma200).toFixed(2)}, ${Math.abs(_woGap(o)).toFixed(1)}% ${o.turned ? 'over' : 'under'}`;
+    // Pure: read → [[label, '✓' | '≈' | '✗', how far]] for the two halves.
+    function washoutHalves(o) { return [['Washed out', o.washed ? '✓' : o.near ? '≈' : '✗', washoutShareText(o)], ['QQQ over its 200-day', o.turned ? '✓' : '✗', washoutQqqText(o)]]; }
+    const _woHalvesHtml = o => washoutHalves(o).map(([n, m, x]) => `<div class="wo-half"><span class="${m === '✓' ? 'text-emerald-400' : m === '≈' ? 'text-amber-300' : 'text-slate-500'}">${m}</span> <b class="text-slate-200 font-semibold">${n}</b>: ${escapeHtml(x)}</div>`).join('');
+    const washoutPill = o => o.on ? `on ${_plural(o.on_sessions, 'session')}` : o.near && o.turned ? 'near miss' : 'off';
     function washoutNeeds(o) {
-      const k = o.rules, bits = [];
-      if (!o.washed) bits.push(`a washout (QQQ ${k.qqq_off}% off its high: deepest was ${Math.abs(o.off_low).toFixed(1)}%; or ${_lkPct(k.line)} of stocks over their 200-day: lowest was ${_woShare(o.low)}, both in ${k.look} sessions)`);
-      if (!o.turned) bits.push(`a QQQ close over its 200-day (${Number(o.sma200).toFixed(2)}): last close ${Number(o.qqq).toFixed(2)}, ${Math.abs(_woGap(o)).toFixed(1)}% under`);
-      const met = o.washed ? ` The washout half is met: QQQ was ${Math.abs(o.off_low).toFixed(1)}% off its high on ${_obMon(o.off_date)}, and ${_woShare(o.low)} of stocks were over their 200-day on ${_obMon(o.low_date)}.` : '';
-      return `Needs ${bits.join(' and ')}.${met}`;
+      const a = `Washed out: ${o.washed ? 'yes, ' : 'not yet, '}${washoutShareText(o)}.`, q = `QQQ over its 200-day: ${o.turned ? 'yes, ' : 'not yet, '}${washoutQqqText(o)}.`;
+      return `Needs both. ${a} ${q}`;
     }
+    const _woNearText = () => { const N = WASHOUT_TESTED.near; return `Near misses (35 to 40%, with QQQ 15%+ off its high): ${N.washouts.length} since 2003, ${N.ahead} of them ahead of QQQ, too few to lean on.`; };
     function washoutResultsHtml() {
       const T = WASHOUT_TESTED, a = T.account;
-      return `<div class="text-[0.7rem] text-slate-300 leading-snug">${_leaderN(T.on.n)} buys while on: ${T.on.x2}% doubled at the one-year mark, against ${T.off.x2}% of ${_leaderN(T.off.n)} while off. By washout: ahead of QQQ in ${T.ahead} of ${T.washouts.length}, average ${_woPct(T.avg[0])} vs ${_woPct(T.avg[1])}. The list with 60 slots, a 20% stop and QQQ in between made ${a.list}% a year vs ${a.qqq}% for QQQ (${a.before}% in 2003–17, ${a.since}% since).</div>
-            <div class="text-[0.7rem] text-slate-400 leading-snug mt-1">Most buys come from 2009, 2020, 2023 and 2025; 2025 is the best and 2023 trailed QQQ. The biggest drop was as deep as QQQ's.</div>`;
+      return `<div class="text-[0.7rem] text-slate-300 leading-snug">Ahead of QQQ in ${T.ahead} of ${T.washouts.length} washouts, ${_woPct(T.avg[0])} vs ${_woPct(T.avg[1])} on average. ${T.on.x2}% of names doubled in the year (${T.off.x2}% while off); the median name made ${_woPct(T.on.median)}. Without 2020 and 2025: ${_woPct(T.on.noBig[0])} vs ${_woPct(T.on.noBig[1])}.</div>
+            <div class="text-[0.7rem] text-slate-400 leading-snug mt-1">As an account (60 slots, 20% stop, QQQ in between): ${a.list[0]}% a year vs ${a.qqq[0]}% for QQQ; ${a.list[1]}% vs ${a.qqq[1]}% in 2003–17, ${a.list[2]}% vs ${a.qqq[2]}% since. We expect 2 to 4 points a year from here, since the rule was picked on this history.</div>`;
     }
-    const _leaderN = n => Number(n).toLocaleString('en-US');
     // Pure: (read) → the pop-up body.
     function washoutPopupHtml(o) {
       const T = WASHOUT_TESTED, c = 'text-right tabular-nums';
       return `<div class="washout-popup space-y-2 text-slate-300 text-[0.7rem] leading-snug">
-          <div>In a washout, funds that must sell drop good and bad stocks together. Once QQQ is back over its 200-day the selling is done, and money returns first to the stocks already up the most from their lows. The early-leaders list is that group. Our rule, from our study.</div>
+          <div>The idea: in a washout, funds that must sell drop good and bad stocks together. When QQQ is over its 200-day again, money tends to return first to the stocks already up the most from their lows, and the early-leaders list looks for exactly those. Our rule, from our study.</div>
           <div>${_woHalvesHtml(o)}</div>
-          <div class="text-xs font-semibold text-slate-200 pt-1">Every washout since 2003: the list one year later</div>
+          <div class="text-xs font-semibold text-slate-200 pt-1">Every washout since 2003: ▲ early leaders one year later</div>
           <div class="grid gap-x-3 gap-y-0.5" style="grid-template-columns:minmax(0,1fr) auto auto auto"><span class="text-slate-500">First buys</span><span class="${c} text-slate-500">names</span><span class="${c} text-slate-500">list</span><span class="${c} text-slate-500">QQQ</span>
-            ${T.washouts.map(([d, n, l, q]) => `<span>${_obMon(d + '-01').split(' ')[0]} ${d.slice(0, 4)}</span><span class="${c}">${n}</span><b class="${c} ${l > q ? 'text-emerald-400' : 'text-slate-300'}">${_woPct(l)}</b><span class="${c}">${_woPct(q)}</span>`).join('')}</div>
+            ${T.washouts.map(([d, n, l, q]) => `<span>${_obMon(d + '-01').split(' ')[0]} ${d.slice(0, 4)}</span><span class="${c}">${n}</span><b class="${c} ${l > 0 ? 'text-emerald-400' : 'text-rose-300'}">${_woPct(l)}</b><span class="${c}">${_woPct(q)}</span>`).join('')}</div>
+          <div class="text-slate-400">It can be early: after the May 2008, Feb 2020 and Feb 2022 signals QQQ fell further before it recovered.</div>
           <div class="text-xs font-semibold text-slate-200 pt-1">Other ways to read the washout</div>
-          <div class="grid gap-x-3 gap-y-0.5" style="grid-template-columns:minmax(0,1fr) auto auto"><span></span><span class="${c} text-slate-500">a year</span><span class="${c} text-slate-500">ahead of QQQ</span>
-            ${T.gauges.map(([n, a, h, w]) => `<span>${escapeHtml(n)}</span><span class="${c}">${a}%</span><span class="${c}">${h} of ${w}</span>`).join('')}</div>
-          <div class="text-slate-500">Same account each time: 60 slots, 20% stop, one-year hold, QQQ in between (${T.account.qqq}% on its own). The names were $1B+ on the day, dead companies included. Industries in the top 40% by 200-day trend only: ${T.group.top}% a year vs ${T.group.all}% for the whole list (20 slots, no stop).</div>
+          <div class="grid gap-x-3 gap-y-0.5" style="grid-template-columns:minmax(0,1fr) auto auto auto"><span></span><span class="${c} text-slate-500">list</span><span class="${c} text-slate-500">QQQ</span><span class="${c} text-slate-500">ahead</span>
+            ${T.gauges.map(([n, l, q, h, w]) => `<span>${escapeHtml(n)}</span><span class="${c}">${_woPct(l)}</span><span class="${c}">${_woPct(q)}</span><span class="${c}">${h} of ${w}</span>`).join('')}</div>
+          <div class="text-slate-400">Average per washout. QQQ's fall alone was no signal: it needs most stocks under their 200-day too. ${_woNearText()}</div>
+          <div class="text-slate-500">Names were $1B+ on the day and in a top-40% industry by 200-day trend. Most companies delisted before mid-2024 are missing, which flatters the list: our estimate with them back is +23.9% vs +15.6%.</div>
         </div>`;
     }
-    const washoutGroupNote = () => `<div class="em-grp-note text-[0.65rem] text-slate-400 mt-1"><span class="text-emerald-400">▲</span> industry in the top 40% by 200-day trend: held a year after a washout those made ${WASHOUT_TESTED.group.top}% a year vs ${WASHOUT_TESTED.group.all}% for the whole list</div>`;
+    const washoutGroupNote = () => `<div class="em-grp-note text-[0.65rem] text-slate-400 mt-1"><span class="text-emerald-400">▲</span> industry in the top 40% by 200-day trend, the names the washout figures are about</div>`;
     // Pure: read → the state line on Today's early-leaders card; '' on an older file.
     function washoutLineHtml(o) {
       if (!o) return '';
       const T = WASHOUT_TESTED;
       return `<div class="em-washout mt-1.5 rounded-lg bg-slate-900/60 px-2 py-1.5 text-[0.65rem] text-slate-300 leading-snug">
-            <div class="flex items-center justify-between gap-2"><span class="font-semibold text-slate-200">Washout switch ${guideInfoBtn('washout_switch')}</span><span class="shrink-0 px-1.5 py-0.5 rounded ${o.on ? 'bg-sky-700 text-white' : 'bg-slate-700 text-slate-300'}">${o.on ? `on ${_plural(o.on_sessions, 'session')}` : 'off'}</span></div>
+            <div class="flex items-center justify-between gap-2"><span class="font-semibold text-slate-200">Washout switch ${guideInfoBtn('washout_switch')}</span><span class="shrink-0 px-1.5 py-0.5 rounded ${o.on ? 'bg-sky-700 text-white' : 'bg-slate-700 text-slate-300'}">${washoutPill(o)}</span></div>
             ${_woHalvesHtml(o)}
-            <div class="mt-0.5">Bought while on and held a year, the list made ${_woPct(T.on.list)} vs ${_woPct(T.on.qqq)} for QQQ; while off, ${_woPct(T.off.list)} vs ${_woPct(T.off.qqq)}.</div>
+            <div class="mt-0.5">▲ names held a year: ${_woPct(T.on.list)} when bought while it was on (QQQ ${_woPct(T.on.qqq)}), ${_woPct(T.off.list)} while off (QQQ ${_woPct(T.off.qqq)}). 2003–26.</div>
             <button class="billboard-open tap text-sky-400 min-h-[36px]" data-sign="washout_switch">Every washout since 2003 ›</button>
           </div>`;
     }
@@ -3493,15 +3494,15 @@
     // ── The registry: every billboard sign, in display order ──
     const BILLBOARD_SIGNS = [
       { id: 'washout_switch', title: WASHOUT_TITLE, tags: ['washout'],
-        lab: 'leader-edges', study: 'knowledge/washout-switch-2026-12.md',
+        lab: 'washout-switch', study: 'knowledge/washout-switch-2026-12.md',
         read: ctx => washoutRead(ctx.waves),
         asOf: o => o.date,
         on: o => !!o.on,
         run: o => `on ${_plural(o.on_sessions, 'session')}`,
-        facts: o => [['QQQ vs 200-day', _woPct(_woGap(o))], ['QQQ, deepest', _woPct(o.off_low)], ['Fewest over 200-day', _lkPct(o.low)]],
-        base: 'Washout sign: early-leaders list, 2003–26, held a year',
+        facts: o => [['QQQ vs 200-day', _woPct(_woGap(o))], ['Fewest over 200-day', _woShare(o.low)], ['QQQ, deepest', _woPct(o.off_low)]],
+        base: 'Washout sign: early leaders in top-40% industries, 2003–26, held a year',
         heads: ['One year later', 'sign on', 'sign off'], fmt: _woPct,
-        tested: () => [['Early-leaders list', WASHOUT_TESTED.on.list, WASHOUT_TESTED.off.list, ''], ['QQQ, same days', WASHOUT_TESTED.on.qqq, WASHOUT_TESTED.off.qqq, '']],
+        tested: () => [['Early leaders, top-40% industries', WASHOUT_TESTED.on.list, WASHOUT_TESTED.off.list, ''], ['QQQ, same days', WASHOUT_TESTED.on.qqq, WASHOUT_TESTED.off.qqq, '']],
         needs: o => washoutNeeds(o),
         results: () => washoutResultsHtml(),
         popup: o => washoutPopupHtml(o), more: 'Every washout since 2003 ›' },
@@ -18852,7 +18853,7 @@
       if (!el) return;
       if (state.radarWaves === null) { el.innerHTML = ''; loadRadarWaves().then(() => { if (state.tab === 'today' && state.radarWaves !== null) renderTodayEmergence(); }); return; }
       const b = edgeRadar('emergence');
-      el.innerHTML = emergenceTodayHtml(b, _emAll, { line: washoutLineHtml(washoutRead(state.radarWaves)), note: washoutGroupNote() }) || radarLeftOutHtml(state.radarWaves, LE_MIN_SCHEMA, 'emergence', '⇡ Early leaders');
+      el.innerHTML = emergenceTodayHtml(b, _emAll, { line: washoutLineHtml(washoutRead(state.radarWaves)), note: washoutGroupNote() }) + (b && !washoutRead(state.radarWaves) && 'g' in (Object.values(b.items || {})[0] || {}) ? radarLeftOutHtml(state.radarWaves, LE_MIN_SCHEMA, 'washout', 'Washout switch') : '') || radarLeftOutHtml(state.radarWaves, LE_MIN_SCHEMA, 'emergence', '⇡ Early leaders');
       el.querySelectorAll('.today-em-name').forEach(x => x.addEventListener('click', () => window.__lookupSym(x.dataset.sym)));
       const more = el.querySelector('.today-em-more');
       if (more) more.addEventListener('click', () => { _emAll = !_emAll; renderTodayEmergence(); });
