@@ -1288,7 +1288,7 @@ def leader_edges_blocks(C: pd.DataFrame, V: pd.DataFrame, rs: pd.DataFrame, benc
                 for f in ("high", "open"))
     out = {}
     for key, fn in (("emergence", lambda: leader_edges.emergence(C, V, rs, bench, ind_of, H=H)),
-                    ("fallen", lambda: leader_edges.fallen_leaders(C, V, rs, H=H, O=O)),
+                    ("fallen", lambda: leader_edges.fallen_leaders(C, V, rs, H=H, O=O, spy=bench)),
                     ("group_slope", lambda: leader_edges.group_slope(C, V, rs, baskets, sym=yahoo_symbol))):
         try:
             out[key] = fn()
