@@ -16,3 +16,6 @@ $P eval_model.py table; $P early_list.py
 $P survivorship.py
 # dated.py (names worth $1B+ on the date, 2011-2026) needs the panel of scripts/early_leaders_hold/ (PR 727) in $EL first:
 if [ -n "$EL" ] && [ -f "$EL/wide_meta.pkl" ]; then $P dated.py; fi
+# filed.py: the app's rules on the day each report was filed; needs dated.py's dated_panel.parquet and dated_breaks.parquet
+if [ -n "$EL" ] && [ -f "$EL/wide_meta.pkl" ]; then $P filed.py; fi
+# then copy the tables to knowledge/leader_greens/fundamentals/ and run growth_card_numbers.py: the app's GROWTH_TESTED is that file

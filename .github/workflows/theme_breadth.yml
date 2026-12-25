@@ -36,7 +36,7 @@ jobs:
     # On workflow_run, only after a successful picks run (a failed one means a bad data day).
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-22.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -78,6 +78,22 @@ jobs:
         if: steps.radar.outcome == 'success'
         continue-on-error: true
         run: python scripts/edge_board.py --bars-cache "$RUNNER_TEMP/bars2y"
+      - name: Sales growth from SEC filings
+        # GROWTH-LIST: asks data.sec.gov which listed companies filed a newer quarter and re-reads only those (a handful on
+        # most evenings, up to ~400 in earnings season) -> derived data/themes/growth_facts.json. No contact email needed: only
+        # `--refresh-companies` (new tickers, run by hand) asks www.sec.gov. A failure keeps yesterday's file (red step, job continues).
+        if: steps.radar.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 8
+        run: python scripts/sec_growth.py
+      - name: Sales growers (tonight's list + the live record)
+        # GROWTH-LIST: fast sales growth without new shares, at RS 90+ or still quiet -> derived data/themes/growth_list.json; names and
+        # trades logged the evening they first show (append-only growth_names.csv, growth_signals.csv, results in growth_year.csv,
+        # growth_trades.csv). Reads the charts the radar just fetched. A failure keeps yesterday's files (red step, job continues).
+        if: steps.radar.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 5
+        run: python scripts/growth_list.py --bars-cache "$RUNNER_TEMP/bars2y"
       - name: Lab trades (newest setups + tonight's list)
         # LAB-LIVE: every undercut and rally of a Top RS name from the last ~8 months with its result so
         # far, plus tonight's list -> derived data/research/lab_live.json (and lab_trades.json when old
