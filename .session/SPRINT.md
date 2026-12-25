@@ -1091,6 +1091,7 @@ After 7d data arrives: consider adding `rank_day_delta_7d` to the delta schema (
     - ⬜ **EARLY-CARD-FIX**: replace the card's +0.99R vs +0.29R (today's radar names) with the dated-names figures, same years (+0.80R vs +0.34R; prior-low stop +0.33R vs +0.01R; 2003–26 +0.66R vs +0.41R; doubled within a year 18.5% vs 2.4%).
     - ⬜ **EARLY-BASKET-VIEW**: the basket since the last switch (names, return since the buy, beside QQQ), and a Lab study with the account table and what didn't help.
     - ⬜ **DATED-UNIVERSE-RERUN**: rerun every R shown in the app on $1B+ names as they were (`scripts/early_leaders_hold/build_wide_panel.py`); Top 30 first reads +0.28R → +0.16R and +0.23R → +0.10R. Compare rankings first: a gap between two groups should hold better than a level.
+    - ✅ **CHECKS-LINE** (2026-12-25, `knowledge/dated-universe-rerun-2026-12.md`; first part of DATED-UNIVERSE-RERUN and of CHECKS-DATED on PR 734): the checklist's tested line and account on companies as they were, +0.42R vs −0.11R and 1.0% a year vs QQQ 17.6% (it said +1.44R and 20.8%). Left in CHECKS-DATED: new cuts on both eras.
   - ⬜ **REPLICATE-OLD**: paths in `knowledge/picks-sources/` round 3-5 scripts as arguments; scripts for `atrp-run20` and `rank-chart-radar-waves`.
   - ✅ **CHART-DAILY-WEEKLY** (2026-12-24): + Weekly over daily, + Daily over 1D / 5D in full screen, linked both ways.
   - ✅ **CHART-LINKED-FLIP** (2026-12-24): full screen opened from the chart flipper has Prev / Mark / Next and keeps + Weekly, range and view.

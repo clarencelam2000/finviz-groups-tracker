@@ -114,7 +114,7 @@ def test_no_bar_tonight_means_no_share_no_high_and_no_atr():
 
 
 # ── the constants ──
-@pytest.mark.parametrize("const,key", [("LEADER_COMEBACK", "cb"), ("LH_FIVE_MIN", "m5"), ("FALLEN_RSL", "fl"), ("TOP_RS_CHECKS_ACCOUNT", "ck")])
+@pytest.mark.parametrize("const,key", [("LEADER_COMEBACK", "cb"), ("LH_FIVE_MIN", "m5"), ("FALLEN_RSL", "fl")])
 def test_constants_equal_the_study_numbers(const, key):
     assert json.loads(re.search(rf"const {const} = (\{{.*?\}});\n", SRC).group(1)) == N[key]
 
@@ -202,8 +202,11 @@ def test_ex_leaders_sort_by_the_rs_line_and_say_what_each_side_did():
 
 
 def test_checklist_line_adds_the_account():
-    t = _text(_js("topRsChecksTestedText"))
-    assert "20.8% a year with a worst drop of 50%, against 16.9% and 55%" in t and "81% of them" in t and "Holding QQQ made 17.6% with a worst drop of 36%" in t
+    """The account beside the count, on companies as they were (tests/test_dated_checklist.py holds the constant equal to its file)."""
+    A = json.loads(re.search(r"const TOP_RS_CHECKS_ACCOUNT = (\{.*?\});\n", SRC).group(1))
+    t, y = _text(_js("topRsChecksTestedText")), lambda v: f"{v:.1f}%".replace("-", "−")
+    assert f"made {y(A['cagr'][0])} a year with a worst drop of {-A['dd'][0]}%, against {y(A['cagr'][1])} and {-A['dd'][1]}% at 0.5% on every trade" in t
+    assert f"Holding QQQ made {y(A['cagr'][2])} with a worst drop of {-A['dd'][2]}%" in t and "20.8%" not in t
 
 
 def test_a_name_listed_on_rs_80_alone_reads_the_rs_line_from_its_own_peak():
