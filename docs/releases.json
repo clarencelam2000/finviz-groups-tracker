@@ -1,6 +1,21 @@
 {
-  "current": "2026.12.25.3",
+  "current": "2026.12.26",
   "releases": [
+    {
+      "version": "2026.12.26",
+      "date": "2026-12-26",
+      "title": "Today: the washout switch",
+      "tag": "feature",
+      "tab": "today",
+      "go": "#today",
+      "why": "Early leaders paid best when bought after a market washout, with QQQ over its 200-day. See how close that is.",
+      "notes": [
+        "Today: a new Billboard sign for a washout with QQQ over its 200-day, and how far each half is",
+        "Today: Early leaders shows the switch; ▲ names held a year made +48% while on (QQQ +32%) and +14% while off (QQQ +18%)",
+        "Today: tap for every washout since 2003 beside QQQ, and near misses",
+        "Today: ▲ puts first the early leaders whose industry is in the top 40% by 200-day trend"
+      ]
+    },
     {
       "version": "2026.12.25.3",
       "date": "2026-12-25",
