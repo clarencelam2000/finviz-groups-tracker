@@ -1092,7 +1092,7 @@ After 7d data arrives: consider adding `rank_day_delta_7d` to the delta schema (
     - ⬜ **EARLY-BASKET-VIEW**: the basket since the last switch (names, return since the buy, beside QQQ), and a Lab study with the account table and what didn't help.
     - ✅ **DATED-UNIVERSE-RERUN** (2026-12-25, same study): 23 edges on companies as they were: 15 keep their gap, 6 keep a smaller one, 2 lose it. App, Guide and Lab updated; 2008–17 beside each Top 30 edge. Follow-ups:
       - ⬜ **LEADER-CARDS-EARLY**: early leaders, health, green flags and ex-leader comebacks on 2008–17 (`build_leader_root.py` with window `early`; needs the industry labels checked that far back).
-      - ⬜ **RESTED-UNDER-1B**: quiet rested legs on $0.3–1B companies made +5.95R (165) against +1.33R at $1B+. Test with dead companies in the file, then decide on a separate small-company list.
+      - ⬜ **RESTED-UNDER-1B**: rested legs on $0.3–1B companies made +6.13R (163) against +0.44R (644) at $1B+ on the same list, but AXTI and RIOT made 85% of it. Test with dead companies in the file, then decide on a separate small-company list.
       - ⬜ **COMEBACK-RS75**: the ex-leader 200-day line with RS back over 75 as its second stage made +0.49R vs +0.01R (one of five neighbouring cuts, all ahead); luck test and years before showing it.
       - ⬜ **CHECKS-ALL-SIX**: all 6 checks +1.19R (888), +0.20R without 2020, +0.59R (340) in 2008–17: luck test, then its own number on the pill (goes with CHECKS-DATED, PR 734).
       - ⬜ **DATED-REST**: Top 20 by the prior day's RS, the app's exits against the older ones and the four failed Billboard signs are still on today's names.

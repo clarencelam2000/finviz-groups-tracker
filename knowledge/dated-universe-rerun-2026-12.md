@@ -97,8 +97,9 @@ The reasons are our ideas; the numbers are tested.
 
 ## 4. The ones that lost their footing
 
-- **Rested leg.** Quiet rests fell from +6.47R to +1.33R (303), and the years outside 2020 and 2025 lost money (−0.54R). The big winners were companies under $1B at the time: RIOT and AXTI were $0.4B to $0.7B. On $0.3B to $1B names the rested leg made +5.95R (165). That isn't proof
-  (it's few trades and those small companies are only in the file if they lived), but it is where the edge was: sprint RESTED-UNDER-1B. Heavy-volume rests lose now (−0.14R).
+- **Rested leg.** Quiet rests fell from +6.47R to +1.33R (303), and the years outside 2020 and 2025 lost money (−0.54R). The big winners were companies under $1B at the time: RIOT and AXTI were $0.4B to $0.7B. Ranked without the
+  $1B line, rested legs on $0.3B to $1B companies made +6.13R (163), +2.97R without the 3 best trades, against +0.44R (644) for the bigger ones on that list. AXTI and RIOT made 85% of it, and small companies are only in the file if they lived, so it is a lead, not
+  a result: sprint RESTED-UNDER-1B. Inside $1B+ the split goes the other way: $10B+ names +3.20R (163; NIO in 2020 made most), $1B to $10B −0.24R (547). Heavy-volume rests lose now (−0.14R).
 - **The best box** (#1 in its industry, RS top 10, moves with SPY): +1.45R (402) on undercuts, +0.61R without VRT, against +0.11R for the list. Being #1 by itself is worth +0.31R against −0.06R, and in 2008–17 it was worth nothing.
 - **The 21EMA dip that closed under the 9EMA first**, in #1 stocks: it reverses (+0.19R against +0.51R straight down). Taken off the map card.
 - **Industry 200-day trend rank.** It sorts industries better than before (rank correlation 0.086, was 0.053; top tenth +1.4 points over the median industry in 63 sessions, bottom tenth −2.05), but no longer sorts the trades of their RS 80+ members (top fifth +0.25R, the rest +0.37R).
@@ -137,7 +138,7 @@ The sort holds, the level drops by about 0.4R. The card says so. The 5-minute ch
 | QQQ pullback and overbought signs, leaders move with the market | table in § 2 | 2008–17: breaks ✓ ✓ ✗ | Billboard pop-ups, with 2008–17 beside them (`EARLY_YEARS`) | report 2026-12-26 |
 | Stacked map, #1 chip, moves on its own | table in § 2 | 2008–17 weak | Today's map and Picks chips, with 2008–17 (`STACK_GRID`, `ownMovesChipHtml`) | report 2026-12-26 |
 | Rested leg quiet / heavy, breakout line | +1.33R / −0.14R; breakout +0.25R (614), −0.23R without NIO | 2020 made it ✗, 2008–17 ✗ | Rested card says so; moved down in Live edges | report 2026-12-26 |
-| Rested legs on $0.3–1B companies | +5.95R (165); early leaders there +0.20R | few trades, only survivors | Sprint RESTED-UNDER-1B | report 2026-12-26 |
+| Rested legs on $0.3–1B companies | +6.13R (163) vs +0.44R at $1B+ on the same list; early leaders there +0.20R | AXTI and RIOT made 85% ✗, only survivors ✗ | Sprint RESTED-UNDER-1B | report 2026-12-26 |
 | Industry 200-day trend rank | sorts industries (0.086), not members' trades | overlap: t about 2 | Themes → Ranks pop-up `groupSlopePopHtml` | report 2026-12-26 |
 | Ex-leader 200-day line, cuts around it (fall of 30, 40, 50%; RS stage at 75, 85) | all five ahead of never-leaders, +0.04R to +0.48R; best with RS 75: +0.49R vs +0.01R | no luck test on RS 75 | Sprint COMEBACK-RS75 | report 2026-12-26 |
 
