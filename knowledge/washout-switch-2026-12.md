@@ -76,6 +76,8 @@ Off. The washout half was a near miss: 37.2% of radar stocks over their 200-day 
 
 A fresh reviewer recomputed the figures from the prices with its own code: all of them came out the same. It found ten things, all fixed before the merge: figures credited to the whole list that belong to the ▲ names, "dead companies in" (most are missing), a stale QQQ price shown under tonight's date, "back over" when QQQ had not always been under, on and off counted on separate one-year clocks (now one), and a thin median that the app left out. Its check of the either-gauge rule by washout led to the change above.
 
+**A later check (2026-12-25): companies the price file holds twice.** About 130 renamed companies sit in the file under both their old and new ticker (MMC and MRSH, PSTG and P), so the list could buy one twice. With each kept once: switch on +48.0% a year later against QQQ's +31.6%, off +15.1% against +18.1%, 11 of 11 washouts ahead (+28.6% against +15.6% on average), the account 18.3% a year. The app keeps the figures above; the gap is under a point everywhere. The list of doubles comes with the dated-universe rerun (`scripts/dated_universe/aliases.py`).
+
 ## Rerun
 
 `early-leaders-hold-2026-12.md` § Rerun builds the panel; then `python3 -I scripts/early_leaders_hold/switch_card.py` writes `knowledge/washout_switch/tested.json` (about a minute). The app's `WASHOUT_TESTED` equals that file (`tests/test_pwa_billboard.py`). Live rule: `scripts/washout.py`, `tests/test_washout.py`.
