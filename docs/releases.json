@@ -1,9 +1,9 @@
 {
-  "current": "2026.12.25.4",
+  "current": "2026.12.26",
   "releases": [
     {
-      "version": "2026.12.25.4",
-      "date": "2026-12-25",
+      "version": "2026.12.26",
+      "date": "2026-12-26",
       "title": "Today: the washout switch",
       "tag": "feature",
       "tab": "today",
