@@ -42,7 +42,7 @@ R by checks met, companies as they were: 3: −0.16R (2,154; without 2020 −0.2
 |---|---|---|---|---|
 | 5 or 6 of 6 checks on companies as they were | +0.42R vs −0.11R; account 1.0% a year vs QQQ 17.6% | control lands near the published figure ✓, without 2020 ✗, account ✗ | Picks pill and Checklist tested line (`TOP_RS_CHECKS_HISTORY`, `TOP_RS_CHECKS_ACCOUNT`) | report 2026-12-26 |
 | All 6 checks, both eras | +1.19R (889) 2018–26, +0.20R without 2020; +0.52R (352) 2008 to mid-2018; best count in both | few trades, no luck test yet | Lab, first two sections; sprint CHECKS-DATED | report 2026-12-26 |
-| New cuts for the checks on dated names, both eras | not tested | | Sprint CHECKS-DATED | report 2026-12-26 |
+| New cuts for the checks on dated names, both eras | not tested yet | none yet | Sprint CHECKS-DATED | report 2026-12-26 |
 
 ## Rerun
 
