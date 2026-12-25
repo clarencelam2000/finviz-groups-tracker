@@ -314,6 +314,11 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 280 | Early-leaders list (row 263), industry 200-day trend rank 0.7–0.9, 2020–26, today's names | same | in the points | prior-day-low stop (0.1 ATR stop +1.36) | close < 50SMA | any | 1,587 | +1.33 (rest of the list +0.47) | | | | | | [fe] |
 | 281 | Early leaders (row 263's list) on $1B+ names as they were, 2003–26 | next prior-day-high break within 20 sessions | none | none (stop 0.1 ATR under the entry day's low) | close < 50SMA | any | 10,313 | +0.66 (rest +0.41; 2018–26 +0.80 vs +0.34) | 16 | 9.96 | −1.16 | 3.9% | −0.01 / +0.80 (2003–17 / 2018–26) | [eh] |
 | 282 | same | same | none | prior-day-low stop | close < 50SMA | any | 10,313 | +0.26 (rest +0.07; 2018–26 +0.33 vs +0.01) | 20 | 5.67 | −1.12 | 2.6% | −0.10 / +0.33 | [eh] |
+| 283 | RS Top 30 on $1B+ names as they were, 2003–26 | prior-day undercut, bought at the close | none | 0.1 ATR under the day's low | close < 50SMA | any | 36,751 | +0.13 | 20 | 4.76 | −1.01 | 2.6% | +0.20 / +0.02 | [va] |
+| 284 | VARS % 126 Top 30 (volatility-charged 6-month move), same names and years | same | none | same | close < 50SMA | any | 36,685 | +0.21 | 19 | 5.41 | −1.03 | 3.1% | +0.23 / +0.16 | [va] |
+| 285 | RS Top 30, same | next session's prior-day-high break | none | prior-day-low stop | close < 50SMA | any | 92,078 | +0.04 | 20 | 4.19 | −0.98 | 2.2% | +0.08 / −0.02 | [va] |
+| 286 | VARS % 126 Top 30, same | same | none | same | close < 50SMA | any | 93,892 | +0.08 | 19 | 4.50 | −0.99 | 2.5% | +0.09 / +0.06 | [va] |
+| 287 | RS 90+ with 47% or fewer VARS days, same | same | none | same | close < 50SMA | any | 54,323 | −0.22 (other RS 90+ +0.02) | 18 | 3.58 | −1.08 | 1.7% | −0.00 / −0.32 | [va] |
 
 Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-sources/tune.py`,
 `tune_results.csv`). [b] same doc § Round 2 (`knowledge/picks-sources/exits.py` + `cuts*.py`,
@@ -327,6 +332,7 @@ Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-s
 [ep] `knowledge/entry-proofs-2026-12.md` (rows 269–272; `scripts/entry_proofs/`). Stops known before the order; a day that touches both the entry and the stop counts as stopped; rows 269–270 sell under the 50SMA only once the stock has closed over it since the entry.
 [le] `knowledge/leader-edges-2026-12.md` (rows 263–268; `scripts/leader_greens/edges/`, tables `knowledge/leader_greens/edges/`). Honest entries only; 0.02 ATR slippage a side; stop 0.1 ATR under the entry day's low unless named.
 [eh] `knowledge/early-leaders-hold-2026-12.md` (rows 281–282; `scripts/early_leaders_hold/entries_wide.py`). Account results of the basket are in the doc, not here.
+[va] `knowledge/vars-rs-2026-12.md` (rows 283–287; `scripts/vars_rs/ledger_rows.py`). Halves are 2003–17 / 2018–26. A day that touches the entry and the stop counts as stopped; every night's trigger is a trade.
 [fe] `knowledge/leader-fundamentals-2026-12.md` (rows 276–280; `scripts/leader_greens/fundamentals/`, tables `knowledge/leader_greens/fundamentals/`). 276–279 `dated.py`, 280 `early_list.py`. Sales known 105 days after the calendar quarter; 0.02 ATR slippage a side. Rows 269–275 are in open PRs.
 
 ## Definitions
