@@ -4,6 +4,7 @@ Every leader and Top RS study ranked and traded today's ~2,308 radar names ($1B+
 their past looks better than it was. Nothing in the studies' rules changes here: install() swaps only where prices and members come from.
   arm "dated"   every operating company in the wide panel; on each evening only those worth $1B+ that day are ranked, listed or counted in a group.
   arm "today"   today's radar names on the same price file, no size check: the control. It should land on the published figure.
+  arm "liquid"  every name that trades $15M+ a day that evening, whatever its size: do the edges live under the app's $1B line?
   bars          the wide panel of scripts/early_leaders_hold (build_wide_panel.py, patch_ended.py), in $EL.
   industry      the app's Finviz industry where the name has one; otherwise the Finviz industry most of its Yahoo-industry peers have.
 A name that stops trading stays at its last price (bought out, or whatever was left).
@@ -22,6 +23,7 @@ sys.path[:0] = [str(ROOT / "scripts")]
 EL = Path(os.environ.get("EL", "/tmp/el"))
 WINDOWS = {"pub": ("2016-12-21", "2026-12-18"), "early": ("2006-12-01", "2018-06-29"), "first": ("2001-01-02", "2008-06-30")}
 MCAP = 1e9
+LIQ_DV = 15e6           # the app's own $15M a day gate on the Top RS list
 BENCH = ("SPY", "QQQ", "IWM")
 
 
@@ -54,6 +56,8 @@ def panel(arm: str, window: str) -> dict:
         keep = np.array([n in finviz for n in names]) & np.isfinite(C).any(0)
         uni = np.isfinite(C)
     else:
+        if arm == "liquid":
+            uni = (dv >= LIQ_DV) & np.isfinite(C)
         keep = uni.any(0)
     keep = keep & ~bench
     ind = yahoo_to_finviz(dict(zip(names, m["industry"])), finviz)
