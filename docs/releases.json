@@ -1,6 +1,23 @@
 {
-  "current": "2026.12.25.2",
+  "current": "2026.12.25.3",
   "releases": [
+    {
+      "version": "2026.12.25.3",
+      "date": "2026-12-25",
+      "title": "Broken leaders: how much is won back",
+      "tag": "feature",
+      "tab": "today",
+      "go": "#today",
+      "why": "See which leaders in a 15% pullback have won back half the drop, the ones whose next breakout paid in testing, with tonight's price for it.",
+      "notes": [
+        "Today: leaders with half or more of the drop won back and RS 70+ come first, with tonight's high, the price the tested entry breaks",
+        "Picks, Lookup: a bar from the low to the old high; half back with RS 70+ made +0.35R a trade, RS 70+ alone +0.21R",
+        "Picks, Lookup: where it's weak too, losing years, hourly fills and a whole account of it against QQQ",
+        "Today, Lookup: ex-leaders sorted by how much their RS line won back; 40%+ made +1.27R vs −0.21R under it, much of it spring 2025",
+        "Picks: Checklist adds an account test: 0.5% on 5–6 checks, 0.1% on the rest, 20.8% a year; 0.5% on all 16.9%, QQQ 17.6%",
+        "Picks, Lookup: 5-minute bars show undercut entries stop out the same day more than hourly bars did. New data from Monday's run"
+      ]
+    },
     {
       "version": "2026.12.25.2",
       "date": "2026-12-25",
