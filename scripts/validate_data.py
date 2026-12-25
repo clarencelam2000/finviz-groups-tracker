@@ -75,6 +75,9 @@ APPEND_ONLY = {
     "data/picks/sessions/pre_close.csv": ["date", "session", "list_category", "ticker"],
     # LEADER-HEALTH live record (scripts/leader_health.py): one row per break and per tested entry, never rewritten.
     "data/themes/leader_health_signals.csv": ["kind", "break_date", "ticker"],
+    # EDGE-BOARD live record (scripts/edge_board.py): one row per signal, and one per settled signal, never rewritten.
+    "data/themes/edge_signals.csv": ["date", "edge", "ticker"],
+    "data/themes/edge_trades.csv": ["date", "edge", "ticker"],
 }
 PICKS_KEY = ["date", "list_category", "ticker"]
 
@@ -443,6 +446,27 @@ def check_leader_health_signals(path: Path) -> list[str]:
     return check_unique(label, _read(path), APPEND_ONLY["data/themes/leader_health_signals.csv"])
 
 
+def check_edge_board(themes: Path) -> list[str]:
+    """Headers = edge_board's columns, one row per signal in each file, and every result belongs to a logged signal."""
+    import edge_board as eb
+    errors, keys = [], {}
+    for name, cols in (("edge_signals", eb.SIGNAL_COLS), ("edge_trades", eb.TRADE_COLS)):
+        p = themes / f"{name}.csv"
+        if not p.exists():
+            continue
+        bad = check_header(f"themes/{name}", _header(p), cols)
+        if not bad:
+            df = _read(p)
+            key = APPEND_ONLY[f"data/themes/{name}.csv"]
+            bad = check_unique(f"themes/{name}", df, key)
+            keys[name] = set(map(tuple, df[key].astype(str).values))
+        errors += bad
+    lost = keys.get("edge_trades", set()) - keys.get("edge_signals", set())
+    if lost:
+        errors.append(f"themes/edge_trades: {len(lost)} result(s) with no logged signal, e.g. {sorted(lost)[0]}")
+    return errors
+
+
 def run(root: Path = ROOT, base: str | None = None) -> tuple[list[str], list[str]]:
     """Run every check. Returns (errors, notes)."""
     from collect_morning import STORE_COLUMNS  # heavy import; only needed here
@@ -517,6 +541,7 @@ def run(root: Path = ROOT, base: str | None = None) -> tuple[list[str], list[str
     lh_p = d / "themes" / "leader_health_signals.csv"
     if lh_p.exists():
         errors += check_leader_health_signals(lh_p)
+    errors += check_edge_board(d / "themes")
 
     # --- JSON files the PWA and agents parse ---
     for p in (sorted((d / "api").glob("*.json")) + sorted((d / "picks").glob("*.json"))

@@ -304,6 +304,9 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 270 | same, RS ≥ 70 but under half won back | same | none | 1 ATR stop | close < 50SMA | any | 9,864 | +0.21 | 30 | 2.92 | −0.94 | 1.8% | +0.37 / +0.14 | [ep] |
 | 271 | Ex-leader's first close over the 200SMA (row 265) with its RS line having won back ≥ 40% of its own drop | next prior-day-high break within 20 sessions | none | prior-day-low stop | close < 50SMA | any | 335 | +1.27 (same-day stops counted) | 26 | 7.80 | −1.03 | 5.4% | +1.48 / +1.14 | [ep] |
 | 272 | same, under 40% | same | none | prior-day-low stop | close < 50SMA | any | 736 | −0.21 | 21 | 2.49 | −0.94 | 1.2% | +0.09 / −0.32 | [ep] |
+| 273 | same take-off top 3 (row 268; 269–272 are PR #726's) | the take-off day's close | none | prior-day-low stop | close < 50SMA | any | 531 | +0.81 (the rest −0.27); without the best 3 −0.44 (AXTI +444R) | | | | | +0.55 / +0.96 | [edge board](edge-board-2026-12.md) |
+| 274 | same | the take-off day's close | none | 1 ATR stop | close < 50SMA | any | 687 | −0.11 (the rest −0.12) | | | | | −0.16 / −0.09 | [edge board](edge-board-2026-12.md) |
+| 275 | same | the next open | none | stop at the take-off day's low | close < 50SMA | any | 591 | −0.04 (the rest −0.49); without the best 3 −0.74 | | | | | −0.51 / +0.22 | [edge board](edge-board-2026-12.md) |
 
 Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-sources/tune.py`,
 `tune_results.csv`). [b] same doc § Round 2 (`knowledge/picks-sources/exits.py` + `cuts*.py`,
