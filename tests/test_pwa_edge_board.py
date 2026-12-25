@@ -141,6 +141,11 @@ def test_empty_or_unknown_board():
     assert "No stock has a tested entry tonight." in _text(_html(board={**BOARD, "rows": []}))
 
 
+def test_the_section_says_its_backtests_read_too_high():
+    assert "too high, perhaps double" in _text(_html())
+    assert "too high" not in _text(_html(board={**BOARD, "rows": []}))
+
+
 def test_deck_has_each_name_once_with_its_entry_line():
     d = _js("edgeDeck", BOARD)
     assert [x["ticker"] for x in d][:2] == ["ONN", "BOX"] and len(d) == 12
