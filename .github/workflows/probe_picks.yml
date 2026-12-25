@@ -1,65 +1,26 @@
 name: Picks Pipeline Phase-1 Probe
-# ONE-SHOT validation run — do NOT schedule; trigger manually via workflow_dispatch.
-# Purpose: validate all 84 Finviz screener columns return populated on an
-# anonymous/headless Azure client, and measure real page count / daily fetch
-# volume for VP sign-off before the daily collect_picks.yml job turns on.
-#
-# GitHub Actions runs on Azure IPs, which Cloudflare allows through
-# (unlike Google Cloud IPs used in the cloud Claude env which get cf-mitigated).
-#
-# After running: review the "Probe run output" step logs.
-#   - Confirm PROBE PASSED
-#   - Note the row count for Semiconductors and the fetch-budget projection
-#   - VP signs off → Phase 2 (collect_picks.py + daily job) begins
+# Throwaway branch (GROWTH-LIST): does data.sec.gov answer GitHub's runners? Reads only, commits nothing.
 on:
   workflow_dispatch:
-    inputs:
-      group:
-        description: "Industry name to probe (default: Semiconductors)"
-        required: false
-        default: "Semiconductors"
-permissions:
-  contents: write
-env:
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+permissions: {}
 jobs:
   probe:
     runs-on: ubuntu-22.04
-    timeout-minutes: 15
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Install dependencies
+      - name: Ask data.sec.gov for three files
         run: |
-          pip install -r requirements.txt
-          # CI-FAST-CHROMIUM: apt (--with-deps) only if Chromium won't launch; the runner
-          # image already has its libraries and the apt mirror sometimes takes 6+ min.
-          playwright install chromium
-          if ! python -c "from playwright.sync_api import sync_playwright as s; p = s().start(); p.chromium.launch().close(); p.stop()"; then
-            echo "::warning::Chromium launch failed; installing system libraries with apt"
-            playwright install-deps chromium
-          fi
-      - name: Probe run
-        id: probe
-        env:
-          PROBE_PAGE_DELAY: "3"
-        run: |
-          python scripts/probe_picks.py --group "${{ github.event.inputs.group || 'Semiconductors' }}"
-      - name: Upload raw HTML on parse failure
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: probe-debug-html
-          path: data/picks/debug_html/
-          if-no-files-found: ignore
-      - name: Commit golden header fixture
-        if: steps.probe.outcome == 'success'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add tests/fixtures/probe_header_84col.txt
-          git diff --cached --quiet || git commit -m "test: commit golden 84-col header from Phase-1 probe"
-          git pull --rebase
-          git push
+          python3 - <<'PY'
+          import time, urllib.request
+          bad = 0
+          for p in ("api/xbrl/frames/us-gaap/Revenues/USD/CY2026Q3.json", "submissions/CIK0000320193.json", "api/xbrl/companyfacts/CIK0000320193.json"):
+              t = time.time()
+              try:
+                  r = urllib.request.urlopen(urllib.request.Request("https://data.sec.gov/" + p, headers={"User-Agent": "stock-research-script/1.0"}), timeout=60)
+                  print(p, r.status, len(r.read()), "bytes", round(time.time() - t, 1), "s")
+              except Exception as x:
+                  bad += 1
+                  print(p, "FAILED", x)
+              time.sleep(1)
+          raise SystemExit(bad)
+          PY
