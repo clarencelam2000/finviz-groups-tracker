@@ -224,6 +224,9 @@ def test_usual_range_is_read_from_past_records_of_the_same_length():
     lo, hi = sorted((w["21"][2], w["34"][2]))
     assert lo <= eb.usual(w, 27)[2] <= hi + 0.01 and eb.usual(w, 9999) == eb.usual(w, 500)
     assert eb.usual(None, 5) is None and eb.usual(w, 0) is None
+    rl = BACKTEST["edges"]["rl"]["window"]
+    short = min(map(int, rl))
+    assert eb.usual(rl, short - 1) is None and eb.usual(rl, short), "no range borrowed from a longer record"
     for e, b in BACKTEST["edges"].items():
         assert all(v[1] < v[0] < v[2] for v in b["window"].values()), e
 
