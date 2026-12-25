@@ -1,6 +1,20 @@
 {
-  "current": "2026.12.25.4",
+  "current": "2026.12.26",
   "releases": [
+    {
+      "version": "2026.12.26",
+      "date": "2026-12-26",
+      "title": "Checklist: results on companies as they were",
+      "tag": "fix",
+      "tab": "picks",
+      "go": "#picks",
+      "why": "The checklist was tested on today's stock list, which had already picked the winners. On the stocks you could have bought at the time, it made much less.",
+      "notes": [
+        "Picks: 5 or 6 of 6 checks made +0.41R a trade, 4 or fewer −0.08R. It said +1.44R and −0.06R",
+        "Picks: 0.5% risk on 5 or 6 checks and 0.1% on the rest made 0.7% a year; holding QQQ made 17.6%. It said 20.8%",
+        "Picks: the line adds how it did without 2020, the year that made most of it, and in 2008–17"
+      ]
+    },
     {
       "version": "2026.12.25.4",
       "date": "2026-12-25",
