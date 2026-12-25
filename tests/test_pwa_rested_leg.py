@@ -11,6 +11,15 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 INDEX = ROOT / "docs" / "index.html"
+RERUN = json.loads((INDEX.parents[1] / "knowledge" / "dated_universe" / "top_rs.json").read_text())["dated"]      # companies as they were (DATED-UNIVERSE-RERUN)
+
+
+def _R(v):
+    return ("" if abs(v) < .005 else "−" if v < 0 else "+") + f"{abs(v):.2f}R"
+
+
+H, B = RERUN["RESTED_HISTORY"], RERUN.get("RESTED_BO", {})
+Q = H["quiet"]
 EX = json.loads((ROOT / "tests" / "fixtures" / "rested_leg_examples.json").read_text())
 
 _HARNESS = r"""
@@ -24,7 +33,7 @@ const state = { radarWaves: ctx.waves || null, radarData: null, marketState: ctx
 function guideInfoBtn(id) { return '<i data-guide="' + id + '"></i>'; }
 function loadRadarWaves() { return Promise.resolve(); }
 function loadMarketState() { return Promise.resolve(); }
-const api = eval(grabFn('escapeHtml') + s.slice(a, b) + ';({restedChipHtml, restedCardHtml, restedTodayHtml, restedRadar, restedQqqOn, restedChartLevels, restedOverlay, restedState, restedLevels, restedItemFor, restedBreakoutLine, restedLookFor, restedWhyText})');
+const api = eval(s.match(/const EARLY_YEARS = \{[\s\S]*?\};/)[0] + grabFn('escapeHtml') + s.slice(a, b) + ';({restedChipHtml, restedCardHtml, restedTodayHtml, restedRadar, restedQqqOn, restedChartLevels, restedOverlay, restedState, restedLevels, restedItemFor, restedBreakoutLine, restedLookFor, restedWhyText})');
 const v = api[fn];
 console.log(JSON.stringify(typeof v === 'function' ? v(...args) : v));
 """
@@ -66,20 +75,20 @@ def test_card_forming_quiet_says_what_to_look_for_and_the_honest_history():
     assert "What to look for" in h and "Wait for the trigger" in h
     for k, p in ITEMS["AXTI"]["lines"].items():
         assert f"${p:.2f}" in h                       # every trigger line as a price
-    assert "+6.5R</b> average" in h and "−1R</b> typical trade" in h and "4 in 5" in h   # never the average alone
-    assert "2020 and 2025 made most of it" in h and "Longest losing run: 48" in h
+    assert f"{_R(Q['r'])}</b> average" in h and "−1R</b> typical trade" in h and f"<b>{Q['won']}</b> won" in h   # never the average alone
+    assert f"outside 2020 the average was <b>{_R(Q['otherYearsR'])}</b>" in h and f"Longest losing run: {Q['longestLosingRun']}" in h
     assert "not a forecast" in h and "openLab('stockbee-rested')" in h
     assert "size" in h and "shares" not in h       # says nothing about size; gives no sizing
 
 
 def test_card_heavy_triggered_off_and_running():
     heavy = _js("restedCardHtml", "FIGS", waves=WAVES, ms=ON)
-    assert "+0.78R a trade" in heavy and "+6.5R" not in heavy
+    assert f"{_R(H['heavy']['r'])} a trade" in heavy and _R(Q["r"]) not in heavy
     trig = _js("restedCardHtml", "HYMC", waves=WAVES, ms=ON)
     assert "Triggered at the Dec 18 close" in trig and f"${ITEMS['HYMC']['stop']:.2f}" in trig
     assert "next open" in trig and "today" not in trig.split("What to look for")[1].split("Tested exit")[0]
     off = _js("restedCardHtml", "AXTI", waves=WAVES, ms=OFF)
-    assert "+0.04R a trade" in off and "+6.5R" not in off
+    assert f"{_R(H['off']['r'])} a trade" in off and _R(Q["r"]) not in off
     run = _js("restedCardHtml", "NTSK", waves=WAVES, ms=ON)
     assert "Not a setup yet" in run and "What to look for" not in run
 
@@ -127,17 +136,15 @@ def test_chart_levels_and_overlay():
 
 
 def test_review_fixes_unknown_market_unknown_volume_and_cut():
-    # Market state not loaded: the quiet card must not show the QQQ-on figures (+6.47R) as if the switch were on.
+    # Market state not loaded: the quiet card must not show the QQQ-on figures as if the switch were on.
     nomkt = _js("restedCardHtml", "AXTI", waves=WAVES)
-    assert "Market state not loaded yet" in nomkt and "+5.93R a trade" in nomkt and "+6.5R" not in nomkt
+    assert "Market state not loaded yet" in nomkt and f"{_R(H['quietAny']['r'])} a trade" in nomkt and f"{_R(Q['r'])}</b> average" not in nomkt
     # Missing volume read: its own state, never called heavy.
     nov = {**ITEMS["FIGS"], "vdu": None, "quiet": False}
     w = {**WAVES, "rested": {**WAVES["rested"], "items": {**ITEMS, "FIGS": nov}}}
     chip = _js("restedChipHtml", "FIGS", waves=w, ms=ON)
     assert "volume unknown" in chip and "heavy" not in chip
     assert "volume read is missing" in _js("restedCardHtml", "FIGS", waves=w, ms=ON)
-    # The quiet history shows what is left without the best tenth of trades.
-    assert "without the best 10% of trades the rest averaged" in _js("restedCardHtml", "AXTI", waves=WAVES, ms=ON).lower()
 
 
 def test_review_fixes_ticker_mapping_and_leg_order():
@@ -154,9 +161,10 @@ def test_review_fixes_ticker_mapping_and_leg_order():
 def test_v2_entry_facts():
     # STOCKBEE-V2 (ledger rows 130-131): measured on quiet rests with QQQ above its 200-day only
     forming = _js("restedCardHtml", "AXTI", waves=WAVES, ms=ON)
-    assert "buy-stop over the trigger day's high" in forming and "about 30% less R a trade (+4.6R vs +6.5R)" in forming
+    o = H["entry"]["over"]
+    assert "buy-stop over the trigger day's high" in forming and f"made {_R(o['r'])} a trade over {o['n']} trades, against {_R(Q['r'])} over {Q['n']} at the close" in forming
     trig = _js("restedCardHtml", "HYMC", waves=WAVES, ms=ON)
-    assert "almost all of the gains" in trig and "Selling those early still tested worse" in trig
+    assert f"made {_R(o['closeR'])} a trade ({o['n']})" in trig and _R(H["entry"]["never"]["r"]) in trig
     # not on heavy volume (a buy-stop did better there), QQQ below its 200-day, or market unknown
     assert "buy-stop" not in _js("restedCardHtml", "FIGS", waves=WAVES, ms=ON)
     assert "buy-stop" not in _js("restedCardHtml", "AXTI", waves=WAVES, ms=OFF)
@@ -176,10 +184,10 @@ BO_WAVES = {"schema": 8, "rested": {"date": "2026-12-18", "items": {"AXTI": BO, 
 def test_breakout_line_only_for_top10_with_levels():
     line = _js("restedBreakoutLine", BO, True, 10, "2026-12-18")
     assert "Or a breakout" in line and "$12.50" in line and "$11.20" in line and "0.85 ATR" in line and "Dec 18" in line
-    assert "+2.0R a trade" in line and "436 trades" in line and "QQQ below" not in line and "+4.4R" in line and "2020 and 2025" in line
+    assert f"{_R(B['r'])} a trade" in line and f"{B['n']} trades" in line and "QQQ below" not in line and _R(B["pullback"]) in line and "2020" in line
     assert "QQQ below" not in _js("restedBreakoutLine", BO, None, 10, "2026-12-18")                  # market unknown
     assert _js("restedBreakoutLine", dict(BO, carried=1), True, 10, None) == ""                     # held over, not labelled tonight
-    assert "made about nothing" in _js("restedBreakoutLine", BO, False, 10, "2026-12-18")
+    assert f"QQQ below its 200-day: {_R(B['offR'])}" in _js("restedBreakoutLine", BO, False, 10, "2026-12-18")
     assert _js("restedBreakoutLine", dict(BO, rsk=11), True, 10, None) == ""          # outside the top 10
     assert _js("restedBreakoutLine", {k: v for k, v in BO.items() if k != "bo"}, True, 10, None) == ""   # older file: no level
     assert _js("restedBreakoutLine", RUNNING | {"rsk": 1, "bo": 1.0, "bol": 0.9}, True, 10, None) == ""

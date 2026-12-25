@@ -1,5 +1,7 @@
 # Leader edges: early emergence, ex-leader comebacks, group 200-day trend (LEADER-EDGES, 2026-12-24)
 
+**Read with `dated-universe-rerun-2026-12.md` (2026-12-25).** The R figures here used today's stock list for past years. Rerun on companies as they were, most levels drop; the old and new figures stand side by side there, and the app shows the new ones.
+
 Three findings of the leader green-flag study (`knowledge/leader-greens-2026-12.md` options 2, 3 and 4) turned into live
 rules, retested through honest entries only, and built into the app the same day. Every definition, threshold, list size
 and tuning here is **ours** unless marked **owner**. Owner rules used: the U&R stop 0.1 ATR under the entry day's low

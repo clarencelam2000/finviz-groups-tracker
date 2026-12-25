@@ -1,5 +1,7 @@
 # Winners vs losers: what sets them apart in the reclaims and 21EMA undercuts (WINNERS-LOSERS, 2026-12-23)
 
+**Read with `dated-universe-rerun-2026-12.md` (2026-12-25).** The R figures here used today's stock list for past years. Rerun on companies as they were, most levels drop; the old and new figures stand side by side there, and the app shows the new ones.
+
 Owner ask: "look at what makes winners vs losers within these new findings - any features that separate win vs loss? And
 similarities between winners and differentiation vs losers? … I wonder if we can keep a long running features list."
 The list is `knowledge/feature-library.md` + `scripts/feature_library.py`.

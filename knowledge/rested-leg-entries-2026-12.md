@@ -1,5 +1,7 @@
 # Rested leg: entries that don't need a dip (2026-12-21)
 
+**Read with `dated-universe-rerun-2026-12.md` (2026-12-25).** The R figures here used today's stock list for past years. Rerun on companies as they were, most levels drop; the old and new figures stand side by side there, and the app shows the new ones.
+
 Research only. Script: `scripts/analyze_rested_leg_entries.py`; output `knowledge/rested_leg/entries_out.txt`
 (sections 0, A–J) and `entries.json`. Ledger rows 136–147 [m]. Charts: the examples artifact's new
 **Missed winners** page (setups that never dipped, and setups stopped first that then rose, with the

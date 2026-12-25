@@ -23,7 +23,7 @@ const grabFn = f => { const i = s.indexOf('\n    function ' + f + '('); if (i < 
 const window = {}, state = { edgeBoard: null };
 function guideInfoBtn(id) { return '<i data-guide="' + id + '"></i>'; }
 const [fn, args] = JSON.parse(process.argv[2]);
-const api = eval(grabFn('escapeHtml') + s.slice(a, b) + ';({edgeBoardHtml, edgeScoreHtml, edgeDeck, ebScoreText, ebRows, ebAlso, ebData, ebEdges: () => { const G = ebEdges(); return Object.fromEntries(Object.keys(G).map(k => [k, { ...G[k], six: G[k].mark("6"), box: G[k].mark("lead10|with") }])); }, LEADER_EDGES, LEADER_HEALTH_SCORE, STACK_GRID, RECLAIM_HISTORY, RESTED_HISTORY})');
+const api = eval(grabFn('escapeHtml') + s.slice(a, b) + ';({edgeBoardHtml, edgeScoreHtml, edgeDeck, ebScoreText, ebRows, ebAlso, ebData, ebEdges: () => { const G = ebEdges(); return Object.fromEntries(Object.keys(G).map(k => [k, { ...G[k], six: G[k].mark("6"), box: G[k].mark("lead10|with") }])); }, LEADER_EDGES, LEADER_HEALTH_SCORE, STACK_GRID, RECLAIM_HISTORY, RESTED_HISTORY, LEADER_HEALTH_HISTORY})');
 const v = api[fn];
 console.log(JSON.stringify(typeof v === 'function' ? v(...args) : v));
 """
@@ -71,7 +71,7 @@ def _text(h):
 def test_groups_names_and_prices():
     h, t = _html(), _text(_html())
     assert "Live edges for Mon, Dec 28" in t and "11 stocks with a tested entry still ahead, 1 whose entry came last session" in t
-    assert re.findall(r'eb-group[^>]*data-edge="(\w+)"', h) == ["rl", "st_u", "lh3", "em", "st_b", "fl", "rc"], "best-tested first; take-offs aren't listed"
+    assert re.findall(r'eb-group[^>]*data-edge="(\w+)"', h) == ["lh3", "em", "st_b", "st_u", "rl", "fl", "rc"], "highest tested R first; take-offs aren't listed"
     assert "TOP" not in t.split("Live record")[0]
     em = h.split('eb-group mt-2 pt-2 border-t border-slate-700/60" data-edge="em">')[1].split("eb-more")[0]
     assert re.findall(r'data-sym="(\w+)"', em) == ["EM7", "EM6", "EM5", "EM4", "EM3", "EM2"], "nearest first, six shown"
@@ -99,7 +99,9 @@ def test_numbers_are_the_ones_on_each_edges_card():
     assert all(y in G["lh3"]["res"] for y, r in s["by"].items() if r < 0)
     r, n = K["undercuts"]["lead10"]["with"]
     assert G["st_u"]["box"] == f"#1, RS top 10 · With SPY: +{r:.2f}R ({n:,})"
-    assert "+0.80R a trade (2,521), 0–2 flags +0.31R" in G["lhg"]["res"]
+    by = _js("LEADER_HEALTH_HISTORY")["by"]
+    mix = lambda g: sum(x["r"] * x["tn"] for x in g) / sum(x["tn"] for x in g)  # noqa: E731
+    assert f"+{mix(by[3:]):.2f}R a trade ({by[3]['tn'] + by[4]['tn']:,}), 0–2 flags +{mix(by[:3]):.2f}R" in G["lhg"]["res"]
     boxes = [K["breaks"][p][m][0] for p, m in eb.MAP_BOXES]
     assert f"+{min(boxes):.2f}R to +{max(boxes):.2f}R" in G["st_b"]["res"]
 
@@ -128,11 +130,12 @@ def test_facts_only_and_neutral_colours():
 
 
 def test_the_tape_line_reads_each_studys_own_split():
+    R = lambda v: f"{'' if abs(v) < .005 else '−' if v < 0 else '+'}{abs(v):.2f}R"  # noqa: E731
     E, S = _js("LEADER_EDGES"), _js("LEADER_HEALTH_SCORE")
     down, up = _text(_html(qqq=False)), _text(_html(qqq=True))
     f = E["em"]["e"]["pdh"]["flag"]
-    assert f"QQQ is under its 200-day: there +{f['down']:.2f}R , over it +{f['up']:.2f}R." in down
-    assert f"QQQ is over its 200-day: there +{S['tape']['up']['r3']:.2f}R , under it +{S['tape']['down']['r3']:.2f}R." in up
+    assert f"QQQ is under its 200-day: there {R(f['down'])} , over it {R(f['up'])}." in down
+    assert f"QQQ is over its 200-day: there {R(S['tape']['up']['r3'])} , under it {R(S['tape']['down']['r3'])}." in up
     assert "its 200-day: there" not in _text(_html()), "no market read, no line"
 
 
@@ -141,15 +144,15 @@ def test_empty_or_unknown_board():
     assert "No stock has a tested entry tonight." in _text(_html(board={**BOARD, "rows": []}))
 
 
-def test_the_section_says_its_backtests_read_too_high():
-    assert "too high, perhaps double" in _text(_html())
-    assert "too high" not in _text(_html(board={**BOARD, "rows": []}))
+def test_the_too_high_caveat_is_gone_since_the_rerun():
+    """The figures are on companies as they were since DATED-UNIVERSE-RERUN (2026-12-25), so the line that said to read them as too high went."""
+    assert "too high" not in _text(_html())
 
 
 def test_deck_has_each_name_once_with_its_entry_line():
     d = _js("edgeDeck", BOARD)
-    assert [x["ticker"] for x in d][:2] == ["ONN", "BOX"] and len(d) == 12
-    assert d[1]["levels"] == [{"p": 9.9, "label": "Dip line", "cls": "text-slate-200"}]
+    assert [x["ticker"] for x in d][0] == "BOX" and len(d) == 12
+    assert d[0]["levels"] == [{"p": 9.9, "label": "Dip line", "cls": "text-slate-200"}]
 
 
 def test_todays_real_board_renders():

@@ -20,7 +20,7 @@ R = se.APP
 
 @pytest.fixture(scope="module")
 def trades():
-    return se.cell(pd.read_csv(ROOT / "knowledge/entries_exits/top30_trades.csv.gz", parse_dates=["date"]))
+    return se.cell(pd.read_csv(ROOT / "knowledge/dated_universe/top30_trades.csv.gz", parse_dates=["date"]))
 
 
 _HARNESS = r"""
@@ -31,7 +31,7 @@ const oneLine = f => { const i = s.indexOf('    function ' + f + '('); return s.
 const [fn, args, waves] = JSON.parse(process.argv[2]);
 const state = { radarWaves: waves }, window = {};
 const guideInfoBtn = id => '<i data-guide="' + id + '"></i>';
-const api = eval(grab('escapeHtml') + oneLine('_rlDay') + s.slice(s.indexOf('    const NYSE_HOLIDAYS = '), s.indexOf('    // Local-calendar date ->')) + grab('barsLastIsOpen') + grab('nyseNextSession') + grab('nyseSessionOver') + s.slice(a, b)
+const api = eval(s.match(/const EARLY_YEARS = \{[\s\S]*?\};/)[0] + grab('escapeHtml') + oneLine('_rlDay') + s.slice(s.indexOf('    const NYSE_HOLIDAYS = '), s.indexOf('    // Local-calendar date ->')) + grab('barsLastIsOpen') + grab('nyseNextSession') + grab('nyseSessionOver') + s.slice(a, b)
   + ';({STACK_GRID, STACK_ALL, STACK_DIP, STACK_BEST, STACK_SHAPE, stackData, stackSorted, stackLines, stackLineText, stackMove, stackTodayHtml, stackDeck, stackCardHtml, stackChipHtml, stackDipText})');
 console.log(JSON.stringify(typeof api[fn] === 'function' ? api[fn](...args) : api[fn]));
 """
@@ -52,7 +52,7 @@ def _it(**kw):
 RULES = {"list_n": 30, "top": 10, "with": .5, "own": .2, "sessions": 60, "share": .4, "ext_max_atr": 4.0}
 RD = {"date": "2026-12-21", "rules": RULES, "sign": {}, "names": {
     "NOPE": _it(k=2, p="rest", pl=3, l="own", corr=.1, was=None),
-    "BEST": _it(), "UP": _it(k=9, l="mid", corr=.4, was=["lead", "mid"], u9=2, c=105.0),
+    "BEST": _it(), "UP": _it(k=9, l="mid", corr=.4, was=["rest", "mid"], u9=2, c=105.0),
     "FAR": _it(k=1, ext=5.2), "LONE": _it(k=3, p=None, pl=None, n=2)}}
 
 
@@ -72,7 +72,7 @@ def test_radar_uses_the_studies_levels():
 def test_check_figure(trades):
     x = se.pick(trades, "u21")
     x = x[x.p == "lead10"]
-    assert len(x) == 726 and round(x[R].mean(), 2) == 1.27
+    assert len(x) == 697 and round(x[R].mean(), 2) == .52         # before the rerun on companies as they were: 726 at +1.27R
 
 
 # ── The app's copy of the numbers ────────────────────────────────────────────
@@ -116,8 +116,9 @@ def test_card_opens_on_the_best_box_and_counts_names():
     h = _js("stackTodayHtml", RD, "undercuts", None, False)
     assert h.count('class="stack-cell') == 9 and re.search(r'data-cell="lead10\|with" aria-pressed="true"', h)
     assert 'data-sym="BEST"' in h and 'data-sym="NOPE"' not in h and "Moved to a better box tonight: UP" in h
-    assert "+3.10R a trade over 442 trades, whole list +0.34R" in h and "2 of 5 not placed" in h and "▶ Flip 3 charts" in h
-    assert "Without AXTI, its biggest: +1.43R, list +0.24R" in h and "winners +18.1R" in h
+    b = _js("STACK_GRID")["undercuts"]["lead10"]["with"]
+    assert f"+{b[0]:.2f}R a trade over {b[1]} trades, whole list +{_js('STACK_ALL')['undercuts']:.2f}R" in h and "2 of 5 not placed" in h and "▶ Flip 3 charts" in h
+    assert "Without VRT, its biggest: +0.61R, list +0.08R" in h and "winners +11.5R" in h
     assert 'data-sym="NOPE"' in _js("stackTodayHtml", RD, "breaks", "rest|own", False)
     assert "Prices end Dec 21" in _js("stackTodayHtml", RD, "breaks", None, True)
 
@@ -146,7 +147,7 @@ def test_chip_is_one_and_falls_back():
 
 
 def test_dip_line_only_after_a_close_under_the_9ema():
-    assert _js("stackDipText", _it()) == "" and "+1.35R" in _js("stackDipText", _it(u9=2)) and _js("stackDipText", _it(u9=2, up=0)) == ""
+    assert _js("stackDipText", _it()) == "" and "+0.19R, straight down +0.51R" in _js("stackDipText", _it(u9=2)) and _js("stackDipText", _it(u9=2, up=0)) == ""
 
 
 def test_moves_and_deck():
