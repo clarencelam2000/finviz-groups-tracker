@@ -8,6 +8,11 @@ from pathlib import Path
 import pytest
 
 INDEX = Path(__file__).resolve().parent.parent / "docs" / "index.html"
+RERUN = json.loads((INDEX.parents[1] / "knowledge" / "dated_universe" / "top_rs.json").read_text())["dated"]      # companies as they were (DATED-UNIVERSE-RERUN)
+
+
+def _R(v):
+    return ("−" if v < 0 else "+") + f"{abs(v):.2f}R"
 _HARNESS = r"""
 const s = require('fs').readFileSync(process.argv[1], 'utf8');
 const a = s.indexOf('    // ── RECLAIM-CARD (owner yes'), b = s.indexOf('    // ── STACKED-EDGES (owner ask');
@@ -44,7 +49,8 @@ def test_card_lists_reclaims_then_the_nearest_watch_names():
 
 def test_card_shows_the_result_beside_its_baseline_and_no_advice():
     h = _js("reclaimTodayHtml", RD, False)
-    assert "+0.25R</b> a trade, against +0.08R" in h and "+0.11R against −0.06R" in h and "+0.23R against −0.02R" in h
+    c = RERUN["RECLAIM_HISTORY"]
+    assert f"{_R(c['r'])}</b> a trade, against {_R(c['base'])}" in h and f"{_R(c['r22'])} against {_R(c['base22'])}" in h and f"{_R(c['open'])} against {_R(c['openBase'])}" in h
     assert "stop at the day's low, the app's exits" in h
     assert not any(w in h.lower() for w in ("skip", "avoid", "size", "should", "nan", "undefined"))
 
@@ -79,9 +85,10 @@ def test_chart_draws_nothing_for_other_stocks_or_an_old_radar():
 
 
 def test_industry_chip_only_for_tonights_list_leaders():
+    I = RERUN["IND_FIRST_HISTORY"]  # noqa: E741
     h = _js("indFirstChipHtml", "brk.b", waves={"reclaims": RD})
-    assert "#1 in industry" in h and "Insurance - Diversified" in h and "+0.91R" in h and "−0.15R" in h
-    assert "RS top 10</span>" not in h and "+1.27R" in h                # a file from before first_top
+    assert "#1 in industry" in h and "Insurance - Diversified" in h and _R(I["r"]) in h and _R(I["rest"]) in h
+    assert "RS top 10</span>" not in h and _R(I["top"]) in h                # a file from before first_top
     assert "#1 in industry · RS top 10</span>" in _js("indFirstChipHtml", "brk.b", waves={"reclaims": {**RD, "first_top": ["BRK-B"]}})
     assert "RS top 10</span>" not in _js("indFirstChipHtml", "brk.b", waves={"reclaims": {**RD, "first_top": []}})
     assert _js("indFirstChipHtml", "ANF", waves={"reclaims": RD}) == "" and _js("indFirstChipHtml", "ANF", waves=False) == ""
@@ -89,7 +96,7 @@ def test_industry_chip_only_for_tonights_list_leaders():
 
 def test_own_moves_chip_shows_the_number_and_both_results():
     h = _js("ownMovesChipHtml", "brk.b", waves={"reclaims": {**RD, "own": {"BRK-B": -0.04}}})
-    assert ">Moves on its own −0.04</span>" in h and "−0.04 correlation" in h and "−0.27R a trade (4,070), the rest +0.23R" in h
+    assert ">Moves on its own −0.04</span>" in h and "−0.04 correlation" in h and (lambda o: f"{_R(o['brk'])} a trade ({o['nBrk']:,}), the rest {_R(o['brkRest'])}")(RERUN["OWN_MOVES_HISTORY"]) in h
     assert "NaN" not in h and "0.00 correlation" in _js("ownMovesChipHtml", "A", waves={"reclaims": {**RD, "own": {"A": 0}}})
     assert _js("ownMovesChipHtml", "ANF", waves={"reclaims": {**RD, "own": {"BRK-B": .1}}}) == ""
     assert _js("ownMovesChipHtml", "ANF", waves={"reclaims": RD}) == "" and _js("ownMovesChipHtml", "ANF", waves=False) == ""

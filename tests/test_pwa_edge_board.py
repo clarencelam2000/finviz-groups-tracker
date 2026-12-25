@@ -141,9 +141,9 @@ def test_empty_or_unknown_board():
     assert "No stock has a tested entry tonight." in _text(_html(board={**BOARD, "rows": []}))
 
 
-def test_the_section_says_its_backtests_read_too_high():
-    assert "too high, perhaps double" in _text(_html())
-    assert "too high" not in _text(_html(board={**BOARD, "rows": []}))
+def test_the_too_high_caveat_is_gone_since_the_rerun():
+    """The figures are on companies as they were since DATED-UNIVERSE-RERUN (2026-12-25), so the line that said to read them as too high went."""
+    assert "too high" not in _text(_html())
 
 
 def test_deck_has_each_name_once_with_its_entry_line():

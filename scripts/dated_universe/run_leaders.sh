@@ -19,4 +19,6 @@ run score "$D/next/score" analyze_score.py
 run edge1 "$D/next/edges" edge1_emergence.py
 run edge2 "$D/next/edges" edge2_fallen.py
 run edge3 "$D/next/edges" edge3_groups.py
+run edge3_ic "$D/next/edges" edge3_ic_check.py
+run edge3_themes "$D/next/edges" edge3_themes.py
 echo "failed:${fail:- none}" | tee -a "$D/log/steps"

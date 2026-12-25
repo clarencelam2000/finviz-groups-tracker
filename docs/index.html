@@ -2993,8 +2993,8 @@
     // undercut-and-rally buys, 2018-26, on companies as they were each evening: knowledge/dated_universe/top_rs.json (scripts/dated_universe/to_app.py
     // writes it here, tests/test_dated_universe.py holds them equal). hi = 5 or 6 of 6, lo = 4 or fewer; r22 = since 2022. Before the rerun: +1.44R vs −0.06R.
     const TOP_RS_CHECKS_HISTORY = {
-      hi: { n: 1983, r: 0.62, win: 12, avgWin: 14.3, avgLoss: 1.2, r22: 0.27, noBest3: 0.42 },
-      lo: { n: 8771, r: -0.01, r22: -0.07 },
+      hi: { n: 2000, r: 0.65, win: 12, avgWin: 14.5, avgLoss: 1.2, r22: 0.26, noBest3: 0.46 },
+      lo: { n: 8766, r: 0.03, r22: -0.08 },
       yearsBetter: 5,
       years: 9,
       losingYears: '2018, 2021, 2022, 2026',
@@ -3273,10 +3273,10 @@
       list: 'Top 30 RS',
       exit: '50 SMA exit',
       span: '2018–26',
-      pdh: { r: -0.6, listR: -0.02, n: 501, win: 10, listWin: 17, avgWin: 3.7, listAvgWin: 5.0, big: 1.0, listBig: 2.3, edgeH1: -0.67, edgeH2: -0.5, runs: 13, years: '4 of 4' },
-      uar: { r: -0.77, listR: 0.08, n: 224, win: 9, listWin: 14, big: 0.9, listBig: 3.0 },
-      curve: [[55, -0.51, true], [60, -0.59, true], [65, -0.51, false], [70, -0.58, false], [75, -0.64, false], [80, -0.35, false]],
-      topN: [[10, -0.21], [20, -0.45], [30, -0.58], [50, -0.59]],
+      pdh: { r: -0.6, listR: -0.01, n: 509, win: 10, listWin: 17, avgWin: 3.8, listAvgWin: 5.0, big: 1.0, listBig: 2.4, edgeH1: -0.68, edgeH2: -0.48, runs: 13, years: '4 of 4' },
+      uar: { r: -0.79, listR: 0.1, n: 227, win: 9, listWin: 14, big: 0.9, listBig: 3.1 },
+      curve: [[55, -0.53, true], [60, -0.62, true], [65, -0.54, false], [70, -0.58, false], [75, -0.63, false], [80, -0.41, false]],
+      topN: [[10, -0.22], [20, -0.51], [30, -0.58], [50, -0.61]],
     };
     const QQQ_OB_TITLE = 'QQQ overbought after a long calm run';
     // Pure: market_state doc → the read, or null when the file predates it.
@@ -3336,18 +3336,18 @@
     // Billboard only).
     const QQQ_PB_TITLE = 'QQQ pullback above its 200-day';
     const QQQ_PB_TESTED = {
-      pdh: { r: 0.38, listR: -0.02, n: 5429, win: 20, listWin: 17, big: 4.1, listBig: 2.3, no2020: [0.13, -0.16] },
-      uar: { r: 0.46, listR: 0.08, n: 2198, win: 16, listWin: 14, big: 4.5, listBig: 3.0, no2020: [0.34, -0.03] },
+      pdh: { r: 0.41, listR: -0.01, n: 5474, win: 19, listWin: 17, big: 4.2, listBig: 2.4, no2020: [0.15, -0.15] },
+      uar: { r: 0.56, listR: 0.1, n: 2163, win: 17, listWin: 14, big: 4.9, listBig: 3.1, no2020: [0.45, 0.0] },
       years: '6 of 9',
       neighbours: 12,
-      pdhClear: 8,
-      uarClear: 4,
+      pdhClear: 9,
+      uarClear: 5,
       runs: 30,
       under200: [-0.21, -0.19],
-      noPullback: [-0.11, 0.04],
-      behind: [[2019, 2021, 2022], [2020, 2021, 2025]],
+      noPullback: [-0.12, 0.03],
+      behind: [[2019, 2021, 2022], [2021, 2025]],
       lost: [2021, 2026],
-      topN: [[10, 0.31, 0.03, 0.45, 0.12], [20, 0.38, -0.03, 0.38, 0.03], [30, 0.38, -0.02, 0.46, 0.08], [50, 0.42, -0.03, 0.54, 0.05]],
+      topN: [[10, 0.36, 0.06, 0.52, 0.12], [20, 0.42, 0.01, 0.43, 0.07], [30, 0.41, -0.01, 0.56, 0.1], [50, 0.45, -0.02, 0.55, 0.05]],
     };
     // Pure: market_state doc → the read, or null when the file predates it.
     function qqqPbRead(ms) {
@@ -3384,7 +3384,7 @@
           <div class="text-xs font-semibold text-slate-200 pt-1">By list size, R per trade: sign on (whole list)</div>
           <div class="grid grid-cols-3 gap-y-1 text-[0.7rem]"><span></span><span class="${c} text-slate-400">Prior-day-high</span><span class="${c} text-slate-400">Undercut & rally</span>
             ${T.topN.map(([n, a, al, b, bl]) => `<span>Top ${n}</span><span class="${c}">${_obR(a)} (${_obR(al)})</span><span class="${c}">${_obR(b)} (${_obR(bl)})</span>`).join('')}</div>
-          <div class="text-[0.6rem] text-slate-500">On the Top 10 both gaps are small enough to be luck; on the others they aren't.</div>
+          <div class="text-[0.6rem] text-slate-500">On the Top 10 the gap for breaks is small enough to be luck; the others aren't.</div>
           <div class="text-xs font-semibold text-slate-200 pt-1">Nearby rules</div>
           <div class="text-[0.7rem] leading-snug">${T.neighbours} nearby rules (5–12% off, 0–60 sessions back, 100 to 250-day) all beat the list, ${T.pdhClear} of them by more than luck gives for breaks and ${T.uarClear} for undercut & rally.</div>
           <div class="text-xs font-semibold text-slate-200 pt-1">With the pieces apart</div>
@@ -3403,14 +3403,14 @@
     // entries / wideEntries = [ahead overall, ahead in both halves, entries tested]. Before the rerun: +0.47R vs +0.11R, +0.55R vs +0.30R.
     const LINKED_TITLE = 'Leaders are moving with the market';
     const LINKED_TESTED = {
-      pdh: { r: 0.38, listR: -0.01, off: -0.1, n: 4279, trim: 0.39, halves: [0.6, 0.34] },
-      uar: { r: 0.43, listR: 0.09, off: 0.02, n: 2335, trim: 0.1, halves: [0.49, 0.3] },
-      wide: { pdh: [0.34, -0.14], uar: [0.5, 0.0] },
-      behind: [[2021, 2026], [2018, 2021, 2022, 2024, 2026]],
-      runs: 40,
-      entries: [25, 21, 25],
-      wideEntries: [25, 21, 25],
-      trailed: ['21EMA U&R', '21EMA reclaim', 'RS line high before price', 'MACD cross'],
+      pdh: { r: 0.34, listR: -0.01, off: -0.09, n: 4312, trim: 0.31, halves: [0.55, 0.3] },
+      uar: { r: 0.58, listR: 0.11, off: 0.02, n: 2372, trim: 0.14, halves: [0.63, 0.46] },
+      wide: { pdh: [0.34, -0.12], uar: [0.57, 0.0] },
+      behind: [[2018, 2021, 2026], [2018, 2021, 2022, 2026]],
+      runs: 37,
+      entries: [24, 21, 25],
+      wideEntries: [24, 20, 25],
+      trailed: ['21EMA reclaim', 'RS line high before price', 'MACD cross', '10-week reclaim'],
     };
     function linkedRead(w) {
       const k = w && w.stack, s = k && k.sign, h = s && s.share;
@@ -3490,7 +3490,7 @@
                      ['Below its high', o.pct_below_high == null ? '–' : `${Number(o.pct_below_high).toFixed(1)}%`],
                      ['Since an 8% drop', o.sessions_since_drop == null ? '–' : `${o.since_drop_capped ? '>' : ''}${o.sessions_since_drop}`]],
         base: BILLBOARD_BASE,
-        tested: () => [['Prior-day-high breaks', QQQ_OB_TESTED.pdh.r, QQQ_OB_TESTED.pdh.listR, ''],
+        tested: () => [['Prior-day-high breaks', QQQ_OB_TESTED.pdh.r, QQQ_OB_TESTED.pdh.listR, 'could be luck at RSI 70, not at 55 or 60'],
                        ['Undercut & rally', QQQ_OB_TESTED.uar.r, QQQ_OB_TESTED.uar.listR, '']],
         needs: o => `Needs QQQ RSI(14) over ${o.rsi_level} (now ${Number(o.rsi14).toFixed(1)}) and more than ${o.calm_sessions} sessions since a close 8% off its high (now ${o.since_drop_capped ? 'over ' : ''}${o.sessions_since_drop}).`,
         lastOn: o => _lastOn(o, 'Last on in mid-2024.'),   // the study's last stretch, older than last_on reaches; update when the sign fires again
@@ -18008,14 +18008,14 @@
     const RESTED_MIN_SCHEMA = 8;
     const RESTED_LINE_LABEL = { pdl: 'prior low', e9: '9EMA', e10: '10EMA', e21: '21EMA', s50: '50-day' };
     const RESTED_HISTORY = {
-      all: { n: 719, r: 0.48 },
-      on: { n: 649, r: 0.57 },
-      quietAny: { n: 333, r: 1.15 },
-      quiet: { n: 304, r: 1.21, win: 11, won: '1 in 10', bigN: 1, big: '1 in 19', holdWeeks: 12, holdSessions: 47, rest: -1.27, otherYearsR: -0.71, otherYearsN: 180, losingYears: '2018, 2019, 2021, 2023, 2024, 2025', yearsWithTrades: 8, longestLosingRun: 121, top: 'NIO +172R, AXTI +51R, MRNA +45R', years: [[2018, -0.56, 9], [2019, -1.28, 6], [2020, 6.71, 76], [2021, -1.21, 67], [2022, null, 0], [2023, -1.15, 20], [2024, -1.18, 44], [2025, -0.29, 48], [2026, 1.17, 34]] },
-      heavy: { n: 386, r: -0.11, rNoTop5: -0.64, big: '1 in 35' },
-      off: { n: 70, r: -0.36 },
-      list: { n: 7190, r: 0.09 },
-      entry: { close: 0.48, open: 0.86, over: { n: 151, r: 1.28, closeR: 3.35 }, never: { n: 153, r: -0.9, win: 3 } },
+      all: { n: 721, r: 0.51 },
+      on: { n: 650, r: 0.6 },
+      quietAny: { n: 333, r: 1.25 },
+      quiet: { n: 303, r: 1.33, win: 12, won: '1 in 9', bigN: 1, big: '1 in 18', holdWeeks: 12, holdSessions: 45, rest: -1.25, otherYearsR: -0.54, otherYearsN: 182, losingYears: '2018, 2019, 2021, 2023, 2024, 2025', yearsWithTrades: 8, longestLosingRun: 114, top: 'NIO +172R, AXTI +51R, MRNA +45R', years: [[2018, -0.56, 9], [2019, -1.28, 6], [2020, 7.15, 72], [2021, -1.14, 68], [2022, null, 0], [2023, -1.15, 20], [2024, -0.59, 44], [2025, -0.31, 49], [2026, 1.18, 35]] },
+      heavy: { n: 388, r: -0.14, rNoTop5: -0.66, big: '1 in 39' },
+      off: { n: 71, r: -0.37 },
+      list: { n: 7255, r: 0.1 },
+      entry: { close: 0.51, open: 0.89, over: { n: 151, r: 1.32, closeR: 3.4 }, never: { n: 152, r: -0.73, win: 4 } },
     };
     // The breakout line (owner pick 2026-12-21, knowledge/rested-leg-entries-2026-12.md, ledger rows 137 and 145):
     // rested legs in the top 10 by RS with the 9/21 EMAs rising, a buy stop over the label day's high the next
@@ -18316,17 +18316,7 @@
     // sessions to a new high. Tested entry (E5): tn trades, r R a trade, md median R, win share, aw / al average win / loss, t3 = without
     // the best 3, h1 / h2 = 2018–21 / 2022–26, yp of yn years positive, big = share at 10R+, tr / tnn = stop ≤ 0.5 ATR.
     const LH_MIN_SCHEMA = 9;
-    const LEADER_HEALTH_HISTORY = {"first": "2018", "last": "2026", "events": 4989,
-      "all": {"n": 4989, "md": -1.0, "nh": 0.571, "fin": 0.316, "x2": 0.203, "rs90": 0.355, "days": 59, "tn": 4986, "r": 0.56, "win": 0.35, "aw": 3.54, "al": -1.02, "t3": 0.46, "h1": 0.68, "h2": 0.49, "yp": 9, "yn": 9, "big": 0.02, "tr": 1.26, "tnn": 2631},
-      "by": [{"n": 368, "md": -0.2, "nh": 0.369, "fin": 0.447, "x2": 0.088, "rs90": 0.071, "days": 132, "tn": 368, "r": 0.27, "win": 0.43, "aw": 2.01, "al": -1.08, "t3": 0.18, "h1": 0.15, "h2": 0.35, "yp": 7, "yn": 9, "big": 0.003, "tr": 0.85, "tnn": 201},
-        {"n": 1039, "md": -0.54, "nh": 0.476, "fin": 0.377, "x2": 0.083, "rs90": 0.111, "days": 104, "tn": 1038, "r": 0.35, "win": 0.41, "aw": 2.3, "al": -1.02, "t3": 0.26, "h1": 0.3, "h2": 0.38, "yp": 7, "yn": 9, "big": 0.011, "tr": 0.97, "tnn": 548},
-        {"n": 1060, "md": -1.0, "nh": 0.553, "fin": 0.333, "x2": 0.215, "rs90": 0.315, "days": 65, "tn": 1059, "r": 0.28, "win": 0.34, "aw": 2.82, "al": -1.01, "t3": 0.16, "h1": 0.37, "h2": 0.23, "yp": 6, "yn": 9, "big": 0.016, "tr": 0.79, "tnn": 536},
-        {"n": 1774, "md": -1.0, "nh": 0.633, "fin": 0.269, "x2": 0.269, "rs90": 0.491, "days": 41, "tn": 1773, "r": 0.73, "win": 0.31, "aw": 4.72, "al": -1.03, "t3": 0.48, "h1": 1.22, "h2": 0.49, "yp": 9, "yn": 9, "big": 0.027, "tr": 1.44, "tnn": 947},
-        {"n": 748, "md": -1.0, "nh": 0.704, "fin": 0.187, "x2": 0.331, "rs90": 0.58, "days": 32, "tn": 748, "r": 0.96, "win": 0.31, "aw": 5.23, "al": -1.0, "t3": 0.56, "h1": 0.9, "h2": 0.98, "yp": 6, "yn": 9, "big": 0.032, "tr": 2.08, "tnn": 399}],
-      // 3+ green and a stop within 0.5 ATR, daily bars; hourly = the review's check on 2024–26 hourly bars with the stop
-      // width a trader can see at the fill (the low so far): the study's headline item 2.
-      "tight3": {"r": 1.63, "n": 1346, "h1": 2.39, "h2": 1.31, "yp": 9, "yn": 9, "big": 0.042},
-      "hourly": {"r": 1.36, "n": 462, "daily": 1.98, "walked": 1.68, "less": "15–30%"} };
+    const LEADER_HEALTH_HISTORY = {"first":"2018","last":"2026","events":4989,"all":{"n":4989,"md":-1.0,"nh":0.571,"fin":0.316,"x2":0.203,"rs90":0.355,"days":59,"tn":4986,"r":0.56,"win":0.35,"aw":3.54,"al":-1.02,"t3":0.46,"h1":0.68,"h2":0.49,"yp":9,"yn":9,"big":0.02,"tr":1.26,"tnn":2631},"by":[{"n":368,"md":-0.2,"nh":0.369,"fin":0.447,"x2":0.088,"rs90":0.071,"days":132,"tn":368,"r":0.27,"win":0.43,"aw":2.01,"al":-1.08,"t3":0.18,"h1":0.15,"h2":0.35,"yp":7,"yn":9,"big":0.003,"tr":0.85,"tnn":201},{"n":1039,"md":-0.54,"nh":0.476,"fin":0.377,"x2":0.083,"rs90":0.111,"days":104,"tn":1038,"r":0.35,"win":0.41,"aw":2.3,"al":-1.02,"t3":0.26,"h1":0.3,"h2":0.38,"yp":7,"yn":9,"big":0.011,"tr":0.97,"tnn":548},{"n":1060,"md":-1.0,"nh":0.553,"fin":0.333,"x2":0.215,"rs90":0.315,"days":65,"tn":1059,"r":0.28,"win":0.34,"aw":2.82,"al":-1.01,"t3":0.16,"h1":0.37,"h2":0.23,"yp":6,"yn":9,"big":0.016,"tr":0.79,"tnn":536},{"n":1774,"md":-1.0,"nh":0.633,"fin":0.269,"x2":0.269,"rs90":0.491,"days":41,"tn":1773,"r":0.73,"win":0.31,"aw":4.72,"al":-1.03,"t3":0.48,"h1":1.22,"h2":0.49,"yp":9,"yn":9,"big":0.027,"tr":1.44,"tnn":947},{"n":748,"md":-1.0,"nh":0.704,"fin":0.187,"x2":0.331,"rs90":0.58,"days":32,"tn":748,"r":0.96,"win":0.31,"aw":5.23,"al":-1.0,"t3":0.56,"h1":0.9,"h2":0.98,"yp":6,"yn":9,"big":0.032,"tr":2.08,"tnn":399}],"tight3":{"r":1.63,"n":1346,"h1":2.39,"h2":1.31,"yp":9,"yn":9,"big":0.042},"hourly":{"r":1.36,"n":462,"daily":1.98,"walked":1.68,"less":"15–30%"}};
     // The quant-2 tops study's readings: knowledge/leader-tops-2026-12.md (its own definitions: "final" = no new high within
     // 252 sessions of the break AND a fall to 65% of the peak or lower; the card's own "final top" is no new high within 250).
     // heavyFin / lightFin / heavyYears / dose: 2022–25 breaks by break-day volume ÷ 50-day average, from
@@ -18344,7 +18334,7 @@
     // entry's `se`). Numbers: scripts/leader_greens/lh_score_constant.py from knowledge/leader_greens/lh_score_card_table.json
     // (a test checks they're equal; rerun it when the study is rerun). Keys are explained in that script: pull = any session
     // in the pullback (the tested entry is the next session's U&R), brk = the break; lv[score] per level, base = all.
-    const LEADER_HEALTH_SCORE = {"first": "2018", "last": "2026", "version": "2026-12-24", "pull": {"base": {"nh": 0.422, "fin": 0.4444, "x2": 0.17, "rs90": 0.1898, "r": {"n": 163257, "m": 0.57, "md": -1.0, "w": 0.3195, "aw": 4.02, "al": -1.04, "b10": 0.0218, "t1": 0.57, "t3": 0.55, "yp": 8, "yn": 9, "h1": 0.69, "h2": 0.52, "by": {"2018": 0.17, "2019": 0.95, "2020": 1.34, "2021": 0.23, "2022": -0.05, "2023": 0.68, "2024": 0.39, "2025": 1.48, "2026": 0.21}}}, "lv": {"-2": {"rows": 114253, "ev": 2617, "nh": 0.1844, "fin": 0.6436, "x2": 0.1364, "rs90": 0.0475, "r": {"n": 51746, "m": 0.35, "md": -0.4, "w": 0.4184, "aw": 2.19, "al": -0.97, "b10": 0.0069, "t1": 0.35, "t3": 0.34, "yp": 9, "yn": 9, "h1": 0.4, "h2": 0.33, "by": {"2018": 0.19, "2019": 0.71, "2020": 0.51, "2021": 0.22, "2022": 0.22, "2023": 0.41, "2024": 0.4, "2025": 0.5, "2026": 0.23}}, "t60": 0.6, "p": 0.1797}, "-1": {"rows": 68523, "ev": 3207, "nh": 0.328, "fin": 0.5008, "x2": 0.1454, "rs90": 0.0858, "r": {"n": 29524, "m": 0.57, "md": -1.0, "w": 0.3151, "aw": 4.09, "al": -1.05, "b10": 0.0224, "t1": 0.53, "t3": 0.49, "yp": 8, "yn": 9, "h1": 0.61, "h2": 0.54, "by": {"2018": 0.08, "2019": 1.0, "2020": 0.86, "2021": 0.32, "2022": -0.2, "2023": 0.79, "2024": 0.41, "2025": 1.68, "2026": 0.21}}, "t60": 0.8, "p": 0.305}, "0": {"rows": 53800, "ev": 3418, "nh": 0.4934, "fin": 0.3749, "x2": 0.1296, "rs90": 0.1257, "r": {"n": 22679, "m": 0.56, "md": -1.0, "w": 0.2771, "aw": 4.85, "al": -1.08, "b10": 0.0282, "t1": 0.54, "t3": 0.51, "yp": 7, "yn": 9, "h1": 0.67, "h2": 0.49, "by": {"2018": -0.09, "2019": 0.89, "2020": 1.3, "2021": 0.29, "2022": -0.15, "2023": 0.57, "2024": 0.62, "2025": 1.27, "2026": 0.22}}, "t60": 0.74, "p": 0.4789}, "1": {"rows": 61419, "ev": 3777, "nh": 0.5585, "fin": 0.3332, "x2": 0.2096, "rs90": 0.3133, "r": {"n": 26541, "m": 0.57, "md": -1.0, "w": 0.3234, "aw": 3.91, "al": -1.03, "b10": 0.0221, "t1": 0.54, "t3": 0.5, "yp": 8, "yn": 9, "h1": 0.69, "h2": 0.5, "by": {"2018": 0.39, "2019": 1.11, "2020": 1.37, "2021": 0.24, "2022": -0.05, "2023": 0.66, "2024": 0.23, "2025": 1.19, "2026": 0.27}}, "t60": 0.76, "p": 0.5646}, "2": {"rows": 60954, "ev": 3775, "nh": 0.6616, "fin": 0.2463, "x2": 0.2398, "rs90": 0.4134, "r": {"n": 24827, "m": 0.9, "md": -1.0, "w": 0.2058, "aw": 8.57, "al": -1.09, "b10": 0.0379, "t1": 0.85, "t3": 0.78, "yp": 7, "yn": 9, "h1": 1.15, "h2": 0.77, "by": {"2018": 0.25, "2019": 1.4, "2020": 2.79, "2021": -0.03, "2022": -0.46, "2023": 1.1, "2024": 0.35, "2025": 2.21, "2026": 0.27}}, "t60": 0.8, "p": 0.6867}, "3": {"rows": 20114, "ev": 1589, "nh": 0.7572, "fin": 0.1673, "x2": 0.2535, "rs90": 0.4494, "r": {"n": 7940, "m": 1.09, "md": -1.0, "w": 0.1547, "aw": 13.17, "al": -1.12, "b10": 0.0469, "t1": 0.92, "t3": 0.74, "yp": 6, "yn": 9, "h1": 1.26, "h2": 1.02, "by": {"2018": 0.23, "2019": 1.03, "2020": 1.91, "2021": 0.8, "2022": -0.73, "2023": 3.52, "2024": -0.1, "2025": 5.52, "2026": -0.03}}, "t60": 0.88, "p": 0.7934}}, "neg": ["2022", "2024", "2026"]}, "brk": {"base": {"nh": 0.5713, "fin": 0.316, "x2": 0.2029, "rs90": 0.3552, "r": {"n": 4986, "m": 0.56, "md": -1.0, "w": 0.3458, "aw": 3.54, "al": -1.02, "b10": 0.0201, "t1": 0.51, "t3": 0.46, "yp": 9, "yn": 9, "h1": 0.68, "h2": 0.49, "by": {"2018": 0.45, "2019": 0.66, "2020": 1.41, "2021": 0.11, "2022": 0.26, "2023": 0.81, "2024": 0.12, "2025": 0.71, "2026": 0.52}}}, "lv": {"-2": {"rows": 357, "ev": 357, "nh": 0.3017, "fin": 0.4884, "x2": 0.0378, "rs90": 0.0456, "r": {"n": 357, "m": 0.43, "md": -0.36, "w": 0.451, "aw": 2.35, "al": -1.14, "b10": 0.0056, "t1": 0.34, "t3": 0.27, "yp": 7, "yn": 9, "h1": 0.08, "h2": 0.71, "by": {"2018": 0.47, "2019": 0.47, "2020": -0.79, "2021": 0.19, "2022": 0.75, "2023": 1.02, "2024": 0.67, "2025": 0.62, "2026": -0.58}}, "t60": 0.95, "p": 0.2921}, "-1": {"rows": 657, "ev": 657, "nh": 0.4819, "fin": 0.3698, "x2": 0.0932, "rs90": 0.0935, "r": {"n": 656, "m": 0.23, "md": -0.51, "w": 0.4146, "aw": 1.99, "al": -1.01, "b10": 0.0061, "t1": 0.21, "t3": 0.18, "yp": 7, "yn": 9, "h1": 0.09, "h2": 0.34, "by": {"2018": 0.34, "2019": 0.38, "2020": -0.17, "2021": -0.28, "2022": 0.22, "2023": 0.64, "2024": 0.35, "2025": 0.11, "2026": 0.19}}, "t60": 0.48, "p": 0.4663}, "0": {"rows": 614, "ev": 614, "nh": 0.5422, "fin": 0.3522, "x2": 0.115, "rs90": 0.1218, "r": {"n": 614, "m": 0.34, "md": -0.41, "w": 0.4186, "aw": 2.22, "al": -1.02, "b10": 0.0114, "t1": 0.28, "t3": 0.21, "yp": 7, "yn": 9, "h1": 0.49, "h2": 0.24, "by": {"2018": 0.66, "2019": 1.92, "2020": -0.13, "2021": 0.54, "2022": 0.11, "2023": 0.55, "2024": -0.06, "2025": 0.53, "2026": 0.07}}, "t60": 0.98, "p": 0.5068}, "1": {"rows": 1292, "ev": 1292, "nh": 0.5833, "fin": 0.2871, "x2": 0.199, "rs90": 0.3454, "r": {"n": 1291, "m": 0.43, "md": -0.38, "w": 0.4067, "aw": 2.44, "al": -0.95, "b10": 0.0116, "t1": 0.34, "t3": 0.27, "yp": 9, "yn": 9, "h1": 0.42, "h2": 0.44, "by": {"2018": 0.19, "2019": 0.68, "2020": 0.47, "2021": 0.42, "2022": 0.01, "2023": 1.38, "2024": 0.15, "2025": 0.05, "2026": 0.51}}, "t60": 0.72, "p": 0.5611}, "2": {"rows": 1546, "ev": 1546, "nh": 0.6303, "fin": 0.2804, "x2": 0.3107, "rs90": 0.5506, "r": {"n": 1545, "m": 0.67, "md": -1.0, "w": 0.2511, "aw": 5.79, "al": -1.05, "b10": 0.0304, "t1": 0.52, "t3": 0.4, "yp": 6, "yn": 9, "h1": 1.41, "h2": 0.27, "by": {"2018": 0.56, "2019": 0.62, "2020": 3.72, "2021": -0.09, "2022": 0.42, "2023": -0.1, "2024": -0.41, "2025": 0.83, "2026": 0.22}}, "t60": 0.72, "p": 0.6137}, "3": {"rows": 523, "ev": 523, "nh": 0.7219, "fin": 0.1787, "x2": 0.3711, "rs90": 0.627, "r": {"n": 523, "m": 1.29, "md": -1.0, "w": 0.2314, "aw": 9.01, "al": -1.03, "b10": 0.0478, "t1": 1.04, "t3": 0.72, "yp": 6, "yn": 9, "h1": 0.88, "h2": 1.44, "by": {"2018": 1.92, "2019": -0.86, "2020": 1.9, "2021": -0.13, "2022": -0.25, "2023": 3.21, "2024": 2.14, "2025": 2.3, "2026": 1.22}}, "t60": 1.63, "p": 0.7971}}, "neg": ["2019", "2021", "2022"]}, "tape": {"up": {"r3": 1.37, "n3": 6250, "rb": 0.32, "nb": 34029, "auc": 0.721}, "down": {"r3": 0.03, "n3": 1690, "rb": 0.41, "nb": 17717, "auc": 0.708}}, "auc": {"pull": 0.722, "pullG": 0.552, "brk": 0.606, "brkG": 0.607}};
+    const LEADER_HEALTH_SCORE = {"first":"2018","last":"2026","version":"2026-12-24","pull":{"base":{"nh":0.422,"fin":0.4444,"x2":0.17,"rs90":0.1898,"r":{"n":163257,"m":0.57,"md":-1.0,"w":0.3195,"aw":4.02,"al":-1.04,"b10":0.0218,"t1":0.57,"t3":0.55,"yp":8,"yn":9,"h1":0.69,"h2":0.52,"by":{"2018":0.17,"2019":0.95,"2020":1.34,"2021":0.23,"2022":-0.05,"2023":0.68,"2024":0.39,"2025":1.48,"2026":0.21}}},"lv":{"-2":{"rows":114253,"ev":2617,"nh":0.1844,"fin":0.6436,"x2":0.1364,"rs90":0.0475,"r":{"n":51746,"m":0.35,"md":-0.4,"w":0.4184,"aw":2.19,"al":-0.97,"b10":0.0069,"t1":0.35,"t3":0.34,"yp":9,"yn":9,"h1":0.4,"h2":0.33,"by":{"2018":0.19,"2019":0.71,"2020":0.51,"2021":0.22,"2022":0.22,"2023":0.41,"2024":0.4,"2025":0.5,"2026":0.23}},"t60":0.6,"p":0.1797},"-1":{"rows":68523,"ev":3207,"nh":0.328,"fin":0.5008,"x2":0.1454,"rs90":0.0858,"r":{"n":29524,"m":0.57,"md":-1.0,"w":0.3151,"aw":4.09,"al":-1.05,"b10":0.0224,"t1":0.53,"t3":0.49,"yp":8,"yn":9,"h1":0.61,"h2":0.54,"by":{"2018":0.08,"2019":1.0,"2020":0.86,"2021":0.32,"2022":-0.2,"2023":0.79,"2024":0.41,"2025":1.68,"2026":0.21}},"t60":0.8,"p":0.305},"0":{"rows":53800,"ev":3418,"nh":0.4934,"fin":0.3749,"x2":0.1296,"rs90":0.1257,"r":{"n":22679,"m":0.56,"md":-1.0,"w":0.2771,"aw":4.85,"al":-1.08,"b10":0.0282,"t1":0.54,"t3":0.51,"yp":7,"yn":9,"h1":0.67,"h2":0.49,"by":{"2018":-0.09,"2019":0.89,"2020":1.3,"2021":0.29,"2022":-0.15,"2023":0.57,"2024":0.62,"2025":1.27,"2026":0.22}},"t60":0.74,"p":0.4789},"1":{"rows":61419,"ev":3777,"nh":0.5585,"fin":0.3332,"x2":0.2096,"rs90":0.3133,"r":{"n":26541,"m":0.57,"md":-1.0,"w":0.3234,"aw":3.91,"al":-1.03,"b10":0.0221,"t1":0.54,"t3":0.5,"yp":8,"yn":9,"h1":0.69,"h2":0.5,"by":{"2018":0.39,"2019":1.11,"2020":1.37,"2021":0.24,"2022":-0.05,"2023":0.66,"2024":0.23,"2025":1.19,"2026":0.27}},"t60":0.76,"p":0.5646},"2":{"rows":60954,"ev":3775,"nh":0.6616,"fin":0.2463,"x2":0.2398,"rs90":0.4134,"r":{"n":24827,"m":0.9,"md":-1.0,"w":0.2058,"aw":8.57,"al":-1.09,"b10":0.0379,"t1":0.85,"t3":0.78,"yp":7,"yn":9,"h1":1.15,"h2":0.77,"by":{"2018":0.25,"2019":1.4,"2020":2.79,"2021":-0.03,"2022":-0.46,"2023":1.1,"2024":0.35,"2025":2.21,"2026":0.27}},"t60":0.8,"p":0.6867},"3":{"rows":20114,"ev":1589,"nh":0.7572,"fin":0.1673,"x2":0.2535,"rs90":0.4494,"r":{"n":7940,"m":1.09,"md":-1.0,"w":0.1547,"aw":13.17,"al":-1.12,"b10":0.0469,"t1":0.92,"t3":0.74,"yp":6,"yn":9,"h1":1.26,"h2":1.02,"by":{"2018":0.23,"2019":1.03,"2020":1.91,"2021":0.8,"2022":-0.73,"2023":3.52,"2024":-0.1,"2025":5.52,"2026":-0.03}},"t60":0.88,"p":0.7934}},"neg":["2022","2024","2026"]},"brk":{"base":{"nh":0.5713,"fin":0.316,"x2":0.2029,"rs90":0.3552,"r":{"n":4986,"m":0.56,"md":-1.0,"w":0.3458,"aw":3.54,"al":-1.02,"b10":0.0201,"t1":0.51,"t3":0.46,"yp":9,"yn":9,"h1":0.68,"h2":0.49,"by":{"2018":0.45,"2019":0.66,"2020":1.41,"2021":0.11,"2022":0.26,"2023":0.81,"2024":0.12,"2025":0.71,"2026":0.52}}},"lv":{"-2":{"rows":357,"ev":357,"nh":0.3017,"fin":0.4884,"x2":0.0378,"rs90":0.0456,"r":{"n":357,"m":0.43,"md":-0.36,"w":0.451,"aw":2.35,"al":-1.14,"b10":0.0056,"t1":0.34,"t3":0.27,"yp":7,"yn":9,"h1":0.08,"h2":0.71,"by":{"2018":0.47,"2019":0.47,"2020":-0.79,"2021":0.19,"2022":0.75,"2023":1.02,"2024":0.67,"2025":0.62,"2026":-0.58}},"t60":0.95,"p":0.2921},"-1":{"rows":657,"ev":657,"nh":0.4819,"fin":0.3698,"x2":0.0932,"rs90":0.0935,"r":{"n":656,"m":0.23,"md":-0.51,"w":0.4146,"aw":1.99,"al":-1.01,"b10":0.0061,"t1":0.21,"t3":0.18,"yp":7,"yn":9,"h1":0.09,"h2":0.34,"by":{"2018":0.34,"2019":0.38,"2020":-0.17,"2021":-0.28,"2022":0.22,"2023":0.64,"2024":0.35,"2025":0.11,"2026":0.19}},"t60":0.48,"p":0.4663},"0":{"rows":614,"ev":614,"nh":0.5422,"fin":0.3522,"x2":0.115,"rs90":0.1218,"r":{"n":614,"m":0.34,"md":-0.41,"w":0.4186,"aw":2.22,"al":-1.02,"b10":0.0114,"t1":0.28,"t3":0.21,"yp":7,"yn":9,"h1":0.49,"h2":0.24,"by":{"2018":0.66,"2019":1.92,"2020":-0.13,"2021":0.54,"2022":0.11,"2023":0.55,"2024":-0.06,"2025":0.53,"2026":0.07}},"t60":0.98,"p":0.5068},"1":{"rows":1292,"ev":1292,"nh":0.5833,"fin":0.2871,"x2":0.199,"rs90":0.3454,"r":{"n":1291,"m":0.43,"md":-0.38,"w":0.4067,"aw":2.44,"al":-0.95,"b10":0.0116,"t1":0.34,"t3":0.27,"yp":9,"yn":9,"h1":0.42,"h2":0.44,"by":{"2018":0.19,"2019":0.68,"2020":0.47,"2021":0.42,"2022":0.01,"2023":1.38,"2024":0.15,"2025":0.05,"2026":0.51}},"t60":0.72,"p":0.5611},"2":{"rows":1546,"ev":1546,"nh":0.6303,"fin":0.2804,"x2":0.3107,"rs90":0.5506,"r":{"n":1545,"m":0.67,"md":-1.0,"w":0.2511,"aw":5.79,"al":-1.05,"b10":0.0304,"t1":0.52,"t3":0.4,"yp":6,"yn":9,"h1":1.41,"h2":0.27,"by":{"2018":0.56,"2019":0.62,"2020":3.72,"2021":-0.09,"2022":0.42,"2023":-0.1,"2024":-0.41,"2025":0.83,"2026":0.22}},"t60":0.72,"p":0.6137},"3":{"rows":523,"ev":523,"nh":0.7219,"fin":0.1787,"x2":0.3711,"rs90":0.627,"r":{"n":523,"m":1.29,"md":-1.0,"w":0.2314,"aw":9.01,"al":-1.03,"b10":0.0478,"t1":1.04,"t3":0.72,"yp":6,"yn":9,"h1":0.88,"h2":1.44,"by":{"2018":1.92,"2019":-0.86,"2020":1.9,"2021":-0.13,"2022":-0.25,"2023":3.21,"2024":2.14,"2025":2.3,"2026":1.22}},"t60":1.63,"p":0.7971}},"neg":["2019","2021","2022"]},"tape":{"up":{"r3":1.37,"n3":6250,"rb":0.32,"nb":34029,"auc":0.721},"down":{"r3":0.03,"n3":1690,"rb":0.41,"nb":17717,"auc":0.708}},"auc":{"pull":0.722,"pullG":0.552,"brk":0.606,"brkG":0.607}};
     // LEADER_HEALTH_STOP_WIDTH (issue #716, STOP-WIDTH-FACT, 2026-12-24): the tested entry's R by stop width (fill minus
     // stop, in ATR: the item's `ur.sa`), daily bars 2018–26 (knowledge/leader-greens-2026-12.md headline item 2), and the
     // reviews' reads that the daily width can't give (the hourly cell with the width known at the fill, the 72% of fills
@@ -18354,7 +18344,7 @@
     // yn years positive); tight / wide = ≤ 0.5 ATR / wider; t3 = 3+ green flags and ≤ 0.5 ATR; after = share of fills that
     // opened at or above the prior low; reclaim = [group, R, n]; acct = MAR vs a matched flat account; lab = Top 30 R and n.
     // It doesn't pass rule 15, so the card states it as a tested fact with its weak spots, nothing more.
-    const LEADER_HEALTH_STOP_WIDTH = {"b": [{"lo": 0.1, "hi": 0.25, "r": 2.4, "n": 1020, "big": 0.049, "h1": 2.96, "h2": 2.08, "yp": 9, "yn": 9}, {"lo": 0.25, "hi": 0.5, "r": 0.54, "n": 1611, "big": 0.019, "h1": 0.61, "h2": 0.51, "yp": 9, "yn": 9}, {"lo": 0.5, "hi": 1.0, "r": -0.14, "n": 1756, "big": 0.011, "h1": -0.15, "h2": -0.14, "yp": 3, "yn": 9}, {"lo": 1.0, "hi": null, "r": -0.49, "n": 599, "big": 0.002, "h1": -0.45, "h2": -0.53, "yp": 0, "yn": 9}], "all": {"r": 0.56, "n": 4986}, "tight": {"r": 1.26, "n": 2631}, "wide": {"r": -0.23, "n": 2355}, "t3": {"r": 1.63, "n": 1346, "yp": 9, "yn": 9}, "hourly": {"r": 1.36, "n": 462, "daily": 1.98, "from": "2024", "to": "2026"}, "after": 0.72, "reclaim": [["≤ 0.3", 0.27, 815], ["0.3–0.5", 0.03, 296], ["0.5–0.7", -0.05, 153], ["over 0.7", 0.08, 115]], "rhi": [0.3, 0.5, 0.7, null], "acct": {"all": 0.0, "h2": 0.02}, "lab": {"tight": 0.33, "tn": 5154, "wide": 0.62, "wn": 3986}};
+    const LEADER_HEALTH_STOP_WIDTH = {"b":[{"lo":0.1,"hi":0.25,"r":2.4,"n":1020,"big":0.049,"h1":2.96,"h2":2.08,"yp":9,"yn":9},{"lo":0.25,"hi":0.5,"r":0.54,"n":1611,"big":0.019,"h1":0.61,"h2":0.51,"yp":9,"yn":9},{"lo":0.5,"hi":1.0,"r":-0.14,"n":1756,"big":0.011,"h1":-0.15,"h2":-0.14,"yp":3,"yn":9},{"lo":1.0,"hi":null,"r":-0.49,"n":599,"big":0.002,"h1":-0.45,"h2":-0.53,"yp":0,"yn":9}],"all":{"r":0.56,"n":4986},"tight":{"r":1.26,"n":2631},"wide":{"r":-0.23,"n":2355},"t3":{"r":1.63,"n":1346,"yp":9,"yn":9},"hourly":{"r":1.36,"n":462,"daily":1.98,"from":"2024","to":"2026"},"after":0.72,"reclaim":[["≤ 0.3",0.27,815],["0.3–0.5",0.03,296],["0.5–0.7",-0.05,153],["over 0.7",0.08,115]],"rhi":[0.3,0.5,0.7,null],"acct":{"all":0.0,"h2":0.02},"lab":{"tight":0.33,"tn":5154,"wide":0.62,"wn":3986}};
     // LEADER_COMEBACK / LH_FIVE_MIN (ENTRY-PROOFS, 2026-12-25; knowledge/entry-proofs-2026-12.md; ours): how much of the drop a
     // leader has won back since its 15% break, and what buying the next session's break of tonight's high did at each share; and the
     // 5-minute check of the U&R fills. = `cb` and `m5` of knowledge/entry_proofs/card_numbers.json (scripts/entry_proofs/card_numbers.py,
@@ -19072,8 +19062,8 @@
     // § On the radar's own list. Update RECLAIM_HISTORY / IND_FIRST_HISTORY when that study is rerun.
     // RECLAIM_WATCH_SHOWN = names shown before "Show all"; ordered by distance to the average, so the likeliest come first.
     const RECLAIM_WATCH_SHOWN = 6;
-    const RECLAIM_HISTORY = { n: 10648, r: 0.12, base: 0.01, r22: 0.01, base22: -0.13, open: 0.09, openBase: -0.04, win: 19, avgWin: 4.4, avgLoss: 0.9 };
-    const IND_FIRST_HISTORY = { r: 0.31, n: 1670, rest: -0.11, nRest: 1958, top: 0.51, nTop: 693, low: 0.17, nLow: 977 };   // top / low: #1s ranked 1-10 / 11-30 on the list (knowledge/rank-volume-study-2026-12.md)
+    const RECLAIM_HISTORY = { n: 10562, r: 0.12, base: 0.03, r22: 0.0, base22: -0.12, open: 0.09, openBase: -0.04, win: 20, avgWin: 4.3, avgLoss: 0.9 };
+    const IND_FIRST_HISTORY = { r: 0.31, n: 1700, rest: -0.06, nRest: 1976, top: 0.52, nTop: 697, low: 0.17, nLow: 1003 };   // top / low: #1s ranked 1-10 / 11-30 on the list (knowledge/rank-volume-study-2026-12.md)
     const RECLAIM_MA = { e21: '21EMA', e9: '9EMA' };
     let _reclaimAll = false;
     function reclaimData(data) { return data && data.reclaims && data.reclaims.items && data.reclaims.watch ? data.reclaims : null; }
@@ -19146,7 +19136,7 @@
       return `<span class="pick-ind1-chip text-[0.55rem] px-1 rounded font-bold ml-1 bg-slate-700 text-slate-200" title="${escapeHtml(`Highest RS score in ${g} at the last close. Tested on Top 30 21EMA undercuts (21EMA rising, stop within 1 ATR), 2018–26: ${_rcR(H.r)} a trade (${H.n.toLocaleString('en-US')}), the rest ${_rcR(H.rest)} (${H.nRest.toLocaleString('en-US')}). #1s in the list's top 10 by RS: ${_rcR(H.top)} (${H.nTop.toLocaleString('en-US')}), ranked 11–30 ${_rcR(H.low)} (${H.nLow.toLocaleString('en-US')}).`)}">#1 in industry${top ? ' · RS top 10' : ''}</span>`;
     }
     // "Moves on its own" on Picks rows (OWN-MOVES-MARK): Top 30 names whose 60-session correlation with SPY is under 0.2 (RC_OWN_* in scripts/theme_radar.py).
-    const OWN_MOVES_HISTORY = { brk: -0.27, nBrk: 3312, brkRest: 0.11, und: -0.34, nUnd: 2016, undRest: 0.33 };   // knowledge/spy-linked-study-2026-12.md § The weak end, Top 30 without drug industries
+    const OWN_MOVES_HISTORY = { brk: -0.26, nBrk: 3328, brkRest: 0.11, und: -0.31, nUnd: 2003, undRest: 0.35 };   // knowledge/spy-linked-study-2026-12.md § The weak end, Top 30 without drug industries
     function ownMovesChipHtml(ticker) {
       const rd = state.radarWaves && state.radarWaves.reclaims, v = rd && rd.own && rd.own[String(ticker || '').toUpperCase().replace(/\./g, '-')];
       if (typeof v !== 'number') return '';
@@ -19159,19 +19149,19 @@
     // [R a trade, trades], on companies as they were each evening ($1B+ that day), written here by scripts/dated_universe/to_app.py from
     // knowledge/dated_universe/top_rs.json. tests/test_stacked_edges.py recomputes them from the saved trades and fails when they differ.
     const STACK_GRID = {
-      breaks: { lead10: { own: [-0.16, 851], mid: [0.07, 2643], with: [0.48, 702] }, lead: { own: [-0.12, 1080], mid: [-0.06, 3581], with: [0.38, 1588] }, rest: { own: [-0.45, 1381], mid: [-0.13, 7873], with: [0.31, 2514] } },
-      undercuts: { lead10: { own: [-0.03, 538], mid: [0.15, 1593], with: [1.45, 397] }, lead: { own: [-0.12, 666], mid: [0.36, 2084], with: [0.47, 782] }, rest: { own: [-0.72, 812], mid: [0.01, 4927], with: [-0.05, 1425] } },
+      breaks: { lead10: { own: [-0.18, 864], mid: [0.07, 2688], with: [0.57, 721] }, lead: { own: [-0.13, 1104], mid: [-0.08, 3607], with: [0.33, 1604] }, rest: { own: [-0.43, 1360], mid: [-0.11, 7969], with: [0.31, 2561] } },
+      undercuts: { lead10: { own: [-0.05, 544], mid: [0.17, 1599], with: [1.45, 402] }, lead: { own: [-0.05, 664], mid: [0.22, 2108], with: [0.51, 806] }, rest: { own: [-0.69, 795], mid: [0.04, 4956], with: [0.12, 1446] } },
     };
-    const STACK_ALL = { breaks: -0.01, undercuts: 0.09 };
+    const STACK_ALL = { breaks: -0.01, undercuts: 0.11 };
     // 21EMA undercuts, #1 in industry or not: [after a close under the 9EMA the evening before, straight down from above it]. Not split at
     // top 10: before 2022 that half went the other way. On companies as they were the #1s' half reversed (before the rerun +1.35R vs +0.25R).
-    const STACK_DIP = { first: [0.18, 0.52], rest: [0.13, -0.48] };
+    const STACK_DIP = { first: [0.19, 0.51], rest: [0.17, -0.44] };
     // The best box ('lead10|with') by itself: R before 2022 / since, its biggest stock, R without it, the list's R without it.
-    const STACK_BEST = { breaks: { old: -0.06, now: 0.95, sym: 'VRT', without: 0.16, listWithout: -0.02 }, undercuts: { old: 0.33, now: 2.5, sym: 'VRT', without: 0.6, listWithout: 0.07 } };
+    const STACK_BEST = { breaks: { old: -0.07, now: 1.09, sym: 'VRT', without: 0.26, listWithout: -0.02 }, undercuts: { old: 0.32, now: 2.51, sym: 'VRT', without: 0.61, listWithout: 0.08 } };
     // Payoff shape by place (§ A): [% won, average win, average loss].
     const STACK_SHAPE = {
-      breaks: { lead10: [15, 5.6, -0.92], lead: [16, 5.2, -0.93], rest: [14, 5.2, -0.95] },
-      undercuts: { lead10: [11, 11.5, -1.02], lead: [10, 12.3, -1.03], rest: [8, 10.5, -1.06] },
+      breaks: { lead10: [16, 5.6, -0.92], lead: [15, 5.1, -0.92], rest: [14, 5.3, -0.95] },
+      undercuts: { lead10: [11, 11.5, -1.02], lead: [10, 11.6, -1.03], rest: [9, 10.8, -1.05] },
     };
     const STACK_P = { lead10: '#1, RS top 10', lead: '#1, RS 11–30', rest: 'Not #1' };
     const STACK_L = { own: 'On its own', mid: 'In between', with: 'With SPY' };

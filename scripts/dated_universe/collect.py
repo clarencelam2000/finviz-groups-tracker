@@ -40,6 +40,11 @@ def rested(o, sc):
     return {k: L[v] for k, v in sc.items()}
 
 
+def tidy(v):
+    """PURE. No minus zeros."""
+    return {k: tidy(x) for k, x in v.items()} if isinstance(v, dict) else [tidy(x) for x in v] if isinstance(v, list) else v + 0. if isinstance(v, float) else v
+
+
 def arm(d):
     """One arm's app.json with the sign's entries added when the report is there."""
     J = json.loads((d / "app.json").read_text())
@@ -60,7 +65,7 @@ def main(out):
         p = out / f"rested_{k}.json"
         if p.exists():
             J.setdefault(k, {}).update(json.loads(p.read_text()))
-    (DST / "top_rs.json").write_text(json.dumps(J, indent=1) + "\n")
+    (DST / "top_rs.json").write_text(json.dumps(tidy(J), indent=1) + "\n")
     print({k: list(v) if isinstance(v, dict) else v for k, v in J.items()})
 
 

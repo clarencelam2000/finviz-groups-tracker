@@ -3,6 +3,7 @@ Reads knowledge/dated_universe/top_rs.json (the `dated` arm of app_numbers.py, r
 the app equal to it. Rerun: python3 scripts/dated_universe/to_app.py"""
 import json
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -34,6 +35,32 @@ def js(v):
     return "'" + v.replace("'", "\\'") + "'" if isinstance(v, str) else json.dumps(v)
 
 
+def health_history(n, old):
+    """PURE. LEADER_HEALTH_HISTORY from the study's card_numbers.json; `hourly` is the review's check on hourly bars and stays."""
+    def row(g, md=True):
+        e, t = g["e5"], g["e5_tight"]
+        return {"n": g["n"], "md": e["median"], "nh": g["nh120"], "fin": g["final250"], "x2": g["leg2x"], "rs90": g["rs90_at63"], "days": g["days_to_nh_med"], "tn": e["n"], "r": e["r"], "win": e["win"],
+                "aw": e["avg_win"], "al": e["avg_loss"], "t3": e["no_top3"], "h1": e["h1"], "h2": e["h2"], "yp": e["years_pos"], "yn": e["years"], "big": e["share_10r"], "tr": t["r"], "tnn": t["n"]}
+    t = n["three_plus"]["e5_tight"]
+    return {"first": n["first"][:4], "last": n["last"][:4], "events": n["events"], "all": row(n["all"]), "by": [row(n["by_greens"][str(g)]) for g in range(5)],
+            "tight3": {"r": t["r"], "n": t["n"], "h1": t["h1"], "h2": t["h2"], "yp": t["years_pos"], "yn": t["years"], "big": t["share_10r"]}, "hourly": old["hourly"]}
+
+
+def cards():
+    """The leader cards' constants, each equal to its study's JSON (the studies' own generators, rerun on companies as they were)."""
+    from collect import constants
+    sys.path[:0] = [str(ROOT / "scripts" / "leader_greens")]
+    import lh_score_constant
+    import stop_width_numbers
+    K = ROOT / "knowledge"
+    get = lambda f: json.loads((K / f).read_text())  # noqa: E731
+    proofs = get("entry_proofs/card_numbers.json")
+    html = (ROOT / "docs" / "index.html").read_text()
+    return {"LEADER_HEALTH_HISTORY": health_history(get("leader_greens/card_numbers.json"), constants(html, ["LEADER_HEALTH_HISTORY"])["LEADER_HEALTH_HISTORY"]), "LEADER_HEALTH_SCORE": lh_score_constant.compact(),
+            "LEADER_HEALTH_STOP_WIDTH": stop_width_numbers.compact(), "LEADER_EDGES": get("leader_greens/edges/card_numbers.json"), "LEADER_COMEBACK": proofs["cb"], "FALLEN_RSL": proofs["fl"],
+            "TOP_RS_CHECKS_ACCOUNT": proofs["ck"], "POSITION_HEALTH": get("leader_greens/position_health.json")}
+
+
 def shown():
     D = json.loads(SRC.read_text())["dated"]
     return {k: f(D[k]) for k, f in KEYS.items() if k in D}
@@ -49,8 +76,11 @@ def main():
         if isinstance(v, dict) and len(body) > 170:
             body = "{\n" + "".join(f"      {x}: {js(y)},\n" for x, y in v.items()) + "    }"
         t = t[:a] + f"    const {k} = {body}" + t[b:]
+    for k, v in cards().items():
+        a = t.index(f"    const {k} = ")
+        t = t[:a] + f"    const {k} = " + json.dumps(v, separators=(",", ":"), ensure_ascii=False) + t[re.compile(r";(?=[ \t]*(//[^\n]*)?\n)").search(t, a).start():]
     p.write_text(t)
-    print("wrote", len(KEYS), "constants")
+    print("wrote", len(KEYS) + 8, "constants")
 
 
 if __name__ == "__main__":

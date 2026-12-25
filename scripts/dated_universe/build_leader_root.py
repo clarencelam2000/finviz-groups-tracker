@@ -28,6 +28,31 @@ BASE_NEW = '''    U = pd.read_parquet(PANEL / "uni.parquet").reindex(index=C.ind
     from signals import rs_rank
     D["RS"] = pd.DataFrame(rs_rank(C.to_numpy(np.float32), U.to_numpy()).astype(float), index=C.index, columns=C.columns)
 '''
+# Other places that read a stock's industry: only that evening's $1B+ peers count, as they do on the app's list.
+PEERS = {
+    "lg_features.py": [("    rsa = RS.to_numpy(float)\n", "    rsa = RS.where(D[\"uni\"]).to_numpy(float)\n")],
+    "build_states.py": [("RS[d, peers]", "RS[d, peers][UNI[d, peers]]"), ("    rcache = {}\n", "    rcache = {}\n    UNI = D[\"uni\"].to_numpy(bool)\n")],
+    "build_groups.py": [("    has = raw.notna() & RS.notna()\n", "    has = raw.notna() & RS.notna() & D[\"uni\"]\n    was = np.vstack([D[\"uni\"].to_numpy(bool)[:1], D[\"uni\"].to_numpy(bool)[:-1]])     # members the evening before: a name can't join on its own up day\n"),
+                        ("np.nanmedian(r1a[:, jj], 1)", "np.nanmedian(np.where(was[:, jj], r1a[:, jj], np.nan), 1)")],
+    # A group's next months = the median of what its members that evening went on to make, held. The index itself (the median daily move, compounded) drifts
+    # down for good in jumpy industries, which reads as a trend that lasts.
+    "edge3_groups.py": [("    fwd = {h: idx.shift(-h) / idx - 1 for h in (63, 126)}\n", "    fwd = {h: held(idx, D, h) for h in (63, 126)}\n"),
+                        ("def group_level(idx, S, D, dates):\n", '''def held(idx, D, h):
+    C, U = D["C"].to_numpy(float), D["uni"].to_numpy(bool)
+    f = np.full(C.shape, np.nan)
+    f[:-h] = C[h:] / C[:-h] - 1
+    f[~U] = np.nan
+    col = {t: j for j, t in enumerate(D["C"].columns)}
+    out = {}
+    for k in idx.columns:
+        x = f[:, [col[t] for t in g.industries()[0][k[2:]] if t in col]]
+        out[k] = np.where(np.isfinite(x).sum(1) >= 5, np.nanmedian(np.where(np.isfinite(x).any(1)[:, None], x, 0), 1), np.nan)
+    return pd.DataFrame(out, index=idx.index)
+
+
+def group_level(idx, S, D, dates):
+''')],
+}
 
 
 def main(arm, window, dst):
@@ -39,6 +64,9 @@ def main(arm, window, dst):
             if f.name == "lg_core.py":
                 assert BASE_OLD in t
                 t = t.replace(BASE_OLD, BASE_NEW)
+            for old, new in PEERS.get(f.name, []):
+                assert t.count(old) == 1, (f.name, old)
+                t = t.replace(old, new)
             (dst / b / f.name).write_text(t)
     P = panel(arm, window)
     F, uni = P["F"], P["uni"]
