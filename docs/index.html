@@ -215,7 +215,7 @@
       <div id="today-watch"></div>
       <div id="today-week"></div>
       <div id="today-since-last"></div>
-      <div id="today-edges"></div>
+      <div id="today-edges" style="display:flow-root"></div>
       <div id="market-tape" class="mb-3"></div>
       <div id="today-stack"></div>
       <div id="today-billboard"></div>
@@ -2994,28 +2994,25 @@
     const TOP_RS_CHECK_CAPTION = 'Facts at the last close; the stop check counts only on a U&R day.';
     // CHECKS-RESULT (FINDINGS-AUDIT, 2026-12-24; knowledge/buried-findings-2026-12.md, rows "checklist 5+ of 6"):
     // the tested result of the checklist count, shown beside it (working agreement rule 15 and 17). Top 30 RS
-    // undercut-and-rally buys, 2018-26, on companies as they were each evening: knowledge/dated_universe/top_rs.json (scripts/dated_universe/to_app.py
-    // writes it here, tests/test_dated_universe.py holds them equal). hi = 5 or 6 of 6, lo = 4 or fewer; r22 = since 2022. Before the rerun: +1.44R vs −0.06R.
-    const TOP_RS_CHECKS_HISTORY = {
-      hi: { n: 2000, r: 0.65, win: 12, avgWin: 14.5, avgLoss: 1.2, r22: 0.26, noBest3: 0.46 },
-      lo: { n: 8766, r: 0.03, r22: -0.08 },
-      yearsBetter: 5,
-      years: 9,
-      losingYears: '2018, 2021, 2022, 2026',
-    };
-    // The same count as an account (ENTRY-PROOFS, 2026-12-25; knowledge/entry-proofs-2026-12.md): `ck` of
-    // knowledge/entry_proofs/card_numbers.json (a test checks they're equal). [5-6 of 6 at 0.5% and the rest at 0.1%, flat 0.5% on all, QQQ held];
-    // medians of 150 random 80% versions of the list; beat = share of versions with more return per drawdown; luck = random dates.
-    const TOP_RS_CHECKS_ACCOUNT = {"cagr":[20.8,16.9,17.6],"dd":[-50.0,-55.0,-36.0],"mar":[0.41,0.31,0.5],"beat":0.81,"h1":0.72,"h2":0.75,"luck":0.04,"paths":150};
+    // undercut-and-rally buys, 2018-26, on companies as they were each evening ($1B+ that day): `app` of knowledge/dated_universe/checklist.json
+    // (scripts/dated_universe/checklist.py writes it here; tests/test_dated_checklist.py holds them equal). hi = 5 or 6 of 6, lo = 4 or fewer;
+    // r22 = since 2022, no2020 = without that year. On today's radar names this read +1.44R vs −0.06R (CHECKS-DATED, 2026-12-25).
+    const TOP_RS_CHECKS_HISTORY = {"hi":{"avgLoss":1.2,"avgWin":13.1,"n":3892,"no2020":-0.03,"noBest3":0.31,"r":0.41,"r22":0.16,"win":11},"lo":{"n":6987,"no2020":-0.17,"r":-0.08,"r22":-0.11},"losingYears":"2018, 2021, 2022, 2026","years":9,"yearsBetter":5};
+    // The same count as an account, same names and same file (`app_account`): [5-6 of 6 at 0.5% and the rest at 0.1%, flat 0.5% on all, QQQ held];
+    // medians of 150 random 80% versions of the list. On today's radar names this read 20.8% a year against 16.9% and 17.6%.
+    const TOP_RS_CHECKS_ACCOUNT = {"beat":0.75,"cagr":[0.7,-3.1,17.6],"dd":[-68,-71,-36],"paths":150};
+    // The same trades in 2008-17, years the cutoffs weren't picked on (`dated_early` of the same file): 5 or 6 checks, trades, 4 or fewer.
+    const TOP_RS_CHECKS_EARLY = {"hi":0.0,"n":2414,"lo":0.08};
     // Pure: the tested-result line under the checklist (no advice: what was tested and what it made).
     function topRsChecksTestedText() {
       const H = TOP_RS_CHECKS_HISTORY, R = v => (v < 0 ? '−' : '+') + Math.abs(v).toFixed(2) + 'R', n = x => x.toLocaleString('en-US');
-      return `Tested on Top 30 U&R buys, Feb 2018 to Dec 2026, on companies as they were each evening, counted out of 6: 5 or 6 checks met made ${R(H.hi.r)} a trade (${n(H.hi.n)}), 4 or fewer ${R(H.lo.r)} (${n(H.lo.n)}). `
-        + `${H.hi.win}% won, +${H.hi.avgWin}R on average; the rest lost ${H.hi.avgLoss}R; without its best 3 trades ${R(H.hi.noBest3)}. Since 2022 ${R(H.hi.r22)} against ${R(H.lo.r22)}. `
-        + `Ahead in ${H.yearsBetter} of ${H.years} years; 5 or 6 lost money in 4 of the ${H.years} (${H.losingYears}). `
+      const A = TOP_RS_CHECKS_ACCOUNT, E = TOP_RS_CHECKS_EARLY, y = v => v.toFixed(1).replace('-', '−') + '%', dd = v => Math.abs(v) + '%';
+      return `Tested on Top 30 U&R buys, Feb 2018 to Dec 2026, on companies as they were ($1B+ that evening), counted out of 6: 5 or 6 checks met made ${R(H.hi.r)} a trade (${n(H.hi.n)}), 4 or fewer ${R(H.lo.r)} (${n(H.lo.n)}). `
+        + `${H.hi.win}% won, +${H.hi.avgWin}R on average; the rest lost ${H.hi.avgLoss}R; without its best 3 trades ${R(H.hi.noBest3)}. Without 2020 ${R(H.hi.no2020)} against ${R(H.lo.no2020)}; since 2022 ${R(H.hi.r22)} against ${R(H.lo.r22)}. `
+        + `Ahead in ${H.yearsBetter} of ${H.years} years; 5 or 6 lost money in ${H.losingYears.split(', ').length} of the ${H.years} (${H.losingYears}). `
         + `As tested: 9 and 21EMA rising, bought at the U&R day's close, stop at that day's low and no wider than 1 ATR, sold on a close under the 50-day. `
-        + `As an account on that list, 0.5% risk on 5 or 6 checks and 0.1% on the rest made ${TOP_RS_CHECKS_ACCOUNT.cagr[0].toFixed(1)}% a year with a worst drop of ${Math.abs(TOP_RS_CHECKS_ACCOUNT.dd[0])}%, against ${TOP_RS_CHECKS_ACCOUNT.cagr[1].toFixed(1)}% and ${Math.abs(TOP_RS_CHECKS_ACCOUNT.dd[1])}% at 0.5% on every trade (medians of ${TOP_RS_CHECKS_ACCOUNT.paths} random versions; more return for its drop in ${Math.round(TOP_RS_CHECKS_ACCOUNT.beat * 100)}% of them). Holding QQQ made ${TOP_RS_CHECKS_ACCOUNT.cagr[2].toFixed(1)}% with a worst drop of ${Math.abs(TOP_RS_CHECKS_ACCOUNT.dd[2])}%. `
-        + `The cutoffs were picked on these same years. A count out of 5 (no U&R today, so no stop to read) wasn't tested.`;
+        + `As an account on that list, 0.5% risk on 5 or 6 checks and 0.1% on the rest made ${y(A.cagr[0])} a year with a worst drop of ${dd(A.dd[0])}, against ${y(A.cagr[1])} and ${dd(A.dd[1])} at 0.5% on every trade (medians of ${A.paths} random versions). Holding QQQ made ${y(A.cagr[2])} with a worst drop of ${dd(A.dd[2])}. `
+        + `The cutoffs were picked on these same years; in 2008–17, 5 or 6 checks made ${R(E.hi)} (${n(E.n)}) against ${R(E.lo)}. Companies delisted before 2025 are missing, so these lean high. A count out of 5 (no U&R today, so no stop to read) wasn't tested.`;
     }
     // Pure: (picks row, trend_latest ticker entry, Top RS rows today in the row's industry) →
     // {checks:[{key,label,pass:true|false|null,value,detail}], passed, available}; null without a trend entry.
@@ -3614,7 +3611,7 @@
     async function loadMarketState() {
       if (state.marketState !== null) return;
       try {
-        const resp = await fetch(MARKET_STATE_URL, { cache: 'default' });
+        const resp = await fetchSide(MARKET_STATE_URL);
         state.marketState = resp.ok ? await resp.json() : false;
       } catch (e) {
         state.marketState = false;   // failed: show nothing, don't retry every render
@@ -19455,7 +19452,7 @@
       if (state.edgeBoard !== null) return Promise.resolve();
       if (_edgeBoardLoading) return _edgeBoardLoading;
       _edgeBoardLoading = (async () => {
-        try { const res = await fetchSide(EDGE_BOARD_URL); state.edgeBoard = res.ok ? await res.json() : false; } catch { state.edgeBoard = false; }
+        try { const res = await fetchSide(EDGE_BOARD_URL); state.edgeBoard = (res.ok && await res.json()) || false; } catch { state.edgeBoard = false; }
       })().finally(() => { _edgeBoardLoading = null; });
       return _edgeBoardLoading;
     }
@@ -19472,18 +19469,42 @@
       };
       setTimeout(go, 150);
     }
+    // The section's height the last time it was drawn closed on this device: the room kept for it while it loads.
+    const EB_HEIGHT_KEY = 'fvt_edges_px', EB_HEIGHT_FIRST = 1300;
+    function ebHeldPx() {
+      let h = NaN;
+      try { h = parseInt(localStorage.getItem(EB_HEIGHT_KEY), 10); } catch {}
+      return h >= 60 && h <= 4000 ? h : EB_HEIGHT_FIRST;
+    }
     function renderTodayEdges() {
       const el = document.getElementById('today-edges');
       if (!el) return;
-      if (state.edgeBoard === null) { el.innerHTML = ''; loadEdgeBoard().then(() => { if (state.tab === 'today' && state.edgeBoard !== null) renderTodayEdges(); }); return; }
+      if (state.edgeBoard === null) {
+        // Hold the section's place, so the page doesn't move under a finger when the list lands. A refresh keeps the old list up.
+        if (!el.firstElementChild) {
+          const h = ebHeldPx();
+          el.style.minHeight = `${h}px`;
+          el.innerHTML = `<div class="today-edges-wait rounded-xl bg-slate-800 border border-slate-600 px-3 py-2 mb-3 text-xs text-slate-400" style="min-height:${h - 12}px;box-sizing:border-box">Loading live edges…</div>`;
+        }
+        loadEdgeBoard().then(() => { if (state.tab === 'today' && state.edgeBoard !== null) renderTodayEdges(); });
+        return;
+      }
       const b = ebData(state.edgeBoard);
-      if (!b) { el.innerHTML = ''; return; }
+      if (!b) { el.innerHTML = ''; el.style.minHeight = ''; return; }
       if (state.marketState === null) loadMarketState().then(() => { if (state.tab === 'today' && state.marketState !== null) renderTodayEdges(); });
-      el.innerHTML = edgeBoardHtml(b, _ebOpen, nyseNextSession(b.date), !!(state.latestSnapshotDate && b.date < state.latestSnapshotDate), restedQqqOn(state.marketState));
+      let html = '';
+      try { html = edgeBoardHtml(b, _ebOpen, nyseNextSession(b.date), !!(state.latestSnapshotDate && b.date < state.latestSnapshotDate), restedQqqOn(state.marketState)); } catch (e) { console.warn('Live edges:', e); }   // a malformed file shows nothing, and keeps no space
+      el.innerHTML = html;
+      if (!html) { el.style.minHeight = ''; return; }
       el.querySelectorAll('.eb-name, .eb-trade').forEach(x => x.addEventListener('click', () => openEdgeCard(x.dataset.sym, x.dataset.edge)));
       el.querySelectorAll('.eb-more').forEach(x => x.addEventListener('click', () => { _ebOpen[x.dataset.edge] = !_ebOpen[x.dataset.edge]; renderTodayEdges(); }));
       const det = el.querySelector('.eb-score');
       if (det) det.addEventListener('toggle', () => { _ebTrades = det.open; });
+      if (state.marketState !== null) {     // until then the QQQ lines are still to come: keep the held height
+        el.style.minHeight = '';
+        const px = el.offsetHeight;
+        if (px && !_ebTrades && !Object.values(_ebOpen).some(Boolean)) { try { localStorage.setItem(EB_HEIGHT_KEY, String(px)); } catch {} }
+      }
       const fb = el.querySelector('.eb-flip');
       if (fb) fb.addEventListener('click', () => { chartFlipRegister('edges', edgeDeck(b), 'Live edges'); window.__openChartFlip('edges', 0); });
     }

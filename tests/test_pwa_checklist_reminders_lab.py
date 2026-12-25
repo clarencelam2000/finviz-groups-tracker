@@ -124,11 +124,11 @@ def test_block_and_chip_show_the_tested_result():
     row = {"Ticker": "AAA", "list_category": "top_rs", "date": "2026-12-16", "group": "Semis"}
     h = _js("topRsChecklistBlockHtml", row, **_ctx(GOOD, [row]))
     assert h.count("top-rs-checks-tested") == 1
-    c = json.loads((INDEX.parents[1] / "knowledge" / "dated_universe" / "top_rs.json").read_text())["dated"]["TOP_RS_CHECKS_HISTORY"]
-    R = lambda v: ("−" if v < 0 else "+") + f"{abs(v):.2f}R"  # noqa: E731
-    hi, lo = c["hi"], c["lo"]
-    for frag in (f"{R(hi['r'])} a trade ({hi['n']:,})", f"4 or fewer {R(lo['r'])} ({lo['n']:,})", f"{hi['win']}% won", f"Since 2022 {R(hi['r22'])} against {R(lo['r22'])}",
-                 f"Ahead in {c['yearsBetter']} of 9 years", f"lost money in 4 of the 9 ({c['losingYears']})", "companies as they were",
+    c = json.loads((INDEX.parents[1] / "knowledge" / "dated_universe" / "checklist.json").read_text())["dated_pub"]["app"]
+    hi, lo, R = c["hi"], c["lo"], lambda v: f"{'−' if v < 0 else '+'}{abs(v):.2f}R"
+    for frag in (f"{R(hi['r'])} a trade ({hi['n']:,})", f"4 or fewer {R(lo['r'])} ({lo['n']:,})", f"{hi['win']}% won", f"since 2022 {R(hi['r22'])} against {R(lo['r22'])}",
+                 f"Without 2020 {R(hi['no2020'])} against {R(lo['no2020'])}", "companies as they were ($1B+ that evening)",
+                 f"Ahead in {c['yearsBetter']} of {c['years']} years", f"of the {c['years']} ({c['losingYears']})",
                  f"without its best 3 trades {R(hi['noBest3'])}", "9 and 21EMA rising", "no wider than 1 ATR",
                  "stop at that day&#39;s low", "close under the 50-day", "picked on these same years",
                  "count out of 5 (no U&amp;R today, so no stop to read) wasn&#39;t tested"):

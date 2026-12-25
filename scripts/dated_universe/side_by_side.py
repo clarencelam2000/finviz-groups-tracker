@@ -58,6 +58,7 @@ def verdict(old, new):
 
 def load():
     J = json.loads((D / "top_rs.json").read_text())
+    J["dated"]["TOP_RS_CHECKS_HISTORY"] = json.loads((D / "checklist.json").read_text())["dated_pub"]["app"]
     old = {k: json.loads((D / "published" / f"{k}.json").read_text()) for k in CARDS}
     new = {k: json.loads((ROOT / p).read_text()) for k, p in CARDS.items()}
     return (J["published"], *old.values()), (J["dated"], *new.values())
