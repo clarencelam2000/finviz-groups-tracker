@@ -1,6 +1,6 @@
 # Leader follow-ups from the owner's Dec 25 doc comments (first pass)
 
-**Superseded 2026-12-25 by `entry-proofs-2026-12.md`** for the entries after a break, the U&R open, group bases, sizing and the ex-leader sort: read that doc's verdicts, not the first-pass figures below. The basket section still stands as a first pass.
+**Superseded 2026-12-25 by `entry-proofs-2026-12.md`** for the entries after a break, the U&R open, group bases, sizing and the ex-leader sort: read that doc's verdicts, not the first-pass figures below. The basket section is replaced by `early-leaders-hold-2026-12.md`.
 
 **Status: first pass, ours.** Each result below was run once, on 2026-12-25, in answer to the owner's comments on the two leader write-ups (the leader green-flag study and the leader health follow-up). None has had the halves, noise or drop-top-3 checks yet. They are recorded here so nothing is lost; the owner's ask (2026-12-25): *"Please get in front and track everything that should be tracked and ensure that nothing is forgotten. Again, hidden alpha is no alpha"*. Each has a row in `alpha-register.md` or a sprint line under **LEADER-FOLLOWUPS** in `.session/SPRINT.md`.
 

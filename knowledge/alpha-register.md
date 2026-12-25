@@ -74,7 +74,7 @@ and that every dated study is listed. R = a trade under the study's exits, next 
 
 Read these before testing the idea again. Several fed a row above; the rest came out flat, or their gain is only in the Lab.
 
-`atrp-regime-study-2026-12.md`, `atrp-run20-2026-12.md`, `atrp-sensitivity-2026-12.md`, `bars-entry-study-2026-12.md`, `divergence-followup-2026-12.md`, `leaders-bottom-up-2026-12.md`, `noise-line-recheck-2026-12.md`,
+`atrp-regime-study-2026-12.md`, `atrp-run20-2026-12.md`, `atrp-sensitivity-2026-12.md`, `bars-entry-study-2026-12.md`, `divergence-followup-2026-12.md`, `leader-followups-2026-12.md` (first pass, replaced by `entry-proofs-2026-12.md` and `early-leaders-hold-2026-12.md`), `leaders-bottom-up-2026-12.md`, `noise-line-recheck-2026-12.md`,
 `r-expectancy-2026-12.md`, `rank-chart-radar-waves-2026-12.md`, `rested-leg-entries-2026-12.md`, `rested-leg-features-2026-12.md`, `rested-leg-price-vs-r-2026-12.md`, `rested-leg-robustness-2026-12.md`, `rmvp-study-2026-12.md`,
 `rmvp-tune-study-2026-12.md`, `rs-entry-conditions-2026-12.md`, `rs-lab-round3-2026-12.md`, `rs-lab-round4-2026-12.md`, `rs-lab-round5-3r-2026-12.md`, `rs-winners-losers-features-2026-12.md`, `stockbee-v2-harness-2026-12.md`,
 `theme-breadth-overheat-2026-12.md`, `theme-ranks-2026-12.md`
