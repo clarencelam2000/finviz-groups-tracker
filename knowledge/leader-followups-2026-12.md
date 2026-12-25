@@ -76,7 +76,7 @@ Fundamentals from EDGAR filings by filing date (sales growth and its acceleratio
 | 60-session hold vs the 50-day exit after a break | +0.83R vs +0.58R | none yet | sprint AFTER-BREAK-ENTRIES | doc reply 2026-12-25 |
 | U&R open 0-0.25 ATR above the prior low | +1.26R vs +0.79 to +0.82R further above | one list, no halves | sprint UAR-OPEN-GRADE | doc reply 2026-12-25 |
 | Group base length at a base high | 3-5 months 81% new high vs 16+ months 10% | no halves; script not kept | sprint GROUP-BASE-HIGH | doc reply 2026-12-25 |
-| Early-leaders basket / 1 ATR stop | 21.5% a year vs QQQ 18.5%; +0.61R vs −0.02R | survivorship, no costs | sprint EARLY-BASKET | doc reply 2026-12-25 |
+| Early-leaders basket / 1 ATR stop | 21.5% a year vs QQQ 18.5%; +0.61R vs −0.02R. **Didn't hold on names as they were; read `early-leaders-hold-2026-12.md`** | survivorship, no costs | done: EARLY-BASKET | doc reply 2026-12-25 |
 
 ## Rerun
 

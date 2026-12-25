@@ -300,6 +300,8 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 266 | same ex-leader, RS crossing up through 80, first since the low | the signal-day close | none | none | close < 50SMA | any | 587 | +1.24 (never-leaders +0.14; 2025 +8.54; without 2025 −0.16) | 20 | 9.85 | −0.98 | 3.1% | +0.43 / +1.60 | [le] |
 | 267 | Liquid RS ≥ 90 members of industries in the 9th decile by 200-day slope rank (weekly dates 2018–26) | next prior-day-high break within 20 sessions | none | none | close < 50SMA | any | 7,166 | +1.03 (decile 10 +0.34) | 19 | 9.76 | | | +0.90 / +1.09 | [le] |
 | 268 | Top 3 by RS of an industry that just entered the top 10% by 200-day slope after 63 ranked sessions out (rule fixed 2026-12-25; before: 744 trades, −0.14) | next prior-day-high break within 20 sessions | none | none | close < 50SMA | any | 687 | −0.12 (its other members +0.29; other groups' top 3 +0.35) | 16 | | | 2.5% | −0.15 / −0.10 | [le] |
+| 273 | Early leaders (row 263's list) on $1B+ names as they were, 2003–26 | next prior-day-high break within 20 sessions | none | none (stop 0.1 ATR under the entry day's low) | close < 50SMA | any | 10,313 | +0.66 (rest +0.41; 2018–26 +0.80 vs +0.34) | 16 | 9.96 | −1.16 | 3.9% | −0.01 / +0.80 (2003–17 / 2018–26) | [eh] |
+| 274 | same | same | none | prior-day-low stop | close < 50SMA | any | 10,313 | +0.26 (rest +0.07; 2018–26 +0.33 vs +0.01) | 20 | 5.67 | −1.12 | 2.6% | −0.10 / +0.33 | [eh] |
 
 Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-sources/tune.py`,
 `tune_results.csv`). [b] same doc § Round 2 (`knowledge/picks-sources/exits.py` + `cuts*.py`,
@@ -311,6 +313,7 @@ Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-s
 [lhs] same doc, § The leader-health score (rows 261–262; `scripts/leader_greens/score/build_states.py`, `analyze_score.py`; numbers `knowledge/leader_greens/lh_score_card_table.json`). The score was picked on the same 2018–26 sample (not out of sample); the live record `data/themes/leader_health_signals.csv` is its fresh test.
 [ln1]–[ln5] `knowledge/leader-next-2026-12.md` §§ 1–5 (`scripts/leader_greens/next/{portfolio,sizing,fund,chart,tsfresh}/`; rows 251–253 use the honest E3 recheck `fund/followup_honest_fill.py`, "strata gap" = rule minus the rest within RS × ATR% strata by half 2017–21 / 2022–26; rows 254–256 halves are 2020–21 / 2022–26). Rows 257–260 are account sims: the R/trade column holds the account result, not R. Review 2026-12-24 (`scripts/leader_greens/next/sizing/review_checks.py`): rows 247, 248, 257 and 258 use the fill day's full low for the stop width and the share count, known only at its close; rows 251 and 253 rerun after the after-hours report-date fix in `build_fund.py`.
 [le] `knowledge/leader-edges-2026-12.md` (rows 263–268; `scripts/leader_greens/edges/`, tables `knowledge/leader_greens/edges/`). Honest entries only; 0.02 ATR slippage a side; stop 0.1 ATR under the entry day's low unless named.
+[eh] `knowledge/early-leaders-hold-2026-12.md` (rows 273–274; `scripts/early_leaders_hold/entries_wide.py`; rows 269–272 are held by PR #726). Account results of the basket are in the doc, not here.
 
 ## Definitions
 

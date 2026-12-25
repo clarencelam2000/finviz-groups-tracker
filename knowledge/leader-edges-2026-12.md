@@ -20,6 +20,8 @@ The study's own report, every table and the frozen model: `knowledge/leader_gree
 
 ## Headline
 
+**Read with `early-leaders-hold-2026-12.md` (2026-12-25).** Every R here is on today's radar names. On $1B+ names as they were, edge 1's +0.99R vs +0.29R reads +0.80R vs +0.34R in the same years (prior-low stop +0.33R vs +0.01R; 2003–26 +0.66R vs +0.41R), and most of the list's gain comes after washouts. Edges 2 and 3 are not rerun yet (sprint DATED-UNIVERSE-RERUN).
+
 | edge | live rule | through honest entries (n, baseline) | floors: halves / noise / without the best 3 | in the app |
 |---|---|---|---|---|
 | 1 Early emergence | 6-input points score ≥ 5 | pdh **+0.99R (n 7,352)** vs +0.29R for the rest of the same sample; same date and RS bucket +0.58R; prior-low stop +0.66 vs −0.02; close +0.65 vs −0.05 | pass / pass (p 0.003) / pass (+0.90) | Today "Early leaders", Picks chip, Lookup card |
