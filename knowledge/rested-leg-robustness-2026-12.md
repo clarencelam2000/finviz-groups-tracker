@@ -1,5 +1,7 @@
 # Rested-leg label: other ways to cut the history, and Gemini's addendum (STOCKBEE-ROBUST, 2026-12-20)
 
+**Read with `dated-universe-rerun-2026-12.md` (2026-12-25).** The R figures here used today's stock list for past years. Rerun on companies as they were, most levels drop; the old and new figures stand side by side there, and the app shows the new ones.
+
 Research only. Nothing here goes into app copy as a verdict unless it passes the bar (working agreement rule 15; root CLAUDE.md § The app shows facts).
 Written so another session can rerun every number, review the method and change it. Parent studies:
 `knowledge/stockbee-momentum-rank-2026-12.md` § 5 (the label, ledger row 111) and

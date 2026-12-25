@@ -1,5 +1,7 @@
 # When many leaders follow SPY (LEADERS-LINKED, 2026-12-24)
 
+**Read with `dated-universe-rerun-2026-12.md` (2026-12-25).** The R figures here used today's stock list for past years. Rerun on companies as they were, most levels drop; the old and new figures stand side by side there, and the app shows the new ones.
+
 **When at least 40% of the Top 30 moved with SPY, buying paid more on nearly every entry, not only breakouts. It is on the Billboard since 2026-12-24.** This study first kept it off, because the Top 30
 gap on breaks is gone without its best 3 of 51 stretches (+0.46R to −0.01R). The owner asked whether we were being too "by the book": that cut removes only winners. With the best 3 and worst 3 out it is +0.21R, and
 the QQQ pullback sign, already live, looks much the same (`stacked-edges-study-2026-12.md`). It reads the market, not the setup: buying at any close with no setup gained as much.

@@ -1,5 +1,7 @@
 # Buried findings: tested results the owner hadn't been told about (BURIED-FINDINGS, 2026-12-23)
 
+**Read with `dated-universe-rerun-2026-12.md` (2026-12-25).** The R figures here used today's stock list for past years. Rerun on companies as they were, most levels drop; the old and new figures stand side by side there, and the app shows the new ones.
+
 Owner, 2026-12-23: "Claude is finding things but not telling me." This is the sweep of every study in
 `knowledge/` and the Lab tab for tested results that would change where or when he trades but aren't stated with
 their result on a trading screen. Most were published without the app bar's floors (working agreement rule 15), so

@@ -1,5 +1,7 @@
 # Which leader entries hold on fills you could have had (2026-12-25)
 
+**Read with `dated-universe-rerun-2026-12.md` (2026-12-25).** The R figures here used today's stock list for past years. Rerun on companies as they were, most levels drop; the old and new figures stand side by side there, and the app shows the new ones.
+
 **Two things hold well enough for the cards: a broken leader that is halfway back with its RS still 70+, and the same question asked of
 an ex-leader's RS line. The 5-to-6-checks sizing beats flat sizing as an account. The rest is narrowed or parked.** Every rule, cut and verdict
 here is ours unless it says "owner".

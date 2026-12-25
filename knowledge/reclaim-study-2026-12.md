@@ -1,5 +1,7 @@
 # Reclaims: when to buy, a watch list, and a fairer luck test (RECLAIM-WATCH, 2026-12-23)
 
+**Read with `dated-universe-rerun-2026-12.md` (2026-12-25).** The R figures here used today's stock list for past years. Rerun on companies as they were, most levels drop; the old and new figures stand side by side there, and the app shows the new ones.
+
 Three owner asks. "Should the rule buy it as it's moving through the MA? Plus some slippage?" · "are we sure about
 each part of this methodology" (the shuffle test in U&R-21-BENT) · "Sure proceed with the study" (stocks that slipped
 off the Top 30 and reclaim). Follows `knowledge/entries-exits-study-2026-12.md`.

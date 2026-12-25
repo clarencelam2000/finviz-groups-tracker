@@ -1,5 +1,7 @@
 # Industry rank, dollar volume and weekly facts (RANK-VOLUME, 2026-12-24)
 
+**Read with `dated-universe-rerun-2026-12.md` (2026-12-25).** The R figures here used today's stock list for past years. Rerun on companies as they were, most levels drop; the old and new figures stand side by side there, and the app shows the new ones.
+
 Owner asks: "#1 industry mark - curious if you had any data on #2 or 3 etc, like monotonical? Also vs just pure RS rank? Or you mean that within the
 99RS, then going by industry mark gives extra boost?" and "check various weekly volume features too? Or weekly features in general".
 
