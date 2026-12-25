@@ -1,0 +1,370 @@
+[
+ {
+  "group": "RS Top 30",
+  "edge": "Checklist 5–6 of 6, undercuts",
+  "against": "4 or fewer",
+  "old": [
+   1.44,
+   -0.06,
+   3108
+  ],
+  "new": [
+   0.62,
+   -0.01,
+   1983
+  ],
+  "verdict": "smaller"
+ },
+ {
+  "group": "RS Top 30",
+  "edge": "QQQ pullback above its 200-day, breaks",
+  "against": "whole list",
+  "old": [
+   0.56,
+   0.09,
+   5133
+  ],
+  "new": [
+   0.38,
+   -0.02,
+   5429
+  ],
+  "verdict": "keeps"
+ },
+ {
+  "group": "RS Top 30",
+  "edge": "QQQ pullback above its 200-day, undercuts",
+  "against": "whole list",
+  "old": [
+   0.63,
+   0.22,
+   2223
+  ],
+  "new": [
+   0.46,
+   0.08,
+   2198
+  ],
+  "verdict": "keeps"
+ },
+ {
+  "group": "RS Top 30",
+  "edge": "QQQ overbought, breaks",
+  "against": "whole list",
+  "old": [
+   -0.57,
+   0.09,
+   1112
+  ],
+  "new": [
+   -0.6,
+   -0.02,
+   501
+  ],
+  "verdict": "keeps"
+ },
+ {
+  "group": "RS Top 30",
+  "edge": "Leaders move with the market, breaks",
+  "against": "whole list",
+  "old": [
+   0.47,
+   0.11,
+   4895
+  ],
+  "new": [
+   0.38,
+   -0.01,
+   4279
+  ],
+  "verdict": "keeps"
+ },
+ {
+  "group": "RS Top 30",
+  "edge": "Leaders move with the market, undercuts",
+  "against": "whole list",
+  "old": [
+   0.55,
+   0.3,
+   2661
+  ],
+  "new": [
+   0.43,
+   0.09,
+   2335
+  ],
+  "verdict": "keeps"
+ },
+ {
+  "group": "RS Top 30",
+  "edge": "Best box (#1, RS top 10, with SPY), undercuts",
+  "against": "whole list",
+  "old": [
+   3.1,
+   0.34,
+   442
+  ],
+  "new": [
+   1.45,
+   0.09,
+   397
+  ],
+  "verdict": "smaller"
+ },
+ {
+  "group": "RS Top 30",
+  "edge": "Best box, breaks",
+  "against": "whole list",
+  "old": [
+   1.19,
+   0.14,
+   804
+  ],
+  "new": [
+   0.48,
+   -0.01,
+   702
+  ],
+  "verdict": "smaller"
+ },
+ {
+  "group": "RS Top 30",
+  "edge": "#1 in its industry, 21EMA undercuts",
+  "against": "the rest",
+  "old": [
+   0.91,
+   -0.15,
+   1687
+  ],
+  "new": [
+   0.31,
+   -0.11,
+   1670
+  ],
+  "verdict": "smaller"
+ },
+ {
+  "group": "RS Top 30",
+  "edge": "Moves on its own, breaks (a red flag)",
+  "against": "the rest",
+  "old": [
+   -0.27,
+   0.23,
+   4070
+  ],
+  "new": [
+   -0.27,
+   0.11,
+   3312
+  ],
+  "verdict": "keeps"
+ },
+ {
+  "group": "RS Top 30",
+  "edge": "Moves on its own, undercuts (a red flag)",
+  "against": "the rest",
+  "old": [
+   -0.21,
+   0.52,
+   2499
+  ],
+  "new": [
+   -0.34,
+   0.33,
+   2016
+  ],
+  "verdict": "keeps"
+ },
+ {
+  "group": "RS Top 30",
+  "edge": "#1s: 21EMA dip after a close under the 9EMA",
+  "against": "straight down",
+  "old": [
+   1.35,
+   0.25,
+   null
+  ],
+  "new": [
+   0.18,
+   0.52,
+   null
+  ],
+  "verdict": "gone"
+ },
+ {
+  "group": "RS Top 30",
+  "edge": "Off the list, coming back",
+  "against": "same day's others",
+  "old": [
+   0.25,
+   0.08,
+   9998
+  ],
+  "new": [
+   0.12,
+   0.01,
+   10648
+  ],
+  "verdict": "keeps"
+ },
+ {
+  "group": "RS Top 30",
+  "edge": "Rested leg, quiet, QQQ over its 200-day",
+  "against": "whole list",
+  "old": [
+   6.47,
+   0.48,
+   228
+  ],
+  "new": [
+   1.21,
+   0.09,
+   304
+  ],
+  "verdict": "smaller"
+ },
+ {
+  "group": "RS Top 30",
+  "edge": "Rested leg, heavy volume",
+  "against": "whole list",
+  "old": [
+   0.78,
+   0.48,
+   270
+  ],
+  "new": [
+   -0.11,
+   0.09,
+   386
+  ],
+  "verdict": "gone"
+ },
+ {
+  "group": "Leaders",
+  "edge": "Early leaders, next break",
+  "against": "all others",
+  "old": [
+   0.99,
+   0.29,
+   7352
+  ],
+  "new": [
+   0.99,
+   0.29,
+   7352
+  ],
+  "verdict": "keeps"
+ },
+ {
+  "group": "Leaders",
+  "edge": "Early leaders, prior-low stop",
+  "against": "all others",
+  "old": [
+   0.66,
+   -0.02,
+   null
+  ],
+  "new": [
+   0.66,
+   -0.02,
+   null
+  ],
+  "verdict": "keeps"
+ },
+ {
+  "group": "Leaders",
+  "edge": "Health score +3 in a 15% pullback",
+  "against": "every score",
+  "old": [
+   1.0871521332389271,
+   0.5737385547211835,
+   7940.0
+  ],
+  "new": [
+   1.0871521332389271,
+   0.5737385547211835,
+   7940.0
+  ],
+  "verdict": "keeps"
+ },
+ {
+  "group": "Leaders",
+  "edge": "3–4 green flags at the 15% break",
+  "against": "0–2 flags",
+  "old": [
+   0.7982427608092026,
+   0.30798377281947265,
+   2521
+  ],
+  "new": [
+   0.7982427608092026,
+   0.30798377281947265,
+   2521
+  ],
+  "verdict": "keeps"
+ },
+ {
+  "group": "Leaders",
+  "edge": "Half the drop won back, RS 70+",
+  "against": "under half, RS 70+",
+  "old": [
+   0.35,
+   0.21,
+   6346
+  ],
+  "new": [
+   0.35,
+   0.21,
+   6346
+  ],
+  "verdict": "keeps"
+ },
+ {
+  "group": "Leaders",
+  "edge": "Ex-leader back over its 200-day",
+  "against": "never-leaders",
+  "old": [
+   0.32,
+   0.04,
+   1071
+  ],
+  "new": [
+   0.32,
+   0.04,
+   1071
+  ],
+  "verdict": "keeps"
+ },
+ {
+  "group": "Leaders",
+  "edge": "Ex-leader, RS line 40%+ back",
+  "against": "under 40%",
+  "old": [
+   1.27,
+   -0.21,
+   335
+  ],
+  "new": [
+   1.27,
+   -0.21,
+   335
+  ],
+  "verdict": "keeps"
+ },
+ {
+  "group": "Leaders",
+  "edge": "Ex-leader, RS back over 80",
+  "against": "never-leaders",
+  "old": [
+   1.24,
+   0.14,
+   587
+  ],
+  "new": [
+   1.24,
+   0.14,
+   587
+  ],
+  "verdict": "keeps"
+ }
+]

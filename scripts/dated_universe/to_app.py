@@ -15,17 +15,20 @@ KEYS = {   # app constant -> the fields it shows
                                 "years": f"{d['pdh']['better']} of {d['pdh']['years']}", "neighbours": d["pdh"]["neighbours"], "pdhClear": d["pdh"]["neighboursClear"], "uarClear": d["uar"]["neighboursClear"], "runs": d["pdh"]["runs"],
                                 "under200": [d["pdh"]["under200"], d["uar"]["under200"]], "noPullback": [d["pdh"]["noPullback"], d["uar"]["noPullback"]],
                                 "behind": [d["pdh"]["behind"], d["uar"]["behind"]], "lost": sorted(set(d["pdh"]["lost"]) & set(d["uar"]["lost"])), "topN": d["topN"]},
-    "LINKED_TESTED": lambda d: {**{k: {f: d[k][f] for f in ("r", "listR", "off", "n", "trim", "halves")} for k in ("pdh", "uar")}, "wide": {k: d[k]["wide"] for k in ("pdh", "uar")}, "behind": [d["pdh"]["behind"], d["uar"]["behind"]], "runs": d["runs"], **d["entries"]},
+    "LINKED_TESTED": lambda d: {**{k: {f: d[k][f] for f in ("r", "listR", "off", "n", "trim", "halves")} for k in ("pdh", "uar")}, "wide": {k: d[k]["wide"] for k in ("pdh", "uar")}, "behind": [d["pdh"]["behind"], d["uar"]["behind"]], "runs": d["runs"], **{k: d[k] for k in ("entries", "wideEntries", "trailed")}},
     "TOP_RS_CHECKS_HISTORY": lambda d: d, "RECLAIM_HISTORY": lambda d: d, "IND_FIRST_HISTORY": lambda d: d, "OWN_MOVES_HISTORY": lambda d: d,
     "STACK_GRID": lambda d: d, "STACK_ALL": lambda d: d, "STACK_DIP": lambda d: d, "STACK_BEST": lambda d: {k: {f: v[f] for f in ("old", "now", "sym", "without", "listWithout")} for k, v in d.items()}, "STACK_SHAPE": lambda d: d,
     "RESTED_HISTORY": lambda d: d, "RESTED_BO": lambda d: d,
 }
 
 
+KEY = re.compile(r"[A-Za-z_]\w*")
+
+
 def js(v):
     """A value as the app writes it."""
     if isinstance(v, dict):
-        return "{ " + ", ".join(f"{k if re.fullmatch(r'[A-Za-z_]\\w*', k) else json.dumps(k)}: {js(x)}" for k, x in v.items()) + " }"
+        return "{ " + ", ".join((k if KEY.fullmatch(k) else json.dumps(k)) + ": " + js(x) for k, x in v.items()) + " }"
     if isinstance(v, list):
         return "[" + ", ".join(map(js, v)) + "]"
     return "'" + v.replace("'", "\\'") + "'" if isinstance(v, str) else json.dumps(v)
@@ -33,7 +36,7 @@ def js(v):
 
 def shown():
     D = json.loads(SRC.read_text())["dated"]
-    return {k: f(D[k]) for k, f in KEYS.items()}
+    return {k: f(D[k]) for k, f in KEYS.items() if k in D}
 
 
 def main():

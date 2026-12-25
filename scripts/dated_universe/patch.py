@@ -10,6 +10,7 @@ their past looks better than it was. Nothing in the studies' rules changes here:
 A name that stops trading stays at its last price (bought out, or whatever was left).
 Windows: "pub" = 2016-12-21 to 2026-12-18, the published one; "early" = 2006-12 to 2018-06, trades counted to 2017-12: years no study here had seen; "first" = 2001-01 to 2008-06.
 """
+import json
 import os
 import sys
 from collections import Counter
@@ -23,6 +24,7 @@ sys.path[:0] = [str(ROOT / "scripts")]
 EL = Path(os.environ.get("EL", "/tmp/el"))
 WINDOWS = {"pub": ("2016-12-21", "2026-12-18"), "early": ("2006-12-01", "2018-06-29"), "first": ("2001-01-02", "2008-06-30")}
 MCAP = 1e9
+ALIASES = ROOT / "knowledge" / "dated_universe" / "aliases.json"
 LIQ_DV = 15e6           # the app's own $15M a day gate on the Top RS list
 BENCH = ("SPY", "QQQ", "IWM")
 
@@ -37,6 +39,17 @@ def yahoo_to_finviz(yahoo: dict, finviz: dict) -> dict:
     return {**{s: best[y] for s, y in yahoo.items() if y in best}, **finviz}
 
 
+def one_column_each(X, names, aliases):
+    """A renamed company sits in the file under both tickers (aliases.py): the kept column takes any sessions only the other has, and the other goes blank."""
+    at = {n: k for k, n in enumerate(names)}
+    for old, new in aliases.items():
+        i, j = at[old], at[new]
+        gap = np.isfinite(X["C"][:, i]) & ~np.isfinite(X["C"][:, j])
+        for m in X.values():
+            m[gap, j] = m[gap, i]
+            m[:, i] = np.nan
+
+
 def panel(arm: str, window: str) -> dict:
     """Frames o/h/l/c/v (sessions x names), the member mask `uni`, and names -> Finviz industry."""
     import theme_radar as tr
@@ -44,7 +57,8 @@ def panel(arm: str, window: str) -> dict:
     m = pd.read_pickle(EL / "wide_meta.pkl")
     names, dates = list(m["names"]), pd.DatetimeIndex(m["dates"])
     a, b = dates.searchsorted(pd.Timestamp(WINDOWS[window][0])), dates.searchsorted(pd.Timestamp(WINDOWS[window][1]), "right")
-    X = {k: np.load(EL / f"wide_{k}.npy", mmap_mode="r")[a:b] for k in ("O", "H", "L", "C", "V", "SHR")}
+    X = {k: np.array(np.load(EL / f"wide_{k}.npy", mmap_mode="r")[a:b]) for k in ("O", "H", "L", "C", "V", "SHR")}
+    one_column_each(X, names, json.loads(ALIASES.read_text()))
     C = np.asarray(X["C"])
     dv = pd.DataFrame(C * np.nan_to_num(X["V"])).rolling(50, min_periods=20).mean().to_numpy()
     mcap = np.asarray(X["SHR"]) * C

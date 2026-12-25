@@ -21,12 +21,12 @@ tr.rs_score = lambda C: score(C).where(uni.reindex(index=C.index, columns=C.colu
 import edge_board_replay as r
 
 T = pd.read_pickle(rested)
-T = T[T.in_rs20.astype(bool)]
+T = T[T.rank_rs <= 20]
 days = sorted({str(d)[:10] for d in T.date})
 syms = sorted(set(T.sym))
 di, si = {d: i for i, d in enumerate(days)}, {s: i for i, s in enumerate(syms)}
 lab = {"dates": days, "syms": syms, "cols": {"sym": [si[s] for s in T.sym], "j": [di[str(d)[:10]] for d in T.date], "rk0": [1] * len(T), "leg": [9] * len(T), "rest": [9] * len(T), "spk": [0] * len(T),
-                                             "vdu": [None if pd.isna(v) else float(v) for v in T.vol_dry]}}
+                                             "vdu": [None if pd.isna(v) else float(v) for v in T.vdu_add]}}
 fake = Path(out).with_suffix(".rested.json")
 fake.write_text(json.dumps(lab))
 real_read = Path.read_text

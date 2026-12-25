@@ -1,0 +1,1813 @@
+{
+ "about": "collect.py \u2014 gather the rerun's outputs into knowledge/dated_universe/top_rs.json (DATED-UNIVERSE-RERUN; ours).",
+ "published": {
+  "QQQ_OB_TESTED": {
+   "list": "radar Top 30 RS",
+   "exit": "50 SMA exit",
+   "span": "2017\u201326",
+   "pdh": {
+    "r": -0.57,
+    "listR": 0.09,
+    "n": 1112,
+    "win": 9,
+    "listWin": 17,
+    "avgWin": 4.4,
+    "listAvgWin": 5.6,
+    "big": 1.2,
+    "listBig": 2.6,
+    "years": "6 of 6",
+    "edgeH1": -0.79,
+    "edgeH2": -0.42,
+    "runs": 24
+   },
+   "uar": {
+    "r": -0.19,
+    "listR": 0.22,
+    "win": 8,
+    "listWin": 15,
+    "big": 2.5,
+    "listBig": 3.4
+   },
+   "restedTrades": 2,
+   "curve": [
+    [
+     55,
+     -0.27,
+     false
+    ],
+    [
+     60,
+     -0.43,
+     false
+    ],
+    [
+     65,
+     -0.54,
+     true
+    ],
+    [
+     70,
+     -0.66,
+     true
+    ],
+    [
+     75,
+     -0.71,
+     true
+    ],
+    [
+     80,
+     -0.74,
+     false
+    ]
+   ],
+   "topN": [
+    [
+     10,
+     -0.8
+    ],
+    [
+     20,
+     -0.73
+    ],
+    [
+     30,
+     -0.66
+    ],
+    [
+     50,
+     -0.53
+    ]
+   ]
+  },
+  "QQQ_PB_TESTED": {
+   "pdh": {
+    "r": 0.56,
+    "listR": 0.09,
+    "n": 5133,
+    "win": 20,
+    "listWin": 17,
+    "big": 4.6,
+    "listBig": 2.6,
+    "no2020": [
+     0.24,
+     -0.03
+    ]
+   },
+   "uar": {
+    "r": 0.63,
+    "listR": 0.22,
+    "n": 2223,
+    "win": 16,
+    "listWin": 15,
+    "big": 4.4,
+    "listBig": 3.4,
+    "no2020": [
+     0.49,
+     0.14
+    ]
+   },
+   "years": "7 of 9",
+   "neighbours": 12,
+   "uarClear": 3,
+   "runs": 30,
+   "topN": [
+    [
+     10,
+     0.68,
+     0.2,
+     0.4,
+     0.18
+    ],
+    [
+     20,
+     0.58,
+     0.11,
+     0.58,
+     0.21
+    ],
+    [
+     30,
+     0.56,
+     0.09,
+     0.63,
+     0.22
+    ],
+    [
+     50,
+     0.51,
+     0.09,
+     0.62,
+     0.16
+    ]
+   ]
+  },
+  "LINKED_TESTED": {
+   "pdh": {
+    "r": 0.47,
+    "listR": 0.11,
+    "off": 0.01,
+    "n": 4895,
+    "trim": 0.21
+   },
+   "uar": {
+    "r": 0.55,
+    "listR": 0.3,
+    "off": 0.24,
+    "n": 2661,
+    "trim": -0.28
+   },
+   "wide": {
+    "pdh": [
+     0.39,
+     -0.11
+    ],
+    "uar": [
+     0.6,
+     0.02
+    ]
+   },
+   "entries": "23 of 25",
+   "wideEntries": "24 of 25",
+   "runs": 51,
+   "against": [
+    [
+     "21EMA undercuts",
+     0.15,
+     0.37
+    ],
+    [
+     "50-day undercuts",
+     -0.11,
+     0.26
+    ]
+   ]
+  },
+  "TOP_RS_CHECKS_HISTORY": {
+   "hi": {
+    "n": 3108,
+    "r": 1.44,
+    "win": 15,
+    "avgWin": 16.5,
+    "avgLoss": 1.2,
+    "r22": 0.97,
+    "noBest3": 1.27
+   },
+   "lo": {
+    "n": 6033,
+    "r": -0.06,
+    "r22": 0.21
+   },
+   "yearsBetter": 7,
+   "years": 9,
+   "losingYears": "2018, 2021, 2022, 2026"
+  },
+  "RECLAIM_HISTORY": {
+   "n": 9998,
+   "r": 0.25,
+   "base": 0.08,
+   "r22": 0.11,
+   "base22": -0.06,
+   "open": 0.23,
+   "openBase": -0.02,
+   "win": 21,
+   "avgWin": 4.6,
+   "avgLoss": 0.9
+  },
+  "IND_FIRST_HISTORY": {
+   "r": 0.91,
+   "n": 1687,
+   "rest": -0.15,
+   "nRest": 1574,
+   "top": 1.27,
+   "nTop": 726,
+   "low": 0.64,
+   "nLow": 961
+  },
+  "OWN_MOVES_HISTORY": {
+   "brk": -0.27,
+   "nBrk": 4070,
+   "brkRest": 0.23,
+   "und": -0.21,
+   "nUnd": 2499,
+   "undRest": 0.52
+  },
+  "STACK_GRID": {
+   "breaks": {
+    "lead10": {
+     "own": [
+      -0.01,
+      748
+     ],
+     "mid": [
+      0.47,
+      2815
+     ],
+     "with": [
+      1.19,
+      804
+     ]
+    },
+    "lead": {
+     "own": [
+      -0.05,
+      880
+     ],
+     "mid": [
+      -0.05,
+      3565
+     ],
+     "with": [
+      0.61,
+      1905
+     ]
+    },
+    "rest": {
+     "own": [
+      -0.5,
+      1503
+     ],
+     "mid": [
+      -0.13,
+      5848
+     ],
+     "with": [
+      0.47,
+      2754
+     ]
+    }
+   },
+   "undercuts": {
+    "lead10": {
+     "own": [
+      0.17,
+      487
+     ],
+     "mid": [
+      1.09,
+      1669
+     ],
+     "with": [
+      3.1,
+      442
+     ]
+    },
+    "lead": {
+     "own": [
+      0.14,
+      524
+     ],
+     "mid": [
+      0.18,
+      1995
+     ],
+     "with": [
+      0.75,
+      946
+     ]
+    },
+    "rest": {
+     "own": [
+      -0.53,
+      879
+     ],
+     "mid": [
+      -0.08,
+      3487
+     ],
+     "with": [
+      0.24,
+      1489
+     ]
+    }
+   }
+  },
+  "STACK_ALL": {
+   "breaks": 0.14,
+   "undercuts": 0.34
+  },
+  "STACK_DIP": {
+   "first": [
+    1.35,
+    0.25
+   ],
+   "rest": [
+    -0.03,
+    -0.32
+   ]
+  },
+  "STACK_BEST": {
+   "undercuts": {
+    "old": 1.31,
+    "now": 4.79,
+    "sym": "AXTI",
+    "without": 1.43,
+    "listWithout": 0.24
+   },
+   "breaks": {
+    "old": 0.3,
+    "now": 2,
+    "sym": "AXTI",
+    "without": 0.48,
+    "listWithout": 0.11
+   }
+  },
+  "STACK_SHAPE": {
+   "breaks": {
+    "lead10": [
+     17,
+     7.4,
+     -0.93
+    ],
+    "lead": [
+     16,
+     5.6,
+     -0.92
+    ],
+    "rest": [
+     15,
+     5,
+     -0.94
+    ]
+   },
+   "undercuts": {
+    "lead10": [
+     12,
+     18.1,
+     -1.03
+    ],
+    "lead": [
+     10,
+     12.9,
+     -1.05
+    ],
+    "rest": [
+     10,
+     9.1,
+     -1.03
+    ]
+   }
+  },
+  "RESTED_HISTORY": {
+   "quiet": {
+    "n": 228,
+    "r": 6.47,
+    "lostShare": "4 in 5",
+    "won": "1 in 5",
+    "big": "1 in 9",
+    "holdWeeks": 10,
+    "holdSessions": 52,
+    "otherYearsR": 0.56,
+    "otherYearsN": 125,
+    "losingYears": "2018, 2021, 2023",
+    "yearsWithTrades": 8,
+    "longestLosingRun": 48,
+    "top": "AXTI +188R, NIO +172R, RIOT +159R",
+    "years": [
+     [
+      2018,
+      -0.33,
+      4
+     ],
+     [
+      2019,
+      1.03,
+      7
+     ],
+     [
+      2020,
+      15.37,
+      54
+     ],
+     [
+      2021,
+      -0.38,
+      37
+     ],
+     [
+      2022,
+      null,
+      0
+     ],
+     [
+      2023,
+      -1.19,
+      17
+     ],
+     [
+      2024,
+      0.97,
+      37
+     ],
+     [
+      2025,
+      11.77,
+      49
+     ],
+     [
+      2026,
+      2.71,
+      23
+     ]
+    ]
+   },
+   "heavy": {
+    "n": 270,
+    "r": 0.78,
+    "rNoTop5": -0.1,
+    "big": "1 in 24"
+   },
+   "off": {
+    "n": 45,
+    "r": 0.04
+   },
+   "list": {
+    "n": 6332,
+    "r": 0.48
+   }
+  },
+  "RESTED_BO": {
+   "n": 436,
+   "r": 2.01,
+   "lostShare": "3 in 4",
+   "noTop": "NIO",
+   "rNoTop": 1.23,
+   "pullback": 4.41,
+   "pullbackN": 335,
+   "otherYearsR": 0.26,
+   "otherYearsN": 261,
+   "offN": 32,
+   "offR": -0.06
+  }
+ },
+ "today": {
+  "first": "2018-02-02",
+  "last": "2026-12-17",
+  "QQQ_OB_TESTED": {
+   "pdh": {
+    "r": -0.67,
+    "listR": 0.15,
+    "n": 537,
+    "win": 9,
+    "listWin": 18,
+    "avgWin": 3.3,
+    "listAvgWin": 5.5,
+    "big": 0.6,
+    "listBig": 2.7,
+    "better": 0,
+    "years": 4,
+    "lost": [
+     2019,
+     2020,
+     2021,
+     2024
+    ],
+    "behind": [
+     2019,
+     2020,
+     2021,
+     2024
+    ],
+    "edgeH1": -0.97,
+    "edgeH2": -0.57,
+    "no2020": [
+     -0.5,
+     0.03
+    ],
+    "runs": 13,
+    "clear": true
+   },
+   "uar": {
+    "r": -0.66,
+    "listR": 0.21,
+    "n": 240,
+    "win": 8,
+    "listWin": 15,
+    "avgWin": 4.9,
+    "listAvgWin": 8.0,
+    "big": 1.7,
+    "listBig": 3.3,
+    "better": 1,
+    "years": 4,
+    "lost": [
+     2020,
+     2021,
+     2024
+    ],
+    "behind": [
+     2020,
+     2021,
+     2024
+    ],
+    "edgeH1": -0.7,
+    "edgeH2": -1.16,
+    "no2020": [
+     -0.48,
+     0.12
+    ],
+    "clear": true
+   },
+   "curve": [
+    [
+     55,
+     -0.3,
+     false
+    ],
+    [
+     60,
+     -0.61,
+     true
+    ],
+    [
+     65,
+     -0.69,
+     false
+    ],
+    [
+     70,
+     -0.82,
+     true
+    ],
+    [
+     75,
+     -0.82,
+     false
+    ],
+    [
+     80,
+     -0.57,
+     false
+    ]
+   ],
+   "topN": [
+    [
+     10,
+     -0.77
+    ],
+    [
+     20,
+     -0.8
+    ],
+    [
+     30,
+     -0.82
+    ],
+    [
+     50,
+     -0.68
+    ]
+   ]
+  },
+  "QQQ_PB_TESTED": {
+   "pdh": {
+    "r": 0.56,
+    "listR": 0.15,
+    "n": 5665,
+    "win": 21,
+    "listWin": 18,
+    "avgWin": 6.7,
+    "listAvgWin": 5.5,
+    "big": 4.6,
+    "listBig": 2.7,
+    "better": 6,
+    "years": 9,
+    "lost": [
+     2021,
+     2022,
+     2026
+    ],
+    "behind": [
+     2021,
+     2022,
+     2025
+    ],
+    "edgeH1": 0.49,
+    "edgeH2": 0.31,
+    "no2020": [
+     0.3,
+     0.03
+    ],
+    "clear": true,
+    "runs": 30,
+    "neighbours": 12,
+    "neighboursAhead": 12,
+    "neighboursClear": 7,
+    "under200": -0.17,
+    "noPullback": 0.1
+   },
+   "uar": {
+    "r": 0.77,
+    "listR": 0.21,
+    "n": 2255,
+    "win": 17,
+    "listWin": 15,
+    "avgWin": 10.1,
+    "listAvgWin": 8.0,
+    "big": 5.0,
+    "listBig": 3.3,
+    "better": 8,
+    "years": 9,
+    "lost": [
+     2021,
+     2025,
+     2026
+    ],
+    "behind": [
+     2025
+    ],
+    "edgeH1": 0.42,
+    "edgeH2": 0.71,
+    "no2020": [
+     0.67,
+     0.12
+    ],
+    "clear": true,
+    "runs": 30,
+    "neighbours": 12,
+    "neighboursAhead": 12,
+    "neighboursClear": 7,
+    "under200": -0.08,
+    "noPullback": 0.1
+   },
+   "topN": [
+    [
+     10,
+     0.63,
+     0.36,
+     0.75,
+     0.5
+    ],
+    [
+     20,
+     0.58,
+     0.2,
+     0.75,
+     0.27
+    ],
+    [
+     30,
+     0.56,
+     0.15,
+     0.77,
+     0.21
+    ],
+    [
+     50,
+     0.53,
+     0.09,
+     0.75,
+     0.18
+    ]
+   ],
+   "topNclear": [
+    [
+     10,
+     false,
+     false
+    ],
+    [
+     20,
+     true,
+     false
+    ],
+    [
+     30,
+     true,
+     true
+    ],
+    [
+     50,
+     true,
+     true
+    ]
+   ]
+  },
+  "TOP_RS_CHECKS_HISTORY": {
+   "hi": {
+    "n": 1953,
+    "r": 1.34,
+    "win": 14,
+    "avgWin": 16.4,
+    "avgLoss": 1.2,
+    "r22": 0.44,
+    "noBest3": 1.09
+   },
+   "lo": {
+    "n": 8921,
+    "r": 0.12,
+    "r22": 0.24
+   },
+   "yearsBetter": 5,
+   "years": 9,
+   "losingYears": "2018, 2021, 2022, 2026"
+  },
+  "LINKED_TESTED": {
+   "pdh": {
+    "r": 0.42,
+    "listR": 0.13,
+    "off": 0.04,
+    "n": 5298,
+    "trim": 0.15,
+    "wide": [
+     0.34,
+     -0.12
+    ],
+    "behind": [
+     2021
+    ],
+    "halves": [
+     0.55,
+     0.19
+    ]
+   },
+   "uar": {
+    "r": 0.5,
+    "listR": 0.3,
+    "off": 0.25,
+    "n": 2972,
+    "trim": -0.12,
+    "wide": [
+     0.5,
+     0.03
+    ],
+    "behind": [
+     2018,
+     2021,
+     2022,
+     2025
+    ],
+    "halves": [
+     0.25,
+     0.25
+    ]
+   },
+   "runs": 62
+  },
+  "STACK_GRID": {
+   "breaks": {
+    "lead10": {
+     "own": [
+      -0.04,
+      823
+     ],
+     "mid": [
+      0.38,
+      3278
+     ],
+     "with": [
+      1.23,
+      989
+     ]
+    },
+    "lead": {
+     "own": [
+      -0.16,
+      908
+     ],
+     "mid": [
+      0.03,
+      3739
+     ],
+     "with": [
+      0.49,
+      2049
+     ]
+    },
+    "rest": {
+     "own": [
+      -0.49,
+      1627
+     ],
+     "mid": [
+      -0.11,
+      6701
+     ],
+     "with": [
+      0.44,
+      3087
+     ]
+    }
+   },
+   "undercuts": {
+    "lead10": {
+     "own": [
+      0.22,
+      553
+     ],
+     "mid": [
+      0.95,
+      1924
+     ],
+     "with": [
+      3.03,
+      540
+     ]
+    },
+    "lead": {
+     "own": [
+      -0.24,
+      540
+     ],
+     "mid": [
+      0.25,
+      2180
+     ],
+     "with": [
+      0.63,
+      1012
+     ]
+    },
+    "rest": {
+     "own": [
+      -0.54,
+      952
+     ],
+     "mid": [
+      -0.1,
+      3956
+     ],
+     "with": [
+      0.25,
+      1695
+     ]
+    }
+   }
+  },
+  "STACK_ALL": {
+   "breaks": 0.14,
+   "undercuts": 0.31
+  },
+  "STACK_DIP": {
+   "first": [
+    1.2,
+    0.39
+   ],
+   "rest": [
+    -0.05,
+    -0.33
+   ]
+  },
+  "STACK_BEST": {
+   "breaks": {
+    "old": 0.29,
+    "now": 1.93,
+    "sym": "AXTI",
+    "without": 0.66,
+    "listWithout": 0.1,
+    "without3": 0.25,
+    "n": 989
+   },
+   "undercuts": {
+    "old": 1.54,
+    "now": 4.22,
+    "sym": "AXTI",
+    "without": 1.66,
+    "listWithout": 0.23,
+    "without3": 0.67,
+    "n": 540
+   }
+  },
+  "STACK_SHAPE": {
+   "breaks": {
+    "lead10": [
+     18,
+     7.1,
+     -0.93
+    ],
+    "lead": [
+     16,
+     5.7,
+     -0.92
+    ],
+    "rest": [
+     15,
+     5.0,
+     -0.94
+    ]
+   },
+   "undercuts": {
+    "lead10": [
+     12,
+     17.2,
+     -1.02
+    ],
+    "lead": [
+     10,
+     12.5,
+     -1.05
+    ],
+    "rest": [
+     9,
+     9.2,
+     -1.04
+    ]
+   }
+  },
+  "IND_FIRST_HISTORY": {
+   "r": 0.88,
+   "n": 1887,
+   "rest": -0.17,
+   "nRest": 1756,
+   "top": 1.15,
+   "nTop": 838,
+   "low": 0.66,
+   "nLow": 1049
+  },
+  "OWN_MOVES_HISTORY": {
+   "brk": -0.29,
+   "nBrk": 3358,
+   "brkRest": 0.26,
+   "und": -0.25,
+   "nUnd": 2045,
+   "undRest": 0.53
+  },
+  "RECLAIM_HISTORY": {
+   "n": 9735,
+   "r": 0.25,
+   "base": 0.11,
+   "r22": 0.12,
+   "base22": -0.05,
+   "open": 0.22,
+   "openBase": -0.03,
+   "win": 21,
+   "avgWin": 4.6,
+   "avgLoss": 0.9
+  },
+  "RESTED_HISTORY": {
+   "all": {
+    "n": 572,
+    "r": 3.01
+   },
+   "on": {
+    "n": 525,
+    "r": 3.28
+   },
+   "quietAny": {
+    "n": 272,
+    "r": 5.51
+   },
+   "quiet": {
+    "n": 248,
+    "r": 5.97,
+    "win": 19,
+    "won": "1 in 5",
+    "bigN": 2,
+    "big": "1 in 10",
+    "holdWeeks": 14,
+    "holdSessions": 52,
+    "rest": -0.72,
+    "otherYearsR": 0.44,
+    "otherYearsN": 134,
+    "losingYears": "2018, 2021, 2023",
+    "yearsWithTrades": 8,
+    "longestLosingRun": 46,
+    "top": "AXTI +188R, NIO +172R, RIOT +159R",
+    "years": [
+     [
+      2018,
+      -0.47,
+      5
+     ],
+     [
+      2019,
+      1.03,
+      7
+     ],
+     [
+      2020,
+      14.14,
+      60
+     ],
+     [
+      2021,
+      -0.45,
+      41
+     ],
+     [
+      2022,
+      null,
+      0
+     ],
+     [
+      2023,
+      -1.16,
+      14
+     ],
+     [
+      2024,
+      0.59,
+      44
+     ],
+     [
+      2025,
+      10.61,
+      54
+     ],
+     [
+      2026,
+      2.71,
+      23
+     ]
+    ]
+   },
+   "heavy": {
+    "n": 300,
+    "r": 0.74,
+    "rNoTop5": -0.05,
+    "big": "1 in 23"
+   },
+   "off": {
+    "n": 47,
+    "r": -0.01
+   },
+   "list": {
+    "n": 7249,
+    "r": 0.47
+   },
+   "entry": {
+    "close": 3.01,
+    "open": 3.04,
+    "over": {
+     "n": 135,
+     "r": 4.4,
+     "closeR": 10.67
+    },
+    "never": {
+     "n": 113,
+     "r": 0.35,
+     "win": 5
+    }
+   }
+  }
+ },
+ "dated": {
+  "first": "2018-02-02",
+  "last": "2026-12-17",
+  "QQQ_OB_TESTED": {
+   "pdh": {
+    "r": -0.6,
+    "listR": -0.02,
+    "n": 501,
+    "win": 10,
+    "listWin": 17,
+    "avgWin": 3.7,
+    "listAvgWin": 5.0,
+    "big": 1.0,
+    "listBig": 2.3,
+    "better": 0,
+    "years": 4,
+    "lost": [
+     2019,
+     2020,
+     2021,
+     2024
+    ],
+    "behind": [
+     2019,
+     2020,
+     2021,
+     2024
+    ],
+    "edgeH1": -0.67,
+    "edgeH2": -0.5,
+    "no2020": [
+     -0.57,
+     -0.16
+    ],
+    "runs": 13,
+    "clear": false
+   },
+   "uar": {
+    "r": -0.77,
+    "listR": 0.08,
+    "n": 224,
+    "win": 9,
+    "listWin": 14,
+    "avgWin": 3.8,
+    "listAvgWin": 7.7,
+    "big": 0.9,
+    "listBig": 3.0,
+    "better": 1,
+    "years": 4,
+    "lost": [
+     2019,
+     2020,
+     2021,
+     2024
+    ],
+    "behind": [
+     2019,
+     2020,
+     2024
+    ],
+    "edgeH1": -0.73,
+    "edgeH2": -1.08,
+    "no2020": [
+     -0.62,
+     -0.03
+    ],
+    "clear": true
+   },
+   "curve": [
+    [
+     55,
+     -0.51,
+     true
+    ],
+    [
+     60,
+     -0.59,
+     true
+    ],
+    [
+     65,
+     -0.51,
+     false
+    ],
+    [
+     70,
+     -0.58,
+     false
+    ],
+    [
+     75,
+     -0.64,
+     false
+    ],
+    [
+     80,
+     -0.35,
+     false
+    ]
+   ],
+   "topN": [
+    [
+     10,
+     -0.21
+    ],
+    [
+     20,
+     -0.45
+    ],
+    [
+     30,
+     -0.58
+    ],
+    [
+     50,
+     -0.59
+    ]
+   ]
+  },
+  "QQQ_PB_TESTED": {
+   "pdh": {
+    "r": 0.38,
+    "listR": -0.02,
+    "n": 5429,
+    "win": 20,
+    "listWin": 17,
+    "avgWin": 6.3,
+    "listAvgWin": 5.0,
+    "big": 4.1,
+    "listBig": 2.3,
+    "better": 6,
+    "years": 9,
+    "lost": [
+     2018,
+     2019,
+     2021,
+     2022,
+     2026
+    ],
+    "behind": [
+     2019,
+     2021,
+     2022
+    ],
+    "edgeH1": 0.36,
+    "edgeH2": 0.42,
+    "no2020": [
+     0.13,
+     -0.16
+    ],
+    "clear": true,
+    "runs": 30,
+    "neighbours": 12,
+    "neighboursAhead": 12,
+    "neighboursClear": 8,
+    "under200": -0.21,
+    "noPullback": -0.11
+   },
+   "uar": {
+    "r": 0.46,
+    "listR": 0.08,
+    "n": 2198,
+    "win": 16,
+    "listWin": 14,
+    "avgWin": 9.2,
+    "listAvgWin": 7.7,
+    "big": 4.5,
+    "listBig": 3.0,
+    "better": 6,
+    "years": 9,
+    "lost": [
+     2021,
+     2026
+    ],
+    "behind": [
+     2020,
+     2021,
+     2025
+    ],
+    "edgeH1": 0.32,
+    "edgeH2": 0.43,
+    "no2020": [
+     0.34,
+     -0.03
+    ],
+    "clear": true,
+    "runs": 30,
+    "neighbours": 12,
+    "neighboursAhead": 12,
+    "neighboursClear": 4,
+    "under200": -0.19,
+    "noPullback": 0.04
+   },
+   "topN": [
+    [
+     10,
+     0.31,
+     0.03,
+     0.45,
+     0.12
+    ],
+    [
+     20,
+     0.38,
+     -0.03,
+     0.38,
+     0.03
+    ],
+    [
+     30,
+     0.38,
+     -0.02,
+     0.46,
+     0.08
+    ],
+    [
+     50,
+     0.42,
+     -0.03,
+     0.54,
+     0.05
+    ]
+   ],
+   "topNclear": [
+    [
+     10,
+     false,
+     false
+    ],
+    [
+     20,
+     true,
+     true
+    ],
+    [
+     30,
+     true,
+     true
+    ],
+    [
+     50,
+     true,
+     true
+    ]
+   ]
+  },
+  "TOP_RS_CHECKS_HISTORY": {
+   "hi": {
+    "n": 1983,
+    "r": 0.62,
+    "win": 12,
+    "avgWin": 14.3,
+    "avgLoss": 1.2,
+    "r22": 0.27,
+    "noBest3": 0.42
+   },
+   "lo": {
+    "n": 8771,
+    "r": -0.01,
+    "r22": -0.07
+   },
+   "yearsBetter": 5,
+   "years": 9,
+   "losingYears": "2018, 2021, 2022, 2026"
+  },
+  "LINKED_TESTED": {
+   "pdh": {
+    "r": 0.38,
+    "listR": -0.01,
+    "off": -0.1,
+    "n": 4279,
+    "trim": 0.39,
+    "wide": [
+     0.34,
+     -0.14
+    ],
+    "behind": [
+     2021,
+     2026
+    ],
+    "halves": [
+     0.6,
+     0.34
+    ]
+   },
+   "uar": {
+    "r": 0.43,
+    "listR": 0.09,
+    "off": 0.02,
+    "n": 2335,
+    "trim": 0.1,
+    "wide": [
+     0.5,
+     0.0
+    ],
+    "behind": [
+     2018,
+     2021,
+     2022,
+     2024,
+     2026
+    ],
+    "halves": [
+     0.49,
+     0.3
+    ]
+   },
+   "runs": 40,
+   "entries": [
+    25,
+    21,
+    25
+   ],
+   "trailed": [
+    "21EMA U&R",
+    "21EMA reclaim",
+    "RS line high before price",
+    "MACD cross"
+   ],
+   "wideEntries": [
+    25,
+    21,
+    25
+   ]
+  },
+  "STACK_GRID": {
+   "breaks": {
+    "lead10": {
+     "own": [
+      -0.16,
+      851
+     ],
+     "mid": [
+      0.07,
+      2643
+     ],
+     "with": [
+      0.48,
+      702
+     ]
+    },
+    "lead": {
+     "own": [
+      -0.12,
+      1080
+     ],
+     "mid": [
+      -0.06,
+      3581
+     ],
+     "with": [
+      0.38,
+      1588
+     ]
+    },
+    "rest": {
+     "own": [
+      -0.45,
+      1381
+     ],
+     "mid": [
+      -0.13,
+      7873
+     ],
+     "with": [
+      0.31,
+      2514
+     ]
+    }
+   },
+   "undercuts": {
+    "lead10": {
+     "own": [
+      -0.03,
+      538
+     ],
+     "mid": [
+      0.15,
+      1593
+     ],
+     "with": [
+      1.45,
+      397
+     ]
+    },
+    "lead": {
+     "own": [
+      -0.12,
+      666
+     ],
+     "mid": [
+      0.36,
+      2084
+     ],
+     "with": [
+      0.47,
+      782
+     ]
+    },
+    "rest": {
+     "own": [
+      -0.72,
+      812
+     ],
+     "mid": [
+      0.01,
+      4927
+     ],
+     "with": [
+      -0.05,
+      1425
+     ]
+    }
+   }
+  },
+  "STACK_ALL": {
+   "breaks": -0.01,
+   "undercuts": 0.09
+  },
+  "STACK_DIP": {
+   "first": [
+    0.18,
+    0.52
+   ],
+   "rest": [
+    0.13,
+    -0.48
+   ]
+  },
+  "STACK_BEST": {
+   "breaks": {
+    "old": -0.06,
+    "now": 0.95,
+    "sym": "VRT",
+    "without": 0.16,
+    "listWithout": -0.02,
+    "without3": -0.18,
+    "n": 702
+   },
+   "undercuts": {
+    "old": 0.33,
+    "now": 2.5,
+    "sym": "VRT",
+    "without": 0.6,
+    "listWithout": 0.07,
+    "without3": 0.06,
+    "n": 397
+   }
+  },
+  "STACK_SHAPE": {
+   "breaks": {
+    "lead10": [
+     15,
+     5.6,
+     -0.92
+    ],
+    "lead": [
+     16,
+     5.2,
+     -0.93
+    ],
+    "rest": [
+     14,
+     5.2,
+     -0.95
+    ]
+   },
+   "undercuts": {
+    "lead10": [
+     11,
+     11.5,
+     -1.02
+    ],
+    "lead": [
+     10,
+     12.3,
+     -1.03
+    ],
+    "rest": [
+     8,
+     10.5,
+     -1.06
+    ]
+   }
+  },
+  "IND_FIRST_HISTORY": {
+   "r": 0.31,
+   "n": 1670,
+   "rest": -0.11,
+   "nRest": 1958,
+   "top": 0.51,
+   "nTop": 693,
+   "low": 0.17,
+   "nLow": 977
+  },
+  "OWN_MOVES_HISTORY": {
+   "brk": -0.27,
+   "nBrk": 3312,
+   "brkRest": 0.11,
+   "und": -0.34,
+   "nUnd": 2016,
+   "undRest": 0.33
+  },
+  "RECLAIM_HISTORY": {
+   "n": 10648,
+   "r": 0.12,
+   "base": 0.01,
+   "r22": 0.01,
+   "base22": -0.13,
+   "open": 0.09,
+   "openBase": -0.04,
+   "win": 19,
+   "avgWin": 4.4,
+   "avgLoss": 0.9
+  },
+  "RESTED_HISTORY": {
+   "all": {
+    "n": 719,
+    "r": 0.48
+   },
+   "on": {
+    "n": 649,
+    "r": 0.57
+   },
+   "quietAny": {
+    "n": 333,
+    "r": 1.15
+   },
+   "quiet": {
+    "n": 304,
+    "r": 1.21,
+    "win": 11,
+    "won": "1 in 10",
+    "bigN": 1,
+    "big": "1 in 19",
+    "holdWeeks": 12,
+    "holdSessions": 47,
+    "rest": -1.27,
+    "otherYearsR": -0.71,
+    "otherYearsN": 180,
+    "losingYears": "2018, 2019, 2021, 2023, 2024, 2025",
+    "yearsWithTrades": 8,
+    "longestLosingRun": 121,
+    "top": "NIO +172R, AXTI +51R, MRNA +45R",
+    "years": [
+     [
+      2018,
+      -0.56,
+      9
+     ],
+     [
+      2019,
+      -1.28,
+      6
+     ],
+     [
+      2020,
+      6.71,
+      76
+     ],
+     [
+      2021,
+      -1.21,
+      67
+     ],
+     [
+      2022,
+      null,
+      0
+     ],
+     [
+      2023,
+      -1.15,
+      20
+     ],
+     [
+      2024,
+      -1.18,
+      44
+     ],
+     [
+      2025,
+      -0.29,
+      48
+     ],
+     [
+      2026,
+      1.17,
+      34
+     ]
+    ]
+   },
+   "heavy": {
+    "n": 386,
+    "r": -0.11,
+    "rNoTop5": -0.64,
+    "big": "1 in 35"
+   },
+   "off": {
+    "n": 70,
+    "r": -0.36
+   },
+   "list": {
+    "n": 7190,
+    "r": 0.09
+   },
+   "entry": {
+    "close": 0.48,
+    "open": 0.86,
+    "over": {
+     "n": 151,
+     "r": 1.28,
+     "closeR": 3.35
+    },
+    "never": {
+     "n": 153,
+     "r": -0.9,
+     "win": 3
+    }
+   }
+  }
+ },
+ "liquid": {
+  "RESTED_HISTORY": {
+   "all": {
+    "n": 865,
+    "r": 1.36
+   },
+   "on": {
+    "n": 790,
+    "r": 1.4
+   },
+   "quietAny": {
+    "n": 430,
+    "r": 2.58
+   },
+   "quiet": {
+    "n": 400,
+    "r": 2.47,
+    "win": 10,
+    "won": "1 in 10",
+    "bigN": 1,
+    "big": "1 in 18",
+    "holdWeeks": 12,
+    "holdSessions": 47,
+    "rest": -1.28,
+    "otherYearsR": -0.56,
+    "otherYearsN": 228,
+    "losingYears": "2019, 2021, 2023, 2024",
+    "yearsWithTrades": 8,
+    "longestLosingRun": 94,
+    "top": "AXTI +188R, NIO +172R, RIOT +159R",
+    "years": [
+     [
+      2018,
+      0.24,
+      11
+     ],
+     [
+      2019,
+      -1.28,
+      6
+     ],
+     [
+      2020,
+      6.04,
+      110
+     ],
+     [
+      2021,
+      -0.92,
+      86
+     ],
+     [
+      2022,
+      null,
+      0
+     ],
+     [
+      2023,
+      -1.12,
+      30
+     ],
+     [
+      2024,
+      -0.8,
+      58
+     ],
+     [
+      2025,
+      7.26,
+      62
+     ],
+     [
+      2026,
+      0.98,
+      37
+     ]
+    ]
+   },
+   "heavy": {
+    "n": 435,
+    "r": 0.16,
+    "rNoTop5": -0.48,
+    "big": "1 in 31"
+   },
+   "off": {
+    "n": 75,
+    "r": 0.99
+   },
+   "list": {
+    "n": 7276,
+    "r": 0.15
+   },
+   "entry": {
+    "close": 1.36,
+    "open": 1.48,
+    "over": {
+     "n": 190,
+     "r": 2.14,
+     "closeR": 6.25
+    },
+    "never": {
+     "n": 210,
+     "r": -0.95,
+     "win": 2
+    }
+   }
+  }
+ }
+}
