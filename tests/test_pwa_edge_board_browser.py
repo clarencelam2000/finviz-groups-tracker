@@ -69,7 +69,6 @@ def test_the_page_stays_still_while_the_list_loads():
                 page.goto(f"http://localhost:{server.port}/", wait_until="domcontentloaded")
                 wait_app_ready(page)
                 page.wait_for_selector("#today-edges .today-edges-wait")
-                page.wait_for_function("state.marketState !== null")
                 before = page.evaluate(top)
                 for r in list(held):
                     r.fulfill(status=status, body=json.dumps(BOARD), content_type="application/json")
@@ -77,8 +76,10 @@ def test_the_page_stays_still_while_the_list_loads():
 
             load()                                              # first visit: a guess, then the real height is kept
             page.wait_for_selector("#today-edges .eb-group")
+            page.wait_for_function("+localStorage.getItem('fvt_edges_px') > 0")
             before = load()
             page.wait_for_selector("#today-edges .eb-group")
+            page.wait_for_function("document.querySelector('#today-edges').style.minHeight === ''")
             assert abs(page.evaluate(top) - before) <= 1
             load(status=404)                                    # no file: the place is given back
             page.wait_for_function("!document.querySelector('#today-edges').firstElementChild")
