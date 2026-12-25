@@ -9,22 +9,26 @@ import pandas as pd
 import pytest
 
 pytest.importorskip("numba")
-# Other study folders also have an account.py, so import ours by path and leave no trace for the next test file.
-_HERE, _MODS = str(Path(__file__).resolve().parent.parent / "scripts" / "early_leaders_hold"), ("account", "episodes", "events")
-_KEPT = {m: sys.modules.pop(m) for m in _MODS if m in sys.modules}
-sys.path.insert(0, _HERE)
-from account import basket  # noqa: E402
-from episodes import episodes, switch  # noqa: E402
+HERE, MODS = str(Path(__file__).resolve().parent.parent / "scripts" / "early_leaders_hold"), ("account", "episodes", "events")
 
-sys.path[:] = [p for p in sys.path if p != _HERE]
-for _m in _MODS:
-    sys.modules.pop(_m, None)
-sys.modules.update(_KEPT)
+
+@pytest.fixture(scope="module", autouse=True)
+def _study_modules():
+    """Other study folders also have an account.py: ours are importable only while this file's tests run (numba looks them up by name)."""
+    kept = {m: sys.modules.pop(m) for m in MODS if m in sys.modules}
+    sys.path.insert(0, HERE)
+    yield
+    sys.path[:] = [p for p in sys.path if p != HERE]
+    for m in MODS:
+        sys.modules.pop(m, None)
+    sys.modules.update(kept)
+
 
 T, N = 60, 3
 
 
 def run(C, sig, gate=None, nmax=1, hold=20, stop=0.0, cost=0.0, last=None, park=0, q=None, O=None):
+    from account import basket
     C = C.astype(np.float32)
     return basket(C if O is None else O.astype(np.float32), C, sig, np.zeros((T, N), np.float32), np.full(N, T - 1) if last is None else last,
                   np.ones(T) if gate is None else gate, np.zeros(T), np.ones(T) if q is None else q, C, np.ones_like(C), 5, T, nmax, hold, 1, 5, 0,
@@ -84,6 +88,7 @@ def test_idle_cash_follows_qqq_when_parked_there():
 
 
 def test_switch_needs_a_washout_and_qqq_over_its_200_day():
+    from episodes import switch
     n = 200
     share = pd.Series(np.full(n, 0.6))
     share[130] = 0.34
@@ -96,6 +101,7 @@ def test_switch_needs_a_washout_and_qqq_over_its_200_day():
 
 
 def test_washouts_split_after_half_a_year_off():
+    from episodes import episodes
     gate = np.zeros(600, bool)
     gate[[10, 20, 120, 300, 301]] = True
     assert episodes(gate, 0) == [[10, 120], [300, 301]]
