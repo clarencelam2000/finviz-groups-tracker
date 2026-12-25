@@ -366,10 +366,10 @@ def settle(signals: list[dict], settled: dict, book: Book, stamp: str | None) ->
 
 def usual(window: dict | None, sessions: int) -> list[float] | None:
     """PURE. [average, low, high] of the ten-year replay's records that were `sessions` long (knowledge/edge_board/backtest.json `window`)."""
-    if not window or sessions < 1:
+    at = [w for w in WINDOWS if str(w) in (window or {})]
+    if not at or sessions < at[0]:      # rare edges have no past record that short with enough trades
         return None
-    at = [w for w in WINDOWS if str(w) in window]
-    return [round(float(np.interp(sessions, at, [window[str(w)][k] for w in at])), 2) for k in range(3)] if at else None
+    return [round(float(np.interp(sessions, at, [window[str(w)][k] for w in at])), 2) for k in range(3)]
 
 
 def scoreboard(signals: list[dict], settled: dict, book: Book, backtest: dict) -> tuple[dict, list[dict]]:
