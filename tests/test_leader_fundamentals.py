@@ -47,3 +47,19 @@ def test_no_contact_email_in_the_study_code():
     for p in FUND.iterdir():
         if p.is_file():
             assert not re.search(r"[\w.]+@(gmail|outlook|icloud|yahoo)\.", p.read_text()), p.name
+
+
+def test_dated_quarter_is_used_only_105_days_after_it_ends():
+    src = (FUND / "dated.py").read_text()
+    assert "105, 20" in src and "pd.Timedelta(days=LAG)" in src
+    d = pd.DatetimeIndex(["2025-07-13", "2025-07-14", "2025-07-15"]) - pd.Timedelta(days=105)
+    assert [str(q) for q in pd.PeriodIndex(d, freq="Q") - 1] == ["2024Q4", "2024Q4", "2025Q1"]
+
+
+def test_share_growth_undoes_a_later_split_and_drops_unit_errors():
+    import survivorship as sv
+    got = sv.share_growth(np.array([893.0, 4.0, 100.0, -60.0, 90150.0, 900.0]), np.array([10.0, 10.0, 1.0, 1.0, 1.0, 1.0]))
+    assert abs(got[0] - -0.7) < 1e-9  # 10-for-1 split on one side only: undone
+    assert got[1] == pytest.approx(4.0)  # both sides already adjusted: left alone
+    assert got[2] == pytest.approx(100.0)  # real new shares stay
+    assert np.isnan(got[3]) and np.isnan(got[4]) and got[5] == pytest.approx(900.0)

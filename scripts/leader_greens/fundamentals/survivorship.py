@@ -9,7 +9,7 @@ CUSIP -> company: current tickers through SEC's list, the rest by exact cleaned-
 Signal at quarter end Q uses quarters that ended at least 90 days earlier (filed by then in nearly every case). Held to Q+1.
 A stock that stops being reported: last price kept (a buyout) unless it had lost 60%+ over its last year or traded under $3, then -80%
 (ours, harsh on purpose). Universe: price $5+, 40+ holders, 13F-held value $300M+.
-Output: surv_table.csv, surv_years.csv, surv_basket.csv.
+Output: surv_table.csv, surv_years.csv.
 Rerun: python3 -I scripts/leader_greens/fundamentals/survivorship.py       (~5 min first time; needs fetch_ownership.py's files)
 """
 import json
@@ -80,6 +80,17 @@ def key(x):
     x = re.sub(r"\(.*?\)|[^A-Z0-9 ]", " ", x)
     x = " ".join(AB.get(w, w) for w in SUF.sub(" ", x).split())
     return x
+
+
+def share_growth(g, f):
+    """the frames file shows each quarter as LAST filed, so a split in the year after it can sit on one side of the year-on-year pair.
+    f = splits in that window; keep the reading (as filed, or with the split undone) nearer to no change. Falls over 40% and jumps over
+    900% are treated as missing (nearly always a unit error, as build_fund.py)."""
+    a, b = 1 + g / 100, (1 + g / 100) / f
+    with np.errstate(all="ignore"):
+        v = np.where((np.abs(f - 1) > 0.05) & (np.abs(np.log(b)) < np.abs(np.log(a))), b, a)
+    v = (v - 1) * 100
+    return np.where((v >= -40) & (v <= 900), v, np.nan)
 
 
 def prices():
@@ -166,7 +177,10 @@ def main():
     t["cik"] = t.cik.astype(int)
     a = x.reindex(pd.MultiIndex.from_arrays([t.cik, t.n]))
     b1 = x.reindex(pd.MultiIndex.from_arrays([t.cik, t.n - 1]))
-    t["g0"], t["g1"], t["shg"] = a.rev.to_numpy(), b1.rev.to_numpy(), a.sh.to_numpy()
+    # undo a split that sits on one side of the year-on-year share pair (share_growth): splits over the next five quarter ends
+    lg = np.log(t.f.where((t.f > 1.3) | (t.f < 0.7), 1.0).fillna(1.0))
+    ff = np.exp(sum(lg.groupby(t.cusip).shift(-h).fillna(0) for h in range(5)))
+    t["g0"], t["g1"], t["shg"] = a.rev.to_numpy(), b1.rev.to_numpy(), share_growth(a.sh.to_numpy(), ff.to_numpy())
     u = t[(t.p >= 5) & (t["n_h"] >= 40) & (t["val"] >= 3e8) & t.g0.notna() & t.g1.notna() & t.shg.notna() & t.r.notna()].copy()
     u = u.sort_values("val").drop_duplicates(["cik", "q"], keep="last")
     u["C"] = (u.g0 >= 25) & (u.g1 >= 25) & (u.shg < 10)

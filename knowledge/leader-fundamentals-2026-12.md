@@ -6,19 +6,19 @@ Owner, 2026-12-24, on ideas for unlimited resources: only company fundamentals w
 
 ## Headline
 
-**Yes, earlier. Fast sales growth without new shares doubles the odds that a stock doubles, and it is usually visible about six months before RS 90. It finds the names; price still times the buy.**
+**Yes, earlier. Fast sales growth more than doubles the odds that a quiet stock doubles, and it is on file before the price rank notices. A flat share count tells you which of those growers are safer to own. Sales find the names; price still times the buy.**
 
 - **Clean growth** (our name) = sales up 25%+ on a year ago in each of the last two quarters, and diluted share count up less than 10% in the year.
-- Quiet stocks (0 to 3 of the six early-leader points) with clean growth doubled within a year **4.4%** of the time against **1.8%** for the rest, 2011–26, on companies worth $1B+ that day. Ahead in all three eras (3.1 vs 0.7, 3.7 vs 2.4, 5.7 vs 2.4) and 12 of 15 years.
-- Big leaders that had it carried it a median **179 days before RS 90**, and by then the price was up a median 26%. Western Digital: flagged Feb 7 2025 at $48.72, RS 90 on Jul 14 at $66.93, then up to 12 times that within a year. Seagate: Jan 31 at $96.36, RS 90 on Jun 18 at $131.30, up to 8.7 times. Robinhood: Aug 10 2023 at $10.73, RS 90 on Feb 14 2024 at $13.38, up to 5 times.
+- **Quiet stocks** = RS 40–89, no RS 90 in the last 63 sessions, 0 to 3 of the six early-leader points. With clean growth they doubled within a year **4.6%** of the time against **1.8%** for the rest, 2011–26, on companies worth $1B+ that day. Ahead in all three eras (3.2 vs 0.7, 3.8 vs 2.4, 6.0 vs 2.4), 13 of 15 years, and without 2020 and 2025 (3.3 vs 0.9).
+- **How early:** a full year before their breakout (first RS 90 at a 52-week high), 36% of big leaders already had sales up 25%+, against 16% of the market. For the 27 leaders whose flag came while RS was still under 90, it came a median 66 days before the first RS 90 close and 149 days before the breakout, with the price up a median 36% in between. Western Digital: flagged Feb 7 2025 at $48.72, RS 40; breakout Jul 14 at $66.93, then up to 12 times that within a year. Seagate: Jan 31 at $96.36, breakout Jun 18 at $131.30, up to 8.7 times. Robinhood: Aug 10 2023 at $10.73, breakout Feb 14 2024 at $13.38, up to 5 times. These three are the good cases; another 25 leaders had RS 90 already when the flag came (MU, HIMS, SMCI).
 - **How far to trust it: as a watch list, yes; as a basket to own instead of QQQ, no.** The average return led only from 2018. In 2011–17, years nobody had looked at, clean growth names trailed the rest.
 
 | $1B+ and $20M+ a day on the date, equal weight, no dividends, 0.2% cost on changes | 2011–17 a year | 2018–21 | 2022–26 | 2018–26 |
 |---|---|---|---|---|
-| **Clean growth** | 6.8% | 20.7% | 11.2% | **15.3%** |
-| Not clean growth | 12.6% | 12.8% | 4.5% | 8.1% |
-| Growth paid for with new shares (up 10%+) | 10.8% | 9.9% | −1.9% | 3.2% |
-| Clean growth, industry trend rank 0.7+ | −2.5% | 22.3% | 20.5% | 21.3% |
+| **Clean growth** | 7.8% | 20.8% | 11.9% | **15.8%** |
+| Not clean growth | 12.6% | 12.7% | 4.4% | 8.1% |
+| Growth paid for with new shares (up 10%+) | 8.1% | 9.0% | −3.6% | 1.8% |
+| Clean growth, industry trend rank 0.7+ | −0.5% | 21.6% | 21.8% | 21.7% |
 | QQQ | 16.0% | 26.4% | 11.4% | 17.9% |
 
 (`dated_basket.csv`, `dated_years.csv`; deepest fall of the clean growth line −43%.)
@@ -29,14 +29,14 @@ Three universes, from flattering to strict. Read the label before quoting.
 
 1. **Radar panel**: today's 2,303 radar names, back to 2018, numbers from the 10-Q / 10-K filing date. Most detail, but a company only gets in if it is still $1B+ today, so levels are too high.
 2. **Dated panel** (`dated.py`): $1B+ and $20M+ a day **on that day**, 4,020 names, 2011–26 (panel from the early-leaders holding study, PR 727). Companies bought or delisted before late 2024 are missing. Sales are used from 105 days after the calendar quarter ends, later than nearly every filing.
-3. **Every US stock, dead ones in** (`survivorship.py`): prices implied by 13F value ÷ shares, quarterly, 2017–26, 3,073 companies of which 1,446 are not in the radar panel.
+3. **Every US stock, dead ones in** (`survivorship.py`): prices implied by 13F value ÷ shares, quarterly, 2017–26, 3,057 companies of which 1,435 are not in the radar panel.
 
 | Clean growth against the rest | Radar panel | Dated panel | Dead names in |
 |---|---|---|---|
-| Basket a year, clean / rest | 20.8% / 9.8% (2018–26) | 15.3% / 8.1% (2018–26); 6.8% / 12.6% (2011–17) | 20.1% / 8.9% (2017–26); QQQ 19.4% |
-| 126-session gap, same date, volatility and RS | +2.5 points, 8 of 9 years | +0.1 points, 7 of 16 years; 2022–26 +1.2 | |
-| 252-session gap, same | +5.4 | +2.0; 2018–26 +3.7 (4% of 200 random swaps beat it) | |
-| Doubled within a year, same | +3.0 points | **+1.8 points, 12 of 15 years** (2% of random swaps beat it) | |
+| Basket a year, clean / rest | 20.8% / 9.8% (2018–26) | 15.8% / 8.1% (2018–26); 7.8% / 12.6% (2011–17) | 21.2% / 8.9% (2017–26); QQQ 19.4% (from 2018) |
+| 126-session gap, same date, volatility and RS | +2.5 points, 8 of 9 years | +0.3 points, 8 of 16 years; 2022–26 +1.3 | |
+| 252-session gap, same | +5.4 | +2.1; 2018–26 +3.7 (4.5% of 200 random swaps beat it) | |
+| Doubled within a year, same | +3.0 points | **+2.0 points, 13 of 15 years** (3% of random swaps beat it; 2011–17 alone 11%) | |
 
 **This is the correction that matters most:** the radar panel's +2.5 points came mostly from small companies that later grew into today's list. The odds of doubling survive the strict test. The average six-month return does not.
 
@@ -49,11 +49,13 @@ Three universes, from flattering to strict. Read the label before quoting.
 **Why it should pay.** A price rank can only see a move that has started. Sales are reported before most funds act: big funds build a position over months, small growers have few analysts, and a stock that is flat or falling gets no attention whatever its sales do. RS is backward-looking for a year; the 10-Q is not. When the crowd arrives the name is already on the list.
 
 **Evals.**
-- **Before the move is where it helps** (`dated_path.csv`, 2011–26, doubled within a year): RS 40–69 7.0% vs 2.8%; RS 70–89 9.3% vs 4.3%; RS 1–39 8.1% vs 5.5%; RS 90+ 14.1% vs 12.9%, no use. By era at RS 40–69: 3.2 vs 0.9, 7.4 vs 4.1, 8.6 vs 3.5.
-- **How early** (`lead_curves.csv`, 432 big-leader starts): a full year before RS 90, 36% already had sales up 25%+, against 16% of the market and 24% of ordinary leader starts. Two quarters running: 26% vs 12%. RS 80+ only rises above the market about two months before.
-- **It catches a minority**: 52 of 346 big-leader starts with sales data (15%) were clean growth on the day, against roughly 8% of names on any day. Missed: story stocks with no sales yet (PLUG, RIOT, the quantum names) and turnarounds.
-- **Neighbours hold** (radar panel): sales cut 20% to 35%, share cut 5% to 15%, all twelve mixes ahead at 126 sessions (+1.9 to +3.4). Sales up 25–40% did better than 40%+.
-- **The cost**: these names are wild. 40%+ falls within a year were also more common (+5.6 points, +1.9 for the same volatility and RS). It is a long tail, so own the list or wait for a trigger, never one favourite.
+- **Before the move is where it helps** (`dated_path.csv`, 2011–26, doubled within a year): RS 40–69 7.2% vs 2.8%; RS 70–89 9.4% vs 4.3%; RS 1–39 8.2% vs 5.5%; RS 90+ 14.4% vs 12.8%, little use. By era at RS 40–69: 3.3 vs 0.9, 7.8 vs 4.1, 8.8 vs 3.5.
+- **It is the sales growth that does it** (`dated_quiet.csv`): quiet growers with shares up 10%+ doubled 3.8%, all quiet growers 4.4%, no such growth 1.8%. The share count earns its place in the falls and the average return (finding 3).
+- **It leans on repeat names**: 92 companies made all the quiet doubles. Without each side's ten most frequent doublers it is 3.1% vs 1.7%; counted once per company and year, 8.8% vs 6.2%.
+- **How early** (`lead_curves.csv`, 432 big-leader starts): a full year before RS 90, 36% already had sales up 25%+, against 16% of the market and 24% of ordinary leader starts. Two quarters running: 26% vs 12%. RS 80+ only rises above its usual rate about two months before.
+- **It catches a minority**: 52 of 346 big-leader starts with sales data (15%) were clean growth on the breakout day, against roughly 8% of names on any day. Missed: story stocks with no sales yet (PLUG, RIOT, the quantum names) and turnarounds.
+- **Neighbours hold** (radar panel): sales cut 20% to 35%, share cut 5% to 15%, all twelve mixes ahead at 126 sessions (+1.9 to +3.4). Sales up 25–40% earned more at 126 sessions than 40%+ (+3.7 vs +1.5), while 40%+ doubled more.
+- **The cost**: these names are wild. 40%+ falls within a year were also more common (+2.0 points for the same volatility and RS; none since 2022). It is a long tail, so own the list or wait for a trigger, never one favourite.
 
 ### 2. The buy: a prior-day-high break while the industry's trend is strong but not extreme
 
@@ -63,19 +65,21 @@ Three universes, from flattering to strict. Read the label before quoting.
 
 **Evals** (`dated_trades.csv`, owner stop / prior-day-low stop):
 
-| Next prior-day-high break | Trades | All years | 2011–17 | 2018–21 | 2022–26 |
-|---|---|---|---|---|---|
-| **Clean growth + strong group** | 8,822 | **+0.70R / +0.31R** | +0.18 / −0.03 | +0.38 / −0.01 | **+1.07 / +0.61** |
-| Strong group only | 115,583 | +0.35 / +0.04 | +0.46 / +0.11 | +0.26 / −0.04 | +0.34 / +0.04 |
-| Clean growth, any group | 50,867 | +0.39 / +0.08 | +0.48 / +0.17 | +0.39 / +0.02 | +0.35 / +0.07 |
-| Every name with sales data | 641,154 | +0.34 / +0.03 | +0.46 / +0.12 | +0.32 / +0.01 | +0.27 / −0.02 |
-| Clean growth, group rank over 0.9 | 5,208 | +0.08 / −0.14 | +0.12 / −0.05 | +0.30 / +0.04 | −0.01 / −0.23 |
-| RS 90+, clean growth + strong group | 2,229 | +1.39 / +0.94 | +0.59 / +0.28 | +0.20 / −0.11 | +2.31 / +1.74 |
-| RS 90+, strong group only | 11,781 | +0.52 / +0.18 | +0.60 / +0.21 | +0.09 / −0.18 | +0.80 / +0.43 |
+| Next prior-day-high break | Trades | All years | 2011–17 | 2018–21 | 2022–26 | Years up |
+|---|---|---|---|---|---|---|
+| **Clean growth + strong group** | 8,897 | **+0.71R / +0.32R** | +0.20 / −0.01 | +0.36 / −0.03 | **+1.09 / +0.62** | 7 of 16 |
+| Strong group only | 114,655 | +0.35 / +0.04 | +0.46 / +0.11 | +0.27 / −0.03 | +0.33 / +0.04 | 12 of 16 |
+| Clean growth, any group | 51,327 | +0.40 / +0.09 | +0.55 / +0.21 | +0.40 / +0.03 | +0.35 / +0.07 | 14 of 16 |
+| Every name with sales data | 635,561 | +0.34 / +0.03 | +0.46 / +0.12 | +0.32 / +0.01 | +0.27 / −0.02 | 13 of 16 |
+| Clean growth, group rank over 0.9 | 5,287 | +0.12 / −0.10 | +0.31 / +0.13 | +0.29 / +0.02 | −0.01 / −0.23 | 8 of 16 |
+| RS 90+, clean growth + strong group | 2,282 | +1.38 / +0.92 | +0.58 / +0.26 | +0.17 / −0.13 | +2.31 / +1.72 | 9 of 16 |
+| RS 90+, strong group only | 11,541 | +0.53 / +0.19 | +0.61 / +0.22 | +0.10 / −0.17 | +0.79 / +0.43 | 12 of 16 |
 
-- Best stack we found, and **recent**: 2022 on carries it, before 2018 it did nothing. The size is good enough to log every night, not to lean on.
-- Radar panel, same rule: +0.69R / +0.35R vs +0.34R / +0.02R; 0 of 200 random swaps beat it. For RS 90+ 6.5% to 10% of whole-history swaps do, so that cell is unproven.
-- The owner-stop column is a little kind (the day's low can print after the fill). Harshest reading of the prior-low stop, radar panel: strong-group stack +0.22R vs −0.08R; one trade per stock at a time +0.42R vs +0.34R (owner stop).
+- **Exciting, and carried by a few winners.** Win 26%, average win +5.7R, average loss −1.0R. Without its three best tickers it is +0.39R against +0.31R for strong group only. The reviewer's rebuild put 38% of all R in WDC and FTAI, and the big years at 2024 and 2025; in 2011–17 it trailed. So log it every night, and don't lean on it yet.
+- **With QQQ over its 200-day** +0.81R, under it +0.32R (strong group only +0.35 / +0.39).
+- **Harshest reading of the prior-low stop** (a touch of the prior low on the entry day counts as stopped): +0.08R against −0.10R.
+- Radar panel, same rule: +0.69R / +0.35R vs +0.34R / +0.02R; at most 0.5% of random swaps beat it. For RS 90+ 6.5% to 10% of whole-history swaps do, so that cell is unproven.
+- The owner-stop column is a little kind (the day's low can print after the fill). One trade per stock at a time, radar panel: +0.42R vs +0.34R (owner stop).
 - Buying at the close instead also works for the stack (+0.46R, prior-low stop, radar panel).
 
 ### 3. Red flag: growth paid for with new shares
@@ -84,7 +88,7 @@ Three universes, from flattering to strict. Read the label before quoting.
 
 **Why it should matter.** The company is selling stock to fund the growth. Each share owns less of it, and every rally invites the next offering.
 
-**Evals** (dated panel, `dated_gap.csv`): **40%+ falls within a year 6.6 points more often** than names of the same volatility and RS, 13 of 15 years, all three eras (+4.7, +10.6, +5.0). A year later 6.2 points behind the same peers, behind in all three eras. They still double about as often, which is why people buy them. On the early-leaders list the same tag meant 44% big falls against 10% in 2018–21, but no difference since 2022, so on that list it is a caution, not a filter.
+**Evals** (dated panel, `dated_gap.csv`): **40%+ falls within a year 6.5 points more often** than names of the same date, volatility and RS, 13 of 15 years, all three eras (+4.3, +10.5, +5.0). A year later 6.7 points behind the same peers, behind in all three eras. They still double more often than the average stock, which is why people buy them. On the early-leaders list, any name with shares up 10%+ (whatever its sales) fell 40%+ 43% of the time against 10% for shares up under 3% in 2018–21, but no more often since 2022, so on that list it is a caution, not a filter.
 
 ### 4. Once a name is on the early-leaders list, price has already done the job
 
@@ -96,7 +100,7 @@ Three universes, from flattering to strict. Read the label before quoting.
 
 | Sign | Why it might pay | Evals (radar panel) | Doubt |
 |---|---|---|---|
-| **Backlog growing faster than sales** (contracted work not yet delivered) | next year's sales are already signed | +2.2 points at 126 sessions, +3.1 at 252; basket 14.6% vs 9.4%; on the 5+ list +1.25R vs +0.96R | only 17–20% of filings report it, from 2019 |
+| **Backlog growing faster than sales** (contracted work not yet delivered) | next year's sales are already signed | +2.2 points at 126 sessions, +3.1 at 252; basket 14.6% vs 9.4%; on the 5+ list +1.25R vs +0.96R | no lift in doubling, slightly fewer big leaders (2.3% vs 2.6%); only 9–21% of filings report it, from 2019 |
 | **First profit after four losing quarters** | many funds can't own a loss-maker; the first profit opens the door | becomes a big leader 9.8% vs 2.0%, 6 of 7 years | trades flat; about 11 names a night |
 | **Funds with a record of finding leaders early** (13F) | skill persists more in finding than in timing | the best fifth's new buys doubled 11.1% vs 5.5%, ahead in 38 of 38 quarters; big-leader start 4.6% vs 1.8% | no gain in R; data 49 days old |
 
@@ -110,11 +114,11 @@ Three universes, from flattering to strict. Read the label before quoting.
 
 ## Why 2011–17 failed (our reading, not tested)
 
-Clean growth was only about 22 to 41 names a day then. Oil and gas producers were a large part of the average return shortfall (E&P names −10 points at 126 sessions) and fell with crude in 2014–16. Without commodity industries the matched one-year gap was still −2.6 points against +5.4 since 2018, so oil is part of it and not all of it. The odds of doubling still held.
+Clean growth was only about 20 to 40 names a day then. Oil and gas producers were a large part of the average return shortfall (E&P names −10 points at 126 sessions) and fell with crude in 2014–16. Without commodity industries the matched one-year gap was still −2.6 points against +5.4 since 2018, so oil is part of it and not all of it (run by hand, before the split fix, no script kept). The odds of doubling were still ahead (3.2% vs 0.7%), but there 11% of random swaps do as well, so that era alone proves nothing.
 
 ## Method
 
-- **Sales, margins, cash, shares**: SEC company facts, first-filed value per quarter, usable from the session after the filing date (never the period end). Median lag 36 to 38 days. Sales growth on 92–93% of 96,000 filings. Banks and lenders use total revenue tags. Share falls over 40% in a year are treated as missing (usually a unit error).
+- **Sales, margins, cash, shares**: SEC company facts, first-filed value per quarter, usable from the session after the filing date (never the period end). Median lag 36 to 38 days. Sales growth on 90–93% of 96,000 filings. Banks and lenders use total revenue tags. Share falls over 40% in a year are treated as missing (usually a unit error). The frames file used by the two strict tests shows shares as last filed, so a later split is undone when it sits on one side of the pair (`share_growth` in `survivorship.py`); jumps over 900% are missing there.
 - **13F**: 48 quarters since 2015, snapshot 49 days after the quarter ends. **Insiders**: Forms 3/4/5. All from SEC bulk files.
 - **Eras** 2011–17 / 2018–21 / 2022–26. The third era on the dated panel was run last, after the rule was fixed on 2018–26.
 - **Noise**: each stock takes another stock's flags, same volatility third: its quarter, or its whole history. 200 swaps each. The whole-history version is the harsh one.
@@ -123,7 +127,7 @@ Clean growth was only about 22 to 41 names a day then. Oil and gas producers wer
 
 ## Reviews
 
-Two fresh reviewers, before the dated test. **Rebuild from raw files**: baskets 21.3% vs 9.8% (ours 20.8 / 9.8), +2.8 points at 126 sessions, 8 of 9 years. It also found the daily deepest fall is −45% (we had printed a monthly −34%), that industry mix explains about a third of the gap, that the top 10 tickers give a third of the excess, and that against QQQ the lead is not secure (5 of 9 years). **Attack on look-ahead**: 297 rows re-derived, none found; asked for the dead-names test (done), one-trade-at-a-time and worst-case stop readings (in the tables), bank interest income out of sales (fixed), share-count gaps filled from the cover page (fixed). Numbers here are after the fixes.
+Two fresh reviewers, before the dated test. **Rebuild from raw files**: baskets 21.3% vs 9.8% (ours 20.8 / 9.8), +2.8 points at 126 sessions, 8 of 9 years. It also found the daily deepest fall is −45% (we had printed a monthly −34%), that industry mix explains about a third of the gap, that the top 10 tickers give a third of the excess, and that against QQQ the lead is not secure (5 of 9 years). **Attack on look-ahead**: 297 rows re-derived, none found; asked for the dead-names test (done), one-trade-at-a-time and worst-case stop readings (in the tables), bank interest income out of sales (fixed), share-count gaps filled from the cover page (fixed). A **third reviewer** read the dated test and every number here: matched the baskets and doubling rates to the decimal and found no look-ahead (19 of 50,348 company-quarters used before filing, none flagged). It caught the split problem above (fixing it raised the result), an overstated "179 days before RS 90" line (half the leaders had RS 90 already), the trade stack's dependence on a few tickers, and that sales growth, not the share count, drives the doubling. Numbers here are after the fixes.
 
 ## Gaps
 
@@ -131,15 +135,16 @@ Two fresh reviewers, before the dated test. **Rebuild from raw files**: baskets 
 - Foreign filers (20-F / 6-K) mostly missing: about 7% of names have no quarterly sales.
 - The dated panel has no filing dates or margins, so findings 4 and 5 rest on the radar panel and their levels are too high.
 - 1,335 $1B+ companies, mostly bought out, are missing from the dated panel (count from PR 727).
+- Hold times and the exit mix of the trades were not tabulated.
 - The "strong group" cut and the 25% / 10% cuts were chosen on 2018–26.
 
 ## Where each finding goes
 
 | Finding | Result vs baseline | Floors and checks | Where it goes | Told the owner |
 |---|---|---|---|---|
-| Clean growth, quiet stocks | doubled 4.4% vs 1.8%; same risk and RS +1.8 points | 3 of 3 eras; 12 of 15 years; noise 2% | **Today: "Growing before the crowd" list**, strong industries first, with the price that would trigger; Lookup and Picks chip. Sprint GROWTH-LIST | yes |
-| Clean growth + strong group break | +0.70R / +0.31R vs +0.35 / +0.04 | 2022–26 carries it; fails 2011–17 | Same list: the trigger price and a live log, result shown with "since 2022". Sprint GROWTH-LIST | yes |
-| Growth paid for with new shares | 40%+ falls +6.6 points, 13 of 15 years | 3 of 3 eras | Red line on Lookup, Picks and the early-leaders card. Sprint DILUTION-FLAG | yes |
+| Clean growth, quiet stocks (RS 40–89, no RS 90 in 63 sessions, 0–3 points) | doubled 4.6% vs 1.8%; any RS, same risk and RS +2.0 points | 3 of 3 eras; 13 of 15 years; noise 3%; 3.1 vs 1.7 without the top 10 names | **Today: "Growing before the crowd" list**, strong industries first, with the price that would trigger; Lookup and Picks chip. Sprint GROWTH-LIST | yes |
+| Clean growth + strong group break | +0.71R / +0.32R vs +0.35 / +0.04 | 2024–25 and a few tickers carry it; trails in 2011–17 | Same list: the trigger price and a live log, result shown with "since 2022". Sprint GROWTH-LIST | yes |
+| Growth paid for with new shares | 40%+ falls +6.5 points, 13 of 15 years | 3 of 3 eras | Red line on Lookup, Picks and the early-leaders card. Sprint DILUTION-FLAG | yes |
 | Early list sorted by industry rank 0.7–0.9 | +1.36 / +1.33R vs +0.88 / +0.47R | radar panel only, both eras | Order and a mark on the Today early-leaders card. Sprint EARLY-GROUP-SORT | yes |
 | Backlog faster than sales | +2.2 points, 126 sessions | thin coverage, radar panel | Lookup fact once retested. Sprint BACKLOG-LEAD | yes |
 | First profit after four losing quarters | big leader 9.8% vs 2.0% | 6 of 7 years, trades flat | A tag on the growth list. Sprint GROWTH-LIST | yes |
@@ -160,4 +165,4 @@ sh scripts/leader_greens/fundamentals/run_all.sh            # analysis only (~25
 EL=/tmp/el python3 -I scripts/leader_greens/fundamentals/dated.py      # ~1 min
 ```
 
-Check figures: early-leaders sample n 7,352 at +0.99R (matches the published list); clean growth basket 20.75% vs 9.77% (radar panel), 11.52% vs 10.04% (dated, 2011–26), 20.11% vs 8.94% (dead names in). Tables: `knowledge/leader_greens/fundamentals/`. Big files (filing history, panels) stay in the channel folder `/mnt/project-files/fundamentals/`, not in this public repo. Names passing on the panel's last date (2026-12-15): `final_tonight.csv`, 184 names, 42 in a strong industry, 12 of those at RS 90+.
+Check figures: early-leaders sample n 7,352 at +0.99R (matches the published list); clean growth basket 20.75% vs 9.77% (radar panel), 12.23% vs 9.98% (dated, 2011–26), 21.19% vs 8.89% (dead names in). Tables are written to `$FUND_ROOT`; the small ones are copied by hand to `knowledge/leader_greens/fundamentals/`. Big files (filing history, panels) stay in the channel folder `/mnt/project-files/fundamentals/`, not in this public repo. Names passing on the panel's last date (2026-12-15): `final_tonight.csv`, 184 names, 42 in a strong industry, 12 of those at RS 90+.

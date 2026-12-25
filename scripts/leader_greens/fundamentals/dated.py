@@ -6,7 +6,7 @@ were bought or delisted before about late 2024 are still missing, see survivorsh
 It also adds years the main study never looked at: 2011-2017.
 Sales and share growth: SEC frames API per calendar quarter, used from 105 days after the calendar quarter's end (no filing date in
 that file, so this is later than the real filing nearly always).  Clean growth, strong group: as clean_growth.py.
-Outputs: dated_basket.csv, dated_years.csv, dated_trades.csv, dated_gap.csv, dated_noise.csv, dated_early.csv, dated_path.csv, dated_panel.parquet.
+Outputs: dated_basket.csv, dated_years.csv, dated_trades.csv, dated_gap.csv, dated_noise.csv, dated_early.csv, dated_path.csv, dated_quiet.csv, dated_panel.parquet.
 Inputs: EL = folder with wide_{O,H,L,C,V,RAW}.npy, wide_meta.pkl and feat_wide/ (build_wide_panel.py, then signals.py wide).
 Rerun: EL=/tmp/el python3 -I scripts/leader_greens/fundamentals/dated.py       (~2 min)
 """
@@ -71,6 +71,13 @@ def main():
     for (c, n), g, sh in zip(F.index, F.rev.to_numpy(), F.sh.to_numpy()):
         if c in ix and q0 <= n <= q1:
             G[n - q0, more[c]], S[n - q0, more[c]] = g, sh
+    # splits from 20 to 480 days after the quarter's end, read off the panel: raw price / split-adjusted price steps down at each split
+    ratio = pd.DataFrame(np.load(EL / "wide_RAW.npy") / X["C"]).ffill().bfill().to_numpy(float)
+    for i in range(len(S)):
+        n = i + q0
+        end = pd.Period(year=n // 4, quarter=n % 4 + 1, freq="Q").end_time
+        a, b = (min(int(np.searchsorted(dates, end + pd.Timedelta(days=z))), len(dates) - 1) for z in (20, 480))
+        S[i] = sv.share_growth(S[i], np.nan_to_num(ratio[a] / ratio[b], nan=1.0))
     k = known - q0
     g0, g1, shg = G[k], G[k - 1], S[k]
     has = np.isfinite(g0) & np.isfinite(g1) & np.isfinite(shg)
@@ -132,16 +139,21 @@ def main():
     M = fs.menu(K[ok, 2], jj[ok], Pp[ok, 2], H, L, C, O, A, e21, s50, 250)
     col = fs.col_names()
     E = pd.DataFrame(dict(t=tt[ok], j=jj[ok], bar=K[ok, 2], y=yrs[tt[ok]], own=M[:, col.index("R_st_01atr_daylow_x_s50")], pl=M[:, col.index("R_st_prior_low_x_s50")]))
+    lo_hit = X["L"][E.bar, E.j] <= X["L"][E.bar - 1, E.j]  # the entry day also traded at or under the prior low: order inside the day unknown
+    q = C0[:, names.index("QQQ")]
+    up = q > pd.Series(q).rolling(200).mean().to_numpy()
+    E["worst"] = np.where(lo_hit, np.minimum(E.pl, -1.0), E.pl)
+    E["up"], E["ticker"] = up[E.t], np.array(names)[E.j]
     E["C"], E["G"], E["G9"], E["RS"] = CL[E.t, E.j], (f["grs"][E.t, E.j] >= 0.7) & (f["grs"][E.t, E.j] < 0.9), f["grs"][E.t, E.j] >= 0.9, f["RS"][E.t, E.j]
     grp = {"Every name with sales data": E.C | ~E.C, "Clean growth": E.C, "Not clean growth": ~E.C, "Clean growth + strong group": E.C & E.G, "Strong group only": ~E.C & E.G, "Clean growth, group rank over 0.9": E.C & E.G9,
            "RS 90+: clean growth + strong group": E.C & E.G & (E.RS >= 90), "RS 90+: strong group only": ~E.C & E.G & (E.RS >= 90), "RS 90+: clean growth": E.C & (E.RS >= 90), "RS 90+: rest": ~E.C & (E.RS >= 90)}
     rows = []
     for nm, g in grp.items():
         z = E[g].drop_duplicates(["j", "bar"])
-        for r in ("own", "pl"):
+        for r in ("own", "pl", "worst"):
             v = z[r].dropna()
             yy = v.groupby(z.y).mean()
-            rows.append(dict(group=nm, stop={"own": "0.1 ATR under the entry day's low", "pl": "prior day's low"}[r], n=len(v), mean=v.mean(), win=(v > 0).mean() * 100, avg_win=v[v > 0].mean(), r10=(v >= 10).mean() * 100,
+            rows.append(dict(group=nm, stop={"own": "0.1 ATR under the entry day's low", "pl": "prior day's low", "worst": "prior day's low, worst case on the entry day"}[r], n=len(v), mean=v.mean(), win=(v > 0).mean() * 100, avg_win=v[v > 0].mean(), avg_loss=v[v <= 0].mean(), without_top3=v[~z.ticker.isin(v.groupby(z.ticker).sum().nlargest(3).index)].mean(), qqq_up=v[z.up].mean(), qqq_down=v[~z.up].mean(), r10=(v >= 10).mean() * 100,
                              **{e: v[(z.y >= y0) & (z.y <= y1)].mean() for e, (y0, y1) in ERAS.items()}, years_up=f"{(yy > 0).sum()}/{len(yy)}"))
     Tr = pd.DataFrame(rows).round(2)
     Tr.to_csv(OUT / "dated_trades.csv", index=False)
@@ -161,6 +173,7 @@ def main():
     e["x2"] = np.where(tt + 252 < n, (mx[np.minimum(tt + 1, n - 1), jj] / C0[tt, jj] >= 2) * 100.0, np.nan)
     e["fell40"] = np.where(tt + 252 < n, (Cf[np.minimum(tt + 252, n - 1), jj] / C0[tt, jj] <= 0.6) * 100.0, np.nan)
     e.to_parquet(OUT / "dated_panel.parquet")
+    panel = e
     ty = e.drop_duplicates("t").set_index("t").year
     rows = []
     for rule, m1, m0 in (("clean growth", e.C, ~e.C), ("shares up 10%+", e.shg >= 10, e.shg < 10), ("sales up 25%+ twice, shares up 10%+", (e.g0 >= 25) & (e.g1 >= 25) & (e.shg >= 10), ~e.C & ~((e.g0 >= 25) & (e.g1 >= 25)))):
@@ -216,6 +229,18 @@ def main():
         for e, (y0, y1) in {"all": (2011, 2026), **ERAS}.items():
             w = f2 & g & (yy >= y0) & (yy <= y1)
             rows.append(dict(rs=nm, era=e, clean_n=int((w & c1).sum()), clean_doubled=x2[w & c1].mean() * 100, rest_doubled=x2[w & ~c1].mean() * 100))
+    # quiet names (RS 40-89, no RS 90 in 63 sessions, 0-3 points), sales growth with and without new shares; per company-year; without each side's ten most frequent doublers
+    qn = panel[panel.pts.between(0, 3) & panel.x2.notna()]
+    gr = (qn.g0 >= 25) & (qn.g1 >= 25)
+    rows2 = []
+    for nm, g in {"clean growth": qn.C, "sales growth, shares up 10%+": gr & (qn.shg >= 10), "sales growth, any share count": gr, "no such sales growth": ~gr, "not clean growth": ~qn.C}.items():
+        z = qn[g]
+        top = z[z.x2 == 100].ticker.value_counts().index[:10]
+        rows2.append(dict(quiet_names=nm, n=len(z), companies=z.ticker.nunique(), doubled=z.x2.mean(), **{k: z[z.year.between(a, b)].x2.mean() for k, (a, b) in ERAS.items()}, without_2020_2025=z[~z.year.isin([2020, 2025])].x2.mean(),
+                          per_company_year=z.groupby(["ticker", "year"]).x2.max().mean(), doublers=z[z.x2 == 100].ticker.nunique(), without_top10_doublers=z[~z.ticker.isin(top)].x2.mean(), fell40=z.fell40.mean()))
+    Qn = pd.DataFrame(rows2).round(2)
+    Qn.to_csv(OUT / "dated_quiet.csv", index=False)
+    print(Qn.to_string())
     Pa = pd.DataFrame(rows).round(2)
     Pa.to_csv(OUT / "dated_path.csv", index=False)
     print(Pa.to_string())
