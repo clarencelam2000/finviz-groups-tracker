@@ -1,6 +1,6 @@
 # Which leader entries hold on fills you could have had (2026-12-25)
 
-**Corrected 2026-12-25 (`dated-universe-rerun-2026-12.md`).** The 5-or-6-checks account (§ 3) was tested on today's stock list for past years. On companies as they were, 5 or 6 checks made +0.42R a trade against −0.11R, and the account 1.0% a year against QQQ's 17.6%. The app shows those.
+**Corrected 2026-12-25 (`dated-universe-rerun-2026-12.md`).** The 5-or-6-checks account (§ 3) was tested on today's stock list for past years. On companies as they were, 5 or 6 checks made +0.41R a trade against −0.08R, and the account 0.7% a year against QQQ's 17.6%. The app shows those.
 
 **Two things hold well enough for the cards: a broken leader that is halfway back with its RS still 70+, and the same question asked of
 an ex-leader's RS line. The 5-to-6-checks sizing beats flat sizing as an account. The rest is narrowed or parked.** Every rule, cut and verdict

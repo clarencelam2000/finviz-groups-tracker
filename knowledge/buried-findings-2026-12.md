@@ -1,6 +1,6 @@
 # Buried findings: tested results the owner hadn't been told about (BURIED-FINDINGS, 2026-12-23)
 
-**Corrected 2026-12-25 (`dated-universe-rerun-2026-12.md`).** The checklist was tested on today's stock list for past years. On companies as they were, 5 or 6 checks made +0.42R a trade against −0.11R, and the account 1.0% a year against QQQ's 17.6%. The app shows those.
+**Corrected 2026-12-25 (`dated-universe-rerun-2026-12.md`).** The checklist was tested on today's stock list for past years. On companies as they were, 5 or 6 checks made +0.41R a trade against −0.08R, and the account 0.7% a year against QQQ's 17.6%. The app shows those.
 
 Owner, 2026-12-23: "Claude is finding things but not telling me." This is the sweep of every study in
 `knowledge/` and the Lab tab for tested results that would change where or when he trades but aren't stated with

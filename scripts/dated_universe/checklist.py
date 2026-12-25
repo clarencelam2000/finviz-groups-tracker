@@ -3,8 +3,8 @@ The Lab's own builder (scripts/lab_trades.py: list, checks, entries, 50-day exit
 stock, no margin, 5% open risk, one position a stock), both unchanged. Only prices and members come from patch.py: each evening's $1B+ companies, renamed ones once.
 Arm "today" is the check on the method: today's radar names on the same prices should land near the published +1.44R vs -0.06R and 20.8% a year.
 Rerun (~3 min, 5 GB): python3 scripts/dated_universe/checklist.py dated|today pub|early|first [TRADES.pkl to keep the trades]      EL = the dated panel folder
-       then: python3 scripts/dated_universe/checklist.py app      writes the app's two constants
-Writes knowledge/dated_universe/checklist.json under the arm and window; `app` = the two constants the app shows (tests/test_dated_checklist.py holds them equal)."""
+       then: python3 scripts/dated_universe/checklist.py app      writes the app's three constants
+Writes knowledge/dated_universe/checklist.json under the arm and window; `app` and `app_account` are what the app shows (tests/test_dated_checklist.py holds them equal)."""
 import json
 import re
 import sys
@@ -19,9 +19,17 @@ from patch import ROOT, install
 
 OUT = ROOT / "knowledge" / "dated_universe" / "checklist.json"
 PATHS, SPLIT = 150, 2022
+TO = {"pub": "2026-12-31", "early": "2017-12-31", "first": "2007-12-31"}        # the last entry; exits may run to the window's end
 FROM = {"pub": "2018-01-02", "early": "2008-01-02", "first": "2003-01-02"}
 r2 = lambda x: round(float(x), 2)  # noqa: E731
 r1 = lambda x: round(float(x), 1)  # noqa: E731
+
+
+def held_flat(F: dict) -> dict:
+    """PURE. A company that stopped trading (bought out, delisted) stays at its last close with no volume, so its trades end there instead of dropping out."""
+    last = F["close"].ffill()
+    gone = F["close"].isna() & last.notna()
+    return {k: x.mask(gone, 0. if k == "volume" else last) for k, x in F.items()}
 
 
 def ladder(T: pd.DataFrame) -> dict:
@@ -63,9 +71,9 @@ def account(T, C, dates, d0):
 
 
 def to_app(J: dict, html: str) -> str:
-    """PURE. docs/index.html with the two constants of the dated run."""
-    d = J["dated_pub"]
-    for name, v in (("TOP_RS_CHECKS_HISTORY", d["app"]), ("TOP_RS_CHECKS_ACCOUNT", d["app_account"])):
+    """PURE. docs/index.html with the three constants of the dated run."""
+    d, e = J["dated_pub"], J["dated_early"]["app"]
+    for name, v in (("TOP_RS_CHECKS_HISTORY", d["app"]), ("TOP_RS_CHECKS_ACCOUNT", d["app_account"]), ("TOP_RS_CHECKS_EARLY", {"hi": e["hi"]["r"], "n": e["hi"]["n"], "lo": e["lo"]["r"]})):
         html, n = re.subn(rf"const {name} = \{{.*?\}};\n", lambda _: f"const {name} = {json.dumps(v, separators=(',', ':'))};\n", html, flags=re.S)  # noqa: B023
         assert n == 1, name
     return html
@@ -75,12 +83,12 @@ def main(arm, window, keep=None):
     P = install(arm, window)
     import lab_trades as lt
     from theme_radar import load_baskets
-    F, ix = P["F"], P["ix"]
+    F, ix = held_flat(P["F"]), P["ix"]
     lt.build(load_baskets()["industry"], F, ix["SPY"], ix["QQQ"].ffill())
     T = lt.trade_table(2)
     dates = F["close"].index
     d0 = int(dates.searchsorted(pd.Timestamp(FROM[window])))
-    T = T[(T.rk1 <= 30) & T.r.notna() & (T.j >= d0)].reset_index(drop=True)
+    T = T[(T.rk1 <= 30) & T.r.notna() & (T.j >= d0) & (T.j < dates.searchsorted(pd.Timestamp(TO[window]), "right"))].reset_index(drop=True)
     G = lt.G
     at = pd.Series(range(len(G["cols"])), index=G["cols"])
     c, k = at[T.sym].to_numpy(), T.j.to_numpy()

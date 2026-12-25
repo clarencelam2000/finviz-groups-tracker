@@ -2,12 +2,12 @@
 
 Every leader and Top RS study ranked and traded today's ~2,308 radar names ($1B+ today). A name that later sank below $1B or was bought is not among them, so
 their past looks better than it was. Nothing in the studies' rules changes here: install() swaps only where prices and members come from.
-  arm "dated"   every operating company in the wide panel; on each evening only those worth $1B+ that day are ranked, listed or counted in a group.
+  arm "dated"   every operating company in the wide panel; on each evening only those worth $1B+ that day are ranked or listed.
   arm "today"   today's radar names on the same price file, no size check: the control. It should land on the published figure.
   arm "liquid"  every name that trades $15M+ a day that evening, whatever its size: do the edges live under the app's $1B line?
   bars          the wide panel of scripts/early_leaders_hold (build_wide_panel.py, patch_ended.py), in $EL.
   industry      the app's Finviz industry where the name has one; otherwise the Finviz industry most of its Yahoo-industry peers have.
-A name that stops trading stays at its last price (bought out, or whatever was left).
+A name that stops trading has no price after its last day; checklist.py holds its open trades flat there (held_flat).
 Windows: "pub" = 2016-12-21 to 2026-12-18, the published one; "early" = 2006-12 to 2018-06, trades counted to 2017-12: years no study here had seen; "first" = 2001-01 to 2008-06.
 """
 import json

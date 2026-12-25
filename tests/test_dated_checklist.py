@@ -17,7 +17,25 @@ HTML = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
 def test_app_shows_the_dated_run():
     for name, key in (("TOP_RS_CHECKS_HISTORY", "app"), ("TOP_RS_CHECKS_ACCOUNT", "app_account")):
         assert json.loads(re.search(rf"const {name} = (\{{.*?\}});\n", HTML)[1]) == J["dated_pub"][key]
-    assert ck.to_app(J, HTML) == HTML
+    assert ck.to_app(J, HTML) == HTML and re.search(r"const TOP_RS_CHECKS_EARLY = \{\"hi\":", HTML)
+
+
+def test_the_earlier_window_stops_before_the_years_the_cuts_were_picked_on():
+    assert max(y for y, *_ in J["dated_early"]["by_year"]) == 2017 and min(y for y, *_ in J["dated_pub"]["by_year"]) == 2018
+
+
+def test_a_company_that_stopped_trading_stays_at_its_last_close():
+    nan = float("nan")
+    F = {k: pd.DataFrame({"A": [nan, v, nan], "B": [1., 2., 3.]}) for k, v in dict(open=9., high=12., low=8., close=10., volume=100.).items()}
+    G = ck.held_flat(F)
+    assert G["low"].A.tolist()[1:] == [8, 10] and G["open"].A.tolist()[2] == 10 and G["volume"].A.tolist()[2] == 0 and pd.isna(G["close"].A[0]) and G["close"].B.tolist() == [1, 2, 3]
+
+
+def test_docs_and_lab_quote_the_file():
+    r = lambda v: f"{'−' if v < 0 else '+'}{abs(v):.2f}R"  # noqa: E731
+    hi, lo = J["dated_pub"]["app"]["hi"]["r"], J["dated_pub"]["app"]["lo"]["r"]
+    for p in ("knowledge/dated-universe-rerun-2026-12.md", "data/research/lab.json"):
+        assert f"5 or 6 of 6 checks made {r(hi)} a trade against {r(lo)}" in (ROOT / p).read_text()
 
 
 def test_same_method_on_todays_names_lands_near_the_old_figures():
@@ -38,5 +56,5 @@ def test_ladder_reads_the_trades():
 def test_the_line_says_the_account_and_qqq():
     h = HTML[HTML.index("function topRsChecksTestedText"):]
     h = h[:h.index("\n    }\n")]
-    assert "companies as they were" in h and "Without 2020" in h and "Holding QQQ made" in h
+    assert "companies as they were" in h and "Without 2020" in h and "Holding QQQ made" in h and "in 2008–17" in h and "delisted before 2025 are missing" in h
     assert "1.44" not in h and "20.8" not in h
