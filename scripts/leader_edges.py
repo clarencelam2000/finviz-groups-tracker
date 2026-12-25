@@ -295,8 +295,21 @@ def fl_signal(C, V, RS, A: dict | None = None) -> dict:
     return out
 
 
+def fl_rsl_share(c, spy, t: int, p: int) -> float:
+    """PURE. How much of its own drop the RS line (close / SPY) has won back at session t (ENTRY-PROOFS, 2026-12-25, ours;
+    scripts/entry_proofs/fallen_sort.py `rsl_share`): (tonight - its low since the price peak p) / (its high of the
+    FL_LOOK-session window up to p - that low). NaN when a read is missing."""
+    with np.errstate(all="ignore"):
+        r = np.asarray(c, float)[t - FL_LOOK + 1:t + 1] / np.asarray(spy, float)[t - FL_LOOK + 1:t + 1]
+    q = p - (t - FL_LOOK + 1)
+    if q < 0 or not np.isfinite(r[-1]) or not np.isfinite(r[q:]).any() or not np.isfinite(r[:q + 1]).any():
+        return np.nan
+    lo, hi = np.nanmin(r[q:]), np.nanmax(r[:q + 1])
+    return float((r[-1] - lo) / (hi - lo)) if hi > lo else np.nan
+
+
 def fallen_leaders(C: pd.DataFrame, V: pd.DataFrame, rs: pd.DataFrame, H: pd.DataFrame | None = None,
-                   recent: int = FL_RECENT, O: pd.DataFrame | None = None) -> dict:
+                   recent: int = FL_RECENT, O: pd.DataFrame | None = None, spy: pd.Series | None = None) -> dict:
     """PURE. The radar's `fallen` block: {date, items, armed, n_armed, rules}.
     items {ticker: {ma200: date|null, rs80: date|null, dep: % fall, pk: [peak date, close], lo: low date, rs, c, s200, h, pe}}:
     ex-leaders whose first 200SMA reclaim or RS-80 cross since the post-peak low came in the last `recent` sessions. h = tonight's
@@ -304,7 +317,9 @@ def fallen_leaders(C: pd.DataFrame, V: pd.DataFrame, rs: pd.DataFrame, H: pd.Dat
     after it whose high broke the prior day's, filled at max(open, prior high)): [date, fill price, 0] once it came, [null, h,
     sessions left] while it can still come (then a break of tonight's high is that entry), [null, null, 0] when the window
     passed with none; null without an ma200 trigger or without H.
-    armed {ticker: {dep, pk, s200, gap (% the 200-day is above the close), rs, c, h}}: ex-leaders that fell 35%+ and lost RS 50,
+    rsl = the share of its own drop the RS line (close / SPY) had won back, read at the 200-day reclaim (tonight without one);
+    null without spy. The study's sort (knowledge/entry-proofs-2026-12.md).
+    armed {ticker: {dep, pk, s200, gap (% the 200-day is above the close), rs, c, h, rsl (tonight)}}: ex-leaders that fell 35%+ and lost RS 50,
     not back over the 200-day since the low (the FL_ARMED_MAX nearest to it). (The study's QQQ-over-its-200-day split is quoted
     on the card from the study; the radar carries no QQQ read: field dropped 2026-12-25, it was always null.)"""
     Cf, Vf = _prep(C, V)
@@ -312,6 +327,7 @@ def fallen_leaders(C: pd.DataFrame, V: pd.DataFrame, rs: pd.DataFrame, H: pd.Dat
     Oa = O.reindex(index=C.index, columns=C.columns).to_numpy(float) if O is not None else None
     R = rs.reindex(index=C.index, columns=C.columns).to_numpy(float)
     Ca, Va = Cf.to_numpy(float), Vf.to_numpy(float)
+    S = spy.reindex(C.index).ffill(limit=5).to_numpy(float) if spy is not None else None
     dates = [d.strftime("%Y-%m-%d") for d in C.index]
     end = len(C) - 1
     items, armed = {}, {}
@@ -330,18 +346,21 @@ def fallen_leaders(C: pd.DataFrame, V: pd.DataFrame, rs: pd.DataFrame, H: pd.Dat
         if rec:
             t_last, s_last = max(rec.values(), key=lambda v: v[0])
             p, lo = s_last["p"], s_last["lo"]
+            t_rsl, p_rsl = (rec["ma200"][0], rec["ma200"][1]["p"]) if "ma200" in rec else (end, now["p"])
             items[tk] = {"ma200": dates[rec["ma200"][0]] if "ma200" in rec else None,
                          "rs80": dates[rec["rs80"][0]] if "rs80" in rec else None,
                          "dep": _rd(s_last["depth"] * 100), "pk": [dates[p], _rd(s_last["peak"], 2)], "lo": dates[lo],
                          "rs": None if not np.isfinite(R[end, j]) else int(R[end, j]), "c": _rd(c[end], 2),
                          "s200": _rd(A["s200"][end], 2), "h": h,
+                         "rsl": _rd(fl_rsl_share(c, S, t_rsl, p_rsl), 3) if S is not None and p_rsl is not None else None,
                          "pe": fl_pdh_entry(Hr[:, j], Oa[:, j] if Oa is not None else None, rec["ma200"][0], dates)
                          if "ma200" in rec and Hr is not None else None}
         elif now["armed"] and now["ex_leader"] and np.isfinite(A["s200"][end]):
             armed[tk] = {"dep": _rd(now["depth"] * 100), "pk": [dates[now["p"]], _rd(now["peak"], 2)],
                          "lo": dates[now["lo"]], "s200": _rd(A["s200"][end], 2),
                          "gap": _rd((A["s200"][end] / c[end] - 1) * 100),
-                         "rs": None if not np.isfinite(R[end, j]) else int(R[end, j]), "c": _rd(c[end], 2), "h": h}
+                         "rs": None if not np.isfinite(R[end, j]) else int(R[end, j]), "c": _rd(c[end], 2), "h": h,
+                         "rsl": _rd(fl_rsl_share(c, S, end, now["p"]), 3) if S is not None else None}
     near = sorted(armed, key=lambda k: (armed[k]["gap"] if armed[k]["gap"] is not None else 1e9, k))[:FL_ARMED_MAX]
     return {"date": dates[-1] if dates else None, "items": dict(sorted(items.items())),
             "armed": {k: armed[k] for k in sorted(near)}, "n_armed": len(armed), "rules": fl_rules()}

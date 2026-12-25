@@ -28,6 +28,10 @@ numbers (knowledge/leader_greens/card_numbers.json) describe exactly what is lis
           prior session's low and whose high reaches it, filled at that prior low; stop LH_STOP_ATR x ATR (Wilder 14) under
           that session's low (the owner's U&R stop); exit the first later close under the 50SMA. Each session the stop is
           checked first and a gap through it fills at the open; R counts LH_SLIP_ATR per side.
+  won     (ENTRY-PROOFS, 2026-12-25, knowledge/entry-proofs-2026-12.md; ours) the share of the drop won back, read at each close:
+          (close - lowest low since the break, break day included) / (old peak - that low). Item `lo` = that low, `won` = the
+          share (0..1), `h` = tonight's high (null without a bar tonight): the study's entry is the next session's break of it,
+          stop 1 ATR under the fill (`a` = tonight's ATR). The study's rec (scripts/entry_proofs/after_break_triggers.py) at the prior close.
   listed  from the break until a close above the old peak (resumed) or LH_TRACK_SESSIONS sessions; a name that left stays
           in `gone` LH_GONE_SESSIONS sessions with why.
   score   the leader-health score (LH, the score study: knowledge/leader-greens-2026-12.md § The leader-health score; ours),
@@ -290,6 +294,17 @@ def all_breaks(F: dict, rs: np.ndarray) -> dict[int, list[tuple]]:
     return out
 
 
+def won_back(F: dict, t: int, j: int, pk: float, end: int) -> tuple[float, float]:
+    """PURE. (lowest low from the break session t through `end`, share of the drop from the peak pk to that low won back at
+    `end`'s close). The share is NaN when a read is missing; a listed name has not closed over pk, so it stays at or under 1."""
+    lo = F["l"][t:end + 1, j]
+    lo = lo[np.isfinite(lo)]
+    c = F["c"][end, j]
+    if not len(lo) or not np.isfinite(c) or not pk > lo.min():
+        return (float(lo.min()) if len(lo) else math.nan), math.nan
+    return float(lo.min()), float((c - lo.min()) / (pk - lo.min()))
+
+
 def _status(F: dict, j: int, t: int, pk: float, end: int) -> tuple[str, int | None]:
     """PURE. ("listed", None), ("resumed", index of the first close above the peak) or ("aged", index of the first session
     past LH_TRACK_SESSIONS), read through `end`."""
@@ -319,9 +334,11 @@ def item(F: dict, rs: np.ndarray, j: int, ev: tuple, end: int, peers: dict[int, 
     rs_now = rs[end, j]
     fl.pop("red")    # = 4 - n; the app works it out (kept small: this block is copied to radar_waves.json)
     now = lh_score(F, rs, end, j, peers)
+    lo, won = won_back(F, t, j, pk, end)
     return {"bd": d[t], "pk": [d[pki], _sig(pk)], "ses": end - t, "dep": _rd((c[end] / pk - 1) * 100),
             **fl, "rs": None if not np.isfinite(rs_now) else int(rs_now),
             "cu": ab["cu"], "rt": day(ab["rt"]), "u50": day(ab["u50"]), "ur": ur, "s50": _sig(F["s50"][end, j]),
+            "lo": _sig(lo), "won": _rd(won, 3), "h": _sig(F["h"][end, j]), "a": _sig(F["atr"][end, j]),
             "sb": lh_score(F, rs, t, j, peers)["sc"], **now}
 
 
