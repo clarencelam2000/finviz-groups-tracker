@@ -1,6 +1,6 @@
 {
   "schema_version": "2.3",
-  "generated_at": "2026-12-25T22:02:39Z",
+  "generated_at": "2026-12-25T22:13:55Z",
   "as_of": "2026-12-24",
   "session": "eod",
   "data_branch": "claude/elegant-babbage-hlxnfy",
@@ -1134,6 +1134,13 @@
         "atr_ext_50": -4.63
       },
       {
+        "ticker": "STRC",
+        "group": "Software - Application",
+        "list_category": "leaders",
+        "signal_date": "2026-12-24",
+        "atr_ext_50": 1.1
+      },
+      {
         "ticker": "MSTR",
         "group": "Software - Application",
         "list_category": "leaders",
@@ -1146,13 +1153,6 @@
         "list_category": "leaders",
         "signal_date": "2026-12-24",
         "atr_ext_50": -0.8
-      },
-      {
-        "ticker": "STRC",
-        "group": "Software - Application",
-        "list_category": "leaders",
-        "signal_date": "2026-12-24",
-        "atr_ext_50": 1.1
       },
       {
         "ticker": "ZM",
@@ -1997,18 +1997,18 @@
         "atr_ext_50": 3.16
       },
       {
-        "ticker": "LLYVA",
-        "group": "Entertainment",
-        "list_category": "rotation",
-        "signal_date": "2026-12-24",
-        "atr_ext_50": 4.03
-      },
-      {
         "ticker": "LLYVK",
         "group": "Entertainment",
         "list_category": "rotation",
         "signal_date": "2026-12-24",
         "atr_ext_50": 3.65
+      },
+      {
+        "ticker": "LLYVA",
+        "group": "Entertainment",
+        "list_category": "rotation",
+        "signal_date": "2026-12-24",
+        "atr_ext_50": 4.03
       },
       {
         "ticker": "MSGK",
@@ -2111,6 +2111,13 @@
         "atr_ext_50": 1.04
       },
       {
+        "ticker": "P",
+        "group": "Computer Hardware",
+        "list_category": "top_rs",
+        "signal_date": "2026-12-24",
+        "atr_ext_50": 3.36
+      },
+      {
         "ticker": "OKTA",
         "group": "Software - Infrastructure",
         "list_category": "top_rs",
@@ -2144,6 +2151,13 @@
         "list_category": "top_rs",
         "signal_date": "2026-12-24",
         "atr_ext_50": 5.6
+      },
+      {
+        "ticker": "U",
+        "group": "Software - Application",
+        "list_category": "top_rs",
+        "signal_date": "2026-12-24",
+        "atr_ext_50": 2.05
       },
       {
         "ticker": "NTSK",
@@ -2181,13 +2195,6 @@
         "atr_ext_50": 3.09
       },
       {
-        "ticker": "ZETA",
-        "group": "Software - Infrastructure",
-        "list_category": "top_rs",
-        "signal_date": "2026-12-24",
-        "atr_ext_50": 1.56
-      },
-      {
         "ticker": "NAVN",
         "group": "Software - Application",
         "list_category": "top_rs",
@@ -2207,13 +2214,6 @@
         "list_category": "top_rs",
         "signal_date": "2026-12-24",
         "atr_ext_50": 3.0
-      },
-      {
-        "ticker": "ANF",
-        "group": "Apparel Retail",
-        "list_category": "top_rs",
-        "signal_date": "2026-12-24",
-        "atr_ext_50": 2.47
       },
       {
         "ticker": "BB",
@@ -2244,11 +2244,11 @@
         "atr_ext_50": 2.9
       },
       {
-        "ticker": "BRZE",
-        "group": "Software - Application",
+        "ticker": "MGNI",
+        "group": "Advertising Agencies",
         "list_category": "top_rs",
         "signal_date": "2026-12-24",
-        "atr_ext_50": 5.23
+        "atr_ext_50": 4.53
       },
       {
         "ticker": "CDNA",
