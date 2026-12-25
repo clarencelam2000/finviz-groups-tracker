@@ -1,6 +1,51 @@
 {
-  "current": "2026.12.25",
+  "current": "2026.12.25.3",
   "releases": [
+    {
+      "version": "2026.12.25.3",
+      "date": "2026-12-25",
+      "title": "Broken leaders: how much is won back",
+      "tag": "feature",
+      "tab": "today",
+      "go": "#today",
+      "why": "See which leaders in a 15% pullback have won back half the drop, the ones whose next breakout paid in testing, with tonight's price for it.",
+      "notes": [
+        "Today: leaders with half or more of the drop won back and RS 70+ come first, with tonight's high, the price the tested entry breaks",
+        "Picks, Lookup: a bar from the low to the old high; half back with RS 70+ made +0.35R a trade, RS 70+ alone +0.21R",
+        "Picks, Lookup: where it's weak too, losing years, hourly fills and a whole account of it against QQQ",
+        "Today, Lookup: ex-leaders sorted by how much their RS line won back; 40%+ made +1.27R vs −0.21R under it, much of it spring 2025",
+        "Picks: Checklist adds an account test: 0.5% on 5–6 checks, 0.1% on the rest, 20.8% a year; 0.5% on all 16.9%, QQQ 17.6%",
+        "Picks, Lookup: 5-minute bars show undercut entries stop out the same day more than hourly bars did. New data from Monday's run"
+      ]
+    },
+    {
+      "version": "2026.12.25.2",
+      "date": "2026-12-25",
+      "title": "Positions: leader health while a stock is in a pullback",
+      "tag": "feature",
+      "tab": "positions",
+      "go": "#positions",
+      "why": "When a stock you hold is a leader that dropped 15%, see its health tonight, the close before, and how often leaders like it made new highs.",
+      "notes": [
+        "Positions: leader health, −2 to +3, on a held leader after a 15% drop, re-read every close, with the score the close before",
+        "Positions: how often leaders at that score and the same distance from their peak made a new high within 120 sessions"
+      ]
+    },
+    {
+      "version": "2026.12.25.1",
+      "date": "2026-12-25",
+      "title": "Today: live edges in one list, with a live record",
+      "tag": "feature",
+      "tab": "today",
+      "go": "#today",
+      "why": "One list of every stock with a tested entry for the next session, with its price, and a record of how each edge does from here on.",
+      "notes": [
+        "Today: Live edges, on top: each edge's stocks, nearest entry first, with its tested R, its weak spot and the tested entry",
+        "Today: open a list for distances in ATR, stops known in advance and what the stock's own box or points made",
+        "Today: flip every listed chart with its entry price drawn; tap a stock for its full card in Lookup",
+        "Today: a live record from Dec 24: each signal logged and scored by its tested rules, beside past records just as long"
+      ]
+    },
     {
       "version": "2026.12.25",
       "date": "2026-12-25",

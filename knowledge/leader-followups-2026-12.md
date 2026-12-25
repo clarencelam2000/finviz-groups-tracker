@@ -1,5 +1,7 @@
 # Leader follow-ups from the owner's Dec 25 doc comments (first pass)
 
+**Superseded 2026-12-25 by `entry-proofs-2026-12.md`** for the entries after a break, the U&R open, group bases, sizing and the ex-leader sort: read that doc's verdicts, not the first-pass figures below. The basket section still stands as a first pass.
+
 **Status: first pass, ours.** Each result below was run once, on 2026-12-25, in answer to the owner's comments on the two leader write-ups (the leader green-flag study and the leader health follow-up). None has had the halves, noise or drop-top-3 checks yet. They are recorded here so nothing is lost; the owner's ask (2026-12-25): *"Please get in front and track everything that should be tracked and ensure that nothing is forgotten. Again, hidden alpha is no alpha"*. Each has a row in `alpha-register.md` or a sprint line under **LEADER-FOLLOWUPS** in `.session/SPRINT.md`.
 
 Data: the leader study's 10-year Yahoo panel and its 4,989 leader 15% breaks (`leader-greens-2026-12.md`), and its hourly bars for 331 Top 30 names, 2024-26. Owner stop = 0.1 ATR under the entry day's low. Scripts: `scripts/leader_greens/followups/`.
@@ -39,7 +41,7 @@ One list, no halves, not yet on the leader-break trades.
 
 ## Group bases (run inline; script not kept)
 
-743 group base-high events. Base length separated hits from misses best: after a 3-to-5-month base, 81% made another index high within 63 sessions (+3.8 points excess at 126); after a 16-month-plus base, 10% (+0.7). Prior-year run and extension above the 50 or 200-day showed no clear pattern. Untested idea: how many members are already RS 90 at the break, to catch late runs.
+*(Parked 2026-12-25: the hit counted new all-time highs, which long bases rarely had in reach; on a fair outcome base length shows no pattern. `entry-proofs-2026-12.md` § 5, script `scripts/entry_proofs/group_base.py`.)* 743 group base-high events. Base length separated hits from misses best: after a 3-to-5-month base, 81% made another index high within 63 sessions (+3.8 points excess at 126); after a 16-month-plus base, 10% (+0.7). Prior-year run and extension above the 50 or 200-day showed no clear pattern. Untested idea: how many members are already RS 90 at the break, to catch late runs.
 
 ## Sizing and the account (leader follow-up, `leader-next-2026-12.md`)
 
@@ -80,4 +82,4 @@ Fundamentals from EDGAR filings by filing date (sales growth and its acceleratio
 
 ## Rerun
 
-`scripts/leader_greens/followups/`: `entries.py` and `ex.py` (entries after a break), `gap.py` (open vs prior low), `basket.py` (basket). They read the leader study's data folder `/mnt/project-files/leader-greens/` (opt1 events, opt5 hourly fills, panel), as the other `scripts/leader_greens/` code does (sprint LEADER-GREENS-RERUN). The base-length check was run inline and must be rebuilt.
+`scripts/leader_greens/followups/`: `entries.py` and `ex.py` (entries after a break), `gap.py` (open vs prior low), `basket.py` (basket). They read the leader study's data folder `/mnt/project-files/leader-greens/` (opt1 events, opt5 hourly fills, panel), as the other `scripts/leader_greens/` code does (sprint LEADER-GREENS-RERUN). The base-length check was rebuilt as `scripts/entry_proofs/group_base.py`.
