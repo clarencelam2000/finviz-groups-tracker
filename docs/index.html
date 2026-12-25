@@ -215,6 +215,7 @@
       <div id="today-watch"></div>
       <div id="today-week"></div>
       <div id="today-since-last"></div>
+      <div id="today-edges"></div>
       <div id="market-tape" class="mb-3"></div>
       <div id="today-stack"></div>
       <div id="today-billboard"></div>
@@ -627,6 +628,8 @@
     // RADAR-TODAY-SIZE: burst counts only (~50 KB vs ~630 KB), so the Today line doesn't pull
     // the full radar file. Same shape for radarFacts(); written by the same script run.
     const RADAR_WAVES_URL = `${BASE}/themes/radar_waves.json`;
+    // EDGE-BOARD (2026-12-25): tonight's tested edges in one list and their live record (scripts/edge_board.py, after the radar).
+    const EDGE_BOARD_URL = `${BASE}/themes/edge_board.json`;
     // BASKET-ETF (2026-12-15): closest-tracking ETFs per industry / Finviz theme, by correlation of
     // daily moves with the radar basket index over ~60 sessions (scripts/basket_etfs.py).
     const BASKET_ETF_URL = `${BASE}/themes/basket_etfs.json`;
@@ -1215,6 +1218,7 @@
       etfBoardPrefs: { kind: 'all', win: '1m', back: 5, sort: 'rank', view: 'list', chartWin: '1m' },
       rotFocus: null,           // ETF-CHARTS-2: ticker highlighted on the Rotation map (session-only)
       radarWaves: null,         // radar_waves.json for the Today line (null = not loaded, false = failed)
+      edgeBoard: null,          // edge_board.json for Today's Live edges (null = not loaded, false = failed)
       radarKind: 'industry',    // 'industry' | 'theme' (session-only)
       radarSort: 'burst',       // 'burst' | 'surge' | 'bonde' | 'lead' | 'ret' | 'name' (saved, RADAR_PREFS_KEY)
       radarTrader: 'all',       // 'all' or a RADAR_TRADERS id (saved, RADAR_PREFS_KEY)
@@ -1816,6 +1820,9 @@
         { id: 'leader_health_score', label: 'Leader health score', tabs: ['today', 'picks', 'lookup'],
           oneLiner: "A 15% pullback leader's health, −2 to +3, re-read every close: +1 each for 10%+ over the 200-day, peers' RS 75+ and above the 50-day; −1 under the 200-day or RS under 80.",
           detail: ["Peers = the median RS of its industry's other stocks. Sessions at +3 vs −2, 2018–26: new high within 120 sessions 76% vs 18% (all 42%); final top 17% vs 64%.", "Tested entry the next session (prior-day-low U&R, stop 0.1 ATR under that low, exit under the 50-day): +1.09R vs +0.35R a trade. With QQQ under its 200-day, +3 made +0.03R.", "Picked on the same years; the live record is its fresh test. Lab → Leader health score."] },
+        { id: 'live_edges', label: 'Live edges', tabs: ['today'],
+          oneLiner: "Every stock with a tested entry for the next session, in one list by edge: the price it hangs on, what that entry made in testing, and a tap to its card.",
+          detail: ["A stock is listed while its tested entry can still come, or the evening it came. Distance is from the last close to that price, in ATR.", "Live record: each signal is logged the evening it's first seen and scored by its tested rules, one trade per stock and edge at a time.", "\"Usually\" = the middle 80% of past records just as long, started on every fifth evening since 2018 (early leaders 2020)."] },
         { id: 'early_emergence', label: 'Early-emergence list', tabs: ['today', 'picks', 'lookup'],
           oneLiner: "$20M+ a day, $5+, RS 40–89, no RS 90 in 63 sessions, 5–6 of 6 points: RS 70+, big daily moves, far off its low, RS line far under its high, RS rising, 3+ peers at RS 90.",
           detail: ["2020–26: 12% of names at 5+ became 2× model-book leaders vs 1.7%. The next prior-day-high break +0.99R a trade vs +0.29R; median −1R, winners +10.5R.", "4 points = the watch tier. Ahead in 4 of 7 years (behind 2021–23). Lab → Leader edges."] },
@@ -4749,6 +4756,7 @@
       renderSinceLast();
       renderMarketTape();
       renderMarketStateLine();
+      renderTodayEdges();
       renderTodayStack();
       renderTodayBillboard();
       renderTodayBreadth();
@@ -19173,6 +19181,182 @@
       if (!k) return '';
       return `<span class="pick-rsl-chip text-[0.55rem] px-1 rounded font-bold ml-1 ${k === 'lead' ? 'bg-blue-900/40 text-blue-300' : 'bg-teal-900/30 text-teal-300'}" title="${k === 'lead' ? 'RS line vs SPY at a 52-week high while the price is below its own 52-week closing high' : 'RS line vs SPY at a 52-week high'} (radar, last close)">${k === 'lead' ? 'RS high before price' : 'RS line high'}</span>`;
     }
+    // ── EDGE-BOARD (2026-12-25) ─────────────────────────────────────────────────────────────
+    // Today's one list of every name with a tested entry for the next session (data/themes/edge_board.json, written each
+    // evening by scripts/edge_board.py after the radar), grouped by edge, best-tested first, and the live record of every
+    // signal beside ten-year records of the same length. The tested numbers on the groups are the ones on each edge's own
+    // card (LEADER_EDGES, LEADER_HEALTH_*, RESTED_HISTORY, STACK_GRID, RECLAIM_HISTORY); the scoreboard's come from the file
+    // (knowledge/edge_board/backtest.json). Tested results only: no size, skip or wait words (CLAUDE.md § The app shows facts).
+    const EB_SCHEMA = 1;
+    const EB_SHOWN = 6;          // names per edge shown as chips while its list is closed
+    const EB_TRADES_SHOWN = 12;  // newest live trades listed under the scoreboard
+    const EB_FAMILY = { st_u: 'st', st_b: 'st', lhg: 'lh', lh3: 'lh' };   // edges that read the same thing count as one list
+    const EB_SHORT = { rl: 'Rested leg', st_u: 'RS Top 30', st_b: 'RS Top 30', lh3: 'Leader pullback', lhg: 'Leader pullback', em: 'Early leader', fl: 'Ex-leader', rc: 'Off the Top 30', gs: 'Industry take-off' };
+    let _ebOpen = {}, _ebTrades = false;
+    // Pure: per edge → {h: heading, how: the tested entry, stop and exit, res: its tested result and weak spot, card: selector
+    // of its card in Lookup (null: it has none there), tape: its R with QQQ [over, under] its
+    // 200-day where the study split it, mark(tag): what the row's own tag adds}. Order = the order on the card.
+    function ebEdges() {
+      const n = v => Number(v).toLocaleString('en-US'), pct = v => `${Math.round(v * 100)}%`, R = _rcR, R1 = v => `+${v.toFixed(1)}R`;
+      const em = LEADER_EDGES.em, e = em.e.pdh, fl = LEADER_EDGES.fl, f = fl.t.ma200.pdh_pl, H = LEADER_HEALTH_HISTORY, S = LEADER_HEALTH_SCORE.pull, s3 = S.lv['3'].r;
+      const mix = (rows, k) => rows.reduce((a, g) => a + g[k] * g.tn, 0) / rows.reduce((a, g) => a + g.tn, 0);
+      const g3 = [H.by[3], H.by[4]], g0 = [H.by[0], H.by[1], H.by[2]], lost = Object.keys(s3.by).filter(y => s3.by[y] < 0);
+      const s50 = 'out on a close under the 50-day', day01 = "stop 0.1 ATR under that day's low";
+      const box = mode => tag => { const [p, l] = String(tag).split('|'), v = STACK_GRID[mode][p] && STACK_GRID[mode][p][l]; return v ? `${STACK_P[p]} · ${STACK_L[l]}: ${R(v[0])} (${n(v[1])})` : ''; };
+      const boxes = mode => { const v = ['lead10|with', 'lead10|mid', 'lead|with'].map(k => STACK_GRID[mode][k.split('|')[0]][k.split('|')[1]][0]); return `${R(Math.min(...v))} to ${R(Math.max(...v))}`; };
+      const q = RESTED_HISTORY.quiet, hv = RESTED_HISTORY.heavy, rc = RECLAIM_HISTORY;
+      return {
+        rl: { h: '◆ Rested leg', card: '.rested-card', how: `Bought at the close that undercut a line and came back over it, stop at that day's low, ${s50}.`,
+          res: `Quiet rest with QQQ over its 200-day ${R(q.r)} a trade (${n(q.n)}), heavy rest ${R(hv.r)} (${n(hv.n)}), the list ${R(RESTED_HISTORY.list.r)}. ${q.lostShare} lost; the typical trade lost about 1R and a few big winners made most of it.`, tape: [q.r, RESTED_HISTORY.off.r], mark: t => `${t} rest` },
+        st_u: { h: '▦ RS Top 30, best boxes: undercut', card: '.stack-card', how: "Low under the prior low, 9EMA, 21EMA or 50-day, then a close back above it, within 1 ATR of the low. Stop at that low, the app's exits.",
+          res: `These boxes ${boxes('undercuts')} a trade, the whole list ${R(STACK_ALL.undercuts)}. ${STACK_SHAPE.undercuts.lead10[0]}% won in the top row, winners ${R1(STACK_SHAPE.undercuts.lead10[1])}.`, mark: box('undercuts') },
+        lh3: { h: '↘ Leader pullback, health +3', card: '.lh-card', how: `A dip under the prior day's low that trades back up to it, ${day01}, ${s50}.`,
+          res: `${R(s3.m)} a trade (${n(s3.n)}), every leader in a 15% pullback ${R(S.base.r.m)}. ${pct(s3.w)} won, winners ${R1(s3.aw)}; lost money in ${lost.join(', ')}.`, tape: [LEADER_HEALTH_SCORE.tape.up.r3, LEADER_HEALTH_SCORE.tape.down.r3], mark: () => '' },
+        em: { h: '⇡ Early leaders', card: '.em-card', how: `The next break of a prior day's high, ${day01}, ${s50}.`,
+          res: `${R(e.flag.r)} a trade (${n(e.flag.n)}), all other stocks ${R(e.rest.r)}. ${pct(e.flag.win)} won, winners ${R1(e.flag.aw)}; ahead in ${_leAhead(em.years)} of ${em.years.length} years.`, tape: [e.flag.up, e.flag.down],
+          mark: t => t === '6' ? `6 of 6 points: ${R(e.six.r)} (${n(e.six.n)})` : `${t} of 6 points` },
+        lhg: { h: '↘ Leader pullback, 3+ green flags at the break', card: '.lh-card', how: `The first dip under a prior day's low that trades back up to it, within 40 sessions, ${day01}, ${s50}.`,
+          res: `${R(mix(g3, 'r'))} a trade (${n(g3[0].tn + g3[1].tn)}), 0–2 flags ${R(mix(g0, 'r'))}. ${pct(mix(g3, 'win'))} won, winners ${R1(mix(g3, 'aw'))}.`, mark: t => `${t} of 4 flags` },
+        st_b: { h: '▦ RS Top 30, best boxes: break', card: '.stack-card', how: "The next session's break of the prior day's high, stop at that day's low, the app's exits.",
+          res: `These boxes ${boxes('breaks')} a trade, the whole list ${R(STACK_ALL.breaks)}. ${STACK_SHAPE.breaks.lead10[0]}% won in the top row, winners ${R1(STACK_SHAPE.breaks.lead10[1])}.`, mark: box('breaks') },
+        fl: { h: '↺ Ex-leader back over the 200-day', card: '.fl-card', how: `The first break of a prior day's high within 20 sessions, stop at the prior day's low, ${s50}.`,
+          res: `${R(f.exl.r)} a trade (${n(f.exl.n)}), never-leaders ${R(f.never.r)}. ${pct(f.exl.win)} won; ${R(f.exl.t3)} without its best 3 trades, and it did not pass the noise test.`, tape: [fl.tape.ma200.up[0], fl.tape.ma200.down[0]], mark: () => '' },
+        rc: { h: '↩ Off the RS Top 30, coming back', card: null, how: "Bought at the close back over the 9 or 21EMA, stop at that day's low, the app's exits.",
+          res: `${R(rc.r)} a trade (${n(rc.n)}), the same days' other stocks ${R(rc.base)}; since 2022 ${R(rc.r22)} vs ${R(rc.base22)}. ${rc.win}% won, winners ${R1(rc.avgWin)}.`, mark: t => RECLAIM_MA[t] || '' },
+        gs: { h: '⤴ Industry take-off, top 3 by RS', card: null, how: '', res: '', mark: t => t },
+      };
+    }
+    function ebData(d) { return d && d.schema >= EB_SCHEMA && Array.isArray(d.rows) && d.score && d.edges ? d : null; }
+    function _ebWeekday(d) { return `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(d + 'T00:00:00Z').getUTCDay()]}, ${_rlDay(d)}`; }
+    // Pure: what a row's tested entry hangs on, in words.
+    function ebEntryText(r, entry) {
+      if (r.st === 'in') return entry === 'close' ? `closed at ${_rlPx(r.lv)}, stop ${_rlPx(r.s)}` : `in ${_rlDay(r.fd || '')} at ${_rlPx(r.lv)}, stop ${_rlPx(r.s)}`;
+      const px = _rlPx(r.lv);
+      return entry === 'over' ? `over ${px}${r.s ? `, stop ${_rlPx(r.s)}` : ''}` : entry === 'dip' ? `under ${px}, then back to it` : `under ${px}, then a close above`;
+    }
+    // Pure: rows of one edge, nearest entry first, then the ones whose entry came last session.
+    function ebRows(b, id) { return b.rows.filter(r => r.e === id && id !== 'gs').sort((x, y) => (x.st === 'wait' ? 0 : 1) - (y.st === 'wait' ? 0 : 1) || (x.gap ?? 99) - (y.gap ?? 99) || (x.t < y.t ? -1 : 1)); }
+    // Pure: the other lists a name is on tonight.
+    function ebAlso(b, r) {
+      const fam = e => EB_FAMILY[e] || e;
+      return [...new Set(b.rows.filter(x => x.t === r.t && x.e !== 'gs' && fam(x.e) !== fam(r.e)).map(x => EB_SHORT[x.e]))];
+    }
+    // Pure: Today's card. open = {edge id: true} for lists opened to rows with distances and stops; next = the next session's date, qqqUp = QQQ
+    // over its 200-day (null = not known).
+    function edgeBoardHtml(d, open, next, behind, qqqUp = null) {
+      const b = ebData(d);
+      if (!b) return '';
+      const G = ebEdges(), ids = Object.keys(G).filter(id => ebRows(b, id).length);
+      const names = new Set(b.rows.filter(r => r.e !== 'gs').map(r => r.t)), ahead = new Set(b.rows.filter(r => r.e !== 'gs' && r.st === 'wait').map(r => r.t)).size, two = [...names].filter(t => ebAlso(b, b.rows.find(r => r.t === t && r.e !== 'gs')).length);
+      const row = (id, r) => {
+        const also = ebAlso(b, r), mark = G[id].mark(r.tag), fresh = r.d === b.date;
+        const right = r.st === 'wait' ? (r.gap != null ? `${r.gap.toFixed(1)} ATR away` : '') : r.x ? `stopped that day` : b.edges[id].entry === 'close' ? _rlDay(r.d) : `${_rcR(r.r)} at the close`;
+        const sub = [mark, also.length ? `also ${also.join(', ')}` : '', r.on ? `live trade open since ${_rlDay(r.on)}` : ''].filter(Boolean).join(' · ');
+        return `<button class="eb-name block w-full text-left rounded-lg active:bg-slate-700 border border-slate-600 bg-slate-900/40 px-2 py-1.5 min-h-[44px]" data-sym="${escapeHtml(r.t)}" data-edge="${id}">
+            <div class="flex items-baseline justify-between gap-2 text-xs"><span class="text-slate-100"><b>${escapeHtml(r.t)}</b> <span class="text-slate-300">${ebEntryText({ ...r, fd: b.date }, b.edges[id].entry)}</span></span><span class="text-[0.65rem] text-slate-400 whitespace-nowrap">${right}</span></div>
+            ${sub || !fresh ? `<div class="text-[0.65rem] text-slate-400 leading-snug mt-0.5">${escapeHtml(sub)}${fresh ? '' : `${sub ? ' · ' : ''}since ${_rlDay(r.d)}`}</div>` : ''}</button>`;
+      };
+      const chip = (id, r) => `<button class="eb-name tap inline-flex items-center gap-1 text-[0.7rem] px-2 py-1 rounded-full border border-slate-600 bg-slate-900/40 text-slate-300" data-sym="${escapeHtml(r.t)}" data-edge="${id}"><b class="text-slate-100">${escapeHtml(r.t)}</b> ${r.st === 'wait' ? (b.edges[id].entry === 'over' ? 'over' : 'under') : 'in at'} ${_rlPx(r.lv)}</button>`;
+      const group = id => {
+        const rows = ebRows(b, id), all = open && open[id], more = rows.length - EB_SHOWN;
+        return `<div class="eb-group mt-2 pt-2 border-t border-slate-700/60" data-edge="${id}">
+            <div class="flex items-baseline justify-between gap-2"><span class="text-[0.7rem] font-semibold text-slate-200">${G[id].h}</span><span class="text-[0.65rem] text-slate-400">${rows.length}</span></div>
+            <div class="eb-res text-[0.65rem] text-slate-300 leading-snug mt-0.5">${G[id].res.replace(/[+−][\d.]+R/, '<b class="text-slate-100">$&</b>')}</div>
+            ${G[id].tape && qqqUp !== null ? `<div class="eb-tape text-[0.65rem] text-slate-300 leading-snug mt-0.5">QQQ is ${qqqUp ? 'over' : 'under'} its 200-day: there <b class="text-slate-100">${_rcR(G[id].tape[qqqUp ? 0 : 1])}</b>, ${qqqUp ? 'under' : 'over'} it ${_rcR(G[id].tape[qqqUp ? 1 : 0])}.</div>` : ''}
+            <div class="eb-how text-[0.65rem] text-slate-400 leading-snug mt-0.5">Tested entry: ${G[id].how}</div>
+            ${all ? `<div class="space-y-1 mt-1">${rows.map(r => row(id, r)).join('')}</div>` : `<div class="flex flex-wrap gap-1 mt-1.5">${rows.slice(0, EB_SHOWN).map(r => chip(id, r)).join('')}</div>`}
+            <button class="eb-more block text-[0.65rem] text-sky-400 min-h-[44px]" data-edge="${id}" aria-expanded="${!!all}">${all ? 'Close the list' : `${more > 0 ? `${more} more, distances` : 'Distances'} and stops`}</button>
+          </div>`;
+      };
+      return `<div class="today-edges rounded-xl bg-slate-800 border border-slate-600 px-3 py-2 mb-3">
+          <div class="flex items-center justify-between gap-2"><span class="text-sm font-semibold text-slate-100">Live edges for ${_ebWeekday(next)} ${guideInfoBtn('live_edges')}</span><span class="text-[0.6rem] text-slate-500 whitespace-nowrap">${_rlDay(b.date)} close</span></div>
+          ${behind ? `<div class="eb-behind text-[0.65rem] text-amber-300 mt-1">Prices end ${_rlDay(b.date)}, behind the newest group data.</div>` : ''}
+          <div class="text-[0.65rem] text-slate-400 mt-0.5">${names.size ? `${ahead} stock${ahead === 1 ? '' : 's'} with a tested entry still ahead${names.size > ahead ? `, ${names.size - ahead} whose entry came last session` : ''}. Best-tested edge first, nearest entry on top. Tap one for its card.` : 'No stock has a tested entry tonight.'}</div>
+          ${ids.length ? '<div class="eb-high text-[0.65rem] text-slate-300 leading-snug mt-0.5">Read every tested R here as too high, perhaps double: the tests used today\'s stocks, so ones that later sank are missing.</div>' : ''}
+          ${two.length ? `<div class="eb-two text-[0.65rem] text-slate-300 mt-0.5">On more than one list: ${two.map(escapeHtml).join(', ')}</div>` : ''}
+          ${ids.map(group).join('')}
+          ${names.size ? `<button class="eb-flip text-[0.7rem] text-sky-400 min-h-[44px]">▶ Flip ${names.size} chart${names.size === 1 ? '' : 's'}</button>` : ''}
+          ${edgeScoreHtml(b)}
+        </div>`;
+    }
+    // Pure: one edge's live record in words, beside what past records of the same length averaged: a young record is mostly
+    // quick stop-outs and open winners, and its trades come in clusters, so a finished ten-year average isn't its yardstick.
+    function ebScoreText(s, smallN, sessions) {
+      const wait = [s.wait ? `${s.wait} waiting for an entry` : '', s.lost ? `${s.lost} with no prices any more, left out` : ''].filter(Boolean).join(', ');
+      if (!s.n) return { live: wait || (s.sig ? 'no entry yet' : 'no signal yet'), read: '' };
+      const live = `${_rcR(s.r)} a trade over ${s.n}${s.open ? ` (${s.open} open)` : ''}${wait ? `, ${wait}` : ''}`;
+      const u = s.usual, at = u ? `Past records ${sessions} session${sessions === 1 ? '' : 's'} old averaged ${_rcR(u[0])}, usually ${_rcR(u[1])} to ${_rcR(u[2])}.` : '';
+      const verdict = s.n < smallN || !u ? '' : s.r > u[2] ? 'Above its usual range.' : s.r < u[1] ? 'Below its usual range.' : 'Inside its usual range.';
+      return { live, read: [at, verdict].filter(Boolean).join(' ') };
+    }
+    function edgeScoreHtml(b) {
+      const G = ebEdges(), ids = Object.keys(G).filter(id => b.score[id]), tot = ids.reduce((a, id) => a + b.score[id].n, 0), sig = ids.reduce((a, id) => a + b.score[id].sig, 0);
+      const line = id => {
+        const s = b.score[id], t = ebScoreText(s, b.small_n, b.sessions), bt = s.bt || {};
+        return `<div class="eb-score-row border-t border-slate-700/60 py-1.5" data-edge="${id}">
+            <div class="flex items-baseline justify-between gap-2"><span class="text-[0.7rem] text-slate-200">${G[id].h}</span><span class="text-[0.65rem] text-slate-400 whitespace-nowrap">${bt.r == null ? '' : `${bt.years || ''} ${_rcR(bt.r)}`}</span></div>
+            <div class="text-[0.65rem] text-slate-300 leading-snug">Live: ${t.live}</div>
+            ${t.read ? `<div class="text-[0.65rem] text-slate-400 leading-snug">${t.read}</div>` : ''}</div>`;
+      };
+      const tr = x => `<button class="eb-trade flex w-full items-baseline justify-between gap-2 text-[0.65rem] py-1.5 min-h-[44px] border-t border-slate-700/60 text-left" data-sym="${escapeHtml(x.t)}" data-edge="${escapeHtml(x.e)}"><span class="text-slate-300"><b class="text-slate-100">${escapeHtml(x.t)}</b> ${EB_SHORT[x.e] || ''}, in ${_rlDay(x.fd)} at ${_rlPx(x.p)}</span><span class="text-slate-200 whitespace-nowrap">${_rcR(x.r)} ${x.st === 'open' ? 'open' : `out ${_rlDay(x.xd)}`}</span></button>`;
+      const T = b.trades || [];
+      return `<details class="eb-score mt-1 border-t border-slate-700" ${_ebTrades ? 'open' : ''}>
+          <summary class="text-[0.7rem] text-slate-200 min-h-[44px] flex items-center cursor-pointer">▸ Live record vs the backtest: ${sig} signal${sig === 1 ? '' : 's'}, ${tot} trade${tot === 1 ? '' : 's'}${b.from ? ` since ${_rlDay(b.from)}` : ''}</summary>
+          <div class="text-[0.65rem] text-slate-400 leading-snug pb-1.5">Each signal is logged the evening it's first seen and scored by its own tested rules. A stock counts once per edge until its trade ends, live and in the years shown, so those averages are lower than the ones above, which can count it again on later evenings. Under ${b.small_n} trades is too few to judge.</div>
+          ${ids.map(line).join('')}
+          <div class="text-[0.65rem] text-slate-500 leading-snug border-t border-slate-700/60 py-1.5">Industry take-offs are logged but not listed above: their tested entry lost ${_rcR(LEADER_EDGES.gs.to.top3.pdh).replace('−', '')} a trade (${LEADER_EDGES.gs.to.top3.n}).</div>
+          ${T.length ? `<div class="text-[0.7rem] text-slate-200 mt-1.5">Newest trades</div>${T.slice(0, EB_TRADES_SHOWN).map(tr).join('')}` : ''}
+        </details>`;
+    }
+    // Pure: chart deck in the card's order, one card per name, with its nearest entry price drawn.
+    function edgeDeck(b) {
+      const G = ebEdges(), seen = new Set(), out = [];
+      Object.keys(G).forEach(id => ebRows(b, id).forEach(r => {
+        if (seen.has(r.t)) return;
+        seen.add(r.t);
+        const entry = b.edges[id].entry;
+        out.push({ ticker: r.t, badge: EB_SHORT[id], sub: `${ebEntryText({ ...r, fd: b.date }, entry)}${G[id].mark(r.tag) ? ` · ${G[id].mark(r.tag)}` : ''}`,
+          levels: [{ p: r.lv, label: r.st === 'in' ? 'Tested entry' : entry === 'over' ? 'Break' : 'Dip line', cls: 'text-slate-200' }, ...(r.s ? [{ p: r.s, label: 'Tested stop', cls: 'text-slate-400' }] : [])] });
+      }));
+      return out;
+    }
+    let _edgeBoardLoading = null;
+    function loadEdgeBoard() {
+      if (state.edgeBoard !== null) return Promise.resolve();
+      if (_edgeBoardLoading) return _edgeBoardLoading;
+      _edgeBoardLoading = (async () => {
+        try { const res = await fetchSide(EDGE_BOARD_URL); state.edgeBoard = res.ok ? await res.json() : false; } catch { state.edgeBoard = false; }
+      })().finally(() => { _edgeBoardLoading = null; });
+      return _edgeBoardLoading;
+    }
+    // Lookup for one name, scrolled to the edge's own card once it's there.
+    function openEdgeCard(sym, id) {
+      window.__lookupSym(sym);
+      const sel = (ebEdges()[id] || {}).card;
+      if (!sel) return;
+      let tries = 0;
+      const go = () => {
+        const el = document.querySelector(`#tab-lookup ${sel}`);
+        if (el) { el.scrollIntoView({ block: 'center' }); return; }
+        if (++tries < 40 && state.tab === 'lookup') setTimeout(go, 150);
+      };
+      setTimeout(go, 150);
+    }
+    function renderTodayEdges() {
+      const el = document.getElementById('today-edges');
+      if (!el) return;
+      if (state.edgeBoard === null) { el.innerHTML = ''; loadEdgeBoard().then(() => { if (state.tab === 'today' && state.edgeBoard !== null) renderTodayEdges(); }); return; }
+      const b = ebData(state.edgeBoard);
+      if (!b) { el.innerHTML = ''; return; }
+      if (state.marketState === null) loadMarketState().then(() => { if (state.tab === 'today' && state.marketState !== null) renderTodayEdges(); });
+      el.innerHTML = edgeBoardHtml(b, _ebOpen, nyseNextSession(b.date), !!(state.latestSnapshotDate && b.date < state.latestSnapshotDate), restedQqqOn(state.marketState));
+      el.querySelectorAll('.eb-name, .eb-trade').forEach(x => x.addEventListener('click', () => openEdgeCard(x.dataset.sym, x.dataset.edge)));
+      el.querySelectorAll('.eb-more').forEach(x => x.addEventListener('click', () => { _ebOpen[x.dataset.edge] = !_ebOpen[x.dataset.edge]; renderTodayEdges(); }));
+      const det = el.querySelector('.eb-score');
+      if (det) det.addEventListener('toggle', () => { _ebTrades = det.open; });
+      const fb = el.querySelector('.eb-flip');
+      if (fb) fb.addEventListener('click', () => { chartFlipRegister('edges', edgeDeck(b), 'Live edges'); window.__openChartFlip('edges', 0); });
+    }
     // ── RS-TODAY (2026-12-16): a stock's day vs SPY's, read at the same moment ─────────────────
     // Pure. change = the stock's day % (Finviz Change, e.g. "-0.4%" or -0.4); bench = a session
     // bench file ({date, collected_at, tickers:{SPY:{change}}}); date = the row's session date.
@@ -27969,6 +28153,7 @@
       state.participationThemeData = null;
       state.radarData = null;
       state.radarWaves = null;
+      state.edgeBoard = null;
       state.breadth = null;
       state.breadthLive = null;
       state.basketEtfs = null;

@@ -1,0 +1,26 @@
+edge          one list      two or more   by half (one / two)              years ahead   two without the best stock
+em     +1.00R ( 15209)  +1.68R ( 1315)   18-21: +1.38 / +1.66  22-26: +0.87 / +1.68   5 of 7        +1.08R without WDC
+fl     +0.36R (   954)  +0.02R (  117)   18-21: +0.71 / +1.25  22-26: +0.19 / -0.34   2 of 8        -0.11R without ZG
+lh3    +1.05R (  7497)  +1.86R (  725)   18-21: +1.17 / +2.30  22-26: +1.00 / +1.68   5 of 9        +1.34R without AXTI
+lhg    +0.68R (  2414)  +3.56R (  107)   18-21: +0.86 / +7.88  22-26: +0.59 / +1.72   5 of 9        +1.43R without RIOT
+rc     +0.28R (  6699)  +0.18R ( 3323)   18-21: +0.45 / +0.37  22-26: +0.13 / +0.07   5 of 9        +0.13R without MARA
+st_b   +0.64R (  3477)  +0.57R ( 1913)   18-21: +0.24 / +1.02  22-26: +0.98 / +0.33   4 of 9        +0.47R without NIO
+st_u   +0.98R (  2041)  +1.91R (  952)   18-21: +0.32 / +3.14  22-26: +1.54 / +1.31   5 of 9        +1.56R without APP
+
+Pairs with 50+ trades:
+  em    early leader + ex-leader                       +1.68R (1138)
+  em    early leader + leader pullback                 +2.56R (131)
+  fl    early leader + ex-leader                       -0.61R (57)
+  fl    ex-leader + leader pullback                    +0.62R (60)
+  lh3   RS Top 30 box + leader pullback                +2.09R (324)
+  lh3   early leader + leader pullback                 +7.32R (60)
+  lh3   ex-leader + leader pullback                    +2.01R (98)
+  lh3   leader pullback + off the Top 30               +0.10R (200)
+  lhg   RS Top 30 box + leader pullback                +3.56R (107)
+  rc    RS Top 30 box + leader pullback + off the Top 30  +0.65R (162)
+  rc    RS Top 30 box + off the Top 30                 +1.06R (186)
+  rc    leader pullback + off the Top 30               +0.10R (2968)
+  st_b  RS Top 30 box + leader pullback                +0.53R (1664)
+  st_b  RS Top 30 box + leader pullback + off the Top 30  +0.62R (116)
+  st_b  RS Top 30 box + off the Top 30                 +1.04R (133)
+  st_u  RS Top 30 box + leader pullback                +1.99R (903)
