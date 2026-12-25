@@ -169,7 +169,7 @@ sessions), 347 features, labels: reaches RS ≥ 90 / a leader high within 63 ses
 `knowledge/leader_greens/opt3_REPORT.md`. 162 groups (122 Finviz industries, 40 themes), today's members.
 - Best group-level forecaster: slope of the group index's 200-day average (rank IC +0.115 at 63 sessions, +0.154 at 126,
   positive on 73–75% of weeks, both halves). The walk-forward model ranked groups worse than that one feature.
-- First 252-day index high after a 63-session base: new high in 63 sessions 60% vs 36% for same-return groups.
+- First 252-day index high after a 63-session base: new high in 63 sessions 60% vs 36% for same-return groups. *(Corrected 2026-12-25, `entry-proofs-2026-12.md` § 5: against same-return groups also at a high there is no edge, +1.21 vs +1.31 points at 63 sessions.)*
 - In-group breadth thrust: member entries in the next 63 sessions +1.83R vs +1.09R outside (old U&R fill), +0.31R matched
   by date, +0.62R in the first 5 sessions; up tape only; by year positive 4 of 9 (2024–25 big).
 - Late milestones hurt: first top-10 group rank −0.18R, index high after a year-long base −0.40R.

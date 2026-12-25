@@ -1,0 +1,9 @@
+entry                                         names           mean      n  no best 3   18-21   22-26   best trade
+close, stop at the prior low                  the rest       -0.27   1491      -0.40   +0.00   -0.36   ICLR +90
+close, stop at the prior low                  top 3 by RS    +0.81    531      -0.44   +0.55   +0.96   AXTI +444
+close, stop 1 ATR under                       the rest       -0.12   1947      -0.19   +0.20   -0.24   CIEN +76
+close, stop 1 ATR under                       top 3 by RS    -0.11    687      -0.27   -0.16   -0.09   AXTI +67
+next open, stop at the take-off day's low     the rest       -0.49   1628      -0.62   +0.20   -0.77   CSL +81
+next open, stop at the take-off day's low     top 3 by RS    -0.04    591      -0.74   -0.51   +0.22   RSG +227
+held 126 sessions, %                          the rest       +6.80   1947      +6.30   +6.80   +6.80   AAOI +435
+held 126 sessions, %                          top 3 by RS    +9.90    687      +8.15   +8.26  +10.75   AXTI +577

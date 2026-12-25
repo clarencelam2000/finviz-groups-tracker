@@ -57,6 +57,9 @@ class TestTapeChips:
         page.route("**/themes/breadth_recent.json",
                    lambda r: r.fulfill(path=str(ROOT / "data" / "themes" / "breadth_recent.json"),
                                        content_type="application/json"))
+        # EDGE-BOARD: Live edges sits above the tape. Fetched from the live site it lands mid-test and pushes the tape down
+        # under a drag; these tests are about the tape, so they run without it (test_pwa_edge_board_browser.py covers the list).
+        page.route("**/themes/edge_board.json", lambda r: r.fulfill(status=404, body=""))
         page.route("**/ai/**", lambda r: r.abort())
         page.route("**/releases.json",
                    lambda r: r.fulfill(body='{"current":"","releases":[]}', content_type="application/json"))
