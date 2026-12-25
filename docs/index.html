@@ -18397,7 +18397,7 @@
       const res = own == null ? `too few leaders ${where} their peak at ${_lhSc(it.sc)} to read; at all scores` : `leaders ${where} their peak at ${_lhSc(it.sc)} made a new high within ${P.nh} sessions <b class="text-slate-200">${_lhPct(own)}</b> of the time; ${low !== it.sc ? `at ${_lhSc(low)} ${_lhPct(C[String(low)])}, ` : ''}all scores`;
       return `<div class="pos-health text-[11px] leading-snug text-slate-300 mt-1.5" data-score="${it.sc}">
           <button class="pos-health-open inline text-left py-1" onclick="event.stopPropagation();__lookupSym('${escapeHtml(sym)}')">↘ Leader health <b class="text-slate-100">${_lhSc(it.sc)}</b>${was}</button>${guideInfoBtn('leader_health_score')}
-          <div class="text-slate-400">Since its 15% drop on ${_rlDay(it.bd)}, now ${dep.toFixed(0)}% under its peak. ${P.first}–${String(P.last).slice(2)}: ${res} ${_lhPct(P.all[i])}. Against SPY the scores differed little outside 2020 and 2025.</div>
+          <div class="text-slate-400">Since its 15% drop on ${_rlDay(it.bd)}, now ${dep.toFixed(0)}% under its peak. ${P.first}–${String(P.last).slice(2)}: ${res} ${_lhPct(P.all[i])}. Stocks that later sank are missing, so these shares read high. Against SPY the scores differed little outside 2020 and 2025.</div>
         </div>`;
     }
     // Pure: the five inputs tonight as ✓ / ✗ rows with their points (neutral colours).
