@@ -57,7 +57,6 @@ def main(arm, window, out):
     ee.symbols = lambda: [*P["F"]["close"].columns, "SPY", "QQQ"]
     import analyze_billboard_signs as bb
     import analyze_leaders_linked as ll
-    import analyze_overheat_twin_sweep as tw
     import analyze_reclaim_watch as rw
     import analyze_stacked_edges as se
     import market_state as ms

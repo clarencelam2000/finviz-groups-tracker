@@ -1,7 +1,7 @@
 """rested_numbers.py — the rested leg's figures for the app, on this arm (DATED-UNIVERSE-RERUN; ours).
 RESTED_HISTORY from the study's own trades (analyze_rested_leg_outcomes.py), RESTED_BO from analyze_rested_leg_entries.py's; the three entry facts on the card
 (next open, buy stop over the trigger day's high, trades that never passed it) from the same trades and daily bars.
-Rerun: python3 scripts/dated_universe/rested_numbers.py dated|today|liquid OUT    reads OUT/rest_<arm>/, writes OUT/rested_<arm>.json"""
+Rerun: python3 scripts/dated_universe/rested_numbers.py dated|today|liquid|early OUT    reads OUT/rest_<arm>/, writes OUT/rested_<arm>.json"""
 import json
 import sys
 from pathlib import Path
@@ -12,7 +12,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).parent))
 from patch import install
 
-BIG_YEARS = (2020, 2025)      # the two years that made most of the published result
+BIG_YEARS = (2020,)      # the year that made the result
 SLIP = 0.02                   # ATR a side, the study's
 
 
@@ -94,6 +94,19 @@ def main(arm, out):
     print(json.dumps(J, indent=1))
 
 
+def early(out):
+    """The arm's trades of 2008 to 2017 only (its price file runs on to June 2018): {quiet | heavy | list: r, n}."""
+    import analyze_momentum_rank_triage as tri
+    d = Path(out) / "rest_dated_early"
+    U, T = tri.uar(pd.read_pickle(d / "triage_trades.pkl")), pd.read_pickle(d / "rl_trades.pkl")
+    f = lambda x: {"r": r2(x.r_s50.mean()), "n": len(x)}  # noqa: E731
+    old = lambda x: x[x.r_s50.notna() & (pd.DatetimeIndex(x.date).year < 2018)]  # noqa: E731
+    L = old(T[T.rank_rs <= 20])
+    J = {"quiet": f(L[(L.vdu_add <= .8) & (L.qqq_s200 >= 1)]), "heavy": f(L[~(L.vdu_add <= .8)]), "list": f(old(U[U.in_rs20]))}
+    (Path(out) / "rested_dated_early.json").write_text(json.dumps(J, indent=1) + "\n")
+    print(J)
+
+
 def entries(E, L):
     """The study's app card (its row 145): top 10 by RS, 9 and 21EMA rising, a buy stop over the prior day's high, stop that day's low, 50-day exit; and the undercuts of the same names."""
     import analyze_rested_leg_entries as rl
@@ -103,4 +116,4 @@ def entries(E, L):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:3])
+    early(sys.argv[2]) if sys.argv[1] == "early" else main(*sys.argv[1:3])

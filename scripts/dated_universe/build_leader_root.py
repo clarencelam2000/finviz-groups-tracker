@@ -53,6 +53,8 @@ PEERS = {
 
 def group_level(idx, S, D, dates):
 ''')],
+    "edge3_themes.py": [("f = x.shift(-h) / x - 1;", 'f = pd.read_parquet(LG_ROOT + f"/next/edges/held_{h}.parquet")[list(x)];')],      # held_returns.py
+    "edge3_ic_check.py": [("f2 = gi[cols].shift(-h) / gi[cols] - 1;", 'f2 = pd.read_parquet(LG_ROOT + f"/next/edges/held_{h}.parquet")[cols];')],
 }
 
 

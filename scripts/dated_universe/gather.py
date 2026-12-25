@@ -1,14 +1,13 @@
-"""collect.py — gather the rerun's outputs into knowledge/dated_universe/top_rs.json (DATED-UNIVERSE-RERUN; ours).
+"""gather.py — gather the rerun's outputs into knowledge/dated_universe/top_rs.json (DATED-UNIVERSE-RERUN; ours).
 published = the app's constants before the rerun (read from git at PUBLISHED), today = the same scripts on today's names (the control that shows the method lands on
 the published figure), dated = companies as they were, $1B+ on the evening; early / first = the dated list 2007-17 and 2001-07; liquid = $15M+ a day at any size.
-Rerun: python3 scripts/dated_universe/collect.py OUT    after build_lab.py, run_lab.py, app_numbers.py and the rested-leg scripts wrote OUT/<arm>_<window>/."""
+Rerun: python3 scripts/dated_universe/gather.py OUT    after build_lab.py, run_lab.py, app_numbers.py and the rested-leg scripts wrote OUT/<arm>_<window>/."""
 import json
 import re
 import subprocess
 import sys
 from pathlib import Path
 
-import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[2]
 DST = ROOT / "knowledge" / "dated_universe"
@@ -65,10 +64,9 @@ def main(out):
         p = out / f"rested_{k}.json"
         if p.exists():
             J.setdefault(k, {}).update(json.loads(p.read_text()))
-    p = out / "rest_dated_early" / "outcomes.json"
+    p = out / "rested_dated_early.json"
     if p.exists() and "early" in J:
-        J["early"]["RESTED_HISTORY"] = {k: {"r": v["R"], "n": v["n"]} for k, v in rested(json.loads(p.read_text()), {
-            "quiet": "rested leg + dry-up + QQQ above its 200SMA", "heavy": "rested leg WITHOUT the dry-up", "list": "all Top 20 RS U&R trades"}).items()}
+        J["early"]["RESTED_HISTORY"] = json.loads(p.read_text())
     (DST / "top_rs.json").write_text(json.dumps(tidy(J), indent=1) + "\n")
     print({k: list(v) if isinstance(v, dict) else v for k, v in J.items()})
 

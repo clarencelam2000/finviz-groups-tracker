@@ -15,7 +15,7 @@ RERUN = json.loads((INDEX.parents[1] / "knowledge" / "dated_universe" / "top_rs.
 
 
 def _R(v):
-    return ("−" if v < 0 else "+") + f"{abs(v):.2f}R"
+    return ("" if abs(v) < .005 else "−" if v < 0 else "+") + f"{abs(v):.2f}R"
 
 
 H, B = RERUN["RESTED_HISTORY"], RERUN.get("RESTED_BO", {})
@@ -76,7 +76,7 @@ def test_card_forming_quiet_says_what_to_look_for_and_the_honest_history():
     for k, p in ITEMS["AXTI"]["lines"].items():
         assert f"${p:.2f}" in h                       # every trigger line as a price
     assert f"{_R(Q['r'])}</b> average" in h and "−1R</b> typical trade" in h and f"<b>{Q['won']}</b> won" in h   # never the average alone
-    assert f"outside 2020 and 2025 the average was <b>{_R(Q['otherYearsR'])}</b>" in h and f"Longest losing run: {Q['longestLosingRun']}" in h
+    assert f"outside 2020 the average was <b>{_R(Q['otherYearsR'])}</b>" in h and f"Longest losing run: {Q['longestLosingRun']}" in h
     assert "not a forecast" in h and "openLab('stockbee-rested')" in h
     assert "size" in h and "shares" not in h       # says nothing about size; gives no sizing
 
@@ -184,7 +184,7 @@ BO_WAVES = {"schema": 8, "rested": {"date": "2026-12-18", "items": {"AXTI": BO, 
 def test_breakout_line_only_for_top10_with_levels():
     line = _js("restedBreakoutLine", BO, True, 10, "2026-12-18")
     assert "Or a breakout" in line and "$12.50" in line and "$11.20" in line and "0.85 ATR" in line and "Dec 18" in line
-    assert f"{_R(B['r'])} a trade" in line and f"{B['n']} trades" in line and "QQQ below" not in line and _R(B["pullback"]) in line and "2020 and 2025" in line
+    assert f"{_R(B['r'])} a trade" in line and f"{B['n']} trades" in line and "QQQ below" not in line and _R(B["pullback"]) in line and "2020" in line
     assert "QQQ below" not in _js("restedBreakoutLine", BO, None, 10, "2026-12-18")                  # market unknown
     assert _js("restedBreakoutLine", dict(BO, carried=1), True, 10, None) == ""                     # held over, not labelled tonight
     assert f"QQQ below its 200-day: {_R(B['offR'])}" in _js("restedBreakoutLine", BO, False, 10, "2026-12-18")

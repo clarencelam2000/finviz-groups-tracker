@@ -26,7 +26,7 @@ import stop_width_numbers  # noqa: E402
 
 def _R(v):
     """A trade result as the app writes it."""
-    return f"{'−' if v < 0 else '+'}{abs(v):.2f}R"
+    return f"{'' if abs(v) < .005 else '−' if v < 0 else '+'}{abs(v):.2f}R"
 
 
 _HARNESS = r"""
@@ -145,7 +145,7 @@ def test_score_block_on_the_card():
     assert f"{_R(r['m'])} a trade" in t and "typical trade lost about 1R" in t and f"Without the best 3 trades {_R(r['t3'])}" in t
     assert f"Halves {_R(r['h1'])} (2018–21) / {_R(r['h2'])} (2022–26)" in t and f"{r['yp']} of 9 years positive" in t and "60-session exit" in t
     assert f"with QQQ under its 200-day, sessions at +3 made {_R(S['tape']['down']['r3'])}" in t and f"{len(neg)} of 9 years ({', '.join(neg[:-1])} and {neg[-1]})" in t
-    assert f"Bought at that day's close instead" in t and f"{_R(C[str(it['sc'])][0])} ({C[str(it['sc'])][1]:,}), all sessions {_R(C['all'][0])}" in t
+    assert "Bought at that day's close instead" in t and f"{_R(C[str(it['sc'])][0])} ({C[str(it['sc'])][1]:,}), all sessions {_R(C['all'][0])}" in t
     assert "R by score is not in order below +3" in t and "picked on these same years" in t
     assert "lh-sc-on" in h and "15–30% lower" in t
     assert "emerald" not in h.split("lh-flags")[0] and "rose" not in h.split("lh-flags")[0]   # no good/bad colours
@@ -302,7 +302,7 @@ def test_stop_width_block_leads_with_the_width_known_at_the_fill():
                                    'class="lh-sw-daily-head', 'class="lh-sw-table')]
     assert order == sorted(order)
     assert "+1.36R a trade" in t and "462 trades" in t and "2024–26" in t and "+1.98R on daily bars on the same dates" in t
-    assert "MAR gap +0.00 all years, +0.02 since 2022" in t and "+0.33R (5,154)" in t and "+0.62R wider (3,986)" in t
+    assert "MAR gap +0.00 all years, +0.02 since 2022" in t and "+0.01R (6,221)" in t and "+0.21R wider (4,658)" in t
     assert "Daily bars (width read from the day's whole low, which flatters tight stops)" in t
     # the daily table: every width, plain (no bold lead, no highlighted row)
     for lab in ("0.1–0.25 ATR", "0.25–0.5 ATR", "0.5–1 ATR", "1+ ATR"):
@@ -343,7 +343,7 @@ def test_stop_width_block_states_the_caveat_and_the_bar_without_advice():
     assert "72% of fills" in t and "flatters tight stops" in t
     assert "+1.36R" in t and "+1.98R" in t
     assert "+0.27R (≤ 0.3 ATR, 815)" in t and "+0.08R (over 0.7 ATR, 115)" in t
-    assert "+0.33R" in t and "+0.62R" in t and "Top 30" in t
+    assert "+0.01R" in t and "+0.21R" in t and "Top 30" in t
     assert "Not past the app's bar for study results (rule 15)" in t and "noise floor" in t and "look-ahead" in t
     assert "MAR gap +0.00 all years, +0.02 since 2022" in t and "2024–26" in t
     advice = re.compile(r"\b(skip|wait|avoid|tighter stop|wider stop|size|sizing down|use a)\b", re.I)

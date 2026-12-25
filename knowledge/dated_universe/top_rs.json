@@ -1,5 +1,5 @@
 {
- "about": "collect.py \u2014 gather the rerun's outputs into knowledge/dated_universe/top_rs.json (DATED-UNIVERSE-RERUN; ours).",
+ "about": "gather.py \u2014 gather the rerun's outputs into knowledge/dated_universe/top_rs.json (DATED-UNIVERSE-RERUN; ours).",
  "published": {
   "QQQ_OB_TESTED": {
    "list": "radar Top 30 RS",
@@ -1617,8 +1617,8 @@
     "holdWeeks": 12,
     "holdSessions": 45,
     "rest": -1.25,
-    "otherYearsR": -0.54,
-    "otherYearsN": 182,
+    "otherYearsR": -0.49,
+    "otherYearsN": 231,
     "losingYears": "2018, 2019, 2021, 2023, 2024, 2025",
     "yearsWithTrades": 8,
     "longestLosingRun": 114,
@@ -1708,8 +1708,8 @@
    "rNoTop": -0.23,
    "pullback": 0.42,
    "pullbackN": 441,
-   "otherYearsR": -0.43,
-   "otherYearsN": 384,
+   "otherYearsR": -0.45,
+   "otherYearsN": 489,
    "offN": 51,
    "offR": -0.6
   }
@@ -2196,16 +2196,16 @@
   },
   "RESTED_HISTORY": {
    "quiet": {
-    "r": 0.09,
-    "n": 44
+    "r": 0.19,
+    "n": 39
    },
    "heavy": {
-    "r": -0.32,
-    "n": 124
+    "r": -0.25,
+    "n": 112
    },
    "list": {
-    "r": 0.03,
-    "n": 8676
+    "r": 0.05,
+    "n": 8312
    }
   }
  }

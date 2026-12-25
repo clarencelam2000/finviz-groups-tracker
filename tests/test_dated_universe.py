@@ -9,7 +9,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts" / "dated_universe"))
 import aliases  # noqa: E402
-import collect  # noqa: E402
+import gather  # noqa: E402
 import patch  # noqa: E402
 import rested_numbers as rn  # noqa: E402
 import to_app  # noqa: E402
@@ -20,8 +20,8 @@ SAVED = json.loads((ROOT / "knowledge" / "dated_universe" / "top_rs.json").read_
 
 def test_app_constants_are_the_rerun():
     want = to_app.shown()
-    assert set(want) == {*collect.NAMES, "EARLY_YEARS"}
-    assert collect.constants(HTML, list(want)) == want
+    assert set(want) == {*gather.NAMES, "EARLY_YEARS"}
+    assert gather.constants(HTML, list(want)) == want
 
 
 def test_control_lands_on_the_published_figures():
@@ -77,7 +77,7 @@ def test_side_by_side_is_built_from_the_saved_reruns_and_the_lab_shows_it():
     rows = json.loads((ROOT / "knowledge" / "dated_universe" / "side_by_side.json").read_text())
     lab = json.loads((ROOT / "data" / "research" / "lab.json").read_text())
     table = next(s for s in lab["sections"] if s["id"] == "dated-rerun")["table"]["rows"]
-    f = lambda x: f"{'−' if x[0] < 0 else '+'}{abs(x[0]):.2f} / {'−' if x[1] < 0 else '+'}{abs(x[1]):.2f}"  # noqa: E731
+    f = lambda x: " / ".join(sb.r(v)[:-1] for v in x[:2])  # noqa: E731
     assert [t[:4] for t in table] == [[r["edge"], f(r["old"]), f(r["new"]), r["verdict"].capitalize()] for r in rows]
     doc = (ROOT / "knowledge" / "dated-universe-rerun-2026-12.md").read_text()
     n = [sum(r["verdict"] == v for r in rows) for v in ("keeps", "smaller", "gone")]

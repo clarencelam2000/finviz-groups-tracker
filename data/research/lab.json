@@ -1955,6 +1955,7 @@
     }
    ],
    "paras": [
+    "**These figures are on today's stock list. The app now shows companies as they were, which are mostly lower: see “Old and new figures”.**",
     "Bonde's chart triage, turned into numbers: keep the stock that made a big first move and is now resting; throw out the vertical one-day spikes. **Rested leg** = at the prior close, the 40-day high is at least 1.9× the 40-day low, the 10-day high is 3+ sessions back, and no single day made 60%+ of the 40-day move. Same U&R entries, stops (≤ 1 ATR) and 50SMA exit as the sections above.",
     "**Volume dry-up** (from Gemini's quant addendum): average volume of the last 5 sessions ≤ **0.8×** the average of the 15 before them, at the prior close. A rest on light volume, as in O'Neil's and Bonde's flags. It does its work only inside the rested leg.",
     "**Most of these trades still lose about 1R** (81% with the dry-up and QQQ filter, median −1.04R). The average comes from a few big runs, as with every Top RS study here."
@@ -2057,7 +2058,6 @@
     }
    ],
    "notes": [
-    "Figures here are on today's stock list. On companies as they were they are lower: “Old and new figures”.",
     "**Tested blind, not just split in two:** the dry-up's cut-off was picked each year from the earlier years only (grid 0.5–1.2). It came out **0.8 every year from 2021 on** and made **+3.58R** (185 trades) vs **+1.69R** for the rested leg in 2021–26; the rested leg's other trades those years made **+0.08R**. The cut-off is a plateau (0.75–0.85 all work); the addendum's example of 0.7 is weak (+0.93R edge, one half negative).",
     "**Other cuts besides first half vs second half:** odd vs even years +1.89 / +3.37R edge; leaving out any one year, still at least +1.63R; 7 of 8 years ahead; resampling months 2,000 times, ahead in 100%; random halves of the months, ahead in both halves 99% of the time.",
     "**Where the R came from:** NIO, AXTI and RIOT give the largest share. Without them the dry-up still beats the rest of the rested leg, **+1.43R vs +0.77R**: smaller, same direction.",
@@ -2492,6 +2492,7 @@
     "unit": "R"
    },
    "paras": [
+    "**These figures are on today's stock list. The app now shows companies as they were, which are mostly lower: see “Old and new figures”.**",
     "**The cross looks better in hindsight.** On days that did close back above the 21EMA (0.02 ATR slippage), it made +0.66R against +0.44R for the close. The days that didn't lost 0.94R each, and you only know which is which at the bell.",
     "**Slippage hits it harder**, because the stop is closer: from 0.02 to 0.10 ATR the 21EMA cross went from +0.08R to −0.13R, the close from +0.44R to +0.25R.",
     "**How the cross is filled matters.** Hourly bars miss some of the timing. With the kindest fills the cross made +0.13R on the 21EMA, +0.22R on the 9EMA and +0.30R on the prior low: still behind the close on the 21EMA, about level on the other two.",
@@ -2502,7 +2503,6 @@
     "**After 11–20 closes under the 9EMA** the reclaim made −0.15R, against +0.13R for other off-list stocks bought the same day (sold on a close under the 50-day)."
    ],
    "notes": [
-    "Figures here are on today's stock list. On companies as they were they are lower: “Old and new figures”.",
     "The cross: hourly bars since January 2024, the first cross of each day, stop at the day's low so far, sold on a close under the 50-day, 0.05 ATR slippage on the way in unless it says otherwise. 5-minute bars since Sept 30 agree, all of them losing. In 2026 the 9EMA, 21EMA and prior low lost money whichever way they were bought.",
     "The reclaims: bought at the close, stop at the day's low. Random same-day picks do as well 3% of the time over all years, 33% in 2018–21 alone. Today's member lists, so failed stocks are missing."
    ]
@@ -2678,6 +2678,7 @@
     "unit": "R"
    },
    "paras": [
+    "**These figures are on today's stock list. The app now shows companies as they were, which are mostly lower: see “Old and new figures”.**",
     "**The two add up on every entry tried.** Undercuts of the prior low, 9EMA and 50-day: +1.25R with both, 0.00R for top 10 but not #1, +0.21R for #1 but ranked 11–30. Breaks of the prior day's high: +0.52R, −0.09R and +0.15R. Both together was best before 2022 and since.",
     "**A 99 RS rating alone wasn't enough.** Rated 99 but not #1 in the industry: −0.55R on 21EMA undercuts, −0.23R on breakouts.",
     "**Big dollar volume didn't hold up on breakouts.** On the Top 30, stocks trading $1B+ a day made +0.69R on prior-day-high breaks against +0.05R. The same break on stocks just off the list: 0.00R against −0.03R. So it isn't a rule about big stocks.",
@@ -2689,7 +2690,6 @@
     "**27 weekly facts were tried** (weekly volume, runs, tight closes, distance from the 10-week, weekly RSI). None sorted trades on every set. The best two are volume reads on stocks that slipped off the list: a very quiet last week, and most of 10 weeks' volume in up weeks."
    ],
    "notes": [
-    "Figures here are on today's stock list. On companies as they were they are lower: “Old and new figures”.",
     "The app's own Top 30, ranked on the last close; the app's exit rules; undercuts with the 21EMA rising and a stop within 1 ATR. Trades only while within 4 ATR of the 50-day. Facts read the evening before. Industries of 5+ stocks.",
     "Industry lists are today's, so leaders that delisted are missing, which flatters #1. AXTI made the most R: without it the top figure is +0.68R."
    ]
@@ -2746,6 +2746,7 @@
     "unit": "R"
    },
    "paras": [
+    "**These figures are on today's stock list. The app now shows companies as they were, which are mostly lower: see “Old and new figures”.**",
     "**It climbs both ways on the map.** On undercuts every step up in industry place and every step toward SPY made more, 12 of 12; on breaks 11 of 12. All years together: before 2022 the last step, #1 and top 10 from 0.2–0.5 to 0.5+, slipped (undercuts +1.47R to +1.31R).",
     "**Why it might work.** Our idea, not tested: the #1 stock in a group is the one big buyers pick first. A stock that follows SPY gets the market's push as well as its own; one that doesn't has to do it alone.",
     "**How it pays.** #1 and top 10 on undercuts: 12% won, winners +18.1R, losers −1.03R; that row beat the whole list in 7 of 9 years. The best box alone was ahead in 5 of 9: +1.31R before 2022, +4.79R since. AXTI is over half of its total; without it the box made +1.43R and the list +0.24R.",
@@ -2789,7 +2790,6 @@
     ]
    },
    "notes": [
-    "Figures here are on today's stock list. On companies as they were they are lower: “Old and new figures”.",
     "Top 30 only: on ranks 31–100 the #1 stocks that follow SPY did no better than other #1s.",
     "Drug and biotech stocks under 0.2 count as in between. Stocks within 4 ATR of the 50-day, the app's exits, today's industry lists."
    ]
@@ -2799,7 +2799,7 @@
    "title": "Old and new figures: every edge on companies as they were",
    "added": "2026-12-25",
    "batch": "Leader green flags",
-   "callout": "We tested the app's edges again on the stocks you could have bought each evening, not today's list. **15 of 23 keep their gap**, 6 keep a smaller one, 2 lose it. The level drops nearly everywhere.",
+   "callout": "We tested the app's edges again on the stocks you could have bought each evening, not today's list. **15 of 23 keep their gap**, 6 keep a smaller one, 2 lose it. Most levels drop, typically by about a third.",
    "kpis": [
     {
      "label": "Early leaders, next break",
@@ -2825,10 +2825,11 @@
    "paras": [
     "**Why the old figures were too high.** They used today's stock list for past years. A stock on it that was tiny in 2020 is there because it grew, and leaders that sank since are missing. This rerun lists only companies worth $1B+ that evening and counts renamed ones once.",
     "**What a gap means.** A flattering list lifts both sides, so look at the edge minus what it's compared with. Keeps = at least half the old gap. Smaller = under half. Gone = under 0.05R or reversed. The cut-offs are ours.",
-    "**Early leaders hold up best.** The six points find stocks turning violently while the 12-month RS number still looks back, in industries where others already lead. Buyers who screen on RS come later. 10.8% became 2× leaders against 1.67%. It pays in bursts: 2020, 2025 and 2026.",
-    "**Moves with SPY got cleaner.** Top 30 breaks climb from −0.30R when a stock hardly follows SPY (correlation under 0.1) to +0.62R at 0.6 or more; undercuts from −0.51R to +1.00R. In 2008–17 it made no difference.",
+    "**Early leaders hold up.** The six points find stocks turning violently while the 12-month RS number still looks back, in industries where others already lead. Buyers who screen on RS come later. 10.8% became 2× leaders against 1.67%. It pays in bursts: ahead in 3 of 7 years, 2020, 2025 and 2026.",
+    "**Moves with SPY got cleaner.** Top 30 breaks climb from −0.30R when a stock hardly follows SPY (correlation under 0.1) to +0.62R at 0.6 or more; undercuts from −0.51R to +1.00R. In 2008–17 the steps showed no pattern.",
+    "**How sure are the QQQ signs?** Both went the same way in 2008–17. The overbought one rests on 13 stretches, and at RSI 70, the setting the app uses, luck could explain it.",
     "**Rested legs leaned on a few stocks.** Two of the biggest winners, RIOT and AXTI, were worth $0.4B to $0.7B when they set up. The app lists $1B+ names, so you'd not have seen them.",
-    "**Fills.** A U&R is bought before the day's low is known, which flatters it. Bought at the close, the leader-health entry made +0.19R at +3 against +0.08R for every score."
+    "**Fills.** A U&R is bought before the day's low is known, which flatters it. Bought at the close, the leader-health entry made +0.19R at +3 against +0.08R for every score. Three or four green flags made +0.03R that way, about nothing."
    ],
    "table": {
     "cols": [
@@ -2844,7 +2845,7 @@
       "+1.44 / −0.06",
       "+0.41 / −0.08",
       "Smaller",
-      "+0.00 / +0.08"
+      "0.00 / +0.08"
      ],
      [
       "QQQ pullback above its 200-day, breaks",
@@ -2935,14 +2936,14 @@
       "+6.47 / +0.48",
       "+1.33 / +0.10",
       "Smaller",
-      "+0.09 / +0.03"
+      "+0.19 / +0.05"
      ],
      [
       "Rested leg, heavy volume",
       "+0.78 / +0.48",
       "−0.14 / +0.10",
       "Gone",
-      "−0.32 / +0.03"
+      "−0.25 / +0.05"
      ],
      [
       "Early leaders, next break",
@@ -2982,7 +2983,7 @@
      [
       "Ex-leader back over its 200-day",
       "+0.32 / +0.04",
-      "+0.17 / +0.00",
+      "+0.17 / 0.00",
       "Keeps",
       "–"
      ],
@@ -2996,13 +2997,13 @@
      [
       "Ex-leader, RS back over 80",
       "+1.24 / +0.14",
-      "+0.98 / +0.00",
+      "+0.98 / 0.00",
       "Keeps",
       "–"
      ]
     ],
     "tone_cols": [],
-    "caption": "R a trade, 2018–26, the edge / what it's compared with. 2008–17 = years no cut was picked on; – = not run yet for the leader cards."
+    "caption": "R a trade, 2018–26 (early leaders 2020–26), the edge / what it's compared with. 2008–17 = years no cut was picked on; – = not run yet for the leader cards."
    },
    "notes": [
     "Companies delisted before 2025 aren't in the price file, so even these lean high. Industry labels are today's.",
@@ -3039,6 +3040,7 @@
     }
    ],
    "paras": [
+    "**These figures are on today's stock list. The app now shows companies as they were, which are mostly lower: see “Old and new figures”.**",
     "**The break:** a liquid stock ($20M+ a day) closes at a 252-session closing high with RS 90+, and later, within 126 sessions, closes 15% under its highest close since. 4,989 breaks on 1,453 stocks, 2018–2026.",
     "**The four green flags** (the leader-tops study's red flags flipped, at that study's own thresholds): the close more than 10% above the 200-day; up 30%+ over 126 sessions; break-day volume under 2× its 50-day average; the median RS of the other stocks in its industry 75+. Red = the same four from the other side.",
     "**The tested entry:** the first session within 40 after the break that dips under the prior day's low and trades back up to it, filled at that low; stop 0.1 ATR under that session's low; exit a close under the 50-day. 0.02 ATR slippage a side.",
@@ -3130,7 +3132,6 @@
     ]
    },
    "notes": [
-    "Figures here are on today's stock list. On companies as they were they are lower: “Old and new figures”.",
     "Survivorship: today's member lists, so names that died are missing; comeback rates lean high.",
     "On the app: Today card, a chip on Picks rows and a card on Lookup and the expanded Picks row, with the flags, the leader-tops study's later signs (heavy-volume break, failed 50-day retest, 10 closes under the 50-day) and the tested entry's prices. Breaks from Dec 24 on are logged and scored as they play out.",
     "Study: knowledge/leader-greens-2026-12.md option 1; card numbers knowledge/leader_greens/card_numbers.json."
@@ -3165,6 +3166,7 @@
     }
    ],
    "paras": [
+    "**These figures are on today's stock list. The app now shows companies as they were, which are mostly lower: see “Old and new figures”.**",
     "**The score** (ours, round thresholds), read at any session's close from the break to 126 sessions on: +1 close 10%+ above the 200-day; +1 the median RS of the other stocks in its industry 75+; +1 close above the 50-day; −1 close under the 200-day; −1 RS rating under 80. The same rules at the break and every later night.",
     "**Why it can work:** a leader's pullback ends with institutions defending it (holds the long average, takes back the 50-day, keeps RS, its group stays strong) or distributing it (loses the 200-day, RS fades). Those footprints show up during the pullback, not only on the break day, so tonight's state says more than the break-day snapshot: the green count carried from the break ranks new highs at AUC 0.55, the score at 0.72.",
     "**The tested entry:** the U&R of the prior day's low the next session (tonight's score, tomorrow's order), filled at that low, stop 0.1 ATR under that session's low, exit a close under the 50-day, 0.02 ATR slippage a side. At +3: +1.09R a trade over 7,940 trades, 15% won at +13.17R on average, 4.7% at 10R+; without the best 3 +0.74R. The money is in the tail.",
@@ -3276,7 +3278,6 @@
     ]
    },
    "notes": [
-    "Figures here are on today's stock list. On companies as they were they are lower: “Old and new figures”.",
     "Weak spots: with QQQ under its 200-day, +3 sessions made +0.03R a trade (1,690) vs +1.37R above it; the new-high ranking held in both tapes (AUC 0.71 / 0.72). +3 made less R than −2 in 2022, 2024, 2026. At the break, R by score isn't in order below +3.",
     "The score was picked on the same 2018–26 sample (only its level rates were fitted walk-forward); every threshold moved a notch either way kept the sign and the order. The live record (every break from Dec 21 on, the first session after the backtest's last bar, with its score at the break and at the tested entry) is its first fresh test.",
     "Survivorship: today's member lists, so names that died are missing; rates lean high. Daily bars: hourly checks read U&R results about 15–30% lower.",
@@ -3347,6 +3348,7 @@
     }
    ],
    "paras": [
+    "**These figures are on today's stock list. The app now shows companies as they were, which are mostly lower: see “Old and new figures”.**",
     "**Early emergence** (ours): liquid names with RS 40–89 that haven't been RS 90 in 63 sessions get a point for each of six inputs: RS 70+; a 63-session stdev of daily moves of 2.49%+; 60.9%+ over the 252-day closing low; the RS line 19.7%+ under its 252-day high; RS up 36+ from its 63-session low; 3+ industry peers at RS 90. 5–6 points = the list (median 18 names a night), 4 = the watch tier (4 or more: median 54 a night).",
     "**Why it can work:** model-book winners start as violent rebounds in groups that are already working, and the RS rating (a 12-month average) notices last. Volatility is the fuel; far off the low but far under the RS-line high picks the turn, not the extension; peers at RS 90 say money is already flowing into the group. The payoff is a fatter right tail (winners +10.5R vs +4.9R) on a lower win rate (18% vs 23%).",
     "**How it was judged:** walk-forward by year against a 347-feature LightGBM: the six inputs rank 2× leaders as well (AUC 0.837 vs 0.830) and beat it through entries (+0.58R matched vs +0.20R). Every entry and stop is positive: prior-day-low stop +0.66R, the signal-day close +0.65R, U&R at the close +0.58R, the 21EMA reclaim +0.70R. Weak spot: behind the rest in 2021–23 (ahead in 4 of 7 years).",
@@ -3429,7 +3431,6 @@
     "caption": "R a trade: stop 0.1 ATR under the entry day's low unless named, exit a close under the 50-day, 0.02 ATR slippage a side. Halves 2020–21 / 2022–26 for the early list (its tests start in 2020), 2018–21 / 2022–26 for the rest. Today's member lists (names that died are missing)."
    },
    "notes": [
-    "Figures here are on today's stock list. On companies as they were they are lower: “Old and new figures”.",
     "Live in the app: Today's Early leaders and Ex-leader comebacks cards, chips on Picks rows, cards on Lookup, and the 200-day trend rank on Themes → Ranks.",
     "Study: knowledge/leader-edges-2026-12.md; scripts scripts/leader_greens/edges/; nightly port scripts/leader_edges.py.",
     "Not tested: a portfolio sim of any of the three lists; fundamentals; themes through entries."

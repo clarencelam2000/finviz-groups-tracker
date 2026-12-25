@@ -13,7 +13,7 @@ KEYS = {   # app constant -> the fields it shows
                                 "pdh": {k: d["pdh"][k] for k in ("r", "listR", "n", "win", "listWin", "avgWin", "listAvgWin", "big", "listBig", "edgeH1", "edgeH2", "runs")} | {"years": f"{len(d['pdh']['behind'])} of {d['pdh']['years']}"},
                                 "uar": {k: d["uar"][k] for k in ("r", "listR", "n", "win", "listWin", "big", "listBig")}, "curve": d["curve"], "topN": d["topN"]},
     "QQQ_PB_TESTED": lambda d: {**{k: {f: d[k][f] for f in ("r", "listR", "n", "win", "listWin", "big", "listBig", "no2020")} for k in ("pdh", "uar")},
-                                "years": f"{d['pdh']['better']} of {d['pdh']['years']}", "neighbours": d["pdh"]["neighbours"], "pdhClear": d["pdh"]["neighboursClear"], "uarClear": d["uar"]["neighboursClear"], "runs": d["pdh"]["runs"],
+                                "years": [f"{d[k]['better']} of {d[k]['years']}" for k in ("pdh", "uar")], "neighbours": d["pdh"]["neighbours"], "pdhClear": d["pdh"]["neighboursClear"], "uarClear": d["uar"]["neighboursClear"], "runs": d["pdh"]["runs"],
                                 "under200": [d["pdh"]["under200"], d["uar"]["under200"]], "noPullback": [d["pdh"]["noPullback"], d["uar"]["noPullback"]],
                                 "behind": [d["pdh"]["behind"], d["uar"]["behind"]], "lost": sorted(set(d["pdh"]["lost"]) & set(d["uar"]["lost"])), "topN": d["topN"]},
     "LINKED_TESTED": lambda d: {**{k: {f: d[k][f] for f in ("r", "listR", "off", "n", "trim", "halves")} for k in ("pdh", "uar")}, "wide": {k: d[k]["wide"] for k in ("pdh", "uar")}, "behind": [d["pdh"]["behind"], d["uar"]["behind"]], "runs": d["runs"], **{k: d[k] for k in ("entries", "wideEntries", "trailed")}},
@@ -48,7 +48,7 @@ def health_history(n, old):
 
 def cards():
     """The leader cards' constants, each equal to its study's JSON (the studies' own generators, rerun on companies as they were)."""
-    from collect import constants
+    from gather import constants
     sys.path[:0] = [str(ROOT / "scripts" / "leader_greens")]
     import lh_score_constant
     import stop_width_numbers

@@ -1,6 +1,6 @@
 """side_by_side.py — every rerun figure of the app, old beside new (DATED-UNIVERSE-RERUN; ours).
 Old = what the app showed before (today's $1B+ names used for past years), new = companies as they were each evening. Writes knowledge/dated_universe/side_by_side.json (the Lab's
-table reads the same rows) and prints the study's Markdown table. Rerun: python3 scripts/dated_universe/side_by_side.py    after collect.py and the leader studies' card files."""
+table reads the same rows) and prints the study's Markdown table. Rerun: python3 scripts/dated_universe/side_by_side.py    after gather.py and the leader studies' card files."""
 import json
 from pathlib import Path
 
@@ -11,7 +11,7 @@ CARDS = {"leader": "knowledge/leader_greens/card_numbers.json", "score": "knowle
 
 
 def r(v):
-    return "–" if v is None else ("−" if round(v, 2) < 0 else "+") + f"{abs(v):.2f}R"
+    return "–" if v is None else ("" if abs(v) < .005 else "−" if v < 0 else "+") + f"{abs(v):.2f}R"
 
 
 def rows(top, leader=None, score=None, edges=None, proofs=None, board=None):

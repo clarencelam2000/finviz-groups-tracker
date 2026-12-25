@@ -12,7 +12,7 @@ RERUN = json.loads((INDEX.parents[1] / "knowledge" / "dated_universe" / "top_rs.
 
 
 def _R(v):
-    return ("−" if v < 0 else "+") + f"{abs(v):.2f}R"
+    return ("" if abs(v) < .005 else "−" if v < 0 else "+") + f"{abs(v):.2f}R"
 _HARNESS = r"""
 const s = require('fs').readFileSync(process.argv[1], 'utf8');
 const a = s.indexOf('    // ── RECLAIM-CARD (owner yes'), b = s.indexOf('    // ── STACKED-EDGES (owner ask');

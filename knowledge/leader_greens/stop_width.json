@@ -190,11 +190,11 @@
    "src": "PR #722 review, sizing/review/review.md § 1"
   },
   "lab": {
-   "tight": 0.33,
-   "tn": 5154,
-   "wide": 0.62,
-   "wn": 3986,
-   "src": "PR #722, sizing/signal_splits.csv lab30"
+   "tight": 0.01,
+   "tn": 6221,
+   "wide": 0.21,
+   "wn": 4658,
+   "src": "companies as they were: scripts/dated_universe/checklist.py dated pub KEEP.pkl, (entry - stop) / atr"
   }
  },
  "check": {

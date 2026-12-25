@@ -71,7 +71,7 @@ def _text(h):
 def test_groups_names_and_prices():
     h, t = _html(), _text(_html())
     assert "Live edges for Mon, Dec 28" in t and "11 stocks with a tested entry still ahead, 1 whose entry came last session" in t
-    assert re.findall(r'eb-group[^>]*data-edge="(\w+)"', h) == ["st_u", "lh3", "em", "rl", "st_b", "fl", "rc"], "best-tested first; take-offs aren't listed"
+    assert re.findall(r'eb-group[^>]*data-edge="(\w+)"', h) == ["lh3", "em", "st_b", "st_u", "rl", "fl", "rc"], "highest tested R first; take-offs aren't listed"
     assert "TOP" not in t.split("Live record")[0]
     em = h.split('eb-group mt-2 pt-2 border-t border-slate-700/60" data-edge="em">')[1].split("eb-more")[0]
     assert re.findall(r'data-sym="(\w+)"', em) == ["EM7", "EM6", "EM5", "EM4", "EM3", "EM2"], "nearest first, six shown"
@@ -130,7 +130,7 @@ def test_facts_only_and_neutral_colours():
 
 
 def test_the_tape_line_reads_each_studys_own_split():
-    R = lambda v: f"{'−' if v < 0 else '+'}{abs(v):.2f}R"  # noqa: E731
+    R = lambda v: f"{'' if abs(v) < .005 else '−' if v < 0 else '+'}{abs(v):.2f}R"  # noqa: E731
     E, S = _js("LEADER_EDGES"), _js("LEADER_HEALTH_SCORE")
     down, up = _text(_html(qqq=False)), _text(_html(qqq=True))
     f = E["em"]["e"]["pdh"]["flag"]

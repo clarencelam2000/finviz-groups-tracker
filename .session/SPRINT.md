@@ -1095,7 +1095,7 @@ After 7d data arrives: consider adding `rank_day_delta_7d` to the delta schema (
       - ⬜ **RESTED-UNDER-1B**: rested legs on $0.3–1B companies made +6.13R (163) against +0.44R (644) at $1B+ on the same list, but AXTI and RIOT made 85% of it. Test with dead companies in the file, then decide on a separate small-company list.
       - ⬜ **COMEBACK-RS75**: the ex-leader 200-day line with RS back over 75 as its second stage made +0.49R vs +0.01R (one of five neighbouring cuts, all ahead); luck test and years before showing it.
       - ⬜ **CHECKS-ALL-SIX**: all 6 checks +1.19R (888), +0.20R without 2020, +0.59R (340) in 2008–17: luck test, then its own number on the pill (goes with CHECKS-DATED, PR 734).
-      - ⬜ **DATED-REST**: Top 20 by the prior day's RS, the app's exits against the older ones and the four failed Billboard signs are still on today's names.
+      - ⬜ **DATED-REST**: Top 20 by the prior day's RS, the app's exits against the older ones, the four failed Billboard signs, and the leader-health card's hourly, width-at-the-fill, account, 5-minute and tops-study figures are still on today's names.
     - ✅ **CHECKS-LINE** (2026-12-25, `knowledge/dated-universe-rerun-2026-12.md`; first part of DATED-UNIVERSE-RERUN and of CHECKS-DATED on PR 734): the checklist's tested line and account on companies as they were, +0.41R vs −0.08R and 0.7% a year vs QQQ 17.6% (it said +1.44R and 20.8%). Left in CHECKS-DATED: new cuts on both eras.
   - ⬜ **REPLICATE-OLD**: paths in `knowledge/picks-sources/` round 3-5 scripts as arguments; scripts for `atrp-run20` and `rank-chart-radar-waves`.
   - ✅ **CHART-DAILY-WEEKLY** (2026-12-24): + Weekly over daily, + Daily over 1D / 5D in full screen, linked both ways.

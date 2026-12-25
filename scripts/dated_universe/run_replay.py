@@ -12,7 +12,6 @@ import pandas as pd
 dst, rested, out = sys.argv[1:4]
 os.environ["LG_ROOT"] = dst
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import edge_board as eb
 import theme_radar as tr
 
 uni = pd.read_parquet(Path(dst) / "panel" / "uni.parquet")

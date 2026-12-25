@@ -37,7 +37,7 @@ console.log(JSON.stringify(typeof v === 'function' ? v(...args) : v));
 
 def _R(v):
     """A trade result as the app writes it."""
-    return f"{'−' if v < 0 else '+'}{abs(v):.2f}R"
+    return f"{'' if abs(v) < .005 else '−' if v < 0 else '+'}{abs(v):.2f}R"
 
 
 def _js(fn, *args, **ctx):

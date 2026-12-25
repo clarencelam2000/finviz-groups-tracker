@@ -1,6 +1,6 @@
 # The app's R figures on companies as they were (2026-12-25)
 
-**Of 23 tested edges in the app, 15 keep their gap over what they're compared with, 6 keep a smaller one and 2 lose it. Nearly every level drops, most by a third to two thirds.** The app now shows the new figures.
+**Of 23 tested edges in the app, 15 keep their gap over what they're compared with, 6 keep a smaller one and 2 lose it. Most levels drop, typically by about a third.** The app now shows the new figures.
 The method, cuts and verdicts here are ours.
 
 Every R in the app was tested on today's ~2,300 radar names, used for past years. A stock that was $0.5B in 2020 and is on the radar today is there because it grew, and
@@ -46,7 +46,7 @@ R by checks met, companies as they were (trades; without 2020): 1: −1.24R (48;
 ## 2. Every edge, old and new
 
 Same scripts, rules, entries and exits as each study; only the companies change ($1B+ that evening, each company once). As a check on the method, the same code on today's names lands on or near the published figures (`today` in `top_rs.json`).
-The 2008–17 column is years none of these cuts were picked on; "same way" = a gap of 0.05R or more on the side the edge says.
+The 2008–17 column is years none of these cuts were picked on; "same way" = a gap of 0.05R or more on the side the edge says. Early-leader rows start in 2020.
 
 | Edge | Compared with | Before, 2018–26: with / without | As they were, 2018–26 | Trades | The gap | As they were, 2008–17 | Same way there |
 |---|---|---|---|---|---|---|---|
@@ -63,8 +63,8 @@ The 2008–17 column is years none of these cuts were picked on; "same way" = a 
 | Moves on its own, undercuts (a red flag) | the rest | −0.21R / +0.52R | −0.31R / +0.35R | 2,003 | keeps | +0.18R / +0.12R | no |
 | #1s: 21EMA dip after a close under the 9EMA | straight down | +1.35R / +0.25R | +0.19R / +0.51R | not counted | gone | +0.13R / −0.05R | yes |
 | Off the list, coming back | same day's others | +0.25R / +0.08R | +0.12R / +0.03R | 10,562 | keeps | +0.09R / −0.04R | yes |
-| Rested leg, quiet, QQQ over its 200-day | whole list | +6.47R / +0.48R | +1.33R / +0.10R | 303 | smaller | +0.09R / +0.03R | yes |
-| Rested leg, heavy volume | whole list | +0.78R / +0.48R | −0.14R / +0.10R | 388 | gone | −0.32R / +0.03R | no |
+| Rested leg, quiet, QQQ over its 200-day | whole list | +6.47R / +0.48R | +1.33R / +0.10R | 303 | smaller | +0.19R / +0.05R | yes |
+| Rested leg, heavy volume | whole list | +0.78R / +0.48R | −0.14R / +0.10R | 388 | gone | −0.25R / +0.05R | no |
 | Early leaders, next break | all others | +0.99R / +0.29R | +0.72R / +0.26R | 7,736 | keeps | not run | not run |
 | Early leaders, prior-low stop | all others | +0.66R / −0.02R | +0.46R / −0.04R | not counted | keeps | not run | not run |
 | Health score +3 in a 15% pullback | every score | +1.09R / +0.57R | +0.60R / +0.48R | 9,728 | smaller | not run | not run |
@@ -77,34 +77,35 @@ The 2008–17 column is years none of these cuts were picked on; "same way" = a 
 On 2008–17 the leader cards (early leaders, health, green flags, comebacks) are not run yet: sprint LEADER-CARDS-EARLY.
 
 Live edges' yardstick, one trade a stock at a time (`edge_board_replay.py`, 2018–26), before → now: Top 30 best box undercuts +0.82R → +0.26R, breaks +0.52R → +0.29R; early leaders +0.74R → +0.60R; 3+ green flags +0.81R → +0.52R;
-health +3 +0.99R → +0.79R; rested legs +1.90R → +0.22R; ex-leaders +0.32R → +0.17R; off-list +0.20R → +0.08R; industry take-offs −0.12R → −0.14R. The card now lists the edges in the order they held up, not by the biggest old number.
+health +3 +0.99R → +0.79R; rested legs +1.90R → +0.22R; ex-leaders +0.32R → +0.17R; off-list +0.20R → +0.08R; industry take-offs −0.12R → −0.14R. The card now lists the edges by this figure, highest first.
 
 ## 3. The ones worth leaning on, and why they might work
 
 The reasons are our ideas; the numbers are tested.
 
-- **Early leaders: the best tested edge in the app.** 5 or 6 of the six points and the next break of the prior day's high: +0.72R a trade (7,736) against +0.26R for every other stock tested the same way, random labels match it 0.3% of the time, and 10.8% went on to at least double as
-  model-book leaders against 1.67%. The six points find stocks whose price has turned violently while the 12-month RS number still looks backward, in an industry where others are already at RS 90. Buyers who screen on RS haven't arrived yet; that is who
-  you sell to. It pays in bursts: ahead of the rest in 2020, 2025 and 2026.
-- **Buy QQQ's pullbacks above its 200-day.** Top 30 breaks +0.41R against −0.01R, and +0.22R against +0.05R in 2008–17. Selling clears out weak holders while the long trend still brings buyers back. One of three Top 30 edges with a clear gap the same way in both decades.
+- **Early leaders hold up.** 5 or 6 of the six points and the next break of the prior day's high: +0.72R a trade (7,736, 2020–26) against +0.26R for every other stock tested the same way. Random labels match that gap 0.3% of the time and it is still +0.63R without its best 3 trades. That stop sits under the entry day's low, known only at the close;
+  with the stop at the prior day's low, known the night before, it made +0.46R against −0.04R, the same gap. 10.8% went on to at least double as model-book leaders against 1.67%. The six points find stocks whose price has turned violently while the 12-month RS number still looks backward, in an industry where others are already at RS 90. Buyers who screen on RS haven't arrived yet; that is who
+  you sell to. It pays in bursts: ahead of the rest in 3 of 7 years (2020, 2025 and 2026), and about zero with QQQ under its 200-day.
+- **Buy QQQ's pullbacks above its 200-day.** Top 30 breaks +0.41R against −0.01R, and +0.22R against +0.05R in 2008–17. Selling clears out weak holders while the long trend still brings buyers back. The gap goes the same way in the earlier decade, though thinner: 8 of 12 nearby settings were ahead then, and only 1 was clearly more than luck (9 of 12 on 2018–26).
 - **Stand aside when QQQ is stretched after a calm run.** Breaks −0.60R against −0.01R; −0.32R against +0.05R in 2008–17. The late buyers are already in. Undercuts in 2008–17 went the other way (+0.45R against +0.18R), so it is a caution for breaks.
+  It rests on 13 stretches, and at the app's own setting (RSI 70) luck could explain the gap in both periods; on 2018–26 it can't at 55 and 60.
 - **Moves with SPY, or on its own.** This one got cleaner. Top 30 breaks climb from −0.30R when a stock's daily moves have under 0.1 correlation with SPY's to +0.62R at 0.6 or more; undercuts from −0.51R to +1.00R. A stock that follows the market gets
-  its push; one that doesn't has to do it alone. It didn't show in 2008–17 (breaks −0.03R against +0.05R).
-- **Health score in a leader's pullback.** It still sorts what happens next: a new high within 120 sessions 69% at +3 against 17% at −2. The trade gap is smaller (+0.60R against +0.48R for every score).
+  its push; one that doesn't has to do it alone. In 2008–17 the steps showed no pattern, and stocks moving on their own trailed only slightly on breaks (−0.03R against +0.05R).
+- **Health score in a leader's pullback.** It still sorts what happens next: a new high within 120 sessions 69% at +3 against 17% at −2. The trade gap is smaller (+0.60R against +0.48R for every score), and without the 3 best trades it is gone (+0.46R against +0.46R): the score says who recovers, not which dip pays.
 - **Ex-leaders whose RS line has won back 40% or more.** +0.91R (413) against −0.25R. The market is paying for them again relative to everything else, not just lifting them with the tide. RS back over 80: +0.98R (738) against 0.00R, but 2025 made most of it.
 - **Half the drop won back with RS 70+.** +0.27R (7,433) against +0.10R. A leader that has already recovered half has shown who is in charge. As an account it makes 3.1% a year against QQQ's 17.6%, so it ranks names; it isn't a portfolio.
 - **Off-list stocks coming back over the 9 or 21EMA.** +0.12R (10,562) against +0.03R, and +0.09R against −0.04R in 2008–17. Small, steady, both decades.
 
 ## 4. The ones that lost their footing
 
-- **Rested leg.** Quiet rests fell from +6.47R to +1.33R (303), and the years outside 2020 and 2025 lost money (−0.54R). The big winners were companies under $1B at the time: RIOT and AXTI were $0.4B to $0.7B. Ranked without the
+- **Rested leg.** Quiet rests fell from +6.47R to +1.33R (303), and outside 2020 it lost money (−0.49R over 231 trades). The big winners were companies under $1B at the time: RIOT and AXTI were $0.4B to $0.7B. Ranked without the
   $1B line, rested legs on $0.3B to $1B companies made +6.13R (163), +2.97R without the 3 best trades, against +0.44R (644) for the bigger ones on that list. AXTI and RIOT made 85% of it, and small companies are only in the file if they lived, so it is a lead, not
   a result: sprint RESTED-UNDER-1B. Inside $1B+ the split goes the other way: $10B+ names +3.20R (163; NIO in 2020 made most), $1B to $10B −0.24R (547). Heavy-volume rests lose now (−0.14R).
-- **The best box** (#1 in its industry, RS top 10, moves with SPY): +1.45R (402) on undercuts, +0.61R without VRT, against +0.11R for the list. Being #1 by itself is worth +0.31R against −0.06R, and in 2008–17 it was worth nothing.
+- **The best box** (#1 in its industry, RS top 10, moves with SPY): +1.45R (402) on undercuts, +0.61R without VRT and +0.08R without its 3 best stocks, against +0.11R for the list. Being #1 by itself is worth +0.31R against −0.06R, and in 2008–17 it was worth nothing.
 - **The 21EMA dip that closed under the 9EMA first**, in #1 stocks: it reverses (+0.19R against +0.51R straight down). Taken off the map card.
-- **Industry 200-day trend rank.** It sorts industries better than before (rank correlation 0.086, was 0.053; top tenth +1.4 points over the median industry in 63 sessions, bottom tenth −2.05), but no longer sorts the trades of their RS 80+ members (top fifth +0.25R, the rest +0.37R).
+- **Industry 200-day trend rank.** It sorts industries better than before (rank correlation 0.086, was 0.053; top tenth +1.36 points over the median industry in 63 sessions, bottom tenth −1.89), but no longer sorts the trades of their RS 80+ members (top fifth +0.25R, the rest +0.37R).
   The first dated reading came out far too good, because a daily rebalanced index of small bouncing stocks compounds the bounces; an industry's return is now the median of what its members that evening went on to make. Weekly dates overlap, so t 7.5 is about 2 on separate dates.
-  The mixed theme-and-industry figure in the Ranks pop-up still uses the compounded index.
+  Themes, measured the same way, read 0.062 (was 0.215), and theme lists are still today's.
 
 ## 5. Fills: what a U&R on daily or hourly bars flatters
 
@@ -116,13 +117,15 @@ Two separate things made these figures too good, and PR 726 found the second: an
 | The close | +0.19R | +0.29R | −0.04R | +0.08R | +0.21R | −0.04R |
 
 (The daily files round prices to cents here, so +3 reads +0.62R where the card says +0.60R.)
-The sort holds, the level drops by about 0.4R. The card says so. The 5-minute check from PR 726 (−0.31R against −0.11R on hourly bars, 14 weeks) uses recent bars and today's names, too short to rerun. Breaks of the prior day's high don't have this problem: the stop is the prior low, known the night before.
+Health still sorts at the close (+2 and +3 best, −2 worst) and the level drops by about 0.4R. The flags hardly do: 3 or 4 green made +0.03R (1,587) against −0.12R for 0 to 2, and only 4 of 4 stands out. The card says so. The 5-minute check from PR 726 (−0.31R against −0.11R on hourly bars, 14 weeks) uses recent bars and today's names, too short to rerun. Breaks of the prior day's high avoid it when the stop is the prior day's low, known the night before: early leaders made +0.46R against −0.04R that way.
 
 ## 6. What isn't covered
 
 - Companies delisted before 2025 aren't in the price file, so these levels still lean high.
 - Industry labels are today's.
-- Not rerun: the Top 20 against the universe by the prior day's RS, the app's exits against the older ones, and the four Billboard signs that failed. The app says so where it shows them.
+- Not rerun: the Top 20 against the universe by the prior day's RS, the app's exits against the older ones, the four Billboard signs that failed, and on the leader-health card the hourly read, the split by width at the fill, the account test, the 5-minute check and the tops study's signs. The app labels the Billboard and
+  leader-health ones (sprint DATED-REST).
+- A company with no share count in the file is let in on $20M a day instead of the $1B line: 54 of 10,879 checklist trades.
 - The nightly early-leader model (`emergence_model.json`) and every live rule are unchanged. Only the figures moved.
 - 134 companies were in the price file twice (old and new ticker). They count once (`aliases.json`).
 
@@ -133,13 +136,13 @@ The sort holds, the level drops by about 0.4R. The card says so. The 5-minute ch
 | 5 or 6 of 6 checks on companies as they were | +0.41R vs −0.08R; account 0.7% a year vs QQQ 17.6% | control lands near the published figure ✓, 2008–17 ✗, without 2020 ✗, account ✗ | Picks pill and Checklist tested line (`TOP_RS_CHECKS_HISTORY`, `TOP_RS_CHECKS_ACCOUNT`) | report 2026-12-26 |
 | All 6 checks, both eras | +1.19R (888) 2018–26, +0.20R without 2020; +0.59R (340) 2008–17 | few trades, no luck test yet | Lab, first two sections; sprint CHECKS-DATED | report 2026-12-26 |
 | New cuts for the checks on dated names, both eras | not tested yet | none yet | Sprint CHECKS-DATED | report 2026-12-26 |
-| Early leaders, next break of the prior day's high | +0.72R (7,736) vs +0.26R | noise p 0.003 ✓, 2008–17 not run, 3 of 7 years carry it | Today's card, chip, Live edges (`EMERGENCE` figures in `LEADER_EDGES`) | report 2026-12-26 |
+| Early leaders, next break of the prior day's high | +0.72R (7,736) vs +0.26R | noise p 0.003 ✓, without best 3 +0.63R ✓, 3 of 7 years ✗, 2008–17 not run | Today's card, chip, Live edges (`EMERGENCE` figures in `LEADER_EDGES`) | report 2026-12-26 |
 | Leader health, green flags, stop width, won-back share, comebacks | table in § 2 | at the close § 5; 2008–17 not run | Leader-health card, ex-leader card, Today's groups (`LEADER_HEALTH_AT_CLOSE` and the cards' constants); sprint LEADER-CARDS-EARLY | report 2026-12-26 |
-| QQQ pullback and overbought signs, leaders move with the market | table in § 2 | 2008–17: breaks ✓ ✓ ✗ | Billboard pop-ups, with 2008–17 beside them (`EARLY_YEARS`) | report 2026-12-26 |
+| QQQ pullback and overbought signs, leaders move with the market | table in § 2 | 2008–17: breaks ✓ ✓ ✗; overbought at RSI 70 inside luck in both periods ✗ | Billboard pop-ups, with 2008–17 beside them (`EARLY_YEARS`) | report 2026-12-26 |
 | Stacked map, #1 chip, moves on its own | table in § 2 | 2008–17 weak | Today's map and Picks chips, with 2008–17 (`STACK_GRID`, `ownMovesChipHtml`) | report 2026-12-26 |
 | Rested leg quiet / heavy, breakout line | +1.33R / −0.14R; breakout +0.25R (614), −0.23R without NIO | 2020 made it ✗, 2008–17 ✗ | Rested card says so; moved down in Live edges | report 2026-12-26 |
 | Rested legs on $0.3–1B companies | +6.13R (163) vs +0.44R at $1B+ on the same list; early leaders there +0.20R | AXTI and RIOT made 85% ✗, only survivors ✗ | Sprint RESTED-UNDER-1B | report 2026-12-26 |
-| Industry 200-day trend rank | sorts industries (0.086), not members' trades | overlap: t about 2 | Themes → Ranks pop-up `groupSlopePopHtml` | report 2026-12-26 |
+| Industry 200-day trend rank | sorts industries (0.086) and themes (0.062), not members' trades | overlap: t about 2 | Themes → Ranks pop-up `groupSlopePopHtml` | report 2026-12-26 |
 | Ex-leader 200-day line, cuts around it (fall of 30, 40, 50%; RS stage at 75, 85) | all five ahead of never-leaders, +0.04R to +0.48R; best with RS 75: +0.49R vs +0.01R | no luck test on RS 75 | Sprint COMEBACK-RS75 | report 2026-12-26 |
 
 ## Rerun
@@ -147,6 +150,6 @@ The sort holds, the level drops by about 0.4R. The card says so. The 5-minute ch
 `EL` = the dated panel (`scripts/early_leaders_hold/build_wide_panel.py`, built copy in the channel folder `early-leaders/panel/`; `patch_ended.py` after it). Run the heavy steps one at a time (4 to 6 GB each).
 
 1. `scripts/dated_universe/aliases.py`; then for the checklist `checklist.py today pub`, `checklist.py dated pub`, `checklist.py dated early` and `checklist.py app`.
-2. Top 30: `build_lab.py`, `run_lab.py dated|today pub|early OUT`, `run_script.py` for the linked, stacked and rested scripts, `rested_numbers.py`, `app_numbers.py dated|today pub|early OUT`, then `collect.py` → `knowledge/dated_universe/top_rs.json`.
+2. Top 30: `build_lab.py`, `run_lab.py dated|today pub|early OUT`, `run_script.py` for the linked, stacked and rested scripts, `rested_numbers.py`, `app_numbers.py dated|today pub|early OUT`, then `gather.py` → `knowledge/dated_universe/top_rs.json`.
 3. Leaders: `build_leader_root.py DST`, `run_leaders.sh DST` (about an hour), `run_position.py`, `run_entry_proofs.py`, `at_the_close.py`, `run_replay.py`.
 4. `to_app.py` writes the constants, `side_by_side.py` the table above. Tests: `tests/test_dated_universe.py`, `tests/test_dated_checklist.py`, and each card's own test reads its constant.
