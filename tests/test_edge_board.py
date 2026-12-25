@@ -1,0 +1,220 @@
+"""EDGE-BOARD (2026-12-25): scripts/edge_board.py, the one list of tonight's tested edges, its append-only log and the
+scoreboard. The trade engine is checked against the two engines the studies used (leader_health.ur_trade and
+analyze_entries_exits.engine), the vectorised early list of the replay against leader_edges.emergence, and the log's
+rules (one trade per name and edge at a time, nothing rewritten, a rerun adds nothing) on made-up bars."""
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import edge_board as eb  # noqa: E402
+import edge_board_replay as er  # noqa: E402
+import leader_edges as le  # noqa: E402
+import leader_health as lh  # noqa: E402
+import validate_data as vd  # noqa: E402
+
+BACKTEST = json.loads((ROOT / "knowledge" / "edge_board" / "backtest.json").read_text())
+
+
+def walk_bars(seed, n=420, drift=0.001, vol=0.03):
+    """Random daily bars with gaps, as floats: DataFrame[open, high, low, close, volume] on business days ending 2026-12-24."""
+    rng = np.random.default_rng(seed)
+    c = 50 * np.exp(np.cumsum(rng.normal(drift, vol, n)))
+    o = np.r_[c[0], c[:-1]] * np.exp(rng.normal(0, vol / 3, n))
+    h = np.maximum(o, c) * (1 + rng.uniform(0, vol, n))
+    low = np.minimum(o, c) * (1 - rng.uniform(0, vol, n))
+    return pd.DataFrame({"open": o, "high": h, "low": low, "close": c, "volume": 1e6}, index=pd.bdate_range(end="2026-12-24", periods=n))
+
+
+def ser(b):
+    return eb.series(b["open"], b["high"], b["low"], b["close"])
+
+
+# ── the trade engine ───────────────────────────────────────────────────────
+def test_leader_pullback_trade_is_the_live_cards_trade():
+    """edge lhg = leader_health.ur_trade: same entry day, fill, stop, exit and R on every session of 12 random stocks."""
+    B = {f"T{k}": walk_bars(k) for k in range(12)}
+    fr = {x: pd.DataFrame({t: b[col] for t, b in B.items()}) for x, col in zip("CHLVO", ("close", "high", "low", "volume", "open"))}
+    F = lh.frames(fr["C"], fr["H"], fr["L"], fr["V"], fr["O"])
+    seen = 0
+    for j, t in enumerate(B):
+        S, end = ser(B[t]), len(B[t]) - 1
+        for i in range(260, end, 7):
+            a, b = lh.ur_trade(F, i, j, end), eb.trade(S, "lhg", i, end)
+            assert {"watch": "wait", "none": "none", "open": "open", "stopped": "closed", "exit": "closed"}[a["st"]] == b["st"]
+            if "k" in a:
+                seen += 1
+                assert (a["k"], a["x"]) == (b["k"], b["x"])
+                assert a["r"] == pytest.approx(b["r"], abs=0.006)
+    assert seen > 200
+
+
+def test_top30_exits_are_the_study_engine():
+    """walk() with exit "app" = analyze_entries_exits.engine under eng_no2c (the app's exits, no two-closes rule), the column
+    the RS Top 30 studies read."""
+    import analyze_entries_exits as aee
+    cfg = aee.ENGINES["eng_no2c"]
+    why, checked = set(), 0
+    for seed in range(20, 40):
+        b = walk_bars(seed, vol=0.02, drift=0.004)
+        S, end = ser(b), len(b) - 1
+        nan = np.full(len(b), np.nan)
+        for t in range(200, end - eb.APP_HOLD, 5):
+            f = eb.find_fill(S, eb.EDGES["st_b"], t, end)
+            if f is None or f[4]:
+                continue
+            k, e, s, a, _ = f
+            marks, x, w = eb.walk(S, eb.EDGES["st_b"], *f, end)
+            v, x2, _ = aee.engine(k, e, s, S["o"], S["h"], S["l"], S["c"], nan, S["s50"], S["aw"], cfg, eb.APP_HOLD)
+            cost = 2 * eb.SLIP_ATR * a
+            assert (x, marks[-1]) == (x2, pytest.approx((v - e - cost) / (e - s + cost / 2)))
+            why.add(w)
+            checked += 1
+    assert checked > 150 and why >= {"stop", "50-day"}, (checked, why)
+
+
+def test_dead_break_counts_as_a_stop():
+    """A break day that also traded at the prior low is a loss (RS Top 30 study): daily bars can't order the two."""
+    b = walk_bars(1)
+    b.iloc[-2, b.columns.get_indexer(["open", "high", "low", "close"])] = [50, 51, 49, 50]
+    b.iloc[-1, b.columns.get_indexer(["open", "high", "low", "close"])] = [50, 53, 48, 52]
+    r = eb.trade(ser(b), "st_b", len(b) - 2, len(b) - 1)
+    assert (r["st"], r["why"], r["x"]) == ("closed", "stop", r["k"]) and r["r"] < -1
+
+
+def test_marks_end_on_the_result_and_age_from_the_fill():
+    S, n = ser(walk_bars(3)), 420
+    r = eb.trade(S, "em", 300, n - 1)
+    assert r["marks"][-1] == r["r"] and len(r["marks"]) == (r["x"] if r["x"] is not None else n - 1) - r["k"] + 1
+
+
+def test_early_list_of_the_replay_is_the_apps():
+    """er.early (vectorised over all sessions) = leader_edges.emergence on the last session, points included."""
+    rng = np.random.default_rng(5)
+    B = {f"S{k}": walk_bars(100 + k, n=520, drift=rng.uniform(-0.002, 0.004), vol=rng.uniform(0.015, 0.05)) for k in range(60)}
+    P = {x: pd.DataFrame({t: b[c] for t, b in B.items()}) for x, c in zip("ohlcv", ("open", "high", "low", "close", "volume"))}
+    ind = {t: f"G{i % 6}" for i, t in enumerate(B)}
+    import theme_radar as tr
+    rs = tr.rs_rating(P["c"].ffill(limit=5))
+    spy = walk_bars(999, n=520, vol=0.008)["close"]
+    got = {(P["c"].columns[j], int(tag)) for i, j, tag in er.early(P, rs, ind, spy) if i == len(P["c"]) - 1}
+    want = {(t, v["p"]) for t, v in le.emergence(P["c"], P["v"], rs, spy, ind)["items"].items() if v["p"] >= eb.EM_POINTS}
+    assert got == want
+
+
+# ── tonight, the log and the scoreboard ────────────────────────────────────
+def radar(last, em=(), **blocks):
+    days = [d.strftime("%Y-%m-%d") for d in pd.bdate_range(end=last, periods=10)]
+    return {"dates": days, "emergence": {"date": days[-1], "items": {t: {"p": 5} for t in em}}, **blocks}
+
+
+def flat(n=300, end="2026-12-24", px=50.0):
+    """Quiet bars: every high under the one before, so no break fills and every signal waits."""
+    c = np.linspace(px + 10, px, n)
+    return pd.DataFrame({"open": c, "high": c + 0.5, "low": c - 0.5, "close": c, "volume": 1e6}, index=pd.bdate_range(end=end, periods=n))
+
+
+def cut(b, last):
+    return b.loc[:last]
+
+
+def test_one_trade_per_name_and_a_rerun_adds_nothing():
+    b = {"AAA": flat(), "SPY": flat()}
+    b1, new, done = eb.build(radar("2026-12-23", ["AAA"]), {t: cut(x, "2026-12-23") for t, x in b.items()}, [], [], BACKTEST, "s", None)
+    assert [(r["date"], r["edge"], r["ticker"]) for r in new] == [("2026-12-23", "em", "AAA")] and not done
+    assert [(r["t"], r["st"], r["left"]) for r in b1["rows"]] == [("AAA", "wait", 20)]
+    again = eb.build(radar("2026-12-23", ["AAA"]), {t: cut(x, "2026-12-23") for t, x in b.items()}, new, [], BACKTEST, "s", "2026-12-23")
+    assert again[1] == [] and again[0]["score"] == b1["score"]
+    nxt = eb.build(radar("2026-12-24", ["AAA"]), b, new, [], BACKTEST, "s", "2026-12-23")
+    assert nxt[1] == [] and nxt[0]["rows"][0]["left"] == 19, "a waiting signal blocks the name"
+
+
+def test_a_fill_shows_that_evening_then_leaves_the_list_and_settles_once():
+    b = flat()
+    i = b.index.get_loc("2026-12-22")
+    b.iloc[i, b.columns.get_indexer(["open", "high", "low", "close"])] = [50.2, 53, 50.1, 52.8]          # breaks the prior high
+    b.iloc[i + 1:, b.columns.get_indexer(["open", "high", "low", "close"])] = [40, 41, 39, 40]          # gaps under the stop
+    bars = {"AAA": b, "SPY": flat()}
+    sig = [{"date": "2026-12-21", "edge": "em", "ticker": "AAA", "tag": "5", "close": 50, "level": 51, "logged_at": ""}]
+    on = eb.build(radar("2026-12-22"), bars, sig, [], BACKTEST, "s", "2026-12-21")[0]
+    assert [(r["st"], r["x"]) for r in on["rows"]] == [("in", 0)] and on["score"]["em"]["open"] == 1
+    brd, _, done = eb.build(radar("2026-12-23"), bars, sig, [], BACKTEST, "s", "2026-12-22")
+    assert brd["rows"] == [] and [(d["status"], d["exit_date"], d["why"]) for d in done] == [("closed", "2026-12-23", "stop")]
+    assert done[0]["r"] < -1 and brd["score"]["em"]["closed"] == 1
+    later, new, more = eb.build(radar("2026-12-24", ["AAA"]), bars, sig, done, BACKTEST, "s", "2026-12-23")
+    assert more == [] and [r["date"] for r in new] == ["2026-12-24"], "settled once; the name can signal again"
+    assert later["trades"][0]["r"] == round(done[0]["r"], 2)
+
+
+def test_a_name_that_loses_its_bars_is_counted_not_dropped():
+    sig = [{"date": "2026-12-21", "edge": "em", "ticker": "GONE", "tag": "5", "close": 50, "level": 51, "logged_at": ""}]
+    brd = eb.build(radar("2026-12-24"), {"SPY": flat()}, sig, [], BACKTEST, "s", "2026-12-23")[0]
+    assert brd["score"]["em"]["lost"] == 1 and brd["rows"] == []
+
+
+def test_every_edge_block_becomes_a_signal():
+    d = "2026-12-24"
+    r = radar(d, ["EM5"], stack={"date": d, "names": {"BOX": {"p": "lead10", "l": "with", "ext": 1.0}, "FAR": {"p": "lead10", "l": "with", "ext": 4.1}, "NOT": {"p": "rest", "l": "with", "ext": 1.0}}},
+              leader_health={"date": d, "items": {"GRN": {"n": 3, "bd": "2026-12-23", "sc": 1}, "OLD": {"n": 4, "bd": "2026-12-01", "sc": 3}, "RED": {"n": 2, "bd": d, "sc": -2}}},
+              rested={"date": d, "items": {"TRG": {"st": "triggered", "quiet": True}, "FRM": {"st": "forming"}}},
+              fallen={"date": d, "items": {"BCK": {"ma200": "2026-12-22"}, "R80": {"ma200": None}}},
+              group_slope={"date": d, "takeoff": [{"g": "Ind", "d": "2026-12-22", "top": [["TOP", 90, 91]]}]},
+              reclaims={"date": d, "items": {"OFF": {"ma": "e9"}}})
+    got = {(e, t) for e, t, *_ in eb.candidates(r, "2026-12-23")}
+    assert got == {("em", "EM5"), ("st_u", "BOX"), ("st_b", "BOX"), ("lhg", "GRN"), ("lh3", "OLD"), ("rl", "TRG"), ("fl", "BCK"), ("gs", "TOP"), ("rc", "OFF")}
+    assert {e for e, _ in got} == set(eb.EDGES)
+    stale = {**r, "stack": {**r["stack"], "date": "2026-12-23"}}
+    assert not any(e.startswith("st") for e, *_ in eb.candidates(stale, "2026-12-23")), "a block from an earlier night is left out"
+
+
+def test_catch_up_reaches_back_to_the_last_board():
+    d = "2026-12-31"
+    r = radar(d, fallen={"date": d, "items": {"BCK": {"ma200": "2026-12-22"}}})
+    assert not eb.candidates(r, "2026-12-30")
+    assert eb.candidates(r, "2026-12-21") and eb.candidates(r, None)
+    r["fallen"]["items"]["BCK"]["ma200"] = "2026-12-17"
+    assert not eb.candidates(r, None), "before the live start"
+
+
+def test_usual_range_reads_backtest_trades_at_the_live_ages():
+    old = BACKTEST["edges"]["em"]["sample"]
+    lo, hi = eb.usual_range(old, [250] * 200)
+    assert lo < np.mean([x[-1] for x in old]) < hi
+    assert eb.usual_range(old, [0]) != eb.usual_range(old, [250]) and eb.usual_range([], [1]) is None
+
+
+def test_backtest_covers_every_edge_and_matches_the_studies():
+    """Every-signal R of the replay against each study's own number (knowledge/edge-board-2026-12.md)."""
+    want = {"st_u": 1.28, "st_b": 0.62, "em": 0.99, "lhg": 0.80, "lh3": 1.09, "gs": -0.12, "fl": 0.32, "rc": 0.25}
+    assert set(BACKTEST["edges"]) == set(eb.EDGES) and BACKTEST["mark_ages"] == list(eb.MARK_AGES)
+    for e, r in want.items():
+        assert BACKTEST["edges"][e]["all"]["r"] == pytest.approx(r, abs=0.05), e
+
+
+def test_map_boxes_and_gate_follow_the_radar():
+    import theme_radar as tr
+    assert eb.EXT_MAX_ATR == tr.RL_EXT_MAX_ATR and eb.EM_POINTS == le.EM_FLAG_POINTS
+    assert (eb.STOP_ATR, eb.SLIP_ATR, eb.MAX_HOLD, eb.EDGES["lhg"]["look"]) == (lh.LH_STOP_ATR, lh.LH_SLIP_ATR, lh.LH_MAX_HOLD, lh.LH_ENTRY_SESSIONS)
+
+
+# ── files ──────────────────────────────────────────────────────────────────
+def test_validator_reads_the_log(tmp_path):
+    eb.append_csv(tmp_path / "edge_signals.csv", eb.SIGNAL_COLS, [{"date": "2026-12-24", "edge": "em", "ticker": "NA", "tag": "5", "close": 1.0, "level": None}])
+    eb.append_csv(tmp_path / "edge_trades.csv", eb.TRADE_COLS, [{"date": "2026-12-24", "edge": "em", "ticker": "NA", "status": "none"}])
+    assert vd.check_edge_board(tmp_path) == []
+    assert eb.read_csv(tmp_path / "edge_signals.csv")[0]["ticker"] == "NA"
+    eb.append_csv(tmp_path / "edge_trades.csv", eb.TRADE_COLS, [{"date": "2026-12-24", "edge": "em", "ticker": "ZZZ", "status": "none"}])
+    assert any("no logged signal" in e for e in vd.check_edge_board(tmp_path))
+    eb.append_csv(tmp_path / "edge_signals.csv", eb.SIGNAL_COLS, [{"date": "2026-12-24", "edge": "em", "ticker": "NA"}])
+    assert any("edge_signals" in e for e in vd.check_edge_board(tmp_path))
+
+
+def test_the_nightly_job_runs_it_after_the_radar():
+    y = (ROOT / ".github" / "workflows" / "theme_breadth.yml").read_text()
+    assert y.index("scripts/theme_radar.py --bars-cache") < y.index("scripts/edge_board.py --bars-cache") < y.index("git add data/themes/")

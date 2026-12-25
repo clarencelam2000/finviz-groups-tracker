@@ -1,0 +1,287 @@
+#!/usr/bin/env python3
+"""edge_board_replay.py — the edge board's rules run over ten years, as the live record's yardstick (EDGE-BOARD, 2026-12-25).
+
+The studies' published R and the live log aren't like for like: studies sampled some lists weekly, counted overlapping
+trades, and averaged finished trades only, while a young live record is mostly open trades and quick stop-outs. This runs
+edge_board.trade(), the function that scores the live log, on every signal day of the leader study's price panel with the
+live rule of one trade per name and edge at a time, and keeps each trade's R at fixed ages (sessions since the fill). The
+nightly scoreboard then compares live trades with backtest trades of the same age.
+
+Inputs   the leader studies' folder (LG_ROOT, default /mnt/project-files/leader-greens): panel/{o,h,l,c,v}.parquet (daily Yahoo
+         bars, today's radar members, 2016-12-19 to 2026-12-18), next/edges/edge2_live_events.parquet (ex-leader triggers),
+         next/edges/edge3_takeoff_members.parquet (industry take-offs); data/research/lab_trades.json (rested legs)
+Rerun    python3 scripts/edge_board_replay.py            # under a minute on 4 cores, needs polars (or pandas + pyarrow)
+Check    the last block printed: the same trades without the one-at-a-time rule against each study's own R
+Limits   today's member lists (stocks that died are missing); the early-leader cuts were fitted on 2018-25, so that edge's
+         replay is in-sample; rested legs come from the Lab's table (Top 20 by RS, stop within 1 ATR)
+Writes   knowledge/edge_board/backtest.json
+"""
+from __future__ import annotations
+
+import json
+import os
+import sys
+import time
+from multiprocessing import Pool
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import edge_board as eb  # noqa: E402
+import leader_edges as le  # noqa: E402
+import leader_health as lh  # noqa: E402
+import theme_radar as tr  # noqa: E402
+
+LG = Path(os.environ.get("LG_ROOT", "/mnt/project-files/leader-greens"))
+OUT = eb.BACKTEST_JSON
+FIRST = "2018-01-01"        # signals counted from here (a year of prices before it for RS)
+EM_FIRST = "2020-01-01"     # early leaders: the study's walk-forward years
+SAMPLE = 400                # trades kept per edge for the usual range
+SEED = 7
+G: dict = {}
+
+
+def pq(p: Path) -> pd.DataFrame:
+    """A parquet file as a DataFrame, with polars when pyarrow isn't there."""
+    try:
+        return pd.read_parquet(p)
+    except ImportError:
+        import polars as pl
+        d = pl.read_parquet(p)
+        ix = "__index_level_0__"
+        out = pd.DataFrame({k: d[k].to_numpy() for k in d.columns if k != ix})
+        return out.set_index(pd.to_datetime(d[ix].to_numpy())) if ix in d.columns else out
+
+
+def load_panel() -> dict[str, pd.DataFrame]:
+    F = {k: pq(LG / "panel" / f"{k}.parquet") for k in "ohlcv"}
+    idx, cols = F["c"].index, F["c"].columns
+    F = {k: v.reindex(index=idx, columns=cols).astype(float) for k, v in F.items()}
+    cov = F["c"].notna().sum(axis=1) / F["c"].notna().sum(axis=1).rolling(20, min_periods=1).median()
+    return {k: v[cov > 0.8] for k, v in F.items()}
+
+
+def top_lists(P, rs, score, ind_of, spy) -> dict[str, list]:
+    """The RS Top 30 map's boxes and the off-list reclaims, every session, as theme_radar.stack() / reclaims() read them."""
+    C, H, L, V = P["c"], P["h"], P["l"], P["v"]
+    cols = list(C.columns)
+    F = C.ffill()
+    s50 = C.rolling(50, min_periods=50).mean()
+    dv = (C * V).rolling(tr.DOLLAR_VOL_WINDOW, min_periods=tr.DOLLAR_VOL_WINDOW).mean() / 1e6
+    hi = C.rolling(tr.TT_YEAR, min_periods=tr.TT_YEAR).max()
+    pre = ((C > s50) & (dv >= tr.MOM_RANK_MIN_DOLLAR_VOL_M) & ((C / hi - 1) * 100 >= -tr.MOM_RANK_NEAR_HIGH_PCT)).to_numpy()
+    pc = C.shift(1)
+    t_ = np.fmax(np.fmax((H - L).to_numpy(), (H - pc).abs().to_numpy()), (L - pc).abs().to_numpy())
+    atr = pd.DataFrame(t_, index=C.index, columns=cols).rolling(14, min_periods=14).mean().to_numpy()
+    ext = (C.to_numpy() - s50.to_numpy()) / atr
+    e9, e21 = (F.ewm(span=n, adjust=False).mean().to_numpy() for n in (9, 21))
+    c, R, S, DV = F.to_numpy(), rs.to_numpy(float), score.to_numpy(float), dv.to_numpy()
+    x = F.pct_change(fill_method=None)
+    corr = x.rolling(60).corr(spy.ffill().pct_change()).to_numpy()
+    g = {}
+    for j, t in enumerate(cols):
+        g.setdefault(ind_of.get(t), []).append(j)
+    gi = {j: np.array(v) for k, v in g.items() if k is not None for j in v}
+    skip = {j for j, t in enumerate(cols) if ind_of.get(t) in tr.RC_OWN_SKIP}
+    un9, un21 = ((c < e) for e in (e9, e21))
+    run = lambda b: b * (np.arange(len(b))[:, None] - np.maximum.accumulate(np.where(b, -1, np.arange(len(b))[:, None]), axis=0))  # noqa: E731
+    r9, r21 = run(un9), run(un21)
+    first = int(np.searchsorted(C.index.values, np.datetime64(FIRST)))
+    out = {"st": [], "rc": []}
+    lists: dict[int, list[int]] = {}
+    order_name = np.argsort(np.argsort(cols))
+    for i in range(first - tr.RC_LIST_SESSIONS - 1, len(C)):
+        ok = np.nonzero(pre[i] & np.isfinite(R[i]) & np.isfinite(DV[i]))[0]
+        o = ok[np.lexsort((order_name[ok], -DV[i][ok], -R[i][ok]))]
+        lists[i] = list(o[:tr.RC_LIST_N])
+        if i < first:
+            continue
+        sc = S[i]
+        top = set(sorted(lists[i], key=lambda j: -sc[j])[:tr.RC_FIRST_TOP])
+        for j in lists[i]:
+            m = gi.get(j)
+            v = sc[m] if m is not None else np.array([])
+            v = v[np.isfinite(v)]
+            place = int((v > sc[j]).sum()) + 1 if len(v) >= tr.RC_MIN_INDUSTRY else None
+            cr = float(corr[i, j]) if np.isfinite(corr[i, j]) else None
+            box = tr.stack_cell(place, j in top, cr, j in skip)
+            if box in eb.MAP_BOXES and ext[i, j] <= tr.RL_EXT_MAX_ATR:
+                out["st"].append((i, j, "|".join(box)))
+        # off-list reclaims: gates read the evening before (p), closed back above after 1..10 closes under
+        p = i - 1
+        seen = {j for b in range(1, tr.RC_LIST_SESSIONS) for j in lists.get(p - b, [])} - set(lists[p])
+        for j in seen:
+            if not (DV[p, j] >= tr.MOM_RANK_MIN_DOLLAR_VOL_M and ext[p, j] <= tr.RL_EXT_MAX_ATR and np.isfinite(C.iat[i, j])):
+                continue
+            for name, e, r in (("e21", e21, r21), ("e9", e9, r9)):
+                if c[i, j] > e[i, j] and r[p, j] > 0:
+                    if r[p, j] <= tr.RC_MAX_UNDER:
+                        out["rc"].append((i, j, name))
+                    break
+    return out
+
+
+def early(P, rs, ind_of, spy) -> list:
+    """leader_edges.emergence()'s list for every session, vectorised (tests/test_edge_board.py checks it against the app's code)."""
+    C, V = P["c"].ffill(limit=5), P["v"].fillna(0)
+    R = rs.to_numpy(float)
+    vol = np.log(C).diff().rolling(63, min_periods=63).std().to_numpy() * 100
+    off = (C / C.rolling(252, min_periods=200).min() - 1).to_numpy() * 100
+    rl = C.div(spy.ffill(limit=5), axis=0)
+    dd = (rl / rl.rolling(252, min_periods=126).max() - 1).to_numpy() * 100
+    rise = R - rs.rolling(63, min_periods=10).min().to_numpy(float)
+    cols = list(C.columns)
+    g = {}
+    for j, t in enumerate(cols):
+        if t in ind_of:
+            g.setdefault(ind_of[t], []).append(j)
+    peers = np.zeros_like(R)
+    hot = R >= 90
+    for v in g.values():
+        if len(v) - 1 >= le.EM_PEERS_MIN:
+            peers[:, v] = hot[:, v].sum(axis=1)[:, None] - hot[:, v]
+    x = dict(rs=R, vol63=vol, off_low252=off, rsl_dd252=dd, rs_rise63=rise, peers_rs90=peers)
+    with np.errstate(invalid="ignore"):
+        pts = sum(((x[k] >= cut) if d > 0 else (x[k] <= cut)).astype(int) for k, cut, d in le.EM_INPUTS)
+        dv = (C * V).rolling(50, min_periods=50).mean().to_numpy()
+        fresh = pd.DataFrame(np.nan_to_num(R) >= 90).rolling(le.EM_FRESH, min_periods=1).max().to_numpy() == 0
+        ok = (dv >= le.EM_LIQ_DV) & (C.to_numpy() >= le.EM_LIQ_PX) & (R >= le.EM_RS_LO) & (R <= le.EM_RS_HI) & fresh
+    a = int(np.searchsorted(C.index.values, np.datetime64(EM_FIRST)))
+    I, J = np.nonzero(ok & (pts >= eb.EM_POINTS))
+    return [(int(i), int(j), str(int(pts[i, j]))) for i, j in zip(I, J) if i >= a]
+
+
+def leader_pullbacks(P, rs, ind_of) -> dict[str, list]:
+    """leader_health's breaks with 3+ green flags, and every session at score +3 while the name is listed."""
+    Fr = lh.frames(P["c"], P["h"], P["l"], P["v"], P["o"])
+    R = rs.to_numpy(float)
+    peers = lh.peers_of(Fr["cols"], ind_of)
+    end = len(Fr["dates"]) - 1
+    out = {"lhg": [], "lh3": []}
+    for j, evs in lh.all_breaks(Fr, R).items():
+        for ev in evs:
+            t, pk = ev[0], ev[3]
+            if t < 260 or Fr["dates"][t] < FIRST:
+                continue
+            n = lh.flags_at(Fr, R, t, j, peers)["n"]
+            if n >= eb.LHG_MIN:
+                out["lhg"].append((t, j, str(n)))
+            st, i = lh._status(Fr, j, t, pk, end)
+            for u in range(t, (i if i is not None else end + 1)):
+                if lh.lh_score(Fr, R, u, j, peers)["sc"] == 3:
+                    out["lh3"].append((u, j, "3"))
+    return out
+
+
+def run_symbol(a) -> list:
+    """All trades of one stock: [edge, tag, t, once (kept under one at a time), marks at MARK_AGES, final R, closed, hold]."""
+    j, sigs = a
+    P, end = G["P"], G["end"]
+    S = eb.series(*(P[k][:, j] for k in "ohlc"))
+    out = []
+    for edge, evs in sigs.items():
+        busy, fills = -1, set()
+        for t, tag in sorted(set(evs)):
+            r = eb.trade(S, edge, t, end)
+            if r["st"] in ("wait", "none"):
+                if t >= busy:     # a waiting signal blocks the name until the evening its window has passed
+                    busy = max(t + 1, min(end, t + eb.EDGES[edge]["look"]))
+                    out.append([edge, tag, t, True, None, None, False, None])
+                continue
+            once = t >= busy      # busy = the first evening with nothing waiting or open, as edge_board.new_signals()
+            if once:
+                busy = r["x"] if r["x"] is not None else end
+            if not once and r["k"] in fills:
+                continue
+            fills.add(r["k"])
+            m = r["marks"]
+            closed = r["x"] is not None
+            at = [round(m[min(x, len(m) - 1)], 3) if closed or x < len(m) else None for x in eb.MARK_AGES]
+            out.append([edge, tag, t, once, at, r["r"], closed, len(m) - 1])
+    return out
+
+
+def main():
+    t0 = time.time()
+    P = load_panel()
+    C = P["c"]
+    cols = list(C.columns)
+    ind = json.load(open(LG / "panel" / "industry_members.json"))["industries"]
+    ind_of = {}
+    for g, ms in ind.items():
+        for m in ms:
+            ind_of.setdefault(tr.yahoo_symbol(m), g)
+    Cf = C.ffill(limit=5)
+    rs, score = tr.rs_rating(Cf), tr.rs_score(Cf)
+    spy = C["SPY"]
+    print(f"panel {C.shape}, {C.index[0].date()} to {C.index[-1].date()}, {time.time() - t0:.0f}s", flush=True)
+    sig: dict[str, list] = {"em": early(P, rs, ind_of, spy)}
+    T = top_lists(P, rs, score, ind_of, spy)
+    sig["st_u"], sig["st_b"], sig["rc"] = T["st"], T["st"], T["rc"]
+    sig.update(leader_pullbacks(P, rs, ind_of))
+    pos = {d.strftime("%Y-%m-%d"): i for i, d in enumerate(C.index)}
+    ci = {t: j for j, t in enumerate(cols)}
+    E = pq(LG / "next/edges/edge2_live_events.parquet")
+    E = E[(E.trig == "ma200") & E.exl]
+    sig["fl"] = [(pos[pd.Timestamp(d).strftime("%Y-%m-%d")], ci[t], "ma200") for d, t in zip(E.date, E.ticker)]
+    M = pq(LG / "next/edges/edge3_takeoff_members.parquet")
+    M = M[(M.kind == "takeoff") & M.top3 & M.group.str.startswith("I:")]
+    sig["gs"] = [(pos[pd.Timestamp(d).strftime("%Y-%m-%d")], int(j), g[2:]) for d, j, g in zip(M.date, M.j, M.group)]
+    lab = json.loads((eb.ROOT / "data/research/lab_trades.json").read_text())
+    K = lab["cols"]
+    sig["rl"] = []
+    for i in range(len(K["sym"])):
+        if K["rk0"][i] is not None and K["rk0"][i] <= 20 and (K["leg"][i] or 0) >= 1.9 and (K["rest"][i] or 0) >= 3 and not (K["spk"][i] or 0) >= 0.6:
+            d, t = lab["dates"][K["j"][i]], lab["syms"][K["sym"][i]]
+            if d in pos and t in ci:
+                sig["rl"].append((pos[d], ci[t], "quiet" if (K["vdu"][i] if K["vdu"][i] is not None else 9) <= 0.8 else "heavy"))
+    print({k: len(v) for k, v in sig.items()}, f"{time.time() - t0:.0f}s", flush=True)
+    by: dict[int, dict] = {}
+    for e, v in sig.items():
+        for t, j, tag in v:
+            by.setdefault(j, {}).setdefault(e, []).append((t, tag))
+    G.update(P={k: P[k].to_numpy(float) for k in "ohlc"}, end=len(C) - 1)
+    with Pool(4) as pool:
+        rows = [x for r in pool.imap_unordered(run_symbol, sorted(by.items()), chunksize=16) for x in r]
+    yr = np.array([d.year for d in C.index])
+    rng = np.random.default_rng(SEED)
+    res = {}
+    for e in eb.EDGES:
+        X = [r for r in rows if r[0] == e]
+        sigs = sum(r[3] for r in X)
+        tr_all = [r for r in X if r[4] is not None]
+        one = sorted((r for r in tr_all if r[3]), key=lambda r: (r[2], r[1], r[5]))
+        res[e] = {"all": stats(tr_all, yr), "one": stats(one, yr), "signals": sigs, "filled": round(len(one) / max(1, sigs), 3), **ages(one, rng)}
+        a, o = res[e]["all"], res[e]["one"]
+        print(f"{e:5s} every signal n {a['n']:6d} R {a['r']:+.2f} | one at a time n {o['n']:6d} R {o['r']:+.2f} win {o['win']:.2f} halves {o['h1']} / {o['h2']}")
+        tags = sorted({r[1] for r in one}) if e in ("st_u", "st_b", "em", "lhg", "rl") else []
+        res[e]["tags"] = {t: {k: stats([r for r in one if r[1] == t], yr)[k] for k in ("n", "r")} for t in tags}
+    OUT.write_text(json.dumps({"made": time.strftime("%Y-%m-%d"), "from": FIRST, "em_from": EM_FIRST, "to": C.index[-1].strftime("%Y-%m-%d"),
+                               "mark_ages": list(eb.MARK_AGES), "edges": res}, separators=(",", ":")) + "\n")
+    print(f"wrote {OUT} ({OUT.stat().st_size // 1024} KB) in {time.time() - t0:.0f}s")
+
+
+def stats(X: list, yr) -> dict:
+    r = np.array([x[5] for x in X], float)
+    if not len(r):
+        return {"n": 0, "r": None, "win": None, "aw": None, "al": None, "h1": None, "h2": None, "big": None, "hold": None}
+    y = yr[[x[2] for x in X]]
+    f = lambda v: None if not len(v) else round(float(v.mean()), 3)  # noqa: E731
+    return {"n": len(r), "r": f(r), "win": f(r > 0), "aw": f(r[r > 0]), "al": f(r[r <= 0]), "h1": f(r[y < 2022]), "h2": f(r[y >= 2022]),
+            "big": f(r >= 10), "hold": int(np.median([x[7] for x in X]))}
+
+
+def ages(X: list, rng) -> dict:
+    """Mean R at each age, and a random sample of trades' marks, both over trades old enough to have every age read."""
+    M = [x[4] for x in X if None not in x[4]]
+    A = np.array(M, float)
+    if not len(A):
+        return {"curve": None, "sample": []}
+    pick = rng.permutation(len(A))[:SAMPLE]
+    return {"curve": [round(float(v), 3) for v in A.mean(axis=0)], "sample": [[round(float(v), 2) for v in row] for row in A[pick]]}
+
+
+if __name__ == "__main__":
+    main()

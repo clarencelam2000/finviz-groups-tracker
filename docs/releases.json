@@ -1,6 +1,21 @@
 {
-  "current": "2026.12.25",
+  "current": "2026.12.25.1",
   "releases": [
+    {
+      "version": "2026.12.25.1",
+      "date": "2026-12-25",
+      "title": "Today: live edges in one list, with a live record",
+      "tag": "feature",
+      "tab": "today",
+      "go": "#today",
+      "why": "One list of every stock with a tested entry for the next session, with its price, and a record of how each edge does from here on.",
+      "notes": [
+        "Today: Live edges, on top: each edge's stocks, nearest entry first, with its tested R, its weak spot and the tested entry",
+        "Today: open a list for distances in ATR, stops known in advance and what the stock's own box or points made",
+        "Today: flip every listed chart with its entry price drawn; tap a stock for its full card in Lookup",
+        "Today: a live record from Dec 18: every signal logged the evening it fires, scored by its tested rules beside the backtest"
+      ]
+    },
     {
       "version": "2026.12.25",
       "date": "2026-12-25",
