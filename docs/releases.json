@@ -1,6 +1,20 @@
 {
-  "current": "2026.12.25.1",
+  "current": "2026.12.25.2",
   "releases": [
+    {
+      "version": "2026.12.25.2",
+      "date": "2026-12-25",
+      "title": "Positions: leader health while a stock is in a pullback",
+      "tag": "feature",
+      "tab": "positions",
+      "go": "#positions",
+      "why": "When a stock you hold is a leader 15% off its peak, see its health tonight, the close before, and what stocks at that level did next.",
+      "notes": [
+        "Positions: leader health, −2 to +3, on a held leader in a 15% pullback, re-read every close, with the score a close before",
+        "Positions: how often stocks at that level made a new high and how they did against SPY over the next 63 sessions",
+        "Positions: what a one-close drop or rise to that level led to; it told less than the level"
+      ]
+    },
     {
       "version": "2026.12.25.1",
       "date": "2026-12-25",

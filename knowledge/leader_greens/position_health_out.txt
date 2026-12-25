@@ -1,0 +1,32 @@
+A. Inside a leader's 15% pullback
+ score      n names  new high in 120   63 sessions vs SPY: mean  median    2018-21  2022-26
+  -2  114610  1336        0.18                      +0.9    -1.5       +1.7     +0.5
+  -1   69180  1413        0.33                      +1.2    -1.8       +1.7     +0.8
+  +0   54414  1411        0.49                      +1.4    -1.8       +1.6     +1.3
+  +1   62711  1333        0.56                      +3.7    -1.2       +5.1     +3.0
+  +2   62500  1225        0.66                      +3.9    -2.3       +7.9     +1.5
+  +3   20637   642        0.76                      +5.9    -1.1       +6.9     +5.5
+  +2/+3 minus -1/-2 by year: 2018 +0.4, 2019 +2.5, 2020 +10.6, 2021 +4.0, 2022 +0.8, 2023 -0.2, 2024 +0.3, 2025 +6.3, 2026 +1.1
+
+  By the change since the last close (63 sessions vs SPY, new high in 120)
+ score        just dropped              the same               just rose
+  -2    +1.2 0.28 ( 10249)    +0.9 0.18 (104361)                        
+  -1    +2.0 0.42 (  9365)    +1.1 0.32 ( 51795)    +0.8 0.29 (  8020)
+  +0    +3.1 0.52 (  8429)    +1.1 0.50 ( 37577)    +1.2 0.45 (  8408)
+  +1    +5.0 0.59 (  8251)    +3.8 0.55 ( 46548)    +2.2 0.58 (  7912)
+  +2    +6.3 0.69 (  3097)    +3.7 0.66 ( 50412)    +4.5 0.66 (  8991)
+  +3                            +6.1 0.76 ( 16976)    +5.2 0.74 (  3661)
+
+B. In an open trade: average move from tonight's close to the trade's exit, %
+  Early leaders
+    by score:  -2 +0.2 (188)  -1 +1.2 (1397)  +0 +2.8 (3035)  +1 +4.0 (12442)  +2 +5.5 (26665)  +3 +7.1 (12156)
+    by change: dropped +6.7 (3555)  same +5.0 (47444)  rose +6.6 (4884)
+    +2/+3 ahead of 0 and under in 4 of 7 years
+  RS Top 30, every box: break
+    by score:  -1 +1.4 (8)  +0 -0.3 (63)  +1 +0.1 (527)  +2 +3.1 (37039)  +3 +2.5 (24950)
+    by change: dropped +4.3 (1472)  same +2.8 (59733)  rose +4.9 (1382)
+    +2/+3 ahead of 0 and under in 4 of 4 years
+  RS Top 30, every box: undercut
+    by score:  -1 -1.8 (1)  +0 +4.9 (7)  +1 -1.0 (150)  +2 +2.5 (21995)  +3 +3.0 (16516)
+    by change: dropped +4.6 (930)  same +2.6 (36921)  rose +5.0 (818)
+    +2/+3 ahead of 0 and under in 1 of 3 years
