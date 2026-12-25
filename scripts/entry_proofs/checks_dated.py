@@ -1,5 +1,5 @@
 """checks_dated.py: the 6 checks on companies as they were (first pass, ours): the Lab's own builder (scripts/lab_trades.py) run on the dated
-$1B+ panel of scripts/early_leaders_hold/build_wide_panel.py instead of today's radar names, then the same account. RS is ranked among that
+$1B+ panel of scripts/early_leaders_hold/build_wide_panel.py (names delisted before 2025 are missing) instead of today's radar names, then the same account. RS is ranked among that
 day's $1B+ names. A name that stopped trading is held flat at its last price. Names with no industry on file can't fail the crowding check.
 Usage: checks_dated.py [first year of the slice, default 2016] [today = cut the panel to today's radar names, as a pipeline check]. WP = folder with wide_*.npz (default the channel folder). About a minute.
 """
