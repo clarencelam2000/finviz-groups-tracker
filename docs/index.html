@@ -631,6 +631,7 @@
     const RADAR_WAVES_URL = `${BASE}/themes/radar_waves.json`;
     // EDGE-BOARD (2026-12-25): tonight's tested edges in one list and their live record (scripts/edge_board.py, after the radar).
     const EDGE_BOARD_URL = `${BASE}/themes/edge_board.json`;
+    const GROWTH_LIST_URL = `${BASE}/themes/growth_list.json`;
     // BASKET-ETF (2026-12-15): closest-tracking ETFs per industry / Finviz theme, by correlation of
     // daily moves with the radar basket index over ~60 sessions (scripts/basket_etfs.py).
     const BASKET_ETF_URL = `${BASE}/themes/basket_etfs.json`;
@@ -18890,7 +18891,6 @@
     // Quiet stocks whose sales grow fast without new shares, from the DERIVED data/themes/growth_list.json (scripts/growth_list.py).
     // GROWTH_TESTED = knowledge/leader_greens/fundamentals/card_numbers.json (scripts/leader_greens/fundamentals/card_numbers.py; a test
     // checks they are equal). Tested results on companies worth $1B+ on the day; every cut-off is ours; no size, no instruction.
-    const GROWTH_LIST_URL = `${RAW_BASE}/themes/growth_list.json`;
     const GR_SCHEMA = 1, GR_SHOWN = 6, GR_LIVE_SMALL = 30;
     const GROWTH_TESTED = {"version":"2026-12-25","eras":["2011-17","2018-21","2022-26"],"quiet":{"x2":[4.62,1.8],"eras":[[3.23,0.7],[3.8,2.39],[5.97,2.37]],"no2":[3.29,0.92],"no10":[3.07,1.65],"fell":[7.46,3.14],"doublers":92,"n":11782},"trade":{"on":{"n":8897,"r":0.71,"pl":0.32,"win":26,"aw":5.7,"t3":0.39,"up":0.81,"dn":0.32,"eras":[0.2,0.36,1.09],"yrs":"7/16"},"off":{"n":114655,"r":0.35,"pl":0.04,"win":25,"aw":4.5,"t3":0.31,"up":0.35,"dn":0.39,"eras":[0.46,0.27,0.33],"yrs":"12/16"}},"basket":[[7.8,20.76,11.88],[12.55,12.74,4.4],[15.96,26.42,11.44]],"dilution":{"fell":6.52,"eras":[4.3,10.49,4.98],"yrs":"13/15","year":-6.67,"x2":1.38}};
     let _grAll = false, _growthListLoading = null;

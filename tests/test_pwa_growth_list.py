@@ -18,7 +18,7 @@ const fs = require('fs');
 const s = fs.readFileSync(process.argv[1], 'utf8');
 const a = s.indexOf('    // ── RESTED-LEG (owner ask 2026-12-20)'), b = s.indexOf('    // ── RS-TODAY (2026-12-16)');
 const grabFn = f => { const i = s.indexOf('\n    function ' + f + '('); if (i < 0) throw new Error(f); return s.slice(i, s.indexOf('\n    }\n', i) + 7); };
-const RAW_BASE = 'x', window = {}, [fn, args, list] = JSON.parse(process.argv[2]), state = { growthList: list };
+const window = {}, [fn, args, list] = JSON.parse(process.argv[2]), state = { growthList: list };
 function guideInfoBtn(id) { return '<i data-guide="' + id + '"></i>'; }
 const api = eval(grabFn('escapeHtml') + s.slice(a, b) + ';({growthTodayHtml, growthCardHtml, growthLiveText, growthDeck, growthItemFor, growthData, GROWTH_TESTED})');
 const v = api[fn];
