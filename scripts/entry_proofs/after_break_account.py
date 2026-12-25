@@ -10,7 +10,7 @@ def lst(z,x="s50a"):
     return pd.DataFrame(dict(k=k,j=j,entry=en,stop=s,atr=a,xi=xi,xpx=xp,why=np.where(w==3,"open","x"),R=R)).dropna(subset=["R"])
 X=pd.read_pickle(W/"pdh1atr.pkl"); X=X[X.op==1]
 RK=np.load(W/"RK.npy"); J,K=np.nonzero((H[:,1:]>H[:,:-1])&(np.nan_to_num(RK[:,:-1],nan=9e9)<=30)); K=K+1; m=K>=300
-S={"half won back, RS 70+":X[(X.rec>=.5)&(X.rs>=70)],"under half won back":X[X.rec<.5],"any open break, day 21+":X,"Top 30 by RS":pd.DataFrame(dict(k=K[m],j=J[m]))}
+S={"half won back, RS 70+":X[(X.rec>=.5)&(X.rs>=70)],"under half won back":X[X.rec<.5],"under half won back, RS 70+":X[(X.rec<.5)&(X.rs>=70)],"any open break, day 21+":X,"Top 30 by RS":pd.DataFrame(dict(k=K[m],j=J[m]))}
 if __name__=="__main__":
     rows=[]
     for risk in (.005,.0025):

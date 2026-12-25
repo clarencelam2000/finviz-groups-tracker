@@ -30,8 +30,8 @@ numbers (knowledge/leader_greens/card_numbers.json) describe exactly what is lis
           checked first and a gap through it fills at the open; R counts LH_SLIP_ATR per side.
   won     (ENTRY-PROOFS, 2026-12-25, knowledge/entry-proofs-2026-12.md; ours) the share of the drop won back, read at each close:
           (close - lowest low since the break, break day included) / (old peak - that low). Item `lo` = that low, `won` = the
-          share (0..1), `h` = tonight's high (null without a bar tonight): the study's entry is the next session's break of it,
-          stop 1 ATR under the fill (`a` = tonight's ATR). The study's rec (scripts/entry_proofs/after_break_triggers.py) at the prior close.
+          share (0..1), `h` = tonight's high and `a` = tonight's ATR; `won`, `h` and `a` are null without a bar tonight. The study's
+          entry is the next session's break of `h`, stop 1 ATR under the fill. The study's rec (scripts/entry_proofs/after_break_triggers.py) at the prior close.
   listed  from the break until a close above the old peak (resumed) or LH_TRACK_SESSIONS sessions; a name that left stays
           in `gone` LH_GONE_SESSIONS sessions with why.
   score   the leader-health score (LH, the score study: knowledge/leader-greens-2026-12.md § The leader-health score; ours),
@@ -140,7 +140,7 @@ def frames(C: pd.DataFrame, H: pd.DataFrame, L: pd.DataFrame, V: pd.DataFrame, O
     v50 = Vf.rolling(LH_VOL_AVG, min_periods=LH_VOL_AVG_MIN).mean()
     a = lambda x: x.to_numpy(float)  # noqa: E731
     return {"dates": [d.strftime("%Y-%m-%d") for d in C.index], "cols": list(C.columns),
-            "c": a(Cf), "h": a(Hf), "l": a(Lf), "o": a(Of), "atr": a(atr),
+            "c": a(Cf), "h": a(Hf), "bar": np.isfinite(a(C)) & np.isfinite(a(H.reindex_like(C))), "l": a(Lf), "o": a(Of), "atr": a(atr),
             "s50": a(Cf.rolling(LH_SMA_MID, min_periods=LH_SMA_MID).mean()),
             "s200": a(Cf.rolling(LH_SMA_LONG, min_periods=LH_SMA_LONG).mean()),
             "liq": ((dv >= LH_LIQ_DV_M * 1e6) & (Cf >= LH_LIQ_PRICE)).to_numpy(bool),
@@ -335,10 +335,12 @@ def item(F: dict, rs: np.ndarray, j: int, ev: tuple, end: int, peers: dict[int, 
     fl.pop("red")    # = 4 - n; the app works it out (kept small: this block is copied to radar_waves.json)
     now = lh_score(F, rs, end, j, peers)
     lo, won = won_back(F, t, j, pk, end)
+    bar = bool(F["bar"][end, j])    # a name with no bar tonight shows no share, no high and no ATR (F fills them forward)
     return {"bd": d[t], "pk": [d[pki], _sig(pk)], "ses": end - t, "dep": _rd((c[end] / pk - 1) * 100),
             **fl, "rs": None if not np.isfinite(rs_now) else int(rs_now),
             "cu": ab["cu"], "rt": day(ab["rt"]), "u50": day(ab["u50"]), "ur": ur, "s50": _sig(F["s50"][end, j]),
-            "lo": _sig(lo), "won": _rd(won, 3), "h": _sig(F["h"][end, j]), "a": _sig(F["atr"][end, j]),
+            "lo": _sig(lo), "won": _rd(won, 3) if bar else None, "h": _sig(F["h"][end, j]) if bar else None,
+            "a": _sig(F["atr"][end, j]) if bar else None,
             "sb": lh_score(F, rs, t, j, peers)["sc"], **now}
 
 

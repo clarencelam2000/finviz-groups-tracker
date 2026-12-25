@@ -1,8 +1,9 @@
 ## 2026-12-25 — Entry ideas from the owner's Dec 25 comments, proved or parked (ENTRY-PROOFS)
 
+- Two fresh reviews on PR 726: figures replicated; the headline baseline was changed to like for like, card copy shortened, three read bugs fixed.
 - Owner ask (2026-12-25): what's next, "I'll let you make the best choices?"; this takes his doc-comment ideas and our first passes through full checks.
 - Study: `knowledge/entry-proofs-2026-12.md`, code `scripts/entry_proofs/`, numbers `knowledge/entry_proofs/card_numbers.json`.
-- Holds: share of the drop won back after a leader's 15% break (half+, RS 70+: +0.35R vs +0.08R, one trade a name at a time); the ex-leader RS-line
+- Holds: share of the drop won back after a leader's 15% break (half+ and RS 70+: +0.35R; RS 70+ alone +0.21R; one trade a name at a time); the ex-leader RS-line
   sort (40%+: +1.27R vs −0.21R, much of it Apr–Jun 2025); the 5–6 checks account (20.8% a year vs 16.9%).
 - Narrowed or parked: higher low, above the 50-day, 60-session hold, leader breadth 65%, batting-average sizing, U&R open grade, tight stops everywhere,
   group base length. Corrections written into the docs that carried the first passes.

@@ -98,6 +98,21 @@ def test_blocks_carry_the_new_fields():
     assert it["h"] == 86.0 and it["a"] > 0
 
 
+def test_no_bar_tonight_means_no_share_no_high_and_no_atr():
+    rng = pd.bdate_range("2024-01-01", periods=420)
+    c = np.r_[np.linspace(20, 100, 330), np.linspace(98, 70, 30), np.linspace(71, 85, 60)]
+    C = pd.DataFrame({"AAA": c, "BBB": c}, index=rng)
+    V, rs = (pd.DataFrame(x, index=rng, columns=C.columns) for x in (3e6, 95.0))
+    H, L = C + 1, C - 1
+    for d in (C, H, L):
+        d.iloc[-1, 0] = np.nan
+    its = lh.leader_health(C, H, L, V, rs, {"AAA": "X", "BBB": "X"}, O=C.copy())["items"]
+    assert its["BBB"]["won"] and its["BBB"]["h"] == 86.0
+    if "AAA" in its:
+        assert its["AAA"]["won"] is None and its["AAA"]["h"] is None and its["AAA"]["a"] is None
+        assert _js("leaderHealthComeback", {**its["AAA"], "ses": 40, "rs": 90}) is False
+
+
 # ── the constants ──
 @pytest.mark.parametrize("const,key", [("LEADER_COMEBACK", "cb"), ("LH_FIVE_MIN", "m5"), ("FALLEN_RSL", "fl"), ("TOP_RS_CHECKS_ACCOUNT", "ck")])
 def test_constants_equal_the_study_numbers(const, key):
@@ -106,15 +121,15 @@ def test_constants_equal_the_study_numbers(const, key):
 
 def test_study_numbers_hold_the_published_figures():
     cb = N["cb"]
-    assert (cb["half"]["r"], cb["half"]["n"], cb["under"]["r"], cb["under"]["n"]) == (0.35, 6346, 0.08, 22985)
+    assert (cb["half"]["r"], cb["half"]["n"], cb["under"]["r"], cb["under"]["n"]) == (0.35, 6346, 0.21, 9864)
     assert [b["r"] for b in cb["bands"]] == sorted(b["r"] for b in cb["bands"])      # the dose climbs
     assert (N["fl"]["hi"]["n"], N["fl"]["lo"]["n"]) == (335, 736)
 
 
 # ── the app ──
 def test_group_needs_half_back_rs_70_and_20_sessions():
-    assert _js("leaderHealthComeback", _item()) is True
-    for k in ({"won": 0.499}, {"rs": 69}, {"ses": 19}, {"won": None}, {"rs": None}):
+    assert _js("leaderHealthComeback", _item()) is True and _js("leaderHealthComeback", _item(ses=119)) is True
+    for k in ({"won": 0.499}, {"rs": 69}, {"ses": 19}, {"ses": 120}, {"won": None}, {"rs": None}):
         assert _js("leaderHealthComeback", _item(**k)) is False, k
     assert _js("_lhWonPct", 0.4996) == "49%"                                    # never rounds onto the cut
 
@@ -123,17 +138,21 @@ def test_card_block_states_the_group_the_baseline_and_the_weak_spots():
     h = _js("leaderHealthWonHtml", _item())
     t = _text(h)
     assert 'data-in="1"' in h and 'data-band="2"' in h and "width:60.0%" in h
-    for x in ("Won back 60%", "half $80.00", "old high $100.00", "+0.35R a trade", "+0.08R", "+0.16R", "74% against 29%", "$85.50", "1 ATR is $3.20",
-              "2018 −0.21R against −0.08R", "nearly all of it 2025", "+7.5% a year (worst drop −51%)", "+17.6%", "picked on these same years"):
-        assert x in t, x
+    for x in ("Won back 60%", "half $80.00", "old high $100.00", "both, half back and RS 70+, +0.35R a trade (6,346)", "RS 70+ alone +0.21R", "half back alone +0.15R",
+              "neither +0.05R", "Top 30 by RS: +0.16R", "a break of $85.50 (tonight's high), stop 1 ATR ($3.20) under the fill", "lost in 2018, 2022 and 2026",
+              "+7.5% a year against +17.6%", "ahead on 42% of nights", "worse than under half in 2018, 2021, 2022 and 2026", "picked on these same years"):
+        assert x in re.sub(r" ([,.;:)])", r"\1", t), x
     assert _js("leaderHealthWonHtml", _item(won=None)) == ""
 
 
 def test_card_block_outside_the_group():
-    assert "Halfway back is $80.00" in _text(_js("leaderHealthWonHtml", _item(won=0.3)))
-    assert "RS 60 under 70" in _text(_js("leaderHealthWonHtml", _item(rs=60)))
-    t = _text(_js("leaderHealthWonHtml", _item(ses=12)))
-    assert "12 sessions after the break" in t and "+0.12R against +0.05R" in t
+    T = lambda **k: re.sub(r" ([,.;:)])", r"\1", _text(_js("leaderHealthWonHtml", _item(**k))))  # noqa: E731
+    t = T(won=0.3)
+    assert "Under halfway (half is $80.00), RS 85: the tested entry made +0.21R a trade" in t and "Tested entry next session" not in t
+    assert "RS 60: the tested entry made +0.15R a trade" in T(rs=60) and "+0.05R a trade" in T(won=0.3, rs=60)
+    t = T(ses=12)
+    assert "Session 12 after the break" in t and "half back made +0.12R and under half +0.05R" in t
+    assert "Past session 120" in T(ses=120) and "Past session 120" not in T(ses=119)
 
 
 def test_an_older_radar_file_shows_nothing_new():
@@ -151,7 +170,7 @@ def test_today_lists_the_group_first_with_tonights_high_and_the_deck_follows():
     h = _js("leaderHealthTodayHtml", b, False)
     t = _text(h)
     assert "no new high yet: 2" in t and h.index('data-sym="TOP"') < h.index('data-sym="LOW"') < h.index('data-sym="UND"')
-    assert "82% back · RS 85 · over $85.50" in t and "Lost in 2018, 2022 and 2026" in t
+    assert "82% back · RS 85 · over $85.50" in t and "It lost in 2018, 2022 and 2026" in t and "RS 70+ but under half back +0.21R" in t
     deck = _js("leaderHealthDeck", b)
     assert [d["ticker"] for d in deck] == ["TOP", "LOW", "UND"] and f"Flip {len(deck)} charts" in t
     lv = {x["label"]: x["p"] for x in _js("leaderHealthChartLevels", b["items"]["TOP"])}
@@ -162,7 +181,7 @@ def test_today_lists_the_group_first_with_tonights_high_and_the_deck_follows():
 
 def test_stop_width_block_carries_the_five_minute_check():
     t = _text(_js("leaderHealthStopWidthHtml", _item(ur={"st": "watch", "lv": 70.0, "left": 9})))
-    assert "83% of signals filled against 72%" in t and "42% of fills stopped out the same day against 25%" in t and "−0.31R against −0.11R" in t
+    assert "top 300 stocks by RS" in t and "83% of signals filled (hourly bars 72%)" in t and "42% of fills stopped out the same day (hourly 25%)" in t and "−0.31R a trade (hourly −0.11R)" in t
 
 
 def test_ex_leaders_sort_by_the_rs_line_and_say_what_each_side_did():
@@ -173,13 +192,28 @@ def test_ex_leaders_sort_by_the_rs_line_and_say_what_each_side_did():
     h = _js("fallenTodayHtml", b, False, None)
     t = _text(h)
     assert [m for m in re.findall(r'data-sym="(TOP|MID|NEW|OLD)"', h)] == ["TOP", "MID", "NEW", "OLD"]
-    assert "RS line 70% back" in t and "40% or more made +1.27R a trade (335), under it −0.21R (736)" in t
+    assert "RS line 70% back" in t and "40% or more made +1.27R a trade (335), under it −0.21R (736), all +0.25R" in t
     assert [d["ticker"] for d in _js("fallenDeck", b)] == ["TOP", "MID", "NEW", "OLD"]
     c = _text(_js("fallenRslHtml", b["items"]["TOP"], True))
-    assert "70% of its own drop won back at the 200-day close" in c and "lost in 7 of 9 years" in c and "+0.46R against −0.21R" in c
+    assert "70% of its own drop won back at the 200-day close" in c and "lost in 7 of 9 years" in c and "+0.46R against −0.21R" in c and "worse in 2021, 2022 and 2024" in c
+    armed = _js("fallenRslHtml", {**b["items"]["TOP"], "ma200": None}, False)    # not at the 200-day yet: neither side is marked
+    assert 'data-side="na"' in armed and "hasn't come" in armed and armed.count("<b") == 1
     assert _js("fallenRslHtml", b["items"]["OLD"], True) == ""
 
 
 def test_checklist_line_adds_the_account():
     t = _text(_js("topRsChecksTestedText"))
-    assert "20.8% a year with a worst drop of 50%, against 16.9% and 55%" in t and "81% of them" in t
+    assert "20.8% a year with a worst drop of 50%, against 16.9% and 55%" in t and "81% of them" in t and "Holding QQQ made 17.6% with a worst drop of 36%" in t
+
+
+def test_a_name_listed_on_rs_80_alone_reads_the_rs_line_from_its_own_peak():
+    n = 504
+    c = np.r_[np.linspace(40, 200, 300), np.linspace(200, 100, 120), np.linspace(100, 120, n - 420)]
+    rs = np.r_[np.full(260, np.nan), np.full(40, 95.0), np.full(120, 30.0), np.linspace(30, 70, n - 420)]
+    rs[-3:] = 82.0                                                              # crossed two sessions ago
+    c[-1] = 210.0                                                               # tonight a new peak: the listed fall's own peak still counts
+    idx = pd.bdate_range("2024-01-01", periods=n)
+    f = lambda x: pd.DataFrame({"AAA": x}, index=idx)  # noqa: E731
+    it = le.fallen_leaders(f(c), f(np.full(n, 1e6)), f(rs), spy=pd.Series(10.0, index=idx))["items"]["AAA"]
+    assert it["ma200"] is None and it["rs80"] == idx[-3].strftime("%Y-%m-%d")
+    assert it["rsl"] == pytest.approx(1.1, abs=2e-3)                            # (210 - 100) / (200 - 100), flat SPY

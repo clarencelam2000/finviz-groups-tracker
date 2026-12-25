@@ -346,7 +346,7 @@ def fallen_leaders(C: pd.DataFrame, V: pd.DataFrame, rs: pd.DataFrame, H: pd.Dat
         if rec:
             t_last, s_last = max(rec.values(), key=lambda v: v[0])
             p, lo = s_last["p"], s_last["lo"]
-            t_rsl, p_rsl = (rec["ma200"][0], rec["ma200"][1]["p"]) if "ma200" in rec else (end, now["p"])
+            t_rsl, p_rsl = (rec["ma200"][0], rec["ma200"][1]["p"]) if "ma200" in rec else (end, s_last["p"])
             items[tk] = {"ma200": dates[rec["ma200"][0]] if "ma200" in rec else None,
                          "rs80": dates[rec["rs80"][0]] if "rs80" in rec else None,
                          "dep": _rd(s_last["depth"] * 100), "pk": [dates[p], _rd(s_last["peak"], 2)], "lo": dates[lo],
