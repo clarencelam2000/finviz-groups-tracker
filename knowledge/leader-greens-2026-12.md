@@ -354,7 +354,7 @@ so it waits on the owner (dropped from the list on 2026-12-24 15:12 UTC with ite
 ## Rerun
 
 All code is in `scripts/leader_greens/` (copied from the session's `/mnt/project-files/leader-greens/code/`, paths inside
-point there; change `PANEL` in `lg_core.py` to your copy). Inputs: extract the 10-year bar cache (frozen on the `research-data` branch, `bars10y/`, see `knowledge/findings-index.md` § Data; the same file as the quant channel's `bars10y.tar.gz`), convert with
+point there; change `PANEL` in `lg_core.py` to your copy). Inputs: extract the 10-year bar cache (the claude-is-my-quant channel folder's `stockbee/cache/bars10y.tar.gz`, see `knowledge/findings-index.md` § Data), convert with
 `build_panel.py` to `{o,h,l,c,v}.parquet`, add `vix.parquet` (yfinance ^VIX close) and today's `data/themes/industry_members.json`
 / `theme_members.json`. Then, in order:
 1. `python3 -I build_opt1.py` (~3 min events + ~4 min library features) → `opt1/events_{10,15,20}.parquet`, `lib_{10,15}.parquet`

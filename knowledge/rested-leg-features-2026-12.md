@@ -89,8 +89,8 @@ hill climb's in-sample numbers are not evidence; the walk-forward is the read. T
 ## Rerun
 
 ```bash
-git fetch origin research-data:refs/remotes/origin/research-data && git archive origin/research-data bars10y | tar x -C /tmp && cat /tmp/bars10y/bars10y.tar.gz.part-* | tar xz -C /tmp   # frozen copy in the repo (knowledge/findings-index.md § Data); same file as the quant channel's cache
-# or, from the quant channel folder: tar xzf /mnt/project-files/stockbee/cache/bars10y.tar.gz -C /tmp     # the 10-year bar cache (no fetching)
+tar xzf /mnt/project-files/stockbee/cache/bars10y.tar.gz -C /tmp   # frozen copy (claude-is-my-quant channel folder; sha256 in knowledge/findings-index.md § Data) -> /tmp/bars10y
+# no channel folder: python3 scripts/analyze_entries_exits.py fetch --cache /tmp/bars10y   # refetch from Yahoo: close, not byte-identical
 python3 scripts/analyze_rested_leg_features.py --bars-cache /tmp/bars10y --out knowledge/rested_leg > knowledge/rested_leg/rl_out.txt
 python3 scripts/rested_leg_examples.py --bars-cache /tmp/bars10y --trades /mnt/project-files/stockbee/momrank/triage_trades.pkl --years 2024 2025 2026 --out /tmp/page
 ```
