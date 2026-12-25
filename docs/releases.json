@@ -19,6 +19,22 @@
       ]
     },
     {
+      "version": "2026.12.25.4",
+      "date": "2026-12-25",
+      "title": "Today: live edges in one list, with a live record",
+      "tag": "feature",
+      "tab": "today",
+      "go": "#today",
+      "why": "One list of every stock with a tested entry for the next session, with its price, and a record of how each edge does from here on.",
+      "notes": [
+        "Today: Live edges, on top: each edge's stocks, nearest entry first, with its tested R, its weak spot and the tested entry",
+        "Today: open a list for distances in ATR, stops known in advance and what the stock's own box or points made",
+        "Today: flip every listed chart with its entry price drawn; tap a stock for its full card in Lookup",
+        "Today: a live record from Dec 24: each signal logged and scored by its tested rules, beside past records just as long",
+        "Today: the page holds the list's place while it loads, so the market tape under it stays put"
+      ]
+    },
+    {
       "version": "2026.12.25.3",
       "date": "2026-12-25",
       "title": "Broken leaders: how much is won back",
@@ -46,21 +62,6 @@
       "notes": [
         "Positions: leader health, −2 to +3, on a held leader after a 15% drop, re-read every close, with the score the close before",
         "Positions: how often leaders at that score and the same distance from their peak made a new high within 120 sessions"
-      ]
-    },
-    {
-      "version": "2026.12.25.1",
-      "date": "2026-12-25",
-      "title": "Today: live edges in one list, with a live record",
-      "tag": "feature",
-      "tab": "today",
-      "go": "#today",
-      "why": "One list of every stock with a tested entry for the next session, with its price, and a record of how each edge does from here on.",
-      "notes": [
-        "Today: Live edges, on top: each edge's stocks, nearest entry first, with its tested R, its weak spot and the tested entry",
-        "Today: open a list for distances in ATR, stops known in advance and what the stock's own box or points made",
-        "Today: flip every listed chart with its entry price drawn; tap a stock for its full card in Lookup",
-        "Today: a live record from Dec 24: each signal logged and scored by its tested rules, beside past records just as long"
       ]
     },
     {
