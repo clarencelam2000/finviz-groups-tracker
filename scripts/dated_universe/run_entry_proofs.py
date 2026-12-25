@@ -3,7 +3,9 @@ Copies scripts/entry_proofs into DST/ep with its paths pointed at DST, then runs
   hourly.npz   the saved hourly bars (2024-09 on), re-ordered to this panel's names; a name without hourly bars has no hourly fill
   lab30f.pkl   the Top 30 U&R list with its checks, the trades checklist.py kept on this panel (the study read the Lab's file)
 Rerun: python3 run_entry_proofs.py DST TRADES.pkl [HOURLY.npz of the study]   after build_leader_root.py + run_leaders.sh and checklist.py. ~10 minutes, 6 GB."""
+import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -70,6 +72,10 @@ def main(dst, trades, hourly=HOURLY):
     X.sort_values(["k", "rk1"]).reset_index(drop=True).to_pickle(d / "work" / "lab30f.pkl")
     for f in ("rs_ranks.py", "after_break_triggers.py", "after_break_daily.py", "after_break_one_at_a_time.py", "after_break_account.py", "fallen_sort.py", "sizing_paths.py", "card_numbers.py"):
         py(d, f)
+    out = d / "repo" / "knowledge" / "entry_proofs" / "card_numbers.json"      # its luck share is typed into card_numbers.py from fallen_sort.py's print: take this run's
+    J = json.loads(out.read_text())
+    J["fl"]["luck"] = round(float(re.search(r"rsl_share 0\.4 Rpl .*luck% within quarter (\S+)", (d / "log" / "fallen_sort.py.txt").read_text())[1]) / 100, 3)
+    out.write_text(json.dumps(J, indent=1) + "\n")
 
 
 if __name__ == "__main__":

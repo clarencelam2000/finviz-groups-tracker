@@ -23,7 +23,7 @@ const grabFn = f => { const i = s.indexOf('\n    function ' + f + '('); if (i < 
 const window = {}, state = { edgeBoard: null };
 function guideInfoBtn(id) { return '<i data-guide="' + id + '"></i>'; }
 const [fn, args] = JSON.parse(process.argv[2]);
-const api = eval(grabFn('escapeHtml') + s.slice(a, b) + ';({edgeBoardHtml, edgeScoreHtml, edgeDeck, ebScoreText, ebRows, ebAlso, ebData, ebEdges: () => { const G = ebEdges(); return Object.fromEntries(Object.keys(G).map(k => [k, { ...G[k], six: G[k].mark("6"), box: G[k].mark("lead10|with") }])); }, LEADER_EDGES, LEADER_HEALTH_SCORE, STACK_GRID, RECLAIM_HISTORY, RESTED_HISTORY})');
+const api = eval(grabFn('escapeHtml') + s.slice(a, b) + ';({edgeBoardHtml, edgeScoreHtml, edgeDeck, ebScoreText, ebRows, ebAlso, ebData, ebEdges: () => { const G = ebEdges(); return Object.fromEntries(Object.keys(G).map(k => [k, { ...G[k], six: G[k].mark("6"), box: G[k].mark("lead10|with") }])); }, LEADER_EDGES, LEADER_HEALTH_SCORE, STACK_GRID, RECLAIM_HISTORY, RESTED_HISTORY, LEADER_HEALTH_HISTORY})');
 const v = api[fn];
 console.log(JSON.stringify(typeof v === 'function' ? v(...args) : v));
 """
@@ -99,7 +99,9 @@ def test_numbers_are_the_ones_on_each_edges_card():
     assert all(y in G["lh3"]["res"] for y, r in s["by"].items() if r < 0)
     r, n = K["undercuts"]["lead10"]["with"]
     assert G["st_u"]["box"] == f"#1, RS top 10 · With SPY: +{r:.2f}R ({n:,})"
-    assert "+0.80R a trade (2,521), 0–2 flags +0.31R" in G["lhg"]["res"]
+    by = _js("LEADER_HEALTH_HISTORY")["by"]
+    mix = lambda g: sum(x["r"] * x["tn"] for x in g) / sum(x["tn"] for x in g)  # noqa: E731
+    assert f"+{mix(by[3:]):.2f}R a trade ({by[3]['tn'] + by[4]['tn']:,}), 0–2 flags +{mix(by[:3]):.2f}R" in G["lhg"]["res"]
     boxes = [K["breaks"][p][m][0] for p, m in eb.MAP_BOXES]
     assert f"+{min(boxes):.2f}R to +{max(boxes):.2f}R" in G["st_b"]["res"]
 
@@ -128,11 +130,12 @@ def test_facts_only_and_neutral_colours():
 
 
 def test_the_tape_line_reads_each_studys_own_split():
+    R = lambda v: f"{'−' if v < 0 else '+'}{abs(v):.2f}R"  # noqa: E731
     E, S = _js("LEADER_EDGES"), _js("LEADER_HEALTH_SCORE")
     down, up = _text(_html(qqq=False)), _text(_html(qqq=True))
     f = E["em"]["e"]["pdh"]["flag"]
-    assert f"QQQ is under its 200-day: there +{f['down']:.2f}R , over it +{f['up']:.2f}R." in down
-    assert f"QQQ is over its 200-day: there +{S['tape']['up']['r3']:.2f}R , under it +{S['tape']['down']['r3']:.2f}R." in up
+    assert f"QQQ is under its 200-day: there {R(f['down'])} , over it {R(f['up'])}." in down
+    assert f"QQQ is over its 200-day: there {R(S['tape']['up']['r3'])} , under it {R(S['tape']['down']['r3'])}." in up
     assert "its 200-day: there" not in _text(_html()), "no market read, no line"
 
 

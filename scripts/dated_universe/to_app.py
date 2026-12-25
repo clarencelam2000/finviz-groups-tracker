@@ -57,7 +57,7 @@ def cards():
     proofs = get("entry_proofs/card_numbers.json")
     html = (ROOT / "docs" / "index.html").read_text()
     return {"LEADER_HEALTH_HISTORY": health_history(get("leader_greens/card_numbers.json"), constants(html, ["LEADER_HEALTH_HISTORY"])["LEADER_HEALTH_HISTORY"]), "LEADER_HEALTH_SCORE": lh_score_constant.compact(),
-            "LEADER_HEALTH_STOP_WIDTH": stop_width_numbers.compact(), "LEADER_EDGES": get("leader_greens/edges/card_numbers.json"), "LEADER_COMEBACK": proofs["cb"], "FALLEN_RSL": proofs["fl"],
+            "LEADER_HEALTH_STOP_WIDTH": stop_width_numbers.compact(), "LEADER_HEALTH_AT_CLOSE": {k: {s: v[2:] for s, v in g.items()} for k, g in get("dated_universe/at_the_close.json").items()}, "LEADER_EDGES": get("leader_greens/edges/card_numbers.json"), "LEADER_COMEBACK": proofs["cb"], "FALLEN_RSL": proofs["fl"],
             "POSITION_HEALTH": get("leader_greens/position_health.json")}
 
 

@@ -41,7 +41,7 @@ def rows(top, leader, score, edges, proofs, board):
         ["RS Top 30", "Rested leg, heavy volume", "whole list", [q["heavy"]["r"], q["list"]["r"], q["heavy"]["n"]]],
         ["Leaders", "Early leaders, next break", "all others", [e["pdh"]["flag"]["r"], e["pdh"]["rest"]["r"], e["pdh"]["flag"]["n"]]],
         ["Leaders", "Early leaders, prior-low stop", "all others", [e["pdh"]["flag"]["pl"], e["pdh"]["rest"]["pl"], None]],
-        ["Leaders", "Health score +3 in a 15% pullback", "every score", [m("3"), score["moments"]["depth15_during_pullback"]["base_rates"]["R"]["mean"], lv["3"]["R"]["n"]]],
+        ["Leaders", "Health score +3 in a 15% pullback", "every score", [m("3"), score["moments"]["depth15_during_pullback"]["base_rates"]["R"]["mean"], int(lv["3"]["R"]["n"])]],
         ["Leaders", "3–4 green flags at the 15% break", "0–2 flags", [mix("34"), mix("012"), by["3"]["e5"]["n"] + by["4"]["e5"]["n"]]],
         ["Leaders", "Half the drop won back, RS 70+", "under half, RS 70+", [cb["half"]["r"], cb["under"]["r"], cb["half"]["n"]]],
         ["Leaders", "Ex-leader back over its 200-day", "never-leaders", [fl["ma200"]["pdh_pl"]["exl"]["r"], fl["ma200"]["pdh_pl"]["never"]["r"], fl["ma200"]["pdh_pl"]["exl"]["n"]]],

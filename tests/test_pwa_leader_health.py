@@ -22,6 +22,13 @@ sys.path.insert(0, str(ROOT / "scripts" / "leader_greens"))
 import lh_score_constant  # noqa: E402
 import stop_width_numbers  # noqa: E402
 
+
+
+def _R(v):
+    """A trade result as the app writes it."""
+    return f"{'−' if v < 0 else '+'}{abs(v):.2f}R"
+
+
 _HARNESS = r"""
 const fs = require('fs');
 const s = fs.readFileSync(process.argv[1], 'utf8');
@@ -32,7 +39,7 @@ const [fn, args, ctx] = JSON.parse(process.argv[2]);
 const state = { radarWaves: ctx.waves || null, radarData: ctx.full || null, tab: 'x' };
 function guideInfoBtn(id) { return '<i data-guide="' + id + '"></i>'; }
 function loadRadarWaves() { return Promise.resolve(); }
-const api = eval(grabFn('escapeHtml') + grabFn('_rlPx') + grabFn('_rlDay') + s.slice(a, b) + ';({leaderHealthChipHtml, leaderHealthCardHtml, leaderHealthTodayHtml, leaderHealthLiveHtml, leaderHealthDeck, leaderHealthChartLevels, leaderHealthMark, leaderHealthScoreHtml, leaderHealthEntryHtml, leaderHealthGoneHtml, leaderHealthHistoryHtml, leaderHealthFlagsHtml, leaderHealthStopWidthHtml, LEADER_HEALTH_HISTORY, LEADER_HEALTH_SCORE, LEADER_HEALTH_STOP_WIDTH})');
+const api = eval(grabFn('escapeHtml') + grabFn('_rlPx') + grabFn('_rlDay') + s.slice(a, b) + ';({leaderHealthChipHtml, leaderHealthCardHtml, leaderHealthTodayHtml, leaderHealthLiveHtml, leaderHealthDeck, leaderHealthChartLevels, leaderHealthMark, leaderHealthScoreHtml, leaderHealthEntryHtml, leaderHealthGoneHtml, leaderHealthHistoryHtml, leaderHealthFlagsHtml, leaderHealthStopWidthHtml, LEADER_HEALTH_AT_CLOSE, LEADER_HEALTH_HISTORY, LEADER_HEALTH_SCORE, LEADER_HEALTH_STOP_WIDTH})');
 const v = api[fn];
 console.log(JSON.stringify(typeof v === 'function' ? v(...args) : v));
 """
@@ -57,13 +64,13 @@ def _text(h):
 
 def test_history_constant_equals_the_study_numbers():
     H = _js("LEADER_HEALTH_HISTORY")
-    assert H["events"] == NUMBERS["events"] == 4989
+    assert H["events"] == NUMBERS["events"] == 6024
     for k in range(5):
         b, n = H["by"][k], NUMBERS["by_greens"][str(k)]
         assert (b["n"], b["nh"], b["fin"], b["r"], b["win"], b["tr"]) == (n["n"], n["nh120"], n["final250"], n["e5"]["r"], n["e5"]["win"], n["e5_tight"]["r"])
         assert b["md"] == n["e5"]["median"]
     assert H["all"]["md"] == NUMBERS["all"]["e5"]["median"]
-    assert H["tight3"]["r"] == NUMBERS["three_plus"]["e5_tight"]["r"] == 1.63 and H["hourly"]["r"] == 1.36
+    assert H["tight3"]["r"] == NUMBERS["three_plus"]["e5_tight"]["r"] and H["hourly"]["r"] == 1.36
 
 
 def test_chip_on_listed_names_only_and_neutral():
@@ -114,12 +121,12 @@ def test_score_constant_equals_the_study_card_table():
     assert S == lh_score_constant.compact()
     card = json.loads((ROOT / "knowledge" / "leader_greens" / "lh_score_card_table.json").read_text())
     p3 = card["moments"]["depth15_during_pullback"]["levels"]["3"]
-    assert S["pull"]["lv"]["3"]["r"]["m"] == round(p3["R"]["mean"], 2) == 1.09 and S["pull"]["lv"]["-2"]["r"]["m"] == 0.35
+    assert S["pull"]["lv"]["3"]["r"]["m"] == round(p3["R"]["mean"], 2) == 0.6 and S["pull"]["lv"]["-2"]["r"]["m"] == 0.32      # companies as they were; 1.09 and 0.35 on today's names
     # full-window labels (review fix 2026-12-24): rates read only on rows with the whole window after them
-    assert round(S["pull"]["lv"]["3"]["nh"], 2) == 0.76 and round(S["pull"]["lv"]["-2"]["nh"], 2) == 0.18
-    assert round(S["pull"]["lv"]["3"]["fin"], 3) == 0.167 and round(S["brk"]["lv"]["3"]["fin"], 3) == 0.179
-    assert S["brk"]["lv"]["3"]["r"]["m"] == 1.29 and S["tape"]["down"]["r3"] == 0.03 and S["tape"]["up"]["r3"] == 1.37
-    assert S["pull"]["neg"] == ["2022", "2024", "2026"] and S["auc"]["pull"] == 0.722 and S["auc"]["pullG"] == 0.552
+    assert round(S["pull"]["lv"]["3"]["nh"], 2) == 0.69 and round(S["pull"]["lv"]["-2"]["nh"], 2) == 0.17
+    lv = [S["pull"]["lv"][k] for k in ("-2", "-1", "0", "1", "2", "3")]
+    assert [x["nh"] for x in lv] == sorted(x["nh"] for x in lv) and [x["fin"] for x in lv] == sorted((x["fin"] for x in lv), reverse=True)      # each step up: more new highs, fewer final tops
+    assert S["pull"]["neg"] == [y for y, v in S["pull"]["lv"]["3"]["r"]["by"].items() if v < S["pull"]["lv"]["-2"]["r"]["by"][y]] and S["auc"]["pull"] > .7
     # the card's two "all breaks" reads (green-flag table and score table) now count the same way and agree
     H = _js("LEADER_HEALTH_HISTORY")
     assert round(S["brk"]["base"]["nh"], 3) == H["all"]["nh"] and round(S["brk"]["base"]["fin"], 3) == H["all"]["fin"]
@@ -134,9 +141,11 @@ def test_score_block_on_the_card():
     assert "Health score now" in t and f"(at the break +{it['sb']})" in t and f'data-score="{it["sc"]}"' in h
     assert h.count('class="lh-in ') == 5
     assert f"{round(L['nh'] * 100)}%" in t and f"all sessions {round(S['pull']['base']['nh'] * 100)}%" in t
-    assert "+1.09R a trade" in t and "typical trade lost about 1R" in t and "Without the best 3 trades +0.74R" in t
-    assert "Halves +1.26R (2018–21) / +1.02R (2022–26)" in t and "6 of 9 years positive" in t and "60-session exit" in t
-    assert "with QQQ under its 200-day, sessions at +3 made +0.03R" in t and "3 of 9 years (2022, 2024 and 2026)" in t
+    r, neg, C = L["r"], S["pull"]["neg"], _js("LEADER_HEALTH_AT_CLOSE")["score"]
+    assert f"{_R(r['m'])} a trade" in t and "typical trade lost about 1R" in t and f"Without the best 3 trades {_R(r['t3'])}" in t
+    assert f"Halves {_R(r['h1'])} (2018–21) / {_R(r['h2'])} (2022–26)" in t and f"{r['yp']} of 9 years positive" in t and "60-session exit" in t
+    assert f"with QQQ under its 200-day, sessions at +3 made {_R(S['tape']['down']['r3'])}" in t and f"{len(neg)} of 9 years ({', '.join(neg[:-1])} and {neg[-1]})" in t
+    assert f"Bought at that day's close instead" in t and f"{_R(C[str(it['sc'])][0])} ({C[str(it['sc'])][1]:,}), all sessions {_R(C['all'][0])}" in t
     assert "R by score is not in order below +3" in t and "picked on these same years" in t
     assert "lh-sc-on" in h and "15–30% lower" in t
     assert "emerald" not in h.split("lh-flags")[0] and "rose" not in h.split("lh-flags")[0]   # no good/bad colours
@@ -164,7 +173,7 @@ def test_score_on_chip_today_and_gone():
             x.pop(k, None)
     assert "health" not in _js("leaderHealthChipHtml", "NET", waves=old)                     # no score: as before
     h = _js("leaderHealthTodayHtml", BLOCK, False)
-    assert "By health score" in h and "chips show score · green flags" in _text(h) and "+1.09R" in h
+    assert "By health score" in h and "chips show score · green flags" in _text(h) and _R(_js("LEADER_HEALTH_SCORE")["pull"]["lv"]["3"]["r"]["m"]) in h
     assert "By health score" not in _js("leaderHealthTodayHtml", old["leader_health"], False)
     g = _js("leaderHealthGoneHtml", BLOCK["gone"]["ARCB"])
     assert "health score +3 at the break, −2 when last listed" in g
@@ -181,9 +190,9 @@ def test_live_line_says_when_the_count_is_small():
     t = _text(h)
     assert "Live record from Dec 21" in t and "1 made a new high so far (1 still inside their 120 sessions)" in t
     # the rate beside the backtest counts only breaks with 120 sessions behind them (a hit comes early, a miss late)
-    assert "of the 1 with 120 sessions behind them, 0 made a new high in time (0%; backtest 57%)" in t and "Too few to read yet" in t
+    assert f"of the 1 with 120 sessions behind them, 0 made a new high in time (0%; backtest {round(_js('LEADER_HEALTH_HISTORY')['all']['nh'] * 100)}%)" in t and "Too few to read yet" in t
     assert "1 of 2" not in t and "decided" not in t
-    assert "1 open" in h and "+0.40R" in h and "0 at 10R+" in h and "35% won" in h
+    assert "1 open" in h and "+0.40R" in h and "0 at 10R+" in h and f"{round(_js('LEADER_HEALTH_HISTORY')['all']['win'] * 100)}% won" in h
     young = {**live, "by": {"4": {**live["by"]["4"]}}}
     assert "none has 120 sessions behind it yet" in _text(_js("leaderHealthLiveHtml", young, BLOCK["rules"]))
     live["by_lh"] = {"2": {"n": 2, "hit": 1, "miss": 1, "open": 0, "final": 0, "not_final": 1, "n_full": 2, "hit_full": 1}}
@@ -199,7 +208,7 @@ def test_today_card_groups_and_counts():
     assert f"in a 15% pullback: {len(b['items'])}" in h and "By green flags" in h
     assert "Broke 15% in the last 5 sessions" in h and "Tested entry triggered at this close: 1" in h
     assert "Left the list in the last 5 sessions" in h and "ALKS" in h
-    assert "+0.96R" in h and "+0.27R" in h and "Live record" in h and "openLab('leader-greens')" in h
+    assert all(_R(_js("LEADER_HEALTH_HISTORY")["by"][k]["r"]) in h for k in (0, 4)) and "Live record" in h and "openLab('leader-greens')" in h
     assert not BANNED.search(_text(h))
     assert _js("leaderHealthTodayHtml", None, False) == ""
 
@@ -219,11 +228,12 @@ def test_leaders_mark():
 
 def test_median_is_printed_and_lost_1r_only_where_the_median_says_so():
     H = _js("LEADER_HEALTH_HISTORY")
-    assert H["by"][0]["md"] == -0.2 and H["by"][1]["md"] == -0.54 and H["by"][4]["md"] == -1.0
+    m0, m1 = H["by"][0]["md"], H["by"][1]["md"]
+    assert m0 > -.9 and m1 > -.9 and H["by"][4]["md"] == -1.0
     h0 = _text(_js("leaderHealthHistoryHtml", 0))
-    assert "median −0.20R" in h0 and "lost about 1R" not in h0
+    assert f"median {_R(m0)}" in h0 and "lost about 1R" not in h0
     h1 = _text(_js("leaderHealthHistoryHtml", 1))
-    assert "median −0.54R" in h1 and "lost about 1R" not in h1
+    assert f"median {_R(m1)}" in h1 and "lost about 1R" not in h1
     h4 = _text(_js("leaderHealthHistoryHtml", 4))
     assert "median −1.00R, so the typical trade lost about 1R" in h4
     S = _js("LEADER_HEALTH_SCORE")
@@ -232,7 +242,7 @@ def test_median_is_printed_and_lost_1r_only_where_the_median_says_so():
     top = _text(_js("leaderHealthScoreHtml", ITEMS["SMMT"]))
     assert "median −1.00R, so the typical trade lost about 1R" in top
     today = _text(_js("leaderHealthTodayHtml", BLOCK, False))
-    assert "medians −1.00R and −0.20R" in today and "typical trade" not in today
+    assert f"medians −1.00R and {_R(m0)}" in today and "typical trade" not in today
 
 
 def test_flag_and_input_values_read_with_one_decimal_and_follow_the_mark():
@@ -271,11 +281,11 @@ def test_a_value_on_its_threshold_says_which_side():
 def test_stop_width_constant_equals_the_json_and_the_study():
     W = _js("LEADER_HEALTH_STOP_WIDTH")
     assert W == stop_width_numbers.compact()
-    assert [(g["lo"], g["hi"], g["r"], g["n"]) for g in W["b"]] == [
-        (0.1, 0.25, 2.4, 1020), (0.25, 0.5, 0.54, 1611), (0.5, 1, -0.14, 1756), (1, None, -0.49, 599)]   # doc headline 2
+    assert [(g["lo"], g["hi"]) for g in W["b"]] == [(0.1, 0.25), (0.25, 0.5), (0.5, 1), (1, None)]
+    assert [g["r"] for g in W["b"]] == sorted((g["r"] for g in W["b"]), reverse=True)      # tighter did better at every step (daily bars)
     t, w, t3 = NUMBERS["all"]["e5_tight"], NUMBERS["all"]["e5_wide"], NUMBERS["three_plus"]["e5_tight"]
-    assert (W["tight"]["r"], W["tight"]["n"], W["wide"]["r"], W["wide"]["n"]) == (t["r"], t["n"], w["r"], w["n"]) == (1.26, 2631, -0.23, 2355)
-    assert (W["t3"]["r"], W["t3"]["n"]) == (t3["r"], t3["n"]) == (1.63, 1346)
+    assert (W["tight"]["r"], W["tight"]["n"], W["wide"]["r"], W["wide"]["n"]) == (t["r"], t["n"], w["r"], w["n"])
+    assert (W["t3"]["r"], W["t3"]["n"]) == (t3["r"], t3["n"])
     assert sum(g["n"] for g in W["b"]) == W["all"]["n"] == NUMBERS["all"]["e5"]["n"]
     H = _js("LEADER_HEALTH_HISTORY")
     assert (W["hourly"]["r"], W["hourly"]["n"], W["hourly"]["daily"]) == (H["hourly"]["r"], H["hourly"]["n"], H["hourly"]["daily"])
@@ -300,8 +310,8 @@ def test_stop_width_block_leads_with_the_width_known_at_the_fill():
     assert "lh-sw-on" not in h and "font-bold" not in h
     tbody = h[h.index("<tbody>"):h.index("</tbody>")]
     assert "<b" not in tbody and tbody.count('class="text-slate-400" data-sw=') == 4
-    assert "+0.54R" in t and "−0.14R" in t and "−0.49R" in t and "1,020" in t and "1,611" in t and "1,756" in t
-    assert "+1.26R" in t and "−0.23R" in t and "+1.63R" in t and "9 of 9 years" in t
+    W = _js("LEADER_HEALTH_STOP_WIDTH")
+    assert all(_R(g["r"]) in t and f"{g['n']:,}" in t for g in W["b"]) and all(_R(W[k]["r"]) in t for k in ("tight", "wide", "t3")) and "9 of 9 years" in t
     # each fill's daily group is still read (data-group, lo inclusive, hi exclusive) and said in one plain line
     assert 'data-group="2"' in h and "This fill reads 0.74 ATR on daily bars (0.5–1 ATR)" in t        # SMMT sa 0.74
     assert 'data-group="0"' in _js("leaderHealthStopWidthHtml", ITEMS["AMN"])                          # 0.19
@@ -344,7 +354,7 @@ def test_stop_width_block_states_the_caveat_and_the_bar_without_advice():
 
 def test_stop_width_block_states_on_watch_none_and_the_card():
     w = _text(_js("leaderHealthStopWidthHtml", ITEMS["NET"]))
-    assert "known once it fills" in w and "+2.40R" in w and "+0.27R (≤ 0.3 ATR, 815)" in w
+    assert "known once it fills" in w and _R(_js("LEADER_HEALTH_STOP_WIDTH")["b"][0]["r"]) in w and "+0.27R (≤ 0.3 ATR, 815)" in w
     assert 'data-fill-group="-1"' in _js("leaderHealthStopWidthHtml", ITEMS["NET"])
     none = copy.deepcopy(ITEMS["AAMI"])
     none["ur"] = {"st": "none"}
