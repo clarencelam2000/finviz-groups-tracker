@@ -68,3 +68,30 @@ def test_rested_history_shape():
     L = pd.DataFrame({"r": [-1.] * 36 + [2., 12., 2., 12.], "hold": 10, "quiet": [True] * 40, "up": [True] * 40, "year": [2019] * 20 + [2020] * 20, "sym": [f"S{i}" for i in range(n)]})
     h = rn.history(L.assign(r=.1), L)["quiet"]
     assert (h["n"], h["win"], h["won"], h["bigN"], h["longestLosingRun"], h["losingYears"]) == (40, 10, "1 in 10", 1, 36, "2019") and h["otherYearsN"] == 20
+
+
+def test_side_by_side_is_built_from_the_saved_reruns_and_the_lab_shows_it():
+    import side_by_side as sb
+    assert [sb.verdict(*x) for x in (((1.0, .5), (.6, .3)), ((1.0, 0.), (.4, 0.)), ((1.0, .5), (.3, .4)), ((-.5, .1), (-.6, 0.)), ((.1, 0.), (.04, 0.)))] == ["keeps", "smaller", "gone", "keeps", "gone"]
+    assert sb.same_way((1.0, .5), (.2, .1)) == "yes" and sb.same_way((1.0, .5), (.12, .1)) == "no"
+    rows = json.loads((ROOT / "knowledge" / "dated_universe" / "side_by_side.json").read_text())
+    lab = json.loads((ROOT / "data" / "research" / "lab.json").read_text())
+    table = next(s for s in lab["sections"] if s["id"] == "dated-rerun")["table"]["rows"]
+    f = lambda x: f"{'−' if x[0] < 0 else '+'}{abs(x[0]):.2f} / {'−' if x[1] < 0 else '+'}{abs(x[1]):.2f}"  # noqa: E731
+    assert [t[:4] for t in table] == [[r["edge"], f(r["old"]), f(r["new"]), r["verdict"].capitalize()] for r in rows]
+    doc = (ROOT / "knowledge" / "dated-universe-rerun-2026-12.md").read_text()
+    n = [sum(r["verdict"] == v for r in rows) for v in ("keeps", "smaller", "gone")]
+    assert f"Of {len(rows)} tested edges in the app, {n[0]} keep their gap over what they're compared with, {n[1]} keep a smaller one and {n[2]} lose it" in doc
+
+
+def test_bought_at_the_close():
+    from at_the_close import bought_at_close
+    # prior low 100, stop 98, exit at 108 (4R before costs, 0 ATR of slippage): bought at a 101 close it is 7 / 3; a close under 100 buys nothing.
+    r = bought_at_close(np.array([4., 4.]), np.array([100., 100.]), np.array([98., 98.]), np.array([0., 0.]), np.array([101., 99.]))
+    assert round(float(r[0]), 4) == round(7 / 3, 4) and np.isnan(r[1])
+
+
+def test_size_bands():
+    from size_split import bands
+    d = pd.DataFrame({"mc": [.5, .5, 1.5, 1.5, 1.5, 1.5], "r_s50": [1., 3., 9., 8., 7., -1.]})
+    assert bands(d) == {"(0.3, 1.0]": [2.0, 2, None], "(1.0, 2.0]": [5.75, 4, -1.0]}

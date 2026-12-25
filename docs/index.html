@@ -3455,7 +3455,7 @@
 
     // Tested market signs that didn't pass rule 15's floors, listed in the board's last fold so a tested
     // result isn't left untold (owner 2026-12-23). From the study's "Where each finding goes" table;
-    // R figures = prior-day-high breaks vs the list unless said, on the names listed today (not in the 2026-12-25 rerun: BILLBOARD_FAILED_BASE says so). Add a row when a tested sign fails.
+    // R figures = prior-day-high breaks vs the list unless said, on the names listed today (not in the 2026-12-25 rerun, the fold says so). Add a row when a tested sign fails.
     const BILLBOARD_FAILED = [
       { title: 'Breadth thrust', study: 'knowledge/market-breadth-study-2026-12.md',
         note: 'QQQ was up 20 sessions later 75% of the time, vs 68% after any pullback. Breaks +0.12R vs +0.09R, undercut & rally +0.18R vs +0.22R: better in 2017–21, worse since.' },
@@ -3575,7 +3575,7 @@
           ${posts.length ? `<div class="flex flex-wrap gap-1 mt-1">${tags}</div>` : '<div class="text-[0.7rem] text-slate-400">Nothing posted</div>'}
           ${posts.map(post).join('')}
           ${off.length ? `<div class="text-xs font-semibold text-slate-200 mt-3">Signs we watch</div>${off.map(watch).join('')}` : ''}
-          <details class="billboard-failed mt-2 pt-1 border-t border-slate-700/60 text-[0.7rem]"><summary class="tap cursor-pointer text-sky-400 py-1.5">Tested, didn't make the board (${BILLBOARD_FAILED.length})</summary>${failed}</details>
+          <details class="billboard-failed mt-2 pt-1 border-t border-slate-700/60 text-[0.7rem]"><summary class="tap cursor-pointer text-sky-400 py-1.5">Tested, didn't make the board (${BILLBOARD_FAILED.length})</summary><div class="text-slate-400 leading-snug pt-1">Tested on today's stock list, so their levels read high. The signs above are on companies as they were.</div>${failed}</details>
           <div class="text-[0.6rem] text-slate-500 mt-1.5">${escapeHtml(bases.join(' · '))}. Backtest results, not a forecast; they say nothing about size.</div>
         </div>`;
     }

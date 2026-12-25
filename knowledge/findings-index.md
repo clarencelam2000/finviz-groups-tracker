@@ -13,6 +13,7 @@ each finding goes` table, at least the ones with an edge). `tests/test_repo_guar
   refetched from Yahoo, so a rerun is close but not byte-identical.
 - **In the app**: where it shows as something that prompts a decision (card, chip, billboard sign, banner), or why not.
   "Lab" means the Lab tab only. "In progress" names the open PR, issue or thread.
+- Rows of the leader, Top RS and rested studies show each study's own figures, on today's names. The app has shown companies as they were since 2026-12-25: the “Dated rerun” rows and `dated-universe-rerun-2026-12.md`.
 - Numbers are copied from the study doc. Read the doc before quoting one; this index is a map, not the source.
 
 ## Data (frozen inputs)
@@ -174,6 +175,11 @@ cat /tmp/bars10y/bars10y.tar.gz.part-* | tar xz -C /tmp` → `/tmp/bars10y/<TICK
 | How to hold early leaders | Published entry on names as they were | 2018–26 +0.80R vs +0.34R (radar names +0.99R vs +0.29R); 2003–26 +0.66R vs +0.41R | refetch | Sprint EARLY-CARD-FIX |
 | How to hold early leaders | Top 20 / Top 30 RS entries on names as they were | Top 30 +0.28R → +0.16R (U&R), +0.23R → +0.10R (prior-day-high break) | refetch | Sprint DATED-UNIVERSE-RERUN |
 | Dated rerun (`dated-universe-rerun-2026-12.md`) | The six Top RS checks and their account on companies as they were | 5–6 checks +0.41R vs −0.08R, without 2020 −0.03R, 2008–17 0.00R vs +0.08R; all 6 +1.19R, 2008–17 +0.59R; account 0.7% a year vs QQQ 17.6% | yes, with the dated panel (channel folder or rebuilt) | "n/6" chip and Checklist tested line |
+| Dated rerun | Every leader and Top RS edge in the app, old and new side by side (§ 2 has all 23) | 15 keep their gap, 6 smaller, 2 gone; best tested: early leaders +0.72R vs +0.26R, noise p 0.003 | yes, with the dated panel (channel folder or rebuilt) | Every card, Guide and Lab “Old and new figures” |
+| Dated rerun | QQQ pullback, QQQ overbought and off-list comebacks on 2008–17 | +0.22 vs +0.05R; −0.32 vs +0.05R; +0.09 vs −0.04R: same way in both decades | yes, with the dated panel (channel folder or rebuilt) | Billboard pop-ups, reclaim card (`EARLY_YEARS`) |
+| Dated rerun | Leader-health U&R bought at the close instead of the prior low | +3 +0.19R vs +0.08R for every score; 4 green flags +0.21R vs −0.04R | yes, with the dated panel (channel folder or rebuilt) | Leader-health card (`LEADER_HEALTH_AT_CLOSE`) |
+| Dated rerun | Quiet rested legs by company size | $0.3–1B +5.95R (165); $1B+ +1.33R (303) | yes, with the dated panel (channel folder or rebuilt) | Not shown: sprint RESTED-UNDER-1B |
+| Dated rerun | #1s' 21EMA dip after a close under the 9EMA; heavy-volume rests | +0.19R vs +0.51R; −0.14R vs +0.10R: gone | yes, with the dated panel (channel folder or rebuilt) | Taken off the map card; rested card says heavy rests lost |
 | How to hold early leaders | Swing entries, weekly DCA, stops, trims, trailing exits, 1/volatility, 21-day spike, RS line at a high | None beats holding the basket a year | refetch | Lab with EARLY-BASKET-VIEW |
 | Entries / exits | 21EMA U&R 2+ ATR below the 20-day high | +0.59R vs +0.23R | yes | Not shown: doc only; issue #716 |
 | Entries / exits | Sell all at 7 ATR over the 50-day | +0.35R vs +0.25R | yes | Lab (entries-exits); exit rules are the owner's |
