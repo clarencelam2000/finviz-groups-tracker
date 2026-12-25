@@ -38,7 +38,7 @@ def _js(fn, *args):
 
 
 def _line(**it):
-    h = _js("posHealthHtml", {"sc": 2, "sp": 3, "dep": -16.4, **it}, "2026-12-24", "ABC")
+    h = _js("posHealthHtml", {"sc": 2, "sp": 3, "dep": -16.4, **it}, "ABC")
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", h)), h
 
 
@@ -49,7 +49,7 @@ def test_numbers_are_the_studys():
 def test_a_drop_shows_both_scores_and_what_followed():
     t, h = _line()
     v = STUDY["lv"]["2"]
-    assert "Leader health +2 , was +3 the close before · 16% under its peak" in t and "Dec 24" in t
+    assert "Leader health +2 , was +3 the close before · 16% under its peak" in t
     assert f"{round(v['nh'] * 100)}% made a new high within 120 sessions" in t and f"the average beat SPY by {v['x']} points, the typical one trailed SPY by {-v['md']} points" in t
     assert f"Right after a one-close drop to +2: {round(v['dn']['nh'] * 100)}%, and the average beat SPY by {v['dn']['x']} points" in t
     assert not re.search(r"\b(sell|skip|avoid|hold off|size|reduce|exit now|wait)\b", t, re.I) and not re.search(r"-(emerald|green|rose|red)-\d", h) and "—" not in t
@@ -59,7 +59,7 @@ def test_no_change_a_rise_an_old_file_and_no_pullback():
     assert "same as the close before" in _line(sp=2)[0] and "Right after" not in _line(sp=2)[0]
     assert "Right after a one-close rise to +2" in _line(sp=1)[0]
     assert "close before" not in _line(sp=None)[0]
-    assert _js("posHealthHtml", None, "2026-12-24", "ABC") == "" and _js("posHealthHtml", {"dep": -16}, "2026-12-24", "ABC") == ""
+    assert _js("posHealthHtml", None, "ABC") == "" and _js("posHealthHtml", {"dep": -16}, "ABC") == ""
     src = INDEX.read_text()
     assert src.index("${posFactsHtml(p.ticker)}") < src.index("posHealthHtml(b.items[_lhKey(p.ticker)]")
 
