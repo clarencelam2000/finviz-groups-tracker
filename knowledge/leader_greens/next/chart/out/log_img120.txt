@@ -1,0 +1,61 @@
+[      0s] img120 seed 0 year 2020: train 12575 val 2425
+[    117s]   ep0 train 0.6213 val 0.5290
+[    262s]   ep1 train 0.5701 val 0.5199
+[    441s]   ep2 train 0.5598 val 0.5190
+[    601s]   done year 2020 val 0.5190
+[    601s] img120 seed 0 year 2022: train 12730 val 2270
+[    840s]   ep0 train 0.6180 val 0.5826
+[   1123s]   ep1 train 0.5695 val 0.5840
+[   1346s]   done year 2022 val 0.5826
+[   1346s] img120 seed 0 year 2024: train 12714 val 2286
+[   1522s]   ep0 train 0.6354 val 0.5579
+[   1665s]   ep1 train 0.5800 val 0.5559
+[      0s] img120 seed 1 year 2020: train 12721 val 2279
+[     88s]   ep0 train 0.6076 val 0.5319
+[    148s]   ep1 train 0.5664 val 0.5287
+[   1841s]   ep2 train 0.5748 val 0.5545
+[    211s]   ep2 train 0.5597 val 0.5267
+[    264s]   done year 2020 val 0.5267
+[    264s] img120 seed 1 year 2022: train 12677 val 2323
+[   1991s]   done year 2024 val 0.5545
+[   1991s] img120 seed 0 year 2026: train 12701 val 2299
+[    328s]   ep0 train 0.6060 val 0.5864
+[    385s]   ep1 train 0.5655 val 0.5865
+[    438s]   done year 2022 val 0.5864
+[    438s] img120 seed 1 year 2024: train 12737 val 2263
+[   2131s]   ep0 train 0.6266 val 0.5693
+[    490s]   ep0 train 0.6169 val 0.5734
+[    549s]   ep1 train 0.5771 val 0.5661
+[   2243s]   ep1 train 0.5773 val 0.5640
+[    579s]   ep2 train 0.5693 val 0.5632
+[    616s]   done year 2024 val 0.5632
+[    616s] img120 seed 1 year 2026: train 12719 val 2281
+[    643s]   ep0 train 0.6185 val 0.5699
+[   2322s]   ep2 train 0.5694 val 0.5633
+[    674s]   ep1 train 0.5758 val 0.5650
+[   2370s]   done year 2026 val 0.5633
+[   2370s] saved seed 0
+[    702s]   ep2 train 0.5699 val 0.5648
+[    723s]   done year 2026 val 0.5648
+[    723s] saved seed 1
+[      0s] img120 seed 2 year 2020: train 12730 val 2270
+[    128s]   ep0 train 0.6335 val 0.5437
+[    257s]   ep1 train 0.5696 val 0.5245
+[    382s]   ep2 train 0.5619 val 0.5200
+[    482s]   done year 2020 val 0.5200
+[    482s] img120 seed 2 year 2022: train 12674 val 2326
+[    614s]   ep0 train 0.6356 val 0.5896
+[    682s]   ep1 train 0.5729 val 0.5893
+[    736s]   ep2 train 0.5649 val 0.5841
+[    756s]   done year 2022 val 0.5841
+[    756s] img120 seed 2 year 2024: train 12715 val 2285
+[    773s]   ep0 train 0.6383 val 0.5752
+[    790s]   ep1 train 0.5827 val 0.5645
+[    806s]   ep2 train 0.5754 val 0.5610
+[    832s]   done year 2024 val 0.5610
+[    832s] img120 seed 2 year 2026: train 12746 val 2254
+[    847s]   ep0 train 0.6409 val 0.5755
+[    861s]   ep1 train 0.5827 val 0.5715
+[    875s]   ep2 train 0.5744 val 0.5709
+[    888s]   done year 2026 val 0.5709
+[    889s] saved seed 2

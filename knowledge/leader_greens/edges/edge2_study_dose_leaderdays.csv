@@ -1,0 +1,7 @@
+,E0_R_st_01atr_daylow_x_s50,E0_R_st_01atr_daylow_x_s50,E5_R_st_01atr_daylow_x_s50,E5_R_st_01atr_daylow_x_s50,E5_R_st_prior_low_x_s50,E5_R_st_prior_low_x_s50
+,size,mean,size,mean,size,mean
+ep_qual_days_pre_pk,,,,,,
+"(0, 3]",438,-0.227,438,-0.055,438,0.152
+"(3, 10]",688,1.598,688,2.296,688,1.303
+"(10, 30]",1148,0.269,1148,0.56,1148,0.297
+"(30, 999]",452,0.093,452,0.504,452,-0.083

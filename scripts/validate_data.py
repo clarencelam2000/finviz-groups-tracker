@@ -73,6 +73,8 @@ APPEND_ONLY = {
     "data/benchmark/snapshots.csv": ["date", "ticker"],
     "data/picks/sessions/morning.csv": ["date", "session", "list_category", "ticker"],
     "data/picks/sessions/pre_close.csv": ["date", "session", "list_category", "ticker"],
+    # LEADER-HEALTH live record (scripts/leader_health.py): one row per break and per tested entry, never rewritten.
+    "data/themes/leader_health_signals.csv": ["kind", "break_date", "ticker"],
 }
 PICKS_KEY = ["date", "list_category", "ticker"]
 
@@ -272,6 +274,9 @@ def check_lab_shape(label, obj):
             errs.append(f"{w}.added must be YYYY-MM-DD")
         if "batch" in sec and not isinstance(sec["batch"], str):
             errs.append(f"{w}.batch must be a string")
+        # MODEL-BOOK-LAB: `book: true` = the section lists data/research/model_book.json (needs an id).
+        if "book" in sec and (sec["book"] is not True or not sec.get("id")):
+            errs.append(f"{w}.book must be true, on a section with an id")
         # LAB-NOTES-STR (issue #643): a string here (not a list) threw in the PWA and blanked the Lab tab.
         for key in ("paras", "notes"):
             if key in sec and (not isinstance(sec[key], list) or any(not isinstance(x, str) for x in sec[key])):
@@ -361,6 +366,13 @@ def check_radar_shape(label: str, obj: dict) -> list[str]:
         bad = [t for t, row in names.items() if not isinstance(row, list) or len(row) != len(fields)]
         if bad:
             errs.append(f"{label}: {len(bad)} names rows don't have {len(fields)} values (e.g. {bad[0]})")
+    # `emergence` items (LEADER-EDGES, schema 10): `x` and `ok` are read by position, six inputs in leader_edges.EM_INPUTS order.
+    em = obj.get("emergence")
+    if isinstance(em, dict) and isinstance(em.get("items"), dict):
+        bad = [t for t, it in em["items"].items()
+               if not isinstance(it, dict) or len(it.get("x") or []) != 6 or len(it.get("ok") or []) != 6]
+        if bad:
+            errs.append(f"{label}: {len(bad)} emergence items don't have six inputs (e.g. {bad[0]})")
     return errs[:10]
 
 
@@ -419,6 +431,16 @@ def _git_picks_history(ref: str) -> pd.DataFrame | None:
     frames = [_git_show(ref, f"data/picks/history/{n}") for n in names if n.endswith(".csv")]
     frames = [f for f in frames if f is not None]
     return pd.concat(frames, ignore_index=True) if frames else None
+
+
+def check_leader_health_signals(path: Path) -> list[str]:
+    """Header = leader_health.LH_SIGNAL_COLS and one row per (kind, break_date, ticker)."""
+    from leader_health import LH_SIGNAL_COLS  # numpy/pandas only; imported here like STORE_COLUMNS
+    label = "themes/leader_health_signals"
+    errors = check_header(label, _header(path), LH_SIGNAL_COLS)
+    if errors:
+        return errors
+    return check_unique(label, _read(path), APPEND_ONLY["data/themes/leader_health_signals.csv"])
 
 
 def run(root: Path = ROOT, base: str | None = None) -> tuple[list[str], list[str]]:
@@ -490,6 +512,11 @@ def run(root: Path = ROOT, base: str | None = None) -> tuple[list[str], list[str
         errors += check_dates(f"sessions/{name}", df["date"], holidays)
         if name.endswith("_latest") and df["date"].nunique() > 1:
             errors.append(f"sessions/{name}: more than one date {sorted(set(df['date']))}")
+
+    # --- leader-health live record (LEADER-HEALTH; written by theme_radar via scripts/leader_health.py) ---
+    lh_p = d / "themes" / "leader_health_signals.csv"
+    if lh_p.exists():
+        errors += check_leader_health_signals(lh_p)
 
     # --- JSON files the PWA and agents parse ---
     for p in (sorted((d / "api").glob("*.json")) + sorted((d / "picks").glob("*.json"))

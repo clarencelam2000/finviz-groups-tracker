@@ -222,6 +222,9 @@
       <div id="today-breadth"></div>
       <div id="today-rested"></div>
       <div id="today-reclaim"></div>
+      <div id="today-leader-health"></div>
+      <div id="today-emergence"></div>
+      <div id="today-fallen"></div>
       <div id="today-radar-line"></div>
       <div id="today-leaders-line"></div>
       <div id="today-scans-line"></div>
@@ -1807,6 +1810,21 @@
         { id: 'rested_leg', label: 'Rested leg', tabs: ['today', 'picks', 'lookup', 'morning'],
           oneLiner: "A Top RS leader after a 90%+ 40-day run, paused 3+ sessions with no one-day spike. ◇ forming: tomorrow can trigger; ◆ triggered: dipped under a line, closed above.",
           detail: ["Quiet = 5-session volume ≤ 0.8× the 15 before. Quiet, QQQ above its 200-day: +6.5R a trade, 228 trades; 4 in 5 lost ~1R; 2020/2025 made most.", "Trigger: dip under the prior low, 9/10/21EMA or 50-day, close above. Stop that low (≤ 1 ATR); exit under the 50-day. Top 10 RS: breakout too.", "↗ = still making highs, not a setup. One that drops off says which rule it fails for 5 sessions. Lab → Rested leg."] },
+        { id: 'leader_health', label: 'Leader in a 15% pullback', tabs: ['today', 'picks', 'lookup'],
+          oneLiner: "A top RS leader that closed at an RS 90+ high, then 15% under its peak: its four green flags at the break, the red ones, later signs and the tested entry.",
+          detail: ["Green: 10%+ over the 200-day, +30% in 6 months, break volume under 2× average, peers' median RS 75+. 4 of 4 vs none, 2018–26: new high within 120 sessions 70% vs 37%.", "Tested entry: a dip under the prior day's low that trades back to it, within 40 sessions; stop 0.1 ATR under that low; exit under the 50-day. +0.96R vs +0.27R a trade.", "Listed until a close over the old high or 126 sessions. Lab → Leader green flags."] },
+        { id: 'leader_health_score', label: 'Leader health score', tabs: ['today', 'picks', 'lookup'],
+          oneLiner: "A 15% pullback leader's health, −2 to +3, re-read every close: +1 each for 10%+ over the 200-day, peers' RS 75+ and above the 50-day; −1 under the 200-day or RS under 80.",
+          detail: ["Peers = the median RS of its industry's other stocks. Sessions at +3 vs −2, 2018–26: new high within 120 sessions 76% vs 18% (all 42%); final top 17% vs 64%.", "Tested entry the next session (prior-day-low U&R, stop 0.1 ATR under that low, exit under the 50-day): +1.09R vs +0.35R a trade. With QQQ under its 200-day, +3 made +0.03R.", "Picked on the same years; the live record is its fresh test. Lab → Leader health score."] },
+        { id: 'early_emergence', label: 'Early-emergence list', tabs: ['today', 'picks', 'lookup'],
+          oneLiner: "$20M+ a day, $5+, RS 40–89, no RS 90 in 63 sessions, 5–6 of 6 points: RS 70+, big daily moves, far off its low, RS line far under its high, RS rising, 3+ peers at RS 90.",
+          detail: ["2020–26: 12% of names at 5+ became 2× model-book leaders vs 1.7%. The next prior-day-high break +0.99R a trade vs +0.29R; median −1R, winners +10.5R.", "4 points = the watch tier. Ahead in 4 of 7 years (behind 2021–23). Lab → Leader edges."] },
+        { id: 'fallen_leader', label: 'Ex-leader comeback', tabs: ['today', 'picks', 'lookup'],
+          oneLiner: "An ex-leader (RS 90+ at a 52-week high) that fell 35%+ and lost RS 50, on its first close back over the 200-day since the low, or its RS crossing back through 80.",
+          detail: ["200-day close, 2018–26: the next prior-day-high break, prior-day-low stop, +0.32R a trade vs +0.04R for never-leaders, ahead 7 of 9 years.", "RS through 80 (card only): +1.24R vs +0.14R, but 2025 made it; leaving out 2025, −0.16R. Neither passed the noise test (p 0.11 / 0.056). Lab → Leader edges."] },
+        { id: 'group_slope_rank', label: '200-day trend rank', tabs: ['themes'],
+          oneLiner: "A group's rank by how fast its 200-day average is rising (change over 21 sessions), among groups of the same kind. ⤴ take-off = into the top 10% after 63 out.",
+          detail: ["Industries' next 3 months vs the median: top 10% +0.9 pts, bottom 10% −0.4 (themes +1.9 / −3.5, an upper bound). RS 90+ members' breaks: decile 9 +1.03R, 10 +0.34R.", "Take-off top 3: entries in the first 20 sessions −0.12R vs +0.29R for the other members; RS 90 again 32% vs 9%. The member gap failed the noise test (p 0.08)."] },
         { id: 'off_list_reclaim', label: 'Slipped off the RS Top 30, coming back', tabs: ['today'],
           oneLiner: "Stocks that were in the radar's RS Top 30 in the last 25 sessions, dropped off, and closed back above the 21 or 9EMA after 1–10 closes under it.",
           detail: ["Green = closed back above. Grey = still under: a next close over the price shown is a close back above. 'Under X' = above X it also clears a 21EMA after 11+ closes, not listed.", "$15M+/day, at most 4 ATR over the 50-day. After 11–20 closes under the 9EMA it stopped working.", "The radar ranks $1B+ stocks by RS; Picks adds a $2B floor and Finviz's filters, so the lists differ. Names in tonight's Picks Top RS are left out."] },
@@ -4736,6 +4754,9 @@
       renderTodayBreadth();
       renderTodayRested();
       renderTodayReclaim();
+      renderTodayLeaderHealth();
+      renderTodayEmergence();
+      renderTodayFallen();
       renderTodayRadarLine();
       renderTodayLeadersLine();
       renderTodayScansLine();
@@ -6591,7 +6612,7 @@
         if (['theme', 'industry'].includes(p.kind)) state.themeRank.kind = p.kind;
         if (THEME_RANK_WINDOWS.some(w => w.key === p.win)) state.themeRank.win = p.win;
         if (THEME_RANK_BACKS.includes(p.back)) state.themeRank.back = p.back;
-        if (['rank', 'up', 'down'].includes(p.sort)) state.themeRank.sort = p.sort;
+        if (['rank', 'up', 'down', 'slope'].includes(p.sort)) state.themeRank.sort = p.sort;
         if (['list', 'heat'].includes(p.view)) state.themeRank.view = p.view;
       } catch (_) {}
     }
@@ -6629,6 +6650,9 @@
         set('.rank-view-btn', 'view');
         wirePairFilter(container);
         container.querySelectorAll('.theme-rank-row').forEach(b => b.addEventListener('click', () => toggleGroupOpen('ranks', st.kind, b.dataset.name)));
+        // LEADER-EDGES: the 200-day trend pop-up and take-off names
+        container.querySelectorAll('.gs-pop-btn').forEach(b => b.addEventListener('click', () => { _gsPop = !_gsPop; renderThemes(); }));
+        container.querySelectorAll('.gs-name').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); window.__lookupSym(b.dataset.sym); }));
       };
       if (data && (data.schema || 0) < THEME_RANK_MIN_SCHEMA) {
         container.innerHTML = kindBar + '<p class="theme-rank-wait text-slate-500 text-sm text-center py-8">Ranks start with the next radar update (an end-of-day run).</p>';
@@ -6646,6 +6670,10 @@
       let rows = basketRankRows(series, st.back);
       if (st.sort === 'up') rows = rows.filter(r => r.delta !== null).sort((a, z) => z.delta - a.delta || a.rank - z.rank);
       if (st.sort === 'down') rows = rows.filter(r => r.delta !== null).sort((a, z) => a.delta - z.delta || a.rank - z.rank);
+      // LEADER-EDGES: 200-day trend rank (radar schema 10 `group_slope`; '' and no pill on an older file)
+      const gsOn = !!groupSlopeData(data);
+      const gsOf = name => groupSlopeFor(data, st.kind, name);
+      if (st.sort === 'slope' && gsOn) rows = rows.slice().sort((a, z) => ((gsOf(z.name) || [0, -1])[1] - (gsOf(a.name) || [0, -1])[1]) || a.rank - z.rank);
       const dates = series.dates, L = dates.length - 1;
       const fmtD = d => { const [, m, dd] = d.split('-'); return `${+m}/${+dd}`; };
       const waves = new Set(radarNewWaves(data, st.kind).map(w => w.name));
@@ -6679,7 +6707,7 @@
         return `<div class="theme-rank-item border-b border-slate-700/50 last:border-0 ${open ? 'bg-slate-700/20' : ''}"><button class="theme-rank-row w-full flex items-center gap-2 py-1.5 text-left" data-name="${escapeHtml(r.name)}" aria-expanded="${open}">
             <span class="w-7 text-right text-xs font-semibold text-slate-300">#${r.rank}</span>
             <span class="flex-1 min-w-0"><span class="block text-xs text-slate-200 truncate">${escapeHtml(r.name)}${waves.has(r.name) ? ' <span class="text-amber-400" title="new burst wave">⚡</span>' : ''} <span class="text-slate-500 text-[10px]">${open ? '▾' : '▸'}</span></span>
-              <span class="block text-[10px] text-slate-500 truncate">${pairMarkHtml(pairs[r.name])}${r.prev === null ? '' : `#${r.prev} ${st.back}d ago · `}${(data.baskets[st.kind][r.name].n || [])[L]} stocks${p21 === null ? '' : ` · <span class="${pCls}">${Math.round(p21)}% &gt;21EMA</span>`}${(() => { const f = state.basketEtfs ? basketEtfFit(state.basketEtfs, st.kind, r.name) : null; return f ? ` · <span class="text-slate-400">ETF ${escapeHtml(f.etfs[0].t)}</span>` : ''; })()}</span></span>
+              <span class="block text-[10px] text-slate-500 truncate">${pairMarkHtml(pairs[r.name])}${r.prev === null ? '' : `#${r.prev} ${st.back}d ago · `}${(data.baskets[st.kind][r.name].n || [])[L]} stocks${p21 === null ? '' : ` · <span class="${pCls}">${Math.round(p21)}% &gt;21EMA</span>`}${(() => { const f = state.basketEtfs ? basketEtfFit(state.basketEtfs, st.kind, r.name) : null; return f ? ` · <span class="text-slate-400">ETF ${escapeHtml(f.etfs[0].t)}</span>` : ''; })()}${groupSlopeRowHtml(gsOf(r.name), groupTakeoffFor(data, st.kind, r.name))}</span></span>
             ${rankSparkSvg(series.ranks[r.name], series.n, THEME_RANK_SPARK_SESSIONS)}
             <span class="w-12 text-right text-xs ${r.ret > 0 ? 'text-emerald-400' : r.ret < 0 ? 'text-red-400' : 'text-slate-400'}">${ret}</span>
             <span class="w-9 text-right text-xs font-medium">${dHtml}</span>
@@ -6702,9 +6730,10 @@
           <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
             <div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">Return</span>${THEME_RANK_WINDOWS.map(w => pill('rank-win-btn', 'win', w.key, w.label, w.key === win.key)).join('')}</div>
             <div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">Change vs</span>${THEME_RANK_BACKS.map(b => pill('rank-back-btn', 'back', b, `${b}d`, b === st.back)).join('')}</div>
-            <div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">Sort</span>${pill('rank-sort-btn', 'sort', 'rank', 'Rank', st.sort === 'rank')}${pill('rank-sort-btn', 'sort', 'up', 'Climbers', st.sort === 'up')}${pill('rank-sort-btn', 'sort', 'down', 'Fallers', st.sort === 'down')}</div>
+            <div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">Sort</span>${pill('rank-sort-btn', 'sort', 'rank', 'Rank', st.sort === 'rank')}${pill('rank-sort-btn', 'sort', 'up', 'Climbers', st.sort === 'up')}${pill('rank-sort-btn', 'sort', 'down', 'Fallers', st.sort === 'down')}${gsOn ? pill('rank-sort-btn', 'sort', 'slope', '200d trend', st.sort === 'slope') : ''}</div>
             <div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">Show</span>${pill('rank-view-btn', 'view', 'list', 'List', !heat)}${pill('rank-view-btn', 'view', 'heat', 'Heat map', heat)}</div>
           </div>
+          ${gsOn ? `<button class="gs-pop-btn text-[10px] text-sky-400 mb-1" aria-expanded="${_gsPop}">200-day trend rank: how it tested ${_gsPop ? '▾' : '▸'}</button>${_gsPop ? groupSlopePopHtml(st.kind) : ''}${st.kind === 'industry' ? groupTakeoffHtml(data) : ''}` : ''}
           ${header}
           ${list}
           ${legend}
@@ -7316,7 +7345,7 @@
 
     function leaderChipHtml(sym, f, isNew = false) {
       const off = f.h52 === null || f.h52 === undefined ? '' : f.h52 >= 0 ? ' <span class="text-sky-400">NH</span>' : ` <span class="text-slate-500">${Math.round(f.h52)}%</span>`;
-      const tags = `${f.burst ? '<span class="text-amber-400">⚡</span>' : ''}${f.surge ? '<span class="text-sky-400">◆</span>' : ''}${f.bonde ? '<span class="text-fuchsia-400">★</span>' : ''}`;
+      const tags = `${f.burst ? '<span class="text-amber-400">⚡</span>' : ''}${f.surge ? '<span class="text-sky-400">◆</span>' : ''}${f.bonde ? '<span class="text-fuchsia-400">★</span>' : ''}${leaderHealthMark(sym)}${emergenceMark(sym)}${fallenMark(sym)}`;
       const fresh = f.tt === 8 && f.tts !== null && f.tts !== undefined && f.tts <= LEADERS_FRESH_SESSIONS ? ` <span class="text-amber-300">${f.tts}d</span>` : '';
       return `<button class="leader-chip font-mono text-[0.68rem] px-1.5 py-0.5 rounded border border-slate-600 ${(f.dv ?? 0) >= RADAR_LIQUID_M ? 'text-slate-100 bg-slate-700' : 'text-slate-300 bg-slate-800'}" data-sym="${escapeHtml(sym)}" onclick="event.stopPropagation();__lookupSym(this.dataset.sym)">${isNew ? '<span class="leader-new text-amber-300">new </span>' : ''}${escapeHtml(sym)} <span class="text-emerald-300">${f.rs ?? '—'}</span>${off}${fresh}${rsLineDot(f)}${tags}</button>`;
     }
@@ -7525,7 +7554,7 @@
               : `<div class="flex text-[10px] text-slate-500 uppercase tracking-wide gap-2 pb-1 border-b border-slate-700"><span class="flex-1">${st.kind === 'theme' ? 'Finviz theme' : 'Industry'}</span>${key ? `<span style="width:${CARD_SPARK_W}px" class="text-center">${LEADERS_SPARK_SESSIONS}d</span>` : ''}<span class="w-14 text-right">Pass</span><span class="w-9 text-right">Share</span>${key ? `<span class="w-9 text-right">Δ${st.back}d</span>` : ''}</div>`}
             ${list || '<p class="text-slate-500 text-xs text-center py-4">No stock passes this screen today.</p>'}
             ${shown.length < rows.length ? `<button class="leader-more w-full text-xs text-sky-400 pt-2">Show all ${rows.length}</button>` : ''}
-            <div class="text-[0.6rem] text-slate-500 mt-2">Chip = ticker, RS rating, % below its 52-week closing high (NH = at a new high), <span class="text-amber-300">Nd</span> = passing all 8 for only N sessions, <span class="text-teal-300">●</span> RS line vs SPY at a 52-week high (<span class="text-blue-400">●</span> before price), ⚡ burst ◆ volume surge ★ +15% in 10d. Pass / members with the data the screen needs. ${key ? 'Line = passing count over the last ' + LEADERS_SPARK_SESSIONS + ' sessions. ' : ''}${heat ? `Heat map: each cell = that day's passing count ÷ members with a year of prices (0% red → ${LEADERS_HEAT_FULL_PCT}%+ green). ` : ''}${st.kind === 'theme' ? `A stock in ${PART_THEME_MAX_SHARED + 1}+ themes counts only in its ${PART_THEME_HOME_N} main ones, so check Industries too. ` : ''}Members are today's lists. Tap a group for its Radar.</div>
+            <div class="text-[0.6rem] text-slate-500 mt-2">Chip = ticker, RS rating, % below its 52-week closing high (NH = at a new high), <span class="text-amber-300">Nd</span> = passing all 8 for only N sessions, <span class="text-teal-300">●</span> RS line vs SPY at a 52-week high (<span class="text-blue-400">●</span> before price), ⚡ burst ◆ volume surge ★ +15% in 10d, ↘n in a 15% pullback with n of 4 green flags. Pass / members with the data the screen needs. ${key ? 'Line = passing count over the last ' + LEADERS_SPARK_SESSIONS + ' sessions. ' : ''}${heat ? `Heat map: each cell = that day's passing count ÷ members with a year of prices (0% red → ${LEADERS_HEAT_FULL_PCT}%+ green). ` : ''}${st.kind === 'theme' ? `A stock in ${PART_THEME_MAX_SHARED + 1}+ themes counts only in its ${PART_THEME_HOME_N} main ones, so check Industries too. ` : ''}Members are today's lists. Tap a group for its Radar.</div>
           </div>`;
       }
       const flipRow = leaderFlip ? `<div class="flex mb-2">${leaderFlip}</div>` : '';
@@ -10795,7 +10824,7 @@
         ${row('52-week high', s.offHigh === null ? '—' : `$${s.high52.toFixed(2)} <span class="${s.offHigh >= 0 ? 'text-emerald-400' : 'text-slate-300'}">${s.offHigh >= 0 ? 'at the high' : `${Math.abs(s.offHigh).toFixed(Math.abs(s.offHigh) < 0.1 ? 2 : 1)}% below`}</span>`)}
         ${s.relVol === null ? '' : row('Volume', `${s.relVol.toFixed(1)}× its 50-day average`)}
         ${rmvpSetupRowsHtml(entry.bars, row)}
-        ${chartId === 'pc-setup' ? restedCardHtml(symbol) + (stackCardHtml(symbol) ? `<div class="text-[0.7rem]">${stackCardHtml(symbol)}</div>` : '') : ''}
+        ${chartId === 'pc-setup' ? restedCardHtml(symbol) + (stackCardHtml(symbol) ? `<div class="text-[0.7rem]">${stackCardHtml(symbol)}</div>` : '') + leaderHealthCardHtml(symbol) + emergenceCardHtml(symbol) + fallenCardHtml(symbol) : ''}
         ${rets ? `<div class="text-[0.7rem] text-slate-300 pt-0.5">${rets}</div>` : ''}
         <div class="text-[0.6rem] text-slate-600">Numbers from Yahoo daily bars, so they can differ slightly from Finviz.</div>`);
     }
@@ -17569,6 +17598,9 @@
             ${volSetupSectionHtml(r)}
             ${restedCardHtml(ticker)}
             ${stackCardHtml(ticker)}
+            ${leaderHealthCardHtml(ticker)}
+            ${emergenceCardHtml(ticker)}
+            ${fallenCardHtml(ticker)}
             ${topRsChecklistBlockHtml(r)}
             ${scoreDebug}
             ${arielBreakdown}
@@ -17586,7 +17618,7 @@
       // render on their own wrapping line under the row. Inside the fixed w-16 ticker column
       // they overflowed onto the extension number on phones (e.g. DEO "3-up +2.3 ATR" over
       // "4.7×"). The short Focus score and E badges stay beside the ticker.
-      const rowChipsHtml = `${restedChipHtml(ticker)}${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${waveChip}${ttChip}${rslChip}${mom40ChipHtml(ticker)}${rsDvolChipHtml(r)}${topRsChipHtml(r)}${stackChipHtml(ticker)}${trendChipHtml(r)}${gapPickChipHtml(r)}${rmvpChipHtml(ticker, opts.rmvpFilter ? state.pickFilters : null, _pF(r.Price), _pF(r.ATR))}${runRankChipHtml(r)}${extChipHtml(ticker)}`;
+      const rowChipsHtml = `${restedChipHtml(ticker)}${leaderHealthChipHtml(ticker)}${emergenceChipHtml(ticker)}${fallenChipHtml(ticker)}${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${waveChip}${ttChip}${rslChip}${mom40ChipHtml(ticker)}${rsDvolChipHtml(r)}${topRsChipHtml(r)}${stackChipHtml(ticker)}${trendChipHtml(r)}${gapPickChipHtml(r)}${rmvpChipHtml(ticker, opts.rmvpFilter ? state.pickFilters : null, _pF(r.Price), _pF(r.ATR))}${runRankChipHtml(r)}${extChipHtml(ticker)}`;
       const rowBorderCls = 'border-b border-slate-700/40 last:border-0';
 
       const rowClick = opts.expandable ? `onclick="__togglePickRow('${key}','${expandKey}')" style="cursor:pointer"` : '';
@@ -18237,6 +18269,659 @@
       const x0 = a < 0 ? 0 : a, x1 = b < 0 ? dates.length - 1 : b;
       return { legFrom: Math.min(x0, x1), legTo: Math.max(x0, x1), lo: it.lo[1], hi: it.hi[1],
         restFrom: it.st === 'running' || r < 0 ? null : r, pct: Math.round((it.leg - 1) * 100), days: it.ld, rest: it.rest, quiet: !!it.quiet, vdu: it.vdu };
+    }
+    // ── LEADER-HEALTH (owner yes, 2026-12-24) ────────────────────────────────────────────────
+    // A top RS leader's first 15% pullback after an RS 90+ closing high (the "break"): its four green flags (the quant-2
+    // tops study's red flags flipped, at that study's own thresholds) beside the red ones, the tops study's signs after the
+    // break, and the tested entry. Read each evening by scripts/leader_health.py → radar `leader_health` (schema 9, also in
+    // radar_waves.json). Facts and tested results only (CLAUDE.md § The app shows facts, not advice).
+    // Numbers: knowledge/leader_greens/card_numbers.json (scripts/leader_greens/card_numbers.py on the study's 4,989 breaks,
+    // knowledge/leader-greens-2026-12.md option 1). Update LEADER_HEALTH_HISTORY when the study is rerun.
+    // by[g] = breaks with g of 4 green flags. nh = new closing high within 120 sessions (breaks with 120 sessions after them),
+    // fin = no new high within 250 (final top), x2 = a 2x leg within 250, rs90 = RS 90+ 63 sessions later, days = median
+    // sessions to a new high. Tested entry (E5): tn trades, r R a trade, md median R, win share, aw / al average win / loss, t3 = without
+    // the best 3, h1 / h2 = 2018–21 / 2022–26, yp of yn years positive, big = share at 10R+, tr / tnn = stop ≤ 0.5 ATR.
+    const LH_MIN_SCHEMA = 9;
+    const LEADER_HEALTH_HISTORY = {"first": "2018", "last": "2026", "events": 4989,
+      "all": {"n": 4989, "md": -1.0, "nh": 0.571, "fin": 0.316, "x2": 0.203, "rs90": 0.355, "days": 59, "tn": 4986, "r": 0.56, "win": 0.35, "aw": 3.54, "al": -1.02, "t3": 0.46, "h1": 0.68, "h2": 0.49, "yp": 9, "yn": 9, "big": 0.02, "tr": 1.26, "tnn": 2631},
+      "by": [{"n": 368, "md": -0.2, "nh": 0.369, "fin": 0.447, "x2": 0.088, "rs90": 0.071, "days": 132, "tn": 368, "r": 0.27, "win": 0.43, "aw": 2.01, "al": -1.08, "t3": 0.18, "h1": 0.15, "h2": 0.35, "yp": 7, "yn": 9, "big": 0.003, "tr": 0.85, "tnn": 201},
+        {"n": 1039, "md": -0.54, "nh": 0.476, "fin": 0.377, "x2": 0.083, "rs90": 0.111, "days": 104, "tn": 1038, "r": 0.35, "win": 0.41, "aw": 2.3, "al": -1.02, "t3": 0.26, "h1": 0.3, "h2": 0.38, "yp": 7, "yn": 9, "big": 0.011, "tr": 0.97, "tnn": 548},
+        {"n": 1060, "md": -1.0, "nh": 0.553, "fin": 0.333, "x2": 0.215, "rs90": 0.315, "days": 65, "tn": 1059, "r": 0.28, "win": 0.34, "aw": 2.82, "al": -1.01, "t3": 0.16, "h1": 0.37, "h2": 0.23, "yp": 6, "yn": 9, "big": 0.016, "tr": 0.79, "tnn": 536},
+        {"n": 1774, "md": -1.0, "nh": 0.633, "fin": 0.269, "x2": 0.269, "rs90": 0.491, "days": 41, "tn": 1773, "r": 0.73, "win": 0.31, "aw": 4.72, "al": -1.03, "t3": 0.48, "h1": 1.22, "h2": 0.49, "yp": 9, "yn": 9, "big": 0.027, "tr": 1.44, "tnn": 947},
+        {"n": 748, "md": -1.0, "nh": 0.704, "fin": 0.187, "x2": 0.331, "rs90": 0.58, "days": 32, "tn": 748, "r": 0.96, "win": 0.31, "aw": 5.23, "al": -1.0, "t3": 0.56, "h1": 0.9, "h2": 0.98, "yp": 6, "yn": 9, "big": 0.032, "tr": 2.08, "tnn": 399}],
+      // 3+ green and a stop within 0.5 ATR, daily bars; hourly = the review's check on 2024–26 hourly bars with the stop
+      // width a trader can see at the fill (the low so far): the study's headline item 2.
+      "tight3": {"r": 1.63, "n": 1346, "h1": 2.39, "h2": 1.31, "yp": 9, "yn": 9, "big": 0.042},
+      "hourly": {"r": 1.36, "n": 462, "daily": 1.98, "walked": 1.68, "less": "15–30%"} };
+    // The quant-2 tops study's readings: knowledge/leader-tops-2026-12.md (its own definitions: "final" = no new high within
+    // 252 sessions of the break AND a fall to 65% of the peak or lower; the card's own "final top" is no new high within 250).
+    // heavyFin / lightFin / heavyYears / dose: 2022–25 breaks by break-day volume ÷ 50-day average, from
+    // knowledge/leader_tops/results/break_events.csv (vol_v50, outcome; doc item 2). rtPts: failed 50-day retest, points over
+    // plain drawdown at the same depth (14.3 / 13.9 by half), u50Pts: 10 straight closes under the 50-day (7.4 / 6.4), both
+    // knowledge/leader_tops/results/timeline_vs_depth_halves.csv (doc item 4); heavyRt: heavy break then a failed retest,
+    // final 67% (2017–21 peaks) / 52% (2022+) (doc item 4). The tops study's weak-group flag used the 10 most-correlated
+    // peers; the card's G4 uses Finviz industry peers (the green-flag study's definition), so G4 is not its exact mirror.
+    const LH_TOPS = { heavyFin: 41, lightFin: 31, heavyYears: '2022–25', dose: [['under 1×', 30], ['1–1.5×', 31], ['1.5–2×', 32], ['2–3×', 38], ['3×+', 45]],
+      rtPts: 14, u50Pts: '7 / 6', heavyRt: [67, 52] };
+    // LEADER_HEALTH_SCORE: the leader-health score study (ours, 2026-12-24; knowledge/leader-greens-2026-12.md § The
+    // leader-health score). LH −2..+3, read at any session's close: +1 close ≥ 10% above the 200-day, +1 industry peers'
+    // median RS ≥ 75, +1 close above the 50-day, −1 close under the 200-day, −1 RS under 80 (scripts/leader_health.py
+    // lh_score; item `sc` tonight, `sb` at the break, `si` the five inputs, `sv` [200-day %, peers' RS, 50-day %], the tested
+    // entry's `se`). Numbers: scripts/leader_greens/lh_score_constant.py from knowledge/leader_greens/lh_score_card_table.json
+    // (a test checks they're equal; rerun it when the study is rerun). Keys are explained in that script: pull = any session
+    // in the pullback (the tested entry is the next session's U&R), brk = the break; lv[score] per level, base = all.
+    const LEADER_HEALTH_SCORE = {"first": "2018", "last": "2026", "version": "2026-12-24", "pull": {"base": {"nh": 0.422, "fin": 0.4444, "x2": 0.17, "rs90": 0.1898, "r": {"n": 163257, "m": 0.57, "md": -1.0, "w": 0.3195, "aw": 4.02, "al": -1.04, "b10": 0.0218, "t1": 0.57, "t3": 0.55, "yp": 8, "yn": 9, "h1": 0.69, "h2": 0.52, "by": {"2018": 0.17, "2019": 0.95, "2020": 1.34, "2021": 0.23, "2022": -0.05, "2023": 0.68, "2024": 0.39, "2025": 1.48, "2026": 0.21}}}, "lv": {"-2": {"rows": 114253, "ev": 2617, "nh": 0.1844, "fin": 0.6436, "x2": 0.1364, "rs90": 0.0475, "r": {"n": 51746, "m": 0.35, "md": -0.4, "w": 0.4184, "aw": 2.19, "al": -0.97, "b10": 0.0069, "t1": 0.35, "t3": 0.34, "yp": 9, "yn": 9, "h1": 0.4, "h2": 0.33, "by": {"2018": 0.19, "2019": 0.71, "2020": 0.51, "2021": 0.22, "2022": 0.22, "2023": 0.41, "2024": 0.4, "2025": 0.5, "2026": 0.23}}, "t60": 0.6, "p": 0.1797}, "-1": {"rows": 68523, "ev": 3207, "nh": 0.328, "fin": 0.5008, "x2": 0.1454, "rs90": 0.0858, "r": {"n": 29524, "m": 0.57, "md": -1.0, "w": 0.3151, "aw": 4.09, "al": -1.05, "b10": 0.0224, "t1": 0.53, "t3": 0.49, "yp": 8, "yn": 9, "h1": 0.61, "h2": 0.54, "by": {"2018": 0.08, "2019": 1.0, "2020": 0.86, "2021": 0.32, "2022": -0.2, "2023": 0.79, "2024": 0.41, "2025": 1.68, "2026": 0.21}}, "t60": 0.8, "p": 0.305}, "0": {"rows": 53800, "ev": 3418, "nh": 0.4934, "fin": 0.3749, "x2": 0.1296, "rs90": 0.1257, "r": {"n": 22679, "m": 0.56, "md": -1.0, "w": 0.2771, "aw": 4.85, "al": -1.08, "b10": 0.0282, "t1": 0.54, "t3": 0.51, "yp": 7, "yn": 9, "h1": 0.67, "h2": 0.49, "by": {"2018": -0.09, "2019": 0.89, "2020": 1.3, "2021": 0.29, "2022": -0.15, "2023": 0.57, "2024": 0.62, "2025": 1.27, "2026": 0.22}}, "t60": 0.74, "p": 0.4789}, "1": {"rows": 61419, "ev": 3777, "nh": 0.5585, "fin": 0.3332, "x2": 0.2096, "rs90": 0.3133, "r": {"n": 26541, "m": 0.57, "md": -1.0, "w": 0.3234, "aw": 3.91, "al": -1.03, "b10": 0.0221, "t1": 0.54, "t3": 0.5, "yp": 8, "yn": 9, "h1": 0.69, "h2": 0.5, "by": {"2018": 0.39, "2019": 1.11, "2020": 1.37, "2021": 0.24, "2022": -0.05, "2023": 0.66, "2024": 0.23, "2025": 1.19, "2026": 0.27}}, "t60": 0.76, "p": 0.5646}, "2": {"rows": 60954, "ev": 3775, "nh": 0.6616, "fin": 0.2463, "x2": 0.2398, "rs90": 0.4134, "r": {"n": 24827, "m": 0.9, "md": -1.0, "w": 0.2058, "aw": 8.57, "al": -1.09, "b10": 0.0379, "t1": 0.85, "t3": 0.78, "yp": 7, "yn": 9, "h1": 1.15, "h2": 0.77, "by": {"2018": 0.25, "2019": 1.4, "2020": 2.79, "2021": -0.03, "2022": -0.46, "2023": 1.1, "2024": 0.35, "2025": 2.21, "2026": 0.27}}, "t60": 0.8, "p": 0.6867}, "3": {"rows": 20114, "ev": 1589, "nh": 0.7572, "fin": 0.1673, "x2": 0.2535, "rs90": 0.4494, "r": {"n": 7940, "m": 1.09, "md": -1.0, "w": 0.1547, "aw": 13.17, "al": -1.12, "b10": 0.0469, "t1": 0.92, "t3": 0.74, "yp": 6, "yn": 9, "h1": 1.26, "h2": 1.02, "by": {"2018": 0.23, "2019": 1.03, "2020": 1.91, "2021": 0.8, "2022": -0.73, "2023": 3.52, "2024": -0.1, "2025": 5.52, "2026": -0.03}}, "t60": 0.88, "p": 0.7934}}, "neg": ["2022", "2024", "2026"]}, "brk": {"base": {"nh": 0.5713, "fin": 0.316, "x2": 0.2029, "rs90": 0.3552, "r": {"n": 4986, "m": 0.56, "md": -1.0, "w": 0.3458, "aw": 3.54, "al": -1.02, "b10": 0.0201, "t1": 0.51, "t3": 0.46, "yp": 9, "yn": 9, "h1": 0.68, "h2": 0.49, "by": {"2018": 0.45, "2019": 0.66, "2020": 1.41, "2021": 0.11, "2022": 0.26, "2023": 0.81, "2024": 0.12, "2025": 0.71, "2026": 0.52}}}, "lv": {"-2": {"rows": 357, "ev": 357, "nh": 0.3017, "fin": 0.4884, "x2": 0.0378, "rs90": 0.0456, "r": {"n": 357, "m": 0.43, "md": -0.36, "w": 0.451, "aw": 2.35, "al": -1.14, "b10": 0.0056, "t1": 0.34, "t3": 0.27, "yp": 7, "yn": 9, "h1": 0.08, "h2": 0.71, "by": {"2018": 0.47, "2019": 0.47, "2020": -0.79, "2021": 0.19, "2022": 0.75, "2023": 1.02, "2024": 0.67, "2025": 0.62, "2026": -0.58}}, "t60": 0.95, "p": 0.2921}, "-1": {"rows": 657, "ev": 657, "nh": 0.4819, "fin": 0.3698, "x2": 0.0932, "rs90": 0.0935, "r": {"n": 656, "m": 0.23, "md": -0.51, "w": 0.4146, "aw": 1.99, "al": -1.01, "b10": 0.0061, "t1": 0.21, "t3": 0.18, "yp": 7, "yn": 9, "h1": 0.09, "h2": 0.34, "by": {"2018": 0.34, "2019": 0.38, "2020": -0.17, "2021": -0.28, "2022": 0.22, "2023": 0.64, "2024": 0.35, "2025": 0.11, "2026": 0.19}}, "t60": 0.48, "p": 0.4663}, "0": {"rows": 614, "ev": 614, "nh": 0.5422, "fin": 0.3522, "x2": 0.115, "rs90": 0.1218, "r": {"n": 614, "m": 0.34, "md": -0.41, "w": 0.4186, "aw": 2.22, "al": -1.02, "b10": 0.0114, "t1": 0.28, "t3": 0.21, "yp": 7, "yn": 9, "h1": 0.49, "h2": 0.24, "by": {"2018": 0.66, "2019": 1.92, "2020": -0.13, "2021": 0.54, "2022": 0.11, "2023": 0.55, "2024": -0.06, "2025": 0.53, "2026": 0.07}}, "t60": 0.98, "p": 0.5068}, "1": {"rows": 1292, "ev": 1292, "nh": 0.5833, "fin": 0.2871, "x2": 0.199, "rs90": 0.3454, "r": {"n": 1291, "m": 0.43, "md": -0.38, "w": 0.4067, "aw": 2.44, "al": -0.95, "b10": 0.0116, "t1": 0.34, "t3": 0.27, "yp": 9, "yn": 9, "h1": 0.42, "h2": 0.44, "by": {"2018": 0.19, "2019": 0.68, "2020": 0.47, "2021": 0.42, "2022": 0.01, "2023": 1.38, "2024": 0.15, "2025": 0.05, "2026": 0.51}}, "t60": 0.72, "p": 0.5611}, "2": {"rows": 1546, "ev": 1546, "nh": 0.6303, "fin": 0.2804, "x2": 0.3107, "rs90": 0.5506, "r": {"n": 1545, "m": 0.67, "md": -1.0, "w": 0.2511, "aw": 5.79, "al": -1.05, "b10": 0.0304, "t1": 0.52, "t3": 0.4, "yp": 6, "yn": 9, "h1": 1.41, "h2": 0.27, "by": {"2018": 0.56, "2019": 0.62, "2020": 3.72, "2021": -0.09, "2022": 0.42, "2023": -0.1, "2024": -0.41, "2025": 0.83, "2026": 0.22}}, "t60": 0.72, "p": 0.6137}, "3": {"rows": 523, "ev": 523, "nh": 0.7219, "fin": 0.1787, "x2": 0.3711, "rs90": 0.627, "r": {"n": 523, "m": 1.29, "md": -1.0, "w": 0.2314, "aw": 9.01, "al": -1.03, "b10": 0.0478, "t1": 1.04, "t3": 0.72, "yp": 6, "yn": 9, "h1": 0.88, "h2": 1.44, "by": {"2018": 1.92, "2019": -0.86, "2020": 1.9, "2021": -0.13, "2022": -0.25, "2023": 3.21, "2024": 2.14, "2025": 2.3, "2026": 1.22}}, "t60": 1.63, "p": 0.7971}}, "neg": ["2019", "2021", "2022"]}, "tape": {"up": {"r3": 1.37, "n3": 6250, "rb": 0.32, "nb": 34029, "auc": 0.721}, "down": {"r3": 0.03, "n3": 1690, "rb": 0.41, "nb": 17717, "auc": 0.708}}, "auc": {"pull": 0.722, "pullG": 0.552, "brk": 0.606, "brkG": 0.607}};
+    // LEADER_HEALTH_STOP_WIDTH (issue #716, STOP-WIDTH-FACT, 2026-12-24): the tested entry's R by stop width (fill minus
+    // stop, in ATR: the item's `ur.sa`), daily bars 2018–26 (knowledge/leader-greens-2026-12.md headline item 2), and the
+    // reviews' reads that the daily width can't give (the hourly cell with the width known at the fill, the 72% of fills
+    // whose low came after the fill, reclaim fills by the width seen at the fill, the Lab's Top 30 list, the account rule).
+    // Generated: scripts/leader_greens/stop_width_numbers.py from knowledge/leader_greens/stop_width.json (a test checks
+    // they're equal). b = width groups (lo inclusive, hi exclusive; big = share at 10R+; h1 / h2 = 2018–21 / 2022–26; yp of
+    // yn years positive); tight / wide = ≤ 0.5 ATR / wider; t3 = 3+ green flags and ≤ 0.5 ATR; after = share of fills that
+    // opened at or above the prior low; reclaim = [group, R, n]; acct = MAR vs a matched flat account; lab = Top 30 R and n.
+    // It doesn't pass rule 15, so the card states it as a tested fact with its weak spots, nothing more.
+    const LEADER_HEALTH_STOP_WIDTH = {"b": [{"lo": 0.1, "hi": 0.25, "r": 2.4, "n": 1020, "big": 0.049, "h1": 2.96, "h2": 2.08, "yp": 9, "yn": 9}, {"lo": 0.25, "hi": 0.5, "r": 0.54, "n": 1611, "big": 0.019, "h1": 0.61, "h2": 0.51, "yp": 9, "yn": 9}, {"lo": 0.5, "hi": 1.0, "r": -0.14, "n": 1756, "big": 0.011, "h1": -0.15, "h2": -0.14, "yp": 3, "yn": 9}, {"lo": 1.0, "hi": null, "r": -0.49, "n": 599, "big": 0.002, "h1": -0.45, "h2": -0.53, "yp": 0, "yn": 9}], "all": {"r": 0.56, "n": 4986}, "tight": {"r": 1.26, "n": 2631}, "wide": {"r": -0.23, "n": 2355}, "t3": {"r": 1.63, "n": 1346, "yp": 9, "yn": 9}, "hourly": {"r": 1.36, "n": 462, "daily": 1.98, "from": "2024", "to": "2026"}, "after": 0.72, "reclaim": [["≤ 0.3", 0.27, 815], ["0.3–0.5", 0.03, 296], ["0.5–0.7", -0.05, 153], ["over 0.7", 0.08, 115]], "rhi": [0.3, 0.5, 0.7, null], "acct": {"all": 0.0, "h2": 0.02}, "lab": {"tight": 0.33, "tn": 5154, "wide": 0.62, "wn": 3986}};
+    const LH_TODAY_SHOWN = 8;      // names per group on Today's card before "Show all"
+    const LH_NEW_SESSIONS = 5;     // Today's "broke 15% lately" group: breaks this many sessions old or newer
+    const LH_LIVE_SMALL = 30;      // under this many decided outcomes the live line says the count is too small to read
+    const LH_FLAG_TEXT = [
+      ['200-day', v => `${Math.abs(v).toFixed(1)}% ${v >= 0 ? 'above' : 'below'} the 200-day`, 'more than 10% above', [10, 1, '>']],
+      ['6-month return', v => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1)}% over 126 sessions`, '+30% or more', [30, 1, '>=']],
+      ['Break-day volume', v => `${v.toFixed(2)}× the 50-day average`, 'under 2×', [2, 2, '<']],
+      ['Industry peers', v => `their median RS ${_lhNum(v)}`, '75 or more', [75, 1, '>=']],
+    ];
+    // Pure: " (just over)" / " (just under)" when the shown value rounds onto its threshold but the mark (read on the
+    // unrounded value) says the other side, so ✓ / ✗ never contradicts the number. edge = [threshold, decimals, test].
+    function _lhEdge(v, on, edge) {
+      if (v == null || on == null || !edge || Number(Number(v).toFixed(edge[1])) !== edge[0]) return '';
+      const [, , op] = edge;
+      if (op === '>' && on === 1) return ' (just over)';
+      if ((op === '>=' && on === 0) || (op === '<' && on === 1)) return ' (just under)';
+      return '';
+    }
+    let _lhAll = false;
+    function leaderHealthData(data) {
+      return data && data.schema >= LH_MIN_SCHEMA && data.leader_health && data.leader_health.items ? data.leader_health : null;
+    }
+    function leaderHealthRadar() { return leaderHealthData(state.radarWaves) || leaderHealthData(state.radarData); }
+    function _lhKey(t) { return String(t || '').toUpperCase().replace(/\./g, '-'); }
+    function leaderHealthItemFor(data, ticker) {
+      const b = leaderHealthData(data);
+      return b && ticker ? b.items[_lhKey(ticker)] || null : null;
+    }
+    function leaderHealthGoneFor(data, ticker) {
+      const b = leaderHealthData(data);
+      return b && b.gone && ticker ? b.gone[_lhKey(ticker)] || null : null;
+    }
+    function _lhPct(x) { return Math.round(x * 100) + '%'; }
+    function _lhR(v) { return v == null ? '—' : (v < 0 ? '−' : '+') + Math.abs(v).toFixed(2) + 'R'; }
+    function _lhN(n) { return Number(n).toLocaleString('en-US'); }
+    // Pure: "median −0.20R", and "so the typical trade lost about 1R" only where the median says so (≤ LH_LOST_1R_MEDIAN).
+    const LH_LOST_1R_MEDIAN = -0.9;
+    function _lhMed(md) { return md == null ? '' : `median ${_lhR(md)}${md <= LH_LOST_1R_MEDIAN ? ', so the typical trade lost about 1R' : ''}`; }
+    // Pure: a number as read, whole or with one decimal (so 9.6 never shows as "10" beside a 10 threshold).
+    function _lhNum(v) { return Number.isInteger(v) ? String(v) : v.toFixed(1); }
+    // fmt(value, on): `on` is the input as the nightly job read it (1/0), so the words never contradict the ✓ / ✗ when a
+    // value rounds onto its threshold (values carry one decimal).
+    const LH_SCORE_INPUTS = [
+      [(v, on) => v == null ? '200-day: no read' : `${Math.abs(v).toFixed(1)}% ${v >= 0 ? 'above' : 'below'} the 200-day${_lhEdge(v, on, [10, 1, '>='])}`, '+1 when 10% or more above'],
+      [(v, on) => v == null ? 'industry peers: no read' : `industry peers' median RS ${_lhNum(v)}${_lhEdge(v, on, [75, 1, '>='])}`, '+1 when 75 or more'],
+      [(v, on) => v == null ? '50-day: no read' : `${Math.abs(v).toFixed(1)}% ${(on == null ? v > 0 : on === 1) ? 'above' : 'below'} the 50-day`, '+1 when above'],
+      [(v, on) => v == null ? '200-day: no read' : `${(on == null ? v < 0 : on === 1) ? 'under' : 'not under'} the 200-day`, '−1 when under'],
+      [v => v == null ? 'RS: no read' : `RS ${v}`, '−1 when under 80'],
+    ];
+    function _lhSc(x) { return x == null ? '—' : (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x); }
+    function _lhLv(moment, x) { return LEADER_HEALTH_SCORE[moment].lv[String(x)] || null; }
+    // Pure: the five inputs tonight as ✓ / ✗ rows with their points (neutral colours).
+    function leaderHealthInputsHtml(it) {
+      const vals = [it.sv && it.sv[0], it.sv && it.sv[1], it.sv && it.sv[2], it.sv && it.sv[0], it.rs];
+      return LH_SCORE_INPUTS.map(([fmt, rule], i) => {
+        const on = it.si ? it.si[i] : null;
+        return `<div class="lh-in flex gap-1.5 leading-snug" data-in="${i + 1}" data-on="${on == null ? 'na' : on}"><span class="w-3 text-center">${on === 1 ? '✓' : on === 0 ? '✗' : '·'}</span><span>${escapeHtml(fmt(vals[i] == null ? null : vals[i], on))} <span class="text-slate-500">(${rule})</span></span></div>`;
+      }).join('');
+    }
+    // Pure: the per-level table during the pullback, this name's level in bold.
+    function leaderHealthScoreTableHtml(sc) {
+      const S = LEADER_HEALTH_SCORE.pull;
+      const tr = (k, b, cls) => `<tr class="${cls}"><td class="pr-2">${k}</td><td class="pr-2 text-right">${_lhN(b.rows)}</td><td class="pr-2 text-right">${_lhPct(b.nh)}</td><td class="pr-2 text-right">${_lhPct(b.fin)}</td><td class="pr-2 text-right">${_lhPct(b.rs90)}</td><td class="text-right">${_lhR(b.r.m)}</td></tr>`;
+      const all = { ...S.base, rows: Object.values(S.lv).reduce((a, b) => a + b.rows, 0) };
+      return `<table class="lh-sc-table w-full text-[0.6rem] mt-1 tabular-nums"><thead class="text-slate-500"><tr><th class="text-left font-normal">Score</th><th class="text-right font-normal">Sessions</th><th class="text-right font-normal">New high ≤ 120</th><th class="text-right font-normal">Final top</th><th class="text-right font-normal">RS 90+ 3 mo later</th><th class="text-right font-normal">Next-session R</th></tr></thead>
+        <tbody>${['3', '2', '1', '0', '-1', '-2'].map(k => tr(_lhSc(+k), S.lv[k], +k === sc ? 'lh-sc-on font-bold text-slate-100' : 'text-slate-400')).join('')}${tr('All', all, 'text-slate-300 border-t border-slate-700')}</tbody></table>`;
+    }
+    // Pure: where the score is weak, in plain words (the score study's own failures).
+    function leaderHealthScoreWeakHtml() {
+      const S = LEADER_HEALTH_SCORE, T = S.tape, b = S.brk.lv;
+      const yrs = S.pull.neg.join(', ').replace(/, ([^,]*)$/, ' and $1');
+      return `<div class="lh-sc-weak text-slate-400">Where it's weak: with QQQ under its 200-day, sessions at +3 made ${_lhR(T.down.r3)} a trade (${_lhN(T.down.n3)} trades) against ${_lhR(T.up.r3)} with QQQ above it (${_lhN(T.up.n3)}); the new-high ranking held in both. +3 made less R than −2 in ${S.pull.neg.length} of ${S.pull.lv['3'].r.yn} years (${yrs}). At the break, R by score is not in order below +3 (${['-2', '-1', '0', '1', '2', '3'].map(k => `${_lhSc(+k)} ${_lhR(b[k].r.m)}`).join(', ')}). The score was picked on these same years; the live record below is its first fresh test.</div>`;
+    }
+    // Pure: the score block on the card: now and at the break, the inputs, the tested rates for tonight's level beside all
+    // sessions, the next-session tested entry's payoff shape, halves and years, the level table and the weak spots.
+    // '' when the item has no score (an older radar file).
+    function leaderHealthScoreHtml(it) {
+      const S = LEADER_HEALTH_SCORE;
+      if (!S || !it || typeof it.sc !== 'number') return '';
+      const L = _lhLv('pull', it.sc), B = S.pull.base;
+      if (!L) return '';
+      const r = L.r, a = B.r, sb = typeof it.sb === 'number' ? _lhLv('brk', it.sb) : null, ba = S.brk.base;
+      const atBreak = sb ? `<div>At the break it scored <b>${_lhSc(it.sb)}</b>. Breaks that scored ${_lhSc(it.sb)}: ${_lhN(sb.ev)}; a new high within 120 sessions ${_lhPct(sb.nh)} (all breaks ${_lhPct(ba.nh)}), final top ${_lhPct(sb.fin)} (all ${_lhPct(ba.fin)}); the tested entry (first U&R within 40 sessions) ${_lhR(sb.r.m)} a trade over ${_lhN(sb.r.n)} (all ${_lhR(ba.r.m)}), ${_lhPct(sb.r.w)} won, without the best 3 ${_lhR(sb.r.t3)}.</div>` : '';
+      return `<div class="lh-score mt-1.5 space-y-1 text-slate-300" data-score="${it.sc}">
+          <div class="text-slate-400 font-semibold">Health score now <b class="text-slate-100">${_lhSc(it.sc)}</b>${typeof it.sb === 'number' ? ` (at the break ${_lhSc(it.sb)})` : ''} · range −2 to +3, re-read every close ${guideInfoBtn('leader_health_score')}</div>
+          <div class="space-y-0.5">${leaderHealthInputsHtml(it)}</div>
+          <div>Sessions at <b>${_lhSc(it.sc)}</b> in a leader's 15% pullback, ${S.first}–${S.last} (${_lhN(L.rows)} sessions, ${_lhN(L.ev)} breaks): a new closing high within 120 sessions <b>${_lhPct(L.nh)}</b> (all sessions ${_lhPct(B.nh)}; fitted each year on earlier years only: ${_lhPct(L.p)}). Final top (no new high within 250) <b>${_lhPct(L.fin)}</b> (all ${_lhPct(B.fin)}). RS 90+ three months later ${_lhPct(L.rs90)} (all ${_lhPct(B.rs90)}); a 2× leg within a year ${_lhPct(L.x2)} (all ${_lhPct(B.x2)}).</div>
+          <div>The tested entry the next session (U&R of the prior-day low, stop 0.1 ATR under that day's low, exit a close under the 50-day): <b>${_lhR(r.m)} a trade</b> over ${_lhN(r.n)} trades (all sessions ${_lhR(a.m)}); ${_lhMed(r.md)}. ${_lhPct(r.w)} won, ${_lhR(r.aw)} on average; the rest ${_lhR(r.al)}. ${(r.b10 * 100).toFixed(1)}% ran to 10R+. Without the best 3 trades ${_lhR(r.t3)}. Halves ${_lhR(r.h1)} (2018–21) / ${_lhR(r.h2)} (2022–26); ${r.yp} of ${r.yn} years positive. With a 60-session exit instead: ${_lhR(L.t60)}. <span class="text-slate-400">Daily bars; hourly checks read U&R results about ${LEADER_HEALTH_HISTORY.hourly.less} lower.</span></div>
+          ${atBreak}
+          ${leaderHealthScoreTableHtml(it.sc)}
+          ${leaderHealthScoreWeakHtml()}
+          <button class="tap underline text-[0.6rem] text-slate-500 hover:text-slate-300" onclick="event.stopPropagation();openLab('leader-health-score')">Score study → Lab</button>
+        </div>`;
+    }
+    // Pure: chip on Picks rows. '' without an item.
+    function leaderHealthChipHtml(ticker) {
+      const it = leaderHealthItemFor(state.radarWaves, ticker) || leaderHealthItemFor(state.radarData, ticker);
+      if (!it) return '';
+      const H = LEADER_HEALTH_HISTORY.by[it.n] || {};
+      const L = typeof it.sc === 'number' ? _lhLv('pull', it.sc) : null, B = LEADER_HEALTH_SCORE.pull.base;
+      const sc = L ? ` Health score ${_lhSc(it.sc)}: sessions at that score made a new high within 120 sessions ${_lhPct(L.nh)} (all ${_lhPct(B.nh)}).` : '';
+      const tip = `${Math.abs(it.dep).toFixed(0)}% under its ${_rlDay(it.pk[0])} closing high; broke 15% on ${_rlDay(it.bd)}.${sc} ${it.n} of 4 green flags, ${4 - it.n} red. Breaks with ${it.n} green, ${LEADER_HEALTH_HISTORY.first}–${LEADER_HEALTH_HISTORY.last}: a new high within 120 sessions ${_lhPct(H.nh)} (all breaks ${_lhPct(LEADER_HEALTH_HISTORY.all.nh)}). Tap the row for the card.`;
+      return `<span class="pick-lh-chip inline-flex items-center gap-1 text-[0.6rem] leading-none px-2 py-1 rounded-full border font-semibold ml-1 bg-slate-800 border-slate-600 text-slate-300" data-greens="${it.n}"${L ? ` data-score="${it.sc}"` : ''} title="${escapeHtml(tip)}">↘ 15% pullback${L ? ` · health ${_lhSc(it.sc)}` : ''} · ${it.n}/4 green</span>`;
+    }
+    // Pure: the tiny marker in a Leaders chip ('' without an item).
+    function leaderHealthMark(sym) {
+      const it = leaderHealthItemFor(state.radarData, sym) || leaderHealthItemFor(state.radarWaves, sym);
+      return it ? `<span class="lh-mark text-slate-400" title="In a 15% pullback: ${it.n} of 4 green flags${typeof it.sc === 'number' ? `, health score ${_lhSc(it.sc)}` : ''}">↘${it.n}</span>` : '';
+    }
+    // Pure: the four flags as ✓ / ✗ rows (neutral colours: the result line says what each count did).
+    function leaderHealthFlagsHtml(it) {
+      return LH_FLAG_TEXT.map(([name, fmt, need, edge], i) => {
+        const g = it.g ? it.g[i] : null, v = it.v ? it.v[i] : null;
+        const val = v == null ? 'no read' : fmt(v) + _lhEdge(v, g, edge);
+        const mark = g === 1 ? '✓' : g === 0 ? '✗' : '·';
+        const word = g === 1 ? 'green' : g === 0 ? 'red' : 'no read, counted as not green';
+        return `<div class="lh-flag flex gap-1.5 leading-snug" data-flag="${i + 1}" data-g="${g == null ? 'na' : g}"><span class="w-3 text-center">${mark}</span><span>${name}: ${escapeHtml(val)} <span class="text-slate-500">(green: ${need}; ${word})</span></span></div>`;
+      }).join('');
+    }
+    // Pure: the tops study's signs after the break that this name shows (heavy break, failed retest, 10 closes under).
+    function leaderHealthAfterHtml(it) {
+      const T = LH_TOPS, out = [];
+      if (it.heavy === 1) out.push(`<b>Heavy-volume break</b> (${it.v[2].toFixed(2)}× the 50-day average). In the tops study the break was the final top ${T.heavyFin}% of the time after a break on 2× or more, against ${T.lightFin}% for lighter ones (${T.heavyYears}); by volume: ${T.dose.map(([k, p]) => `${k} ${p}%`).join(', ')}.`);
+      if (it.rt) out.push(`<b>Failed 50-day retest</b> on ${_rlDay(it.rt)}: after 5+ closes under the 50-day, a high within 1% of it and a close under it. In the tops study that added ${T.rtPts} points to the final-top rate over the same depth without it, in both halves${it.heavy === 1 ? `; after a heavy-volume break, ${T.heavyRt[0]}% (2017–21) and ${T.heavyRt[1]}% (2022+) were final tops` : ''}.`);
+      if (it.u50) out.push(`<b>10 closes in a row under the 50-day</b> (the 10th on ${_rlDay(it.u50)}). In the tops study: ${T.u50Pts} points more final tops (each half) than the same depth without it.`);
+      if (!out.length) return `<div class="lh-after text-slate-400">None of the tops study's later signs so far: no heavy-volume break, no failed 50-day retest, no 10 closes in a row under the 50-day (${it.cu} close${it.cu === 1 ? '' : 's'} under it since the break).</div>`;
+      return `<div class="lh-after space-y-0.5 text-slate-300">${out.map(t => `<div class="flex gap-1.5"><span class="text-slate-500">›</span><span>${t}</span></div>`).join('')}<div class="lh-tops-def text-[0.6rem] text-slate-500">The tops study's "final top": no new high within 252 sessions and a fall to 65% of the peak or lower (the card's own final top: no new high within 250).</div></div>`;
+    }
+    // Pure: the tested entry's state for this break, in plain words (the levels are what was tested, not instructions).
+    function leaderHealthEntryHtml(it) {
+      const u = it.ur || {}, x = Number.isFinite(it.s50) ? ` (${_rlPx(it.s50)} at the last close)` : '';
+      const how = 'the first session within 40 of the break that dips under the prior day\'s low and trades back up to it, filled at that low; stop 0.1 ATR under that session\'s low; exit a close under the 50-day';
+      if (u.st === 'watch') return `<b>Tested entry</b>: ${how}. Not triggered yet; ${u.left} session${u.left === 1 ? '' : 's'} left. For the next session the prior-day low is <b>${_rlPx(u.lv)}</b>; the 50-day${x}.`;
+      if (u.st === 'none') return `<b>Tested entry</b>: ${how}. No such session came in the 40 after the break.`;
+      if (!u.d) return '';
+      const fill = `filled ${_rlDay(u.d)} at <b>${_rlPx(u.e)}</b>, stop <b>${_rlPx(u.s)}</b>${u.sa != null ? ` (${u.sa.toFixed(2)} ATR under the fill)` : ''}`;
+      if (u.st === 'open') return `<b>Tested entry triggered</b>: ${fill}. Still open: ${_lhR(u.r)} at the last close. Tested exit: a close under the 50-day${x}.`;
+      return `<b>Tested entry</b>: ${fill}. ${u.st === 'stopped' ? `Stopped ${_rlDay(u.x)}` : `Closed under the 50-day ${_rlDay(u.x)}`}: ${_lhR(u.r)}.`;
+    }
+    // Pure: the stop-width result under the tested entry (issue #716). Leads with the reads that know the width at the fill
+    // (the hourly cell; this fill's group in the reclaim split by the width seen at the fill, `ur.sf`; the account test; the
+    // Lab's Top 30), then the daily table under its own subhead, plain (no bold lead, no highlighted row: the daily read takes
+    // the width from the day's whole low, which flatters tight stops). Ours, 2026-12-25 review. Tested facts only: no colour
+    // by sign, no instruction. '' when no entry can come (window passed) or there's no constant.
+    function _lhSwLabel(g) { return g.hi == null ? `${g.lo}+ ATR` : `${g.lo}–${g.hi} ATR`; }
+    function leaderHealthStopWidthHtml(it) {
+      const W = LEADER_HEALTH_STOP_WIDTH, u = (it && it.ur) || {};
+      if (!W || !u.st || u.st === 'none') return '';
+      const num = v => typeof v === 'number' && Number.isFinite(v) ? v : null;
+      const sa = num(u.sa), sf = num(u.sf);
+      const k = sa == null ? -1 : W.b.findIndex(g => sa >= g.lo && (g.hi == null || sa < g.hi));
+      const rhi = W.rhi || [0.3, 0.5, 0.7, null];
+      const fk = sf == null ? -1 : rhi.findIndex(h => h == null || sf <= h);
+      const rc = W.reclaim.map(([lab, r, n], i) => { const t = `${_lhR(r)} (${lab} ATR, ${_lhN(n)})`; return i === fk ? `<b class="text-slate-100">${t}</b>` : t; }).join(', ');
+      const fill = u.st === 'watch' ? 'The width (fill minus stop, in ATR) is known once it fills.'
+        : fk >= 0 ? `This fill's day opened under the prior low; the width seen at the fill (prior low − open + 0.1 ATR) was <b>${sf.toFixed(2)} ATR</b>, in the ${W.reclaim[fk][0]} ATR group: <b>${_lhR(W.reclaim[fk][1])} a trade</b> over ${_lhN(W.reclaim[fk][2])} such fills.`
+        : u.ou === 0 ? "This fill's day opened at or above the prior low, so the day's low, and with it the stop width, came after the fill: the width wasn't known at the fill. The split below covers fills whose day opened under the prior low."
+        : sa != null ? 'No width-at-the-fill read for this fill (the radar file predates it).'
+        : 'No stop width was read for this fill.';
+      const ac = v => (v < 0 ? '−' : '+') + Math.abs(v).toFixed(2);
+      const tr = (x, i) => `<tr class="text-slate-400" data-sw="${i}"><td class="pr-2">${_lhSwLabel(x)}</td><td class="pr-2 text-right">${_lhN(x.n)}</td><td class="pr-2 text-right">${_lhR(x.r)}</td><td class="pr-2 text-right">${(x.big * 100).toFixed(1)}%</td><td class="pr-2 text-right">${_lhR(x.h1)} / ${_lhR(x.h2)}</td><td class="text-right">${x.yp} of ${x.yn}</td></tr>`;
+      const daily = k >= 0 ? `This fill reads ${sa.toFixed(2)} ATR on daily bars (${_lhSwLabel(W.b[k])}). ` : sa != null ? `This fill reads ${sa.toFixed(2)} ATR on daily bars, outside the tested groups. ` : '';
+      return `<div class="lh-sw mt-1 space-y-1 text-slate-300" data-group="${k}" data-fill-group="${fk}">
+          <div class="text-slate-400 font-semibold">Stop width, tested with the width known at the fill</div>
+          <div class="lh-sw-fill">${fill}</div>
+          <div class="lh-sw-hourly">Hourly bars, ${W.hourly.from}–${String(W.hourly.to).slice(2)}, with the width a trader could see at the fill: 3+ green and the stop within 0.5 ATR made <b>${_lhR(W.hourly.r)} a trade</b> (${_lhN(W.hourly.n)} trades), against ${_lhR(W.hourly.daily)} on daily bars on the same dates.</div>
+          <div class="lh-sw-rc">Fills whose day opened under the prior low, by the width seen at the fill: ${rc}.</div>
+          <div class="lh-sw-acct">An account sized on the width known at the fill (more risk on the tighter stops) made the same return per drawdown as a flat one at the same average risk: MAR gap ${ac(W.acct.all)} all years, ${ac(W.acct.h2)} since 2022. On the Lab's Top 30 U&R list, bought at the close with the stop known at entry, it reverses: stops within 0.5 ATR made ${_lhR(W.lab.tight)} (${_lhN(W.lab.tn)}) against ${_lhR(W.lab.wide)} wider (${_lhN(W.lab.wn)}).</div>
+          <div class="lh-sw-daily-head text-slate-400 font-semibold mt-1">Daily bars (width read from the day's whole low, which flatters tight stops), 2018–26</div>
+          <div class="lh-sw-caveat text-slate-400">${daily}On ${_lhPct(W.after)} of fills the day opened at or above the prior low, so the low, and with it the width, came after the fill, and the daily read can't stop out on the fill day.</div>
+          <table class="lh-sw-table w-full text-[0.6rem] tabular-nums"><thead class="text-slate-500"><tr><th class="text-left font-normal">Stop width</th><th class="text-right font-normal">Trades</th><th class="text-right font-normal">R a trade</th><th class="text-right font-normal">10R+</th><th class="text-right font-normal">2018–21 / 2022–26</th><th class="text-right font-normal">Years +</th></tr></thead>
+            <tbody>${W.b.map(tr).join('')}</tbody></table>
+          <div class="text-slate-400">Within 0.5 ATR ${_lhR(W.tight.r)} a trade (${_lhN(W.tight.n)} trades), wider ${_lhR(W.wide.r)} (${_lhN(W.wide.n)}); all widths ${_lhR(W.all.r)} (${_lhN(W.all.n)}). With 3+ green flags and within 0.5 ATR: ${_lhR(W.t3.r)} (${_lhN(W.t3.n)} trades, ${W.t3.yp} of ${W.t3.yn} years positive).</div>
+          <div class="lh-sw-bar text-slate-400">Not past the app's bar for study results (rule 15). It misses the noise floor: the account test above shows no gain in return per drawdown. It misses the look-ahead rule: the daily split rests on the day's low, known only at the close. And it doesn't hold on a second list: on the Lab's Top 30 it reverses. Shown as a tested result, nothing more.</div>
+        </div>`;
+    }
+    // Pure: per-count table of the tested results, this name's count in bold.
+    function leaderHealthTableHtml(n) {
+      const H = LEADER_HEALTH_HISTORY;
+      const tr = (k, b, cls) => `<tr class="${cls}"><td class="pr-2">${k}</td><td class="pr-2 text-right">${_lhN(b.n)}</td><td class="pr-2 text-right">${_lhPct(b.nh)}</td><td class="pr-2 text-right">${_lhPct(b.fin)}</td><td class="pr-2 text-right">${_lhPct(b.x2)}</td><td class="pr-2 text-right">${_lhPct(b.rs90)}</td><td class="text-right">${_lhR(b.r)}</td></tr>`;
+      return `<table class="lh-table w-full text-[0.6rem] mt-1 tabular-nums"><thead class="text-slate-500"><tr><th class="text-left font-normal">Green</th><th class="text-right font-normal">Breaks</th><th class="text-right font-normal">New high ≤ 120</th><th class="text-right font-normal">Final top</th><th class="text-right font-normal">2× leg</th><th class="text-right font-normal">RS 90+ 3 mo later</th><th class="text-right font-normal">Entry R</th></tr></thead>
+        <tbody>${H.by.map((b, k) => tr(`${k} of 4`, b, k === n ? 'lh-row-on font-bold text-slate-100' : 'text-slate-400')).join('')}${tr('All', H.all, 'text-slate-300 border-t border-slate-700')}</tbody></table>`;
+    }
+    // Pure: the history block for a green count: path results beside all breaks, then the tested entry's payoff shape.
+    // sw: the stop-width block is on the card (the pointer to it shows only then).
+    function leaderHealthHistoryHtml(n, sw) {
+      const H = LEADER_HEALTH_HISTORY, b = H.by[n], a = H.all, Q = H.hourly;
+      if (!b) return '';
+      return `<div class="lh-hist space-y-1 text-slate-300">
+          <div>Breaks with <b>${n} of 4 green</b>, ${H.first}–${H.last}: <b>${_lhN(b.n)}</b>. A new closing high within 120 sessions <b>${_lhPct(b.nh)}</b> (all breaks ${_lhPct(a.nh)}), a median ${b.days} sessions to get there (all ${a.days}). The break was the final top (no new high within 250) <b>${_lhPct(b.fin)}</b> (all ${_lhPct(a.fin)}). A 2× leg within a year ${_lhPct(b.x2)} (all ${_lhPct(a.x2)}); RS 90+ three months later ${_lhPct(b.rs90)} (all ${_lhPct(a.rs90)}).</div>
+          <div>The tested entry on those breaks: <b>${_lhR(b.r)} a trade</b> over ${_lhN(b.tn)} trades (all breaks ${_lhR(a.r)}); ${_lhMed(b.md)}. ${_lhPct(b.win)} won, ${_lhR(b.aw)} on average; the rest ${_lhR(b.al)}. ${(b.big * 100).toFixed(1)}% ran to 10R+. Without the best 3 trades ${_lhR(b.t3)}. Halves ${_lhR(b.h1)} (2018–21) / ${_lhR(b.h2)} (2022–26); ${b.yp} of ${b.yn} years positive.</div>
+          <div>By stop width: with the stop within 0.5 ATR of the fill, ${n} green made ${_lhR(b.tr)} (${_lhN(b.tnn)} trades), all breaks ${_lhR(a.tr)}. <span class="text-slate-400">Daily bars, which read the width from the whole entry day's low; on hourly bars the 3+ green cell reads about ${Q.less} less than the daily read${sw ? ' (Stop width, above)' : ''}.</span></div>
+          ${leaderHealthTableHtml(n)}
+        </div>`;
+    }
+    // Pure: a name that left the list in the last 5 sessions.
+    function leaderHealthGoneHtml(g) {
+      if (!g) return '';
+      const why = g.why === 'resumed' ? `closed above its old high on ${_rlDay(g.day)}` : '126 sessions passed since the break with no new closing high';
+      return `<div class="lh-gone mt-2 pt-2 border-t border-slate-700/50 text-slate-400"><div class="font-semibold text-slate-300">↘ Left the 15% pullback list ${guideInfoBtn('leader_health')}</div>
+          <div class="leading-snug">Broke 15% on ${_rlDay(g.bd)} with ${g.n} of 4 green flags${typeof g.sb === 'number' ? ` (health score ${_lhSc(g.sb)} at the break, ${_lhSc(g.sl)} when last listed)` : ''}; ${why}. Last listed ${_rlDay(g.last)}.</div></div>`;
+    }
+    // The card: expanded Picks row and Lookup. '' without an item (or the gone line).
+    function leaderHealthCardHtml(ticker) {
+      const it = leaderHealthItemFor(state.radarWaves, ticker) || leaderHealthItemFor(state.radarData, ticker);
+      const b = leaderHealthRadar();
+      if (!it) return leaderHealthGoneHtml(leaderHealthGoneFor(state.radarWaves, ticker) || leaderHealthGoneFor(state.radarData, ticker));
+      const swHtml = leaderHealthStopWidthHtml(it);
+      return `<div class="lh-card mt-2 pt-2 border-t border-slate-700/50" data-greens="${it.n}">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="font-semibold text-slate-200">↘ Leader in a 15% pullback ${guideInfoBtn('leader_health')}</span>
+            <span class="text-[0.6rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-200">${typeof it.sc === 'number' ? `health ${_lhSc(it.sc)} · ` : ''}${it.n} green · ${4 - it.n} red</span>
+          </div>
+          <div class="text-slate-300 leading-snug">Closed at an RS 90+ high, peaked at <b>${_rlPx(it.pk[1])}</b> on ${_rlDay(it.pk[0])}, and broke 15% under it on <b>${_rlDay(it.bd)}</b> (${it.ses === 0 ? 'at the last close' : `${it.ses} session${it.ses === 1 ? '' : 's'} ago`}). Now ${Math.abs(it.dep).toFixed(1)}% under that high${it.rs != null ? `, RS ${it.rs}` : ''}.</div>
+          ${leaderHealthScoreHtml(it)}
+          <div class="lh-flags mt-1.5 space-y-0.5 text-slate-300"><div class="text-slate-400 font-semibold">Green flags at the break (red = the same four from the other side)</div>${leaderHealthFlagsHtml(it)}</div>
+          <div class="mt-1.5"><div class="text-slate-400 font-semibold">Since the break (tops study's signs)</div>${leaderHealthAfterHtml(it)}</div>
+          <div class="lh-entry mt-1.5 text-slate-300 leading-snug">${leaderHealthEntryHtml(it)}</div>
+          ${swHtml}
+          <div class="mt-1.5"><div class="text-slate-400 font-semibold">Breaks like this, ${LEADER_HEALTH_HISTORY.first}–${LEADER_HEALTH_HISTORY.last}</div>${leaderHealthHistoryHtml(it.n, !!swHtml)}</div>
+          ${leaderHealthLiveHtml(b && b.live, b && b.rules, it.sb)}
+          <div class="text-[0.6rem] text-slate-500 mt-1">Backtest on today's member lists (names that died are missing), every break counted, 0.02 ATR slippage a side. Past results, not a forecast; it says nothing about size. Radar ${b ? _rlDay(b.date) : ''} close.
+            <button class="tap underline hover:text-slate-300" onclick="event.stopPropagation();openLab('leader-greens')">Full study → Lab</button></div>
+        </div>`;
+    }
+    // Pure: the live record line ("Live record from …"), plain about a small n. A new high is known the day it comes but a miss
+    // only after 120 sessions, so the rate quoted beside the backtest counts only breaks with 120 sessions behind them
+    // (n_full / hit_full, as the backtest counts); younger breaks show as a plain count of new highs so far.
+    function leaderHealthLiveHtml(live, rules, sb) {
+      const from = (live && live.from) || (rules && rules.live_from);
+      const since = rules && rules.live_from ? _rlDay(rules.live_from) : from ? _rlDay(from) : 'Dec 21';
+      const why = "sessions after the backtest's last bar, Dec 18";
+      if (!live || !live.breaks) return `<div class="lh-live text-[0.65rem] text-slate-400 mt-1.5">Live record from ${since} (${why}): every break is logged and scored as it plays out. None yet.</div>`;
+      const by = Object.values(live.by || {});
+      const sum = k => by.reduce((s, g) => s + (g[k] || 0), 0);
+      const hit = sum('hit'), open = sum('open'), nf = sum('n_full'), hf = sum('hit_full');
+      const c = (live.trades && live.trades.closed) || { n: 0 }, o = live.trades ? live.trades.open : 0;
+      const small = nf < LH_LIVE_SMALL || c.n < LH_LIVE_SMALL;
+      const so = `${hit} made a new high so far${open ? ` (${open} still inside their 120 sessions)` : ''}`;
+      const nh = nf ? `of the ${nf} with 120 sessions behind them, ${hf} made a new high in time (${_lhPct(hf / nf)}; backtest ${_lhPct(LEADER_HEALTH_HISTORY.all.nh)})` : `none has 120 sessions behind it yet (backtest: ${_lhPct(LEADER_HEALTH_HISTORY.all.nh)} made a new high within 120 sessions)`;
+      const tr = c.n ? `tested trades closed: ${c.n}, ${_lhR(c.mean)} a trade, ${_lhPct(c.win)} won, ${Math.round((c.share_10r || 0) * c.n)} at 10R+ (backtest ${_lhR(LEADER_HEALTH_HISTORY.all.r)}, ${_lhPct(LEADER_HEALTH_HISTORY.all.win)} won, ${(LEADER_HEALTH_HISTORY.all.big * 100).toFixed(0)}% at 10R+)` : 'no tested trade closed yet';
+      const g = typeof sb === 'number' && live.by_lh ? live.by_lh[String(sb)] : null, gb = typeof sb === 'number' ? _lhLv('brk', sb) : null;
+      const gf = g ? g.n_full || 0 : 0;
+      const lv = g && gb ? ` Breaks that scored ${_lhSc(sb)} at the break: ${g.n}; ${g.hit} made a new high so far; ${gf ? `of the ${gf} with 120 sessions behind them, ${g.hit_full || 0} in time (${_lhPct((g.hit_full || 0) / gf)}; backtest ${_lhPct(gb.nh)})` : `none has 120 sessions behind it yet (backtest ${_lhPct(gb.nh)})`}.` : '';
+      return `<div class="lh-live text-[0.65rem] text-slate-300 mt-1.5 leading-snug">Live record from ${since} (${why}): <b>${live.breaks}</b> break${live.breaks === 1 ? '' : 's'}; ${so}; ${nh}. ${tr}${o ? `; ${o} open` : ''}.${lv}${small ? ' <span class="text-amber-300">Too few to read yet: these are early counts, not a result.</span>' : ''}</div>`;
+    }
+    // Pure: Today's card from the radar block.
+    function leaderHealthTodayHtml(b, showAll) {
+      if (!b) return '';
+      const items = Object.entries(b.items || {}), H = LEADER_HEALTH_HISTORY, S = LEADER_HEALTH_SCORE;
+      const byN = [4, 3, 2, 1, 0].map(k => [k, items.filter(([, it]) => it.n === k).length]);
+      const hasSc = items.some(([, it]) => typeof it.sc === 'number');
+      const bySc = [3, 2, 1, 0, -1, -2].map(k => [k, items.filter(([, it]) => it.sc === k).length]);
+      const order = (a, c) => ((c[1].sc ?? -9) - (a[1].sc ?? -9)) || (c[1].n - a[1].n) || (a[1].ses - c[1].ses) || (a[0] < c[0] ? -1 : 1);
+      const fresh = items.filter(([, it]) => it.ses < LH_NEW_SESSIONS).sort(order);
+      const trig = items.filter(([, it]) => it.ur && it.ur.d === b.date).sort(order);
+      const watch = items.filter(([, it]) => it.ur && it.ur.st === 'watch' && it.ses >= LH_NEW_SESSIONS).sort(order);
+      const chip = ([t, it]) => `<button class="today-lh-name tap inline-flex items-center gap-1 text-[0.65rem] px-2 py-1 rounded-full border border-slate-600 bg-slate-800 text-slate-300" data-sym="${escapeHtml(t)}"><b>${escapeHtml(t)}</b> <span class="opacity-80">${typeof it.sc === 'number' ? `${_lhSc(it.sc)} · ` : ''}${it.n}/4 · −${Math.abs(it.dep).toFixed(0)}%${it.heavy === 1 ? ' · heavy' : ''}</span></button>`;
+      const group = (title, rows) => rows.length ? `<div class="text-[0.65rem] text-slate-400 mt-1.5">${title}: ${rows.length}</div><div class="flex flex-wrap gap-1 mt-0.5">${(showAll ? rows : rows.slice(0, LH_TODAY_SHOWN)).map(chip).join('')}</div>` : '';
+      const more = [fresh, trig, watch].some(r => r.length > LH_TODAY_SHOWN);
+      const gone = Object.entries(b.gone || {}).sort((a, c) => String(c[1].last).localeCompare(String(a[1].last)));
+      const goneHtml = gone.length ? `<div class="today-lh-gone text-[0.65rem] text-slate-400 mt-1.5">Left the list in the last 5 sessions: ${gone.map(([t, g]) => `<button class="today-lh-name tap underline" data-sym="${escapeHtml(t)}">${escapeHtml(t)}</button> ${g.why === 'resumed' ? `new high ${_rlDay(g.day)}` : '126 sessions'}`).join(' · ')}</div>` : '';
+      const a4 = H.by[4], a0 = H.by[0];
+      return `<div class="today-lh rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 mb-3">
+          <div class="flex items-center justify-between gap-2"><span class="text-xs font-semibold text-slate-200">↘ Top RS leaders in a 15% pullback: ${items.length} ${guideInfoBtn('leader_health')}</span><span class="text-[0.6rem] text-slate-500 whitespace-nowrap">${_rlDay(b.date)} close</span></div>
+          ${hasSc ? `<div class="lh-sc-counts text-[0.65rem] text-slate-400 mt-0.5">By health score: ${bySc.map(([k, c]) => `${_lhSc(k)} <b class="text-slate-200">${c}</b>`).join(' · ')}</div>` : ''}
+          <div class="lh-counts text-[0.65rem] text-slate-400 mt-0.5">By green flags: ${byN.map(([k, c]) => `${k}/4 <b class="text-slate-200">${c}</b>`).join(' · ')}</div>
+          ${group(`Broke 15% in the last ${LH_NEW_SESSIONS} sessions`, fresh)}
+          ${group('Tested entry triggered at this close', trig)}
+          ${group('Tested entry window still open (40 sessions after the break)', watch)}
+          ${more ? `<button class="today-lh-more w-full text-[0.65rem] text-sky-400 min-h-[44px]">${showAll ? 'Show fewer' : 'Show all'}</button>` : ''}
+          ${goneHtml}
+          ${hasSc ? `<div class="lh-sc-tested text-[0.65rem] text-slate-300 leading-snug mt-1.5">Health score (−2 to +3, re-read every close; chips show score · green flags): sessions at +3 in a pullback, ${S.first}–${S.last}, made a new high within 120 sessions ${_lhPct(S.pull.lv['3'].nh)}, at −2 ${_lhPct(S.pull.lv['-2'].nh)} (all ${_lhPct(S.pull.base.nh)}); the next session's tested entry ${_lhR(S.pull.lv['3'].r.m)} against ${_lhR(S.pull.lv['-2'].r.m)} a trade (all ${_lhR(S.pull.base.r.m)}), medians ${_lhR(S.pull.lv['3'].r.md)} and ${_lhR(S.pull.lv['-2'].r.md)}. With QQQ under its 200-day the +3 edge in R was gone (${_lhR(S.tape.down.r3)}).</div>` : ''}
+          <div class="lh-tested text-[0.65rem] text-slate-300 leading-snug mt-1.5">Tested ${H.first}–${H.last} on ${_lhN(H.events)} breaks: with 4 of 4 green a new high within 120 sessions ${_lhPct(a4.nh)}, final top ${_lhPct(a4.fin)}; with none ${_lhPct(a0.nh)} and ${_lhPct(a0.fin)}. The tested entry (U&R of the prior-day low, stop 0.1 ATR under that day's low, exit under the 50-day) ${_lhR(a4.r)} against ${_lhR(a0.r)} a trade, medians ${_lhR(a4.md)} and ${_lhR(a0.md)}. Daily bars; hourly checks read about ${H.hourly.less} lower. Tap a name for its card.</div>
+          ${leaderHealthLiveHtml(b.live, b.rules)}
+          <div class="flex gap-4 text-[0.65rem]">${items.length ? `<button class="today-lh-flip text-sky-400 min-h-[44px]">▶ Flip ${fresh.length + trig.length + watch.length || items.length} chart${(fresh.length + trig.length + watch.length || items.length) === 1 ? '' : 's'}</button>` : ''}<button class="today-lh-lab text-slate-400 underline min-h-[44px]" onclick="openLab('leader-greens')">How it was tested → Lab</button>${hasSc ? `<button class="today-lh-sc-lab text-slate-400 underline min-h-[44px]" onclick="openLab('leader-health-score')">Health score → Lab</button>` : ''}</div>
+        </div>`;
+    }
+    // Pure: chart levels for a listed name: the old high, the tested fill and stop or the next session's level, the 50-day.
+    function leaderHealthChartLevels(it) {
+      if (!it) return [];
+      const u = it.ur || {}, out = [{ p: it.pk[1], label: 'Old high', cls: 'text-slate-300' }];
+      if (u.st === 'watch') out.push({ p: u.lv, label: 'Prior-day low', cls: 'text-emerald-300' });
+      if (u.st === 'open') out.push({ p: u.e, label: 'Tested fill', cls: 'text-emerald-300' }, { p: u.s, label: 'Tested stop', cls: 'text-rose-300' });
+      if (Number.isFinite(it.s50)) out.push({ p: it.s50, label: '50-day', cls: 'text-amber-300' });
+      return out.filter(l => Number.isFinite(l.p));
+    }
+    // Chart deck for Today's card: new breaks, today's triggers, open windows (the card's order), else every listed name.
+    function leaderHealthDeck(b) {
+      const items = Object.entries(b.items || {});
+      const order = (a, c) => ((c[1].sc ?? -9) - (a[1].sc ?? -9)) || (c[1].n - a[1].n) || (a[1].ses - c[1].ses) || (a[0] < c[0] ? -1 : 1);
+      const pick = items.filter(([, it]) => it.ses < LH_NEW_SESSIONS || (it.ur && (it.ur.d === b.date || it.ur.st === 'watch')));
+      return (pick.length ? pick : items).sort(order).map(([t, it]) => ({ ticker: t, badge: `15% pullback${typeof it.sc === 'number' ? ` · health ${_lhSc(it.sc)}` : ''} · ${it.n}/4 green`,
+        sub: `Broke ${_rlDay(it.bd)}, ${Math.abs(it.dep).toFixed(0)}% under the ${_rlDay(it.pk[0])} high`, levels: leaderHealthChartLevels(it) }));
+    }
+    function renderTodayLeaderHealth() {
+      const el = document.getElementById('today-leader-health');
+      if (!el) return;
+      if (state.radarWaves === null) { el.innerHTML = ''; loadRadarWaves().then(() => { if (state.tab === 'today' && state.radarWaves !== null) renderTodayLeaderHealth(); }); return; }
+      const b = leaderHealthRadar();
+      el.innerHTML = leaderHealthTodayHtml(b, _lhAll) || radarLeftOutHtml(state.radarWaves, LH_MIN_SCHEMA, 'leader_health', '↘ Leaders in a 15% pullback');
+      el.querySelectorAll('.today-lh-name').forEach(x => x.addEventListener('click', () => window.__lookupSym(x.dataset.sym)));
+      const more = el.querySelector('.today-lh-more');
+      if (more) more.addEventListener('click', () => { _lhAll = !_lhAll; renderTodayLeaderHealth(); });
+      const fb = el.querySelector('.today-lh-flip');
+      if (fb && b) fb.addEventListener('click', () => { chartFlipRegister('leader-health', leaderHealthDeck(b), 'Leaders in a 15% pullback'); window.__openChartFlip('leader-health', 0); });
+    }
+    // ── LEADER-EDGES (2026-12-24) ─────────────────────────────────────────────────────────────
+    // Three study edges read each evening by scripts/leader_edges.py (radar schema 10; knowledge/leader-edges-2026-12.md):
+    // the early-emergence list (`emergence`, in radar_waves.json too), ex-leader comebacks (`fallen`, in waves too) and the
+    // group 200-day slope rank (`group_slope`, radar_recent.json only: Themes → Ranks). Facts and tested results only
+    // (CLAUDE.md § The app shows facts, not advice): neutral colours, no sizing, no instruction; every result beside its
+    // baseline with its payoff shape, halves, years, the floors it passed or failed and what wasn't tested.
+    // LEADER_EDGES = knowledge/leader_greens/edges/card_numbers.json (scripts/leader_greens/edges/edge_card_numbers.py on the
+    // study's tables; a test checks they're equal). Key glossary in that script's docstring. Update both when it's rerun.
+    const LE_MIN_SCHEMA = 10;
+    const LEADER_EDGES = {"version":"2026-12-24","em":{"first":"2020","last":"2026","base":{"big":1.71,"x2":5.3,"l63":8.8,"night":577.5},"flag":{"big":12.23,"x2":27.7,"l63":30.8,"night":18.0,"p10":4.0,"p90":47.0,"early":[41.5,8.3],"names":971,"bignames":232},"watch":{"night":54.0,"early":[70.5,22.6],"big":7.91,"x2":19.4},"six":{"big":15.91,"x2":34.8,"night":2.5},"dose":[{"p":0,"n":44142,"big":0.1,"x2":0.8,"mfe":19.0},{"p":1,"n":56469,"big":0.4,"x2":1.9,"mfe":21.0},{"p":2,"n":44512,"big":1.2,"x2":4.4,"mfe":25.0},{"p":3,"n":29148,"big":2.7,"x2":8.8,"mfe":33.0},{"p":4,"n":15469,"big":6.0,"x2":15.8,"mfe":42.0},{"p":5,"n":5555,"big":11.5,"x2":26.2,"mfe":54.0},{"p":6,"n":1150,"big":15.9,"x2":34.8,"mfe":76.0}],"e":{"pdh":{"flag":{"n":7352,"r":0.99,"md":-1.0,"win":0.179,"aw":10.51,"al":-1.09,"r10":0.052,"max":233.0,"pf":2.1,"t1":0.95,"t3":0.9,"h1":1.41,"h2":0.6,"up":1.05,"down":0.2,"pl":0.66,"a1":0.6,"p7":0.56,"m":0.58},"rest":{"n":195101,"r":0.29,"md":-1.0,"win":0.226,"aw":4.86,"al":-1.05,"r10":0.029,"max":290.0,"pf":1.35,"t1":0.29,"t3":0.28,"h1":0.34,"h2":0.27,"up":0.36,"down":-0.0,"pl":-0.02,"a1":-0.02,"p7":0.0,"m":null},"six":{"n":1288,"r":1.27}},"close":{"flag":{"n":7437,"r":0.65,"md":-1.0,"win":0.16,"aw":10.09,"al":-1.15,"r10":0.041,"max":587.0,"pf":1.68,"t1":0.57,"t3":0.48,"h1":0.95,"h2":0.38,"up":0.71,"down":0.01,"pl":0.58,"a1":0.54,"p7":0.57,"m":0.57},"rest":{"n":200715,"r":-0.05,"md":-1.0,"win":0.207,"aw":4.05,"al":-1.12,"r10":0.021,"max":419.0,"pf":0.94,"t1":-0.05,"t3":-0.06,"h1":0.0,"h2":-0.07,"up":-0.01,"down":-0.2,"pl":-0.06,"a1":-0.01,"p7":0.01,"m":null},"six":{"n":1296,"r":1.02}},"urc":{"flag":{"n":6232,"r":0.58,"md":-1.0,"win":0.196,"aw":7.34,"al":-1.06,"r10":0.038,"max":497.0,"pf":1.68,"t1":0.5,"t3":0.45,"h1":0.77,"h2":0.41,"up":0.64,"down":-0.09,"pl":0.55,"a1":0.6,"p7":0.57,"m":0.57},"rest":{"n":150014,"r":-0.04,"md":-1.0,"win":0.24,"aw":3.01,"al":-1.0,"r10":0.018,"max":216.0,"pf":0.95,"t1":-0.04,"t3":-0.04,"h1":0.01,"h2":-0.05,"up":-0.0,"down":-0.17,"pl":-0.12,"a1":-0.02,"p7":0.01,"m":null},"six":{"n":1149,"r":0.59}},"e21":{"flag":{"n":2652,"r":0.7,"md":-1.0,"win":0.244,"aw":5.82,"al":-0.95,"r10":0.039,"max":182.0,"pf":1.98,"t1":0.63,"t3":0.58,"h1":1.0,"h2":0.43,"up":0.78,"down":-0.01,"pl":0.75,"a1":0.78,"p7":0.6,"m":0.59},"rest":{"n":64295,"r":0.02,"md":-1.0,"win":0.248,"aw":2.74,"al":-0.88,"r10":0.016,"max":230.0,"pf":1.02,"t1":0.01,"t3":0.01,"h1":0.12,"h2":-0.02,"up":0.08,"down":-0.2,"pl":0.02,"a1":0.03,"p7":0.02,"m":null},"six":{"n":537,"r":0.9}}},"lgbm":{"r":0.51,"m":0.2,"n":19088},"years":[[2020,2.08,0.53],[2021,-0.01,0.17],[2022,-0.5,-0.21],[2023,0.09,0.54],[2024,0.43,0.39],[2025,1.45,0.6],[2026,0.44,0.01]],"noise":{"p":0.003,"real":0.7,"p95":0.34},"sw":[[0,0.25,4.84,566],[0.25,0.5,1.74,1803],[0.5,1.0,0.39,3857],[1.0,null,-0.11,1126]],"rank":{"auc":0.837,"lgbm":0.83,"rs":0.66,"p20":12.2,"p20_lgbm":11.7,"p20_rs":6.7}},"fl":{"first":"2018","last":"2026","t":{"ma200":{"pdh_owner":{"exl":{"n":1071,"r":0.58,"md":-1.0,"win":0.176,"aw":8.4,"al":-1.1,"r10":0.041,"max":102.0,"pf":1.64,"t1":0.48,"t3":0.36,"h1":1.32,"h2":0.25,"yp":5,"yn":9},"never":{"n":2873,"r":0.26,"md":-1.0,"win":0.14,"aw":8.81,"al":-1.14,"r10":0.038,"max":129.0,"pf":1.26,"t1":0.21,"t3":0.15,"h1":0.63,"h2":0.06,"yp":4,"yn":9}},"pdh_pl":{"exl":{"n":1071,"r":0.32,"md":-1.0,"win":0.243,"aw":4.39,"al":-0.99,"r10":0.026,"max":160.0,"pf":1.43,"t1":0.17,"t3":0.08,"h1":0.75,"h2":0.13,"yp":5,"yn":9},"never":{"n":2873,"r":0.04,"md":-1.0,"win":0.208,"aw":4.17,"al":-1.05,"r10":0.024,"max":44.0,"pf":1.04,"t1":0.02,"t3":-0.01,"h1":0.26,"h2":-0.08,"yp":4,"yn":9}},"close_owner":{"exl":{"n":1073,"r":0.25,"md":-1.0,"win":0.244,"aw":4.18,"al":-1.01,"r10":0.03,"max":78.0,"pf":1.33,"t1":0.18,"t3":0.05,"h1":0.62,"h2":0.09,"yp":4,"yn":9},"never":{"n":2875,"r":0.05,"md":-1.0,"win":0.193,"aw":4.71,"al":-1.07,"r10":0.023,"max":110.0,"pf":1.05,"t1":0.01,"t3":-0.04,"h1":0.24,"h2":-0.06,"yp":4,"yn":9}},"close_pl":{"exl":{"n":1073,"r":0.3,"md":-0.72,"win":0.309,"aw":2.92,"al":-0.88,"r10":0.015,"max":75.0,"pf":1.49,"t1":0.23,"t3":0.14,"h1":0.63,"h2":0.15,"yp":3,"yn":9},"never":{"n":2875,"r":0.01,"md":-1.0,"win":0.254,"aw":2.8,"al":-0.94,"r10":0.014,"max":66.0,"pf":1.01,"t1":-0.02,"t3":-0.04,"h1":0.19,"h2":-0.09,"yp":4,"yn":9}},"urc_owner":{"exl":{"n":1067,"r":0.23,"md":-1.0,"win":0.19,"aw":5.68,"al":-1.05,"r10":0.029,"max":103.0,"pf":1.27,"t1":0.13,"t3":0.02,"h1":0.74,"h2":-0.0,"yp":6,"yn":9},"never":{"n":2848,"r":0.02,"md":-1.0,"win":0.161,"aw":5.83,"al":-1.1,"r10":0.028,"max":127.0,"pf":1.02,"t1":-0.03,"t3":-0.08,"h1":0.18,"h2":-0.07,"yp":3,"yn":9}},"e21_owner":{"exl":{"n":565,"r":0.02,"md":-1.0,"win":0.23,"aw":3.39,"al":-0.99,"r10":0.021,"max":46.0,"pf":1.03,"t1":-0.06,"t3":-0.16,"h1":0.41,"h2":-0.17,"yp":4,"yn":9},"never":{"n":1442,"r":-0.02,"md":-1.0,"win":0.193,"aw":4.22,"al":-1.03,"r10":0.026,"max":32.0,"pf":0.97,"t1":-0.04,"t3":-0.09,"h1":0.1,"h2":-0.09,"yp":3,"yn":9}}},"rs80":{"pdh_owner":{"exl":{"n":584,"r":1.79,"md":-1.0,"win":0.175,"aw":15.4,"al":-1.09,"r10":0.034,"max":658.0,"pf":3.0,"t1":0.67,"t3":0.43,"h1":1.27,"h2":2.03,"yp":5,"yn":9},"never":{"n":1180,"r":0.59,"md":-1.0,"win":0.143,"aw":11.06,"al":-1.15,"r10":0.042,"max":128.0,"pf":1.6,"t1":0.49,"t3":0.32,"h1":1.05,"h2":0.4,"yp":7,"yn":9}},"pdh_pl":{"exl":{"n":584,"r":0.97,"md":-1.0,"win":0.217,"aw":8.15,"al":-1.03,"r10":0.027,"max":300.0,"pf":2.21,"t1":0.46,"t3":0.03,"h1":0.47,"h2":1.2,"yp":4,"yn":9},"never":{"n":1180,"r":0.07,"md":-1.0,"win":0.196,"aw":4.75,"al":-1.08,"r10":0.029,"max":43.0,"pf":1.07,"t1":0.03,"t3":-0.03,"h1":0.56,"h2":-0.15,"yp":4,"yn":9}},"close_owner":{"exl":{"n":587,"r":1.24,"md":-1.0,"win":0.204,"aw":9.85,"al":-0.98,"r10":0.031,"max":316.0,"pf":2.59,"t1":0.7,"t3":0.06,"h1":0.43,"h2":1.6,"yp":3,"yn":9},"never":{"n":1182,"r":0.14,"md":-1.0,"win":0.171,"aw":6.21,"al":-1.11,"r10":0.031,"max":174.0,"pf":1.15,"t1":-0.01,"t3":-0.06,"h1":0.78,"h2":-0.14,"yp":3,"yn":9}},"close_pl":{"exl":{"n":578,"r":0.92,"md":-1.0,"win":0.265,"aw":5.92,"al":-0.87,"r10":0.028,"max":140.0,"pf":2.44,"t1":0.68,"t3":0.34,"h1":0.71,"h2":1.02,"yp":5,"yn":9},"never":{"n":1146,"r":0.1,"md":-1.0,"win":0.221,"aw":4.01,"al":-1.01,"r10":0.021,"max":65.0,"pf":1.13,"t1":0.04,"t3":-0.03,"h1":0.66,"h2":-0.14,"yp":4,"yn":9}},"urc_owner":{"exl":{"n":578,"r":0.21,"md":-1.0,"win":0.206,"aw":5.01,"al":-1.04,"r10":0.028,"max":98.0,"pf":1.25,"t1":0.04,"t3":-0.08,"h1":0.47,"h2":0.08,"yp":4,"yn":9},"never":{"n":1170,"r":0.15,"md":-1.0,"win":0.169,"aw":6.24,"al":-1.09,"r10":0.034,"max":50.0,"pf":1.17,"t1":0.11,"t3":0.04,"h1":0.87,"h2":-0.16,"yp":4,"yn":9}},"e21_owner":{"exl":{"n":299,"r":-0.11,"md":-1.0,"win":0.224,"aw":3.0,"al":-1.0,"r10":0.013,"max":36.0,"pf":0.86,"t1":-0.23,"t3":-0.41,"h1":0.28,"h2":-0.28,"yp":5,"yn":9},"never":{"n":603,"r":0.11,"md":-1.0,"win":0.184,"aw":4.9,"al":-0.97,"r10":0.032,"max":47.0,"pf":1.14,"t1":0.03,"t3":-0.1,"h1":0.35,"h2":-0.0,"yp":5,"yn":9}}}},"tape":{"ma200":{"up":[0.34,0.09,852],"down":[0.24,-0.17,219]},"rs80":{"up":[1.44,0.31,409],"down":[0.77,-0.31,178]}},"years":{"ma200":[[2018,0.69,0.18,12],[2019,0.42,-0.13,69],[2020,1.62,0.48,145],[2021,-0.22,-0.23,106],[2022,-0.61,-0.56,129],[2023,0.06,-0.25,100],[2024,-0.1,-0.23,95],[2025,1.38,0.42,187],[2026,-0.36,0.11,230]],"rs80":[[2018,0.46,1.23,12],[2019,-0.13,-0.01,38],[2020,1.19,1.27,88],[2021,-0.63,-0.64,44],[2022,-0.59,-0.19,82],[2023,-0.16,-0.29,50],[2024,-0.41,-0.18,43],[2025,8.54,0.14,94],[2026,-0.6,-0.08,136]]},"dose":{"ma200":[["(0.35, 0.45]",496,0.0],["(0.45, 0.55]",326,0.67],["(0.55, 0.7]",204,0.61],["(0.7, 1.0]",47,0.01]],"rs80":[["(0.35, 0.45]",212,-0.2],["(0.45, 0.55]",172,3.4],["(0.55, 0.7]",147,0.14],["(0.7, 1.0]",56,0.15]]},"noise":{"ma200":0.11,"ma200_close":0.16,"rs80":0.056,"rs80_pl":0.058},"per_week":3.55,"caught":{"ma200":49.2,"rs80":39.1},"opt4":{"wave":[56,46],"x2":[17,10]}},"gs":{"first":"2018","last":"2026","n":21,"ind":{"n":122,"ic":0.053,"t":4.6,"pos":0.6,"ic126":0.083,"h1":0.057,"h2":0.051,"up":0.06,"down":0.027,"yp":6,"yn":9,"dec":[-0.43,-0.24,0.14,0.37,0.28,0.26,0.44,0.72,1.15,0.9],"dec126":[-0.41,-0.41,0.45,0.47,0.61,0.68,0.66,1.44,1.91,1.91],"dh1":[-1.14,0.56,0.25,0.69,0.3,0.39,0.49,0.64,0.87,1.06],"dh2":[0.02,-0.74,0.08,0.18,0.27,0.18,0.4,0.77,1.33,0.8]},"th":{"n":40,"ic":0.215,"pos":0.78,"ic126":0.262,"dec":[-3.52,-2.29,-1.28,-0.16,0.43,0.97,1.31,1.36,1.27,1.88],"dec126":[-6.66,-3.72,-2.23,0.04,0.96,1.8,1.85,1.89,2.34,3.28],"dh1":[-4.83,-1.62,-0.18,-0.73,-0.07,0.81,1.07,1.33,1.39,1.92],"dh2":[-2.82,-2.74,-2.02,0.22,0.77,1.06,1.47,1.38,1.2,1.86],"yp":8,"yn":9},"mix":0.111,"mem":{"rs90":{"r":[0.11,0.27,0.33,0.43,0.35,0.7,0.38,0.61,1.03,0.34],"n":[1115,2098,2638,2792,2731,3160,3767,5517,7166,12618],"pl":[-0.05,0.02,0.04,0.04,0.09,0.12,0.12,0.23,0.49,-0.07]},"rs80":{"r":[0.2,0.33,0.36,0.3,0.34,0.44,0.35,0.45,0.63,0.33],"n":[2393,4456,5753,6394,6489,7939,9596,13294,16666,23684],"pl":[-0.06,-0.0,0.02,0.01,0.07,0.04,0.13,0.14,0.23,-0.04]},"top20":{"sel":0.46,"rest":0.37,"ya":5,"yn":9,"p":0.08},"top10":{"sel":0.33,"rest":0.43,"ya":4,"yn":9}},"to":{"top3":{"n":687,"ev":229,"fwd":11.6,"fwdmd":6.0,"mfe":20.8,"x2":12.8,"rs90":32.3,"pdh":-0.12,"close":-0.01,"closepl":0.81,"urc":-0.07},"rest":{"n":1947,"ev":229,"fwd":8.6,"fwdmd":4.9,"mfe":17.3,"x2":7.6,"rs90":9.4,"pdh":0.29,"close":-0.32,"closepl":-0.27,"urc":-0.04},"other3":{"n":116475,"ev":38825,"fwd":7.8,"fwdmd":4.1,"mfe":18.2,"x2":8.8,"rs90":15.7,"pdh":0.35,"close":0.04,"closepl":0.01,"urc":0.04},"already3":{"n":12768,"ev":4256,"fwd":10.0,"fwdmd":5.0,"mfe":22.0,"x2":13.1,"rs90":33.3,"pdh":0.31,"close":0.02,"closepl":-0.07,"urc":-0.01},"per_year":25.4,"ex":[["AXTI","2025-12",577.0],["LITE","2025-09",343.0],["MSTR","2023-09",304.0],["APP","2024-05",284.0],["PL","2025-06",226.0],["IREN","2025-07",205.0]]}}};
+    const EM_TODAY_SHOWN = 10;   // names on Today's early-emergence card before "Show all"
+    const FL_TODAY_SHOWN = 8;    // armed ex-leaders on Today's card before "Show all" (nearest to the 200-day first)
+    // The six inputs, in the order of the radar item's `x` / `ok` (scripts/leader_edges.py EM_INPUTS): [label, value text, rule].
+    const EM_INPUT_TEXT = [
+      ['RS rating', v => `RS ${v}`, '70 or more'],
+      ['Daily moves', v => `${v.toFixed(2)}% a day (63-session stdev)`, '2.49% or more'],
+      ['Off its low', v => `${v.toFixed(1)}% over its 252-day closing low`, '60.9% or more'],
+      ['RS line', v => `${Math.abs(v).toFixed(1)}% ${v <= 0 ? 'under' : 'over'} its 252-day high`, '19.7% or more under'],
+      ['RS rise', v => `RS up ${v} from its 63-session low`, '36 or more'],
+      ['Industry peers', v => `${v} at RS 90+`, '3 or more'],
+    ];
+    let _emAll = false, _flAll = false;
+    function _leKey(t) { return String(t || '').toUpperCase().replace(/\./g, '-'); }
+    function _leR(v) { return v == null ? '—' : (v < 0 ? '−' : '+') + Math.abs(v).toFixed(2) + 'R'; }
+    function _leS(v, d = 2) { return v == null ? '—' : (v < 0 ? '−' : '+') + Math.abs(v).toFixed(d); }
+    function _leN(n) { return Number(n).toLocaleString('en-US'); }
+    function _lePct(x, d = 0) { return x == null ? '—' : (x * 100).toFixed(d) + '%'; }
+    function _leMed(md) { return md == null ? '' : `median ${_leR(md)}${md <= -0.9 ? ', so the typical trade lost about 1R' : ''}`; }
+    function edgeBlock(data, key) { return data && data.schema >= LE_MIN_SCHEMA && data[key] && typeof data[key] === 'object' ? data[key] : null; }
+    // Pure: one line where a radar file new enough to carry a block came without it (that night's radar step failed and
+    // theme_radar left the block out, never fatal). '' for an older file or when the block is there.
+    function radarLeftOutHtml(data, minSchema, key, label) {
+      if (!data || !(data.schema >= minSchema) || (data[key] && typeof data[key] === 'object')) return '';
+      return `<div class="radar-left-out text-[0.65rem] text-slate-500 mb-3" data-key="${escapeHtml(key)}">${escapeHtml(label)}: left out tonight (radar step failed).</div>`;
+    }
+    // Pure: the tested entry's price for the next session: a break of tonight's high (the study's pdh entry: the first
+    // session within 20 whose high breaks the prior day's). Facts: it is what was tested, not an instruction.
+    function _leNextBreak(h) { return typeof h === 'number' && Number.isFinite(h) ? `next entry tested: a break of <b>${_rlPx(h)}</b> (tonight's high)` : ''; }
+    function edgeRadar(key) { return edgeBlock(state.radarWaves, key) || edgeBlock(state.radarData, key); }
+    function emergenceItemFor(ticker) { const b = edgeRadar('emergence'); return b && b.items && ticker ? b.items[_leKey(ticker)] || null : null; }
+    function fallenFor(ticker) {
+      const b = edgeRadar('fallen');
+      if (!b || !ticker) return null;
+      const k = _leKey(ticker);
+      if (b.items && b.items[k]) return { kind: 'fired', it: b.items[k], b };
+      if (b.armed && b.armed[k]) return { kind: 'armed', it: b.armed[k], b };
+      return null;
+    }
+    // Pure: years as "2020 +1.55, 2021 −0.19, …" (flag minus rest, or a − b).
+    function _leYears(rows) { return rows.map(([y, a, b]) => `${y} ${_leS(a - b)}`).join(', '); }
+    function _leAhead(rows) { return rows.filter(([, a, b]) => a > b).length; }
+
+    // ── 1. Early-emergence list ──
+    // Pure: the six inputs as ✓ / ✗ rows (neutral colours).
+    function emergenceInputsHtml(it) {
+      return EM_INPUT_TEXT.map(([name, fmt, need], i) => {
+        const v = it.x ? it.x[i] : null, on = it.ok ? it.ok[i] : null;
+        return `<div class="em-in flex gap-1.5 leading-snug" data-in="${i + 1}" data-on="${on == null ? 'na' : on}"><span class="w-3 text-center">${on === 1 ? '✓' : on === 0 ? '✗' : '·'}</span><span>${name}: ${v == null ? 'no read' : escapeHtml(fmt(v))} <span class="text-slate-500">(point at ${need})</span></span></div>`;
+      }).join('');
+    }
+    // Pure: the tested result in plain words (rates beside the base, the tested entry's payoff shape, halves, years, the
+    // other entries and stops, stop width, floors, what wasn't tested). p = this name's points (4 = the watch tier).
+    function emergenceHistoryHtml(p) {
+      const E = LEADER_EDGES.em, F = E.flag, B = E.base, e = E.e.pdh.flag, r = E.e.pdh.rest, d4 = E.dose[4];
+      const ahead = _leAhead(E.years), oth = ['close', 'urc', 'e21'].map(k => `${{ close: 'the signal-day close', urc: 'U&R of the prior-day low filled at the close', e21: 'a close back over the 21EMA' }[k]} ${_leR(E.e[k].flag.r)} (rest ${_leR(E.e[k].rest.r)})`).join('; ');
+      const lev = p === 4 ? `<div>Names at exactly 4 points (the watch tier): ${d4.big}% became 2× model-book leaders, ${d4.x2}% doubled within a year (base ${B.big}% and ${B.x2}%). Counting 4 or more points (median ${E.watch.night} a night): ${E.watch.big}% and ${E.watch.x2}%.</div>` : '';
+      return `<div class="em-hist mt-1.5 space-y-1 text-slate-300 leading-snug">
+          <div>Walk-forward ${E.first}–${E.last}, names scoring 5+ (median ${F.night} a night): <b>${F.big.toFixed(1)}%</b> became 2× model-book leaders (RS 90 at a new high within 3 months, then +100% within a year) vs <b>${B.big}%</b> of names like them; <b>${F.x2}%</b> doubled within a year (vs ${B.x2}%); ${F.l63}% reached RS 90 at a 52-week high within 63 sessions (vs ${B.l63}%). 6 of 6: ${E.six.big.toFixed(1)}% and ${E.six.x2}%.</div>
+          ${lev}
+          <div>Bought on the next prior-day-high break within 20 sessions (stop 0.1 ATR under that day's low, exit a close under the 50-day): <b>${_leR(e.r)} a trade</b> over ${_leN(e.n)} trades vs ${_leR(r.r)} for the rest of the same sample; same date and RS bucket ${_leR(e.m)} more (the 347-feature model's top decile: ${_leR(E.lgbm.m)}). ${_leMed(e.md)}. ${_lePct(e.win)} won, averaging ${_leR(e.aw)}; the rest ${_leR(e.al)}. ${_lePct(e.r10, 1)} ran to 10R+. Without the best 3 trades ${_leR(e.t3)}. Halves ${_leR(e.h1)} (2020–21) / ${_leR(e.h2)} (2022–26). QQQ over its 200-day ${_leR(e.up)}, under it ${_leR(e.down)}.</div>
+          <div>Other stops (same break): prior-day low ${_leR(e.pl)} (rest ${_leR(r.pl)}), 1 ATR ${_leR(e.a1)}, 7% ${_leR(e.p7)}. Other entries: ${oth}.</div>
+          <div>By stop width at the break: ${E.sw.map(([lo, hi, R, n]) => `${hi == null ? `${lo}+` : `${lo}–${hi}`} ATR ${_leR(R)} (${_leN(n)})`).join(', ')}.</div>
+          <div>Ahead of the rest in ${ahead} of ${E.years.length} years: ${_leYears(E.years)} (R a trade, list minus rest). Ahead in speculative up-years (2020, 2025), behind in 2021–23.</div>
+          <div class="em-floors text-slate-400">Floors: both halves ✓, noise test ✓ (p ${E.noise.p}: real gap ${_leR(E.noise.real)} vs ${_leR(E.noise.p95)} for the 95th of 300 same-date shuffles), without the best 3 ✓. Checklist: points dose ✓, each cut moved a notch ✓, four entries ✓; years partial (${ahead} of ${E.years.length}); pieces partial (RS 70+ and the RS rise each point the wrong way on R in one half). Not tested: a portfolio sim, earnings or fundamentals. Today's member lists (names that died are missing).</div>
+        </div>`;
+    }
+    // Pure: the card in the expanded Picks row and on Lookup. '' when the name isn't on the list or the watch tier.
+    function emergenceCardHtml(ticker) {
+      const it = emergenceItemFor(ticker), b = edgeRadar('emergence');
+      if (!it) return '';
+      const list = it.p >= 5;
+      return `<div class="em-card mt-2 pt-2 border-t border-slate-700/50" data-points="${it.p}">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="font-semibold text-slate-200">⇡ Early-emergence ${list ? 'list' : 'watch tier'} ${guideInfoBtn('early_emergence')}</span>
+            <span class="text-[0.6rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-200">${it.p} of 6 points</span>
+          </div>
+          <div class="text-slate-300 leading-snug">Liquid ($${(b && b.rules && b.rules.liq_dv_m) || 20}M+ a day over 50 sessions, $5+), RS 40–89 and not RS 90 in the last 63 sessions; one point per input (5–6 = the list, 4 = the watch tier)${it.pr != null ? `. Chance of a 2× model-book leader by the study's in-sample fit (2018–25) on the same inputs: ${(it.pr * 100).toFixed(1)}%, base ${LEADER_EDGES.em.base.big.toFixed(1)}%` : ''}.</div>
+          ${_leNextBreak(it.h) ? `<div class="em-next text-slate-300 leading-snug mt-1">Tested entry: the next session within 20 whose high breaks the prior day's (stop 0.1 ATR under that day's low, exit a close under the 50-day); ${_leNextBreak(it.h)}.</div>` : ''}
+          <div class="em-ins mt-1.5 space-y-0.5 text-slate-300">${emergenceInputsHtml(it)}</div>
+          ${emergenceHistoryHtml(it.p)}
+          <div class="text-[0.6rem] text-slate-500 mt-1">Past results, not a forecast; it says nothing about size. Radar ${b ? _rlDay(b.date) : ''} close.
+            <button class="tap underline hover:text-slate-300" onclick="event.stopPropagation();openLab('leader-edges')">Full study → Lab</button></div>
+        </div>`;
+    }
+    // Pure: chip on Picks rows (neutral). '' without an item.
+    function emergenceChipHtml(ticker) {
+      const it = emergenceItemFor(ticker);
+      if (!it) return '';
+      const E = LEADER_EDGES.em, rate = it.p >= 5 ? E.flag.big.toFixed(1) : E.dose[4].big;
+      const tip = `${it.p} of 6 early-emergence points. Names at ${it.p >= 5 ? '5+' : '4'} points, ${E.first}–${E.last}: ${rate}% became 2× model-book leaders (base ${E.base.big}%). Tap the row for the card.`;
+      return `<span class="pick-em-chip inline-flex items-center gap-1 text-[0.6rem] leading-none px-2 py-1 rounded-full border font-semibold ml-1 bg-slate-800 border-slate-600 text-slate-300" data-points="${it.p}" title="${escapeHtml(tip)}">⇡ early ${it.p}/6${it.p >= 5 ? '' : ' · watch'}</span>`;
+    }
+    function emergenceMark(sym) {
+      const it = emergenceItemFor(sym);
+      return it ? `<span class="em-mark text-slate-400" title="Early-emergence ${it.p} of 6 points">⇡${it.p}</span>` : '';
+    }
+    function _emOrder(a, c) { return (c[1].p - a[1].p) || ((c[1].pr || 0) - (a[1].pr || 0)) || (a[0] < c[0] ? -1 : 1); }
+    // Pure: Today's card.
+    function emergenceTodayHtml(b, showAll) {
+      if (!b) return '';
+      const E = LEADER_EDGES.em, e = E.e.pdh.flag;
+      const items = Object.entries(b.items || {}).sort(_emOrder);
+      const flag = items.filter(([, it]) => it.p >= 5), watch = items.filter(([, it]) => it.p === 4);
+      const chip = ([t, it]) => `<button class="today-em-name tap inline-flex items-center gap-1 text-[0.65rem] px-2 py-1 rounded-full border border-slate-600 bg-slate-800 text-slate-300" data-sym="${escapeHtml(t)}"><b>${escapeHtml(t)}</b> <span class="opacity-80">${it.p}/6 · RS ${it.x && it.x[0] != null ? it.x[0] : '—'}${typeof it.h === 'number' ? ` · over ${_rlPx(it.h)}` : ''}</span></button>`;
+      const shown = showAll ? flag : flag.slice(0, EM_TODAY_SHOWN);
+      const wShown = showAll ? watch : [];
+      return `<div class="today-em rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 mb-3">
+          <div class="flex items-center justify-between gap-2"><span class="text-xs font-semibold text-slate-200">⇡ Early leaders: ${flag.length} score 5+ of 6 ${guideInfoBtn('early_emergence')}</span><span class="text-[0.6rem] text-slate-500 whitespace-nowrap">${_rlDay(b.date)} close</span></div>
+          <div class="em-counts text-[0.65rem] text-slate-400 mt-0.5">Watch tier (4 points): <b class="text-slate-200">${watch.length}</b> · $${(b.rules && b.rules.liq_dv_m) || 20}M+ a day, $5+, RS 40–89, not RS 90 in 63 sessions: ${b.n ? _leN(b.n.eligible) : '—'} names</div>
+          ${shown.length ? `<div class="flex flex-wrap gap-1 mt-1">${shown.map(chip).join('')}</div>` : '<div class="text-[0.65rem] text-slate-500 mt-1">No name scores 5+ tonight.</div>'}
+          ${wShown.length ? `<div class="text-[0.65rem] text-slate-400 mt-1.5">Watch tier</div><div class="flex flex-wrap gap-1 mt-0.5">${wShown.map(chip).join('')}</div>` : ''}
+          ${flag.length > EM_TODAY_SHOWN || watch.length ? `<button class="today-em-more w-full text-[0.65rem] text-sky-400 min-h-[44px]">${showAll ? 'Show fewer' : `Show all${watch.length ? `, with the ${watch.length} at 4 points` : ''}`}</button>` : ''}
+          <div class="em-tested text-[0.65rem] text-slate-300 leading-snug mt-1.5">Walk-forward ${E.first}–${E.last} (median ${E.flag.night} names a night): ${E.flag.big.toFixed(1)}% of names at 5+ became 2× model-book leaders vs ${E.base.big}%; ${E.flag.x2}% doubled within a year vs ${E.base.x2}%. The next prior-day-high break within 20 sessions (stop 0.1 ATR under that day's low, 50-day exit; "over $X" = tonight's high, the next session's break) ${_leR(e.r)} a trade (${_leN(e.n)}) vs ${_leR(E.e.pdh.rest.r)} for the rest; ${_leMed(e.md)}, ${_lePct(e.win)} won, winners ${_leR(e.aw)}. Ahead in ${_leAhead(E.years)} of ${E.years.length} years (behind 2021–23). Tap a name for its six inputs.</div>
+          <div class="flex gap-4 text-[0.65rem]">${flag.length + watch.length ? `<button class="today-em-flip text-sky-400 min-h-[44px]">▶ Flip ${flag.length || watch.length} chart${(flag.length || watch.length) === 1 ? '' : 's'}</button>` : ''}<button class="text-slate-400 underline min-h-[44px]" onclick="openLab('leader-edges')">How it was tested → Lab</button></div>
+        </div>`;
+    }
+    function emergenceDeck(b) {
+      const items = Object.entries(b.items || {}).sort(_emOrder);
+      const flag = items.filter(([, it]) => it.p >= 5);
+      return (flag.length ? flag : items).map(([t, it]) => ({ ticker: t, badge: `Early ${it.p}/6`, sub: `RS ${it.x && it.x[0] != null ? it.x[0] : '—'} · ${it.ok ? it.ok.map(o => o ? '✓' : '✗').join('') : ''}`, levels: [] }));
+    }
+    function renderTodayEmergence() {
+      const el = document.getElementById('today-emergence');
+      if (!el) return;
+      if (state.radarWaves === null) { el.innerHTML = ''; loadRadarWaves().then(() => { if (state.tab === 'today' && state.radarWaves !== null) renderTodayEmergence(); }); return; }
+      const b = edgeRadar('emergence');
+      el.innerHTML = emergenceTodayHtml(b, _emAll) || radarLeftOutHtml(state.radarWaves, LE_MIN_SCHEMA, 'emergence', '⇡ Early leaders');
+      el.querySelectorAll('.today-em-name').forEach(x => x.addEventListener('click', () => window.__lookupSym(x.dataset.sym)));
+      const more = el.querySelector('.today-em-more');
+      if (more) more.addEventListener('click', () => { _emAll = !_emAll; renderTodayEmergence(); });
+      const fb = el.querySelector('.today-em-flip');
+      if (fb && b) fb.addEventListener('click', () => { chartFlipRegister('emergence', emergenceDeck(b), 'Early leaders'); window.__openChartFlip('emergence', 0); });
+    }
+
+    // ── 2. Ex-leader comebacks ──
+    // Pure: the tested result for the 200-day reclaim (the card's trigger) and the RS-80 cross (stage 2), with the failed
+    // noise test stated. dep = this name's fall in % (its depth bin is marked).
+    function fallenHistoryHtml(dep) {
+      const F = LEADER_EDGES.fl, m = F.t.ma200, a = m.pdh_pl.exl, n = m.pdh_pl.never, s = F.t.rs80, r = s.close_owner.exl, rn = s.close_owner.never;
+      const ahead = _leAhead(F.years.ma200), pos = F.years.ma200.filter(([, x]) => x > 0).length;
+      const y25 = F.years.rs80.find(([y]) => y === 2025), ex25 = F.years.rs80.filter(([y]) => y !== 2025);
+      const n25 = ex25.reduce((a, r) => a + r[3], 0), r25 = n25 ? ex25.reduce((a, r) => a + r[1] * r[3], 0) / n25 : null;
+      const bin = dep == null ? null : F.dose.ma200.find(([k]) => { const [lo, hi] = k.replace(/[()\]]/g, '').split(',').map(Number); return dep / 100 > lo && dep / 100 <= hi; });
+      const dose = F.dose.ma200.map(([k, cnt, R]) => { const [lo, hi] = k.replace(/[()\]]/g, '').split(',').map(Number); const lab = hi >= 1 ? `${Math.round(lo * 100)}%+` : `${Math.round(lo * 100)}–${Math.round(hi * 100)}%`; const t = `${lab} ${_leR(R)} (${_leN(cnt)})`; return bin && bin[0] === k ? `<b>${t}</b>` : t; }).join(', ');
+      return `<div class="fl-hist mt-1.5 space-y-1 text-slate-300 leading-snug">
+          <div><b>200-day reclaim</b>, ${F.first}–${F.last}: ex-leaders bought on the next prior-day-high break with a prior-day-low stop and a 50-day exit made <b>${_leR(a.r)} a trade</b> over ${_leN(a.n)} trades vs <b>${_leR(n.r)}</b> for never-leaders on the same signal (${_leN(n.n)}). ${_leMed(a.md)}. ${_lePct(a.win)} won, averaging ${_leR(a.aw)}; ${_lePct(a.r10, 1)} ran to 10R+. Without the best 3 trades ${_leR(a.t3)} (never-leaders ${_leR(n.t3)}). Halves ${_leR(a.h1)} / ${_leR(a.h2)} (never-leaders ${_leR(n.h1)} / ${_leR(n.h2)}). Ahead of never-leaders in ${ahead} of ${F.years.ma200.length} years; positive in ${pos}.</div>
+          <div>Same signal, other entries and stops: owner stop (0.1 ATR under the entry day's low) ${_leR(m.pdh_owner.exl.r)} vs ${_leR(m.pdh_owner.never.r)}; the signal-day close ${_leR(m.close_owner.exl.r)} vs ${_leR(m.close_owner.never.r)}. QQQ over its 200-day ${_leR(F.tape.ma200.up[0])} vs ${_leR(F.tape.ma200.up[1])}; under it ${_leR(F.tape.ma200.down[0])} vs ${_leR(F.tape.ma200.down[1])}. By the fall: ${dose}.</div>
+          <div><b>Stage 2, RS crossing 80</b>: bought at that close (0.1 ATR stop) ${_leR(r.r)} a trade (${_leN(r.n)}) vs ${_leR(rn.r)} for never-leaders; ${_lePct(r.win)} won, averaging ${_leR(r.aw)}; without the best 3 ${_leR(r.t3)}. Lumpy: positive in ${F.years.rs80.filter(([, x]) => x > 0).length} of ${F.years.rs80.length} years, and ${y25 ? `2025 alone made ${_leR(y25[1])} a trade (${y25[3]} trades)` : '2025 carried it'}; leaving out 2025, ${_leR(r25)} a trade (${_leN(n25)} trades, the years weighted by trades). The app's chips and Today list show only the 200-day trigger; a name whose only trigger is RS 80 shows as a plain "↺ ex-leader".</div>
+          <div class="fl-floors text-slate-400">Did not pass the noise test: shuffling ex-leader against never-leader inside each month gives a gap this big ${Math.round(F.noise.ma200 * 100)}% of the time (p ${F.noise.ma200}; RS 80 p ${F.noise.rs80}). Both halves ✓, without the best 3 the sign holds but most of the size goes ✓ (thin), neighbouring depths and RS crosses ✓, years ✓ for the 200-day (✗ for RS 80); a hump, not a steady climb, by the fall; U&R at the close and the 21EMA reclaim showed no gap (RS 80: ${_leR(s.urc_owner.exl.r)} vs ${_leR(s.urc_owner.never.r)}; ${_leR(s.e21_owner.exl.r)} vs ${_leR(s.e21_owner.never.r)}). Not tested: slower comebacks more than a year after the peak (outside the 252-session window), a portfolio sim. Today's member lists.</div>
+        </div>`;
+    }
+    // Pure: the 200-day trigger's tested entry (radar `pe`: the first prior-day-high break within 20 sessions of it).
+    function _flEntryText(it) {
+      const pe = it && it.pe;
+      if (!Array.isArray(pe)) return '';
+      if (pe[0]) return ` Tested entry: the next prior-day-high break, which came ${_rlDay(pe[0])} at ${_rlPx(pe[1])} (prior-day-low stop, exit a close under the 50-day).`;
+      if (pe[1] != null) return ` Tested entry (prior-day-low stop, 50-day exit): not yet; ${_leNextBreak(pe[1])}, ${pe[2]} session${pe[2] === 1 ? '' : 's'} left.`;
+      return ' No prior-day-high break came in the 20 sessions after it: no tested entry.';
+    }
+    function fallenCardHtml(ticker) {
+      const f = fallenFor(ticker);
+      if (!f) return '';
+      const it = f.it, F = LEADER_EDGES.fl;
+      const was = `Was an RS 90+ leader at a 52-week closing high, peaked at <b>${_rlPx(it.pk[1])}</b> on ${_rlDay(it.pk[0])}, fell ${it.dep}% to its ${_rlDay(it.lo)} low, and its RS dropped under 50.`;
+      let now;
+      if (f.kind === 'fired') {
+        const bits = [];
+        if (it.ma200) bits.push(`It closed back over its 200-day on <b>${_rlDay(it.ma200)}</b>, the first time since the low.${_flEntryText(it)}`);
+        if (it.rs80) bits.push(`Its RS crossed up through 80 on <b>${_rlDay(it.rs80)}</b> (stage 2).`);
+        now = `${bits.join(' ')} Last close ${_rlPx(it.c)}, 200-day ${_rlPx(it.s200)}${it.rs != null ? `, RS ${it.rs}` : ''}.`;
+      } else {
+        now = `Not back over its 200-day since the low: the 200-day is <b>${_rlPx(it.s200)}</b>, ${it.gap}% over the last close (${_rlPx(it.c)})${it.rs != null ? `; RS ${it.rs}` : ''}. The tested signal is the first close over it; the tested entry then the first break of a prior day's high within 20 sessions.`;
+      }
+      return `<div class="fl-card mt-2 pt-2 border-t border-slate-700/50" data-kind="${f.kind}">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="font-semibold text-slate-200">↺ Ex-leader ${f.kind === 'fired' ? 'comeback' : 'under its 200-day'} ${guideInfoBtn('fallen_leader')}</span>
+            <span class="text-[0.6rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-200">−${it.dep}% fall${f.kind === 'fired' ? (it.rs80 ? ' · RS 80' : '') + (it.ma200 ? ' · 200-day' : '') : ''}</span>
+          </div>
+          <div class="text-slate-300 leading-snug">${was} ${now}</div>
+          ${fallenHistoryHtml(it.dep)}
+          <div class="text-[0.6rem] text-slate-500 mt-1">About ${F.per_week.toFixed(1)} ex-leader signals a week, ${F.first}–${F.last}. Past results, not a forecast; it says nothing about size. Radar ${_rlDay(f.b.date)} close.
+            <button class="tap underline hover:text-slate-300" onclick="event.stopPropagation();openLab('leader-edges')">Full study → Lab</button></div>
+        </div>`;
+    }
+    function fallenChipHtml(ticker) {
+      const f = fallenFor(ticker);
+      if (!f) return '';
+      const it = f.it, a = LEADER_EDGES.fl.t.ma200.pdh_pl;
+      const lab = f.kind === 'fired' ? (it.ma200 ? '↺ ex-leader 200-day' : '↺ ex-leader') : '↺ ex-leader under 200-day';
+      const tip = `Fell ${it.dep}% from its ${_rlDay(it.pk[0])} peak after leading. Ex-leaders reclaiming the 200-day, ${LEADER_EDGES.fl.first}–${LEADER_EDGES.fl.last}: ${_leR(a.exl.r)} a trade vs ${_leR(a.never.r)} for never-leaders; did not pass the noise test. Tap the row for the card.`;
+      return `<span class="pick-fl-chip inline-flex items-center gap-1 text-[0.6rem] leading-none px-2 py-1 rounded-full border font-semibold ml-1 bg-slate-800 border-slate-600 text-slate-300" data-kind="${f.kind}" title="${escapeHtml(tip)}">${lab}</span>`;
+    }
+    function fallenMark(sym) {
+      const f = fallenFor(sym);
+      return f && f.kind === 'fired' ? `<span class="fl-mark text-slate-400" title="Ex-leader comeback">↺</span>` : '';
+    }
+    function fallenTodayHtml(b, showAll, qqqUp) {
+      if (!b) return '';
+      const F = LEADER_EDGES.fl, a = F.t.ma200.pdh_pl, rec = (b.rules && b.rules.recent) || 10;
+      const fired = Object.entries(b.items || {}).sort((x, y) => String(y[1].ma200 || y[1].rs80).localeCompare(String(x[1].ma200 || x[1].rs80)) || (x[0] < y[0] ? -1 : 1));
+      const armed = Object.entries(b.armed || {}).sort((x, y) => (x[1].gap - y[1].gap) || (x[0] < y[0] ? -1 : 1));
+      const n200 = fired.filter(([, it]) => it.ma200).length;
+      const fnext = it => { const pe = it.pe; return Array.isArray(pe) && !pe[0] && pe[1] != null ? ` · over ${_rlPx(pe[1])}` : ''; };
+      const fchip = ([t, it]) => `<button class="today-fl-name tap inline-flex items-center gap-1 text-[0.65rem] px-2 py-1 rounded-full border border-slate-600 bg-slate-800 text-slate-300" data-sym="${escapeHtml(t)}"><b>${escapeHtml(t)}</b> <span class="opacity-80">${it.ma200 ? `200-day ${_rlDay(it.ma200)}${fnext(it)}` : 'ex-leader'} · −${it.dep}%</span></button>`;
+      const achip = ([t, it]) => `<button class="today-fl-name tap inline-flex items-center gap-1 text-[0.65rem] px-2 py-1 rounded-full border border-slate-700 bg-slate-800 text-slate-400" data-sym="${escapeHtml(t)}"><b class="text-slate-300">${escapeHtml(t)}</b> 200-day ${_rlPx(it.s200)}, ${it.gap}% above</button>`;
+      const aShown = showAll ? armed : armed.slice(0, FL_TODAY_SHOWN);
+      const tape = qqqUp == null ? '' : ` · QQQ ${qqqUp ? 'over' : 'under'} its 200-day`;
+      return `<div class="today-fl rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 mb-3">
+          <div class="flex items-center justify-between gap-2"><span class="text-xs font-semibold text-slate-200">↺ Ex-leaders back over the 200-day, last ${rec} sessions: ${n200} ${guideInfoBtn('fallen_leader')}</span><span class="text-[0.6rem] text-slate-500 whitespace-nowrap">${_rlDay(b.date)} close${tape}</span></div>
+          ${fired.length ? `<div class="flex flex-wrap gap-1 mt-1">${fired.map(fchip).join('')}</div>${fired.length > n200 ? `<div class="text-[0.6rem] text-slate-500 mt-0.5">"ex-leader" = on the list in the last ${rec} sessions without a 200-day close yet (tap for the card).</div>` : ''}` : `<div class="text-[0.65rem] text-slate-500 mt-1">None in the last ${rec} sessions.</div>`}
+          ${armed.length ? `<div class="text-[0.65rem] text-slate-400 mt-1.5">Fell 35%+, RS under 50, not back over the 200-day yet: ${b.n_armed != null ? b.n_armed : armed.length}${b.n_armed > armed.length ? ` (the ${armed.length} nearest shown)` : ''}</div><div class="flex flex-wrap gap-1 mt-0.5">${aShown.map(achip).join('')}</div>` : ''}
+          ${armed.length > FL_TODAY_SHOWN ? `<button class="today-fl-more w-full text-[0.65rem] text-sky-400 min-h-[44px]">${showAll ? 'Show fewer' : `Show all ${armed.length}`}</button>` : ''}
+          <div class="fl-tested text-[0.65rem] text-slate-300 leading-snug mt-1.5">${F.first}–${F.last}: ex-leaders closing back over the 200-day, bought on the next prior-day-high break within 20 sessions (prior-day-low stop, 50-day exit; "over $X" = tonight's high, the next session's break while none has come), ${_leR(a.exl.r)} a trade (${_leN(a.exl.n)}) vs ${_leR(a.never.r)} for never-leaders; ${_lePct(a.exl.win)} won, ahead in ${_leAhead(F.years.ma200)} of ${F.years.ma200.length} years. Did not pass the noise test (p ${F.noise.ma200}); without the best 3 trades ${_leR(a.exl.t3)}.</div>
+          <div class="flex gap-4 text-[0.65rem]">${fired.length + armed.length ? `<button class="today-fl-flip text-sky-400 min-h-[44px]">▶ Flip ${fired.length || armed.length} chart${(fired.length || armed.length) === 1 ? '' : 's'}</button>` : ''}<button class="text-slate-400 underline min-h-[44px]" onclick="openLab('leader-edges')">How it was tested → Lab</button></div>
+        </div>`;
+    }
+    function fallenDeck(b) {
+      const fired = Object.entries(b.items || {}), armed = Object.entries(b.armed || {}).sort((x, y) => x[1].gap - y[1].gap);
+      const lv = it => [{ p: it.pk[1], label: 'Old high', cls: 'text-slate-300' }, { p: it.s200, label: '200-day', cls: 'text-amber-300' }].filter(l => Number.isFinite(l.p));
+      return (fired.length ? fired : armed).map(([t, it]) => ({ ticker: t, badge: fired.length ? 'Ex-leader comeback' : 'Ex-leader under its 200-day', sub: `Fell ${it.dep}% from the ${_rlDay(it.pk[0])} high`, levels: lv(it) }));
+    }
+    function renderTodayFallen() {
+      const el = document.getElementById('today-fallen');
+      if (!el) return;
+      if (state.radarWaves === null) { el.innerHTML = ''; loadRadarWaves().then(() => { if (state.tab === 'today' && state.radarWaves !== null) renderTodayFallen(); }); return; }
+      const b = edgeRadar('fallen');
+      el.innerHTML = fallenTodayHtml(b, _flAll, restedQqqOn(state.marketState)) || radarLeftOutHtml(state.radarWaves, LE_MIN_SCHEMA, 'fallen', '↺ Ex-leader comebacks');
+      el.querySelectorAll('.today-fl-name').forEach(x => x.addEventListener('click', () => window.__lookupSym(x.dataset.sym)));
+      const more = el.querySelector('.today-fl-more');
+      if (more) more.addEventListener('click', () => { _flAll = !_flAll; renderTodayFallen(); });
+      const fb = el.querySelector('.today-fl-flip');
+      if (fb && b) fb.addEventListener('click', () => { chartFlipRegister('fallen', fallenDeck(b), 'Ex-leader comebacks'); window.__openChartFlip('fallen', 0); });
+    }
+
+    // ── 3. Group 200-day slope rank (Themes → Ranks) ──
+    let _gsPop = false;
+    function groupSlopeData(data) { return edgeBlock(data, 'group_slope'); }
+    // Pure: [slope %, rank 0–1] for a Ranks row, or null.
+    function groupSlopeFor(data, kind, name) {
+      const b = groupSlopeData(data);
+      return b && b.kinds && b.kinds[kind] ? b.kinds[kind][name] || null : null;
+    }
+    function groupTakeoffFor(data, kind, name) {
+      const b = groupSlopeData(data);
+      return b && kind === 'industry' ? (b.takeoff || []).find(e => e.g === name) || null : null;
+    }
+    function _gsOrd(rank) { const p = Math.round(rank * 100), s = p % 100 >= 11 && p % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][p % 10] || 'th'; return p + s; }
+    // Pure: the short read on a Ranks row ("200-day trend 92nd · ⤴ take-off").
+    function groupSlopeRowHtml(gs, to) {
+      if (!gs) return '';
+      return ` · <span class="gs-row text-slate-400" data-rank="${gs[1]}">200-day trend ${_gsOrd(gs[1])}</span>${to ? ` <span class="gs-to text-slate-300" title="Entered the top 10% by 200-day slope on ${_rlDay(to.d)} after 63 sessions outside it">⤴ take-off</span>` : ''}`;
+    }
+    // Pure: the tested dose curve and member results (the pop-up). kind = 'industry' | 'theme'.
+    function groupSlopePopHtml(kind) {
+      const G = LEADER_EDGES.gs, K = kind === 'theme' ? G.th : G.ind, M = G.mem, T = G.to;
+      const cell = (v, i) => `<td class="text-right pr-1">${_leS(v)}</td>`;
+      const row = (lab, arr) => `<tr><td class="pr-2 text-slate-400">${lab}</td>${arr.map(cell).join('')}</tr>`;
+      const head = `<tr class="text-slate-500"><th class="text-left font-normal">Decile</th>${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(d => `<th class="text-right font-normal pr-1">${d}</th>`).join('')}</tr>`;
+      const ub = kind === 'theme' ? `<div class="text-amber-300">Theme lists are today's, picked with hindsight (names that ran are likelier to be in one), so read the theme numbers as an upper bound.</div>` : '';
+      const halves = kind === 'theme' ? '' : ` Halves ${_leS(K.h1, 3)} / ${_leS(K.h2, 3)} (2018–21 / 2022–26); QQQ over its 200-day ${_leS(K.up, 3)}, under ${_leS(K.down, 3)}.`;
+      const t = kind === 'theme' ? '' : ` (t ${K.t})`;
+      return `<div class="gs-pop rounded-lg bg-slate-900/60 border border-slate-700 p-2 mb-2 text-[0.65rem] text-slate-300 space-y-1 leading-snug">
+          <div class="font-semibold text-slate-200">200-day trend rank ${guideInfoBtn('group_slope_rank')}</div>
+          <div>Each group's basket index (median member's daily move); its 200-day average's change over ${G.n} sessions, ranked against the other ${kind === 'theme' ? 'themes' : 'industries'} (100th = steepest rise).</div>
+          ${ub}
+          <div>Weekly dates ${G.first}–${G.last}, ${K.n} ${kind === 'theme' ? 'themes' : 'industries'}: rank correlation with the next 63 sessions' excess return over the median group <b>${_leS(K.ic, 3)}</b>${t}, above zero on ${Math.round(K.pos * 100)}% of dates; at 126 sessions ${_leS(K.ic126, 3)}.${halves} ${kind === 'theme' ? `Top decile minus the rest above zero in ${K.yp} of ${K.yn} years.` : `Above zero in ${K.yp} of ${K.yn} years.`}</div>
+          <div class="overflow-x-auto"><table class="gs-dose tabular-nums text-[0.6rem]"><thead>${head}</thead><tbody>${row('63 sessions, pts', K.dec)}${row('126 sessions', K.dec126)}${row('2018–21', K.dh1)}${row('2022–26', K.dh2)}</tbody></table></div>
+          <div class="text-slate-400">Excess return over the median ${kind === 'theme' ? 'theme' : 'industry'}, percentage points, by slope decile (10 = steepest).${kind === 'industry' ? ` The mix of both kinds read ${_leS(G.mix, 3)}; themes carry most of it.` : ''}</div>
+          <div><b>Member trades</b> (industries, RS 90+ members, the next prior-day-high break within 20 sessions, stop 0.1 ATR under that day's low, 50-day exit), R a trade by the industry's decile: ${M.rs90.r.map((v, i) => `${i + 1}: ${_leR(v)}`).join(', ')} (n ${_leN(M.rs90.n[0])} to ${_leN(M.rs90.n[9])}). Prior-day-low stop: decile 9 ${_leR(M.rs90.pl[8])}, decile 10 ${_leR(M.rs90.pl[9])}. RS 80+ members, top 20% of industries vs the rest: ${_leR(M.top20.sel)} vs ${_leR(M.top20.rest)}, ahead in ${M.top20.ya} of ${M.top20.yn} years; this gap did not pass the noise test (p ${M.top20.p}). Top 10% alone: ${_leR(M.top10.sel)} vs ${_leR(M.top10.rest)}.</div>
+          <div><b>Take-off</b> (an industry enters the top 10% after 63 sessions outside it, about ${Math.round(T.per_year)} a year): its top 3 by RS, ${_leN(T.top3.ev)} events, rose ${_leS(T.top3.fwd, 1)}% on average over 126 sessions (median ${_leS(T.top3.fwdmd, 1)}%) vs ${_leS(T.rest.fwd, 1)}% for the same groups' other members and ${_leS(T.other3.fwd, 1)}% for other groups' top 3; RS 90+ 63 sessions later ${T.top3.rs90}% vs ${T.rest.rs90}% and ${T.other3.rs90}%; doubled within a year ${T.top3.x2}% vs ${T.rest.x2}% and ${T.other3.x2}%. Entries in the first 20 sessions on prior-day-high breaks made <b>${_leR(T.top3.pdh)}</b> vs ${_leR(T.rest.pdh)} for the other members and ${_leR(T.other3.pdh)} for other groups' top 3; at the close with a prior-day-low stop ${_leR(T.top3.closepl)}. Biggest 126-session moves: ${T.ex.map(([t, d, p]) => `${t} ${d} +${p}%`).join(', ')}.</div>
+          <div class="text-slate-400">Floors (group level): both halves ✓, ${kind === 'theme' ? 'positive on 78% of dates' : 't 4.6'} ✓, rises by decile ✓, ${G.n}-session window vs 10 / 42 / 63 same IC ✓. Member trades: not a steady climb (best in decile 9, decile 10 no better than average); noise ✗. Take-offs were tested on industries only. Not tested: themes through entries. Today's member lists.</div>
+        </div>`;
+    }
+    // Pure: Ranks' take-off block (industries): groups that took off in the last 10 sessions and their top 3 by RS.
+    function groupTakeoffHtml(data) {
+      const b = groupSlopeData(data), T = LEADER_EDGES.gs.to;
+      const ev = b ? (b.takeoff || []) : [];
+      if (!ev.length) return '';
+      const nm = ([t, rs0, rs1]) => `<button class="gs-name tap underline" data-sym="${escapeHtml(t)}">${escapeHtml(t)}</button> <span class="text-slate-500">RS ${rs0}${rs1 != null && rs1 !== rs0 ? `→${rs1}` : ''}</span>`;
+      return `<div class="gs-takeoff rounded-lg bg-slate-900/40 border border-slate-700 p-2 mb-2 text-[0.65rem] text-slate-300 space-y-1">
+          <div class="font-semibold text-slate-200">⤴ Industries that took off (entered the top 10% by 200-day trend after 63 ranked sessions outside), last ${(b.rules && b.rules.recent) || 10} sessions</div>
+          <div class="gs-to-r leading-snug">Tested ${LEADER_EDGES.gs.first}–${LEADER_EDGES.gs.last}, ${_leN(T.top3.ev)} take-offs: entries on the top 3 by RS in the first 20 sessions made <b>${_leR(T.top3.pdh)} a trade</b> vs ${_leR(T.rest.pdh)} for the group's other members (prior-day-high break, 0.1 ATR stop, 50-day exit). The top 3 reached RS 90 again 63 sessions later ${T.top3.rs90}% vs ${T.rest.rs90}%, and doubled within a year ${T.top3.x2}% vs ${T.rest.x2}%.</div>
+          ${ev.map(e => `<div class="gs-to-row" data-g="${escapeHtml(e.g)}"><b>${escapeHtml(e.g)}</b> <span class="text-slate-500">${_rlDay(e.d)}</span>: ${e.top.map(nm).join(' · ')}</div>`).join('')}
+        </div>`;
     }
     // ── RECLAIM-CARD (owner yes, 2026-12-23) ─────────────────────────────────────────────────
     // Stocks that slipped off the Top RS list within 25 sessions: closed back above the 21 or 9EMA tonight (`items`), or
@@ -25508,11 +26193,12 @@
       const notes = noteList.length
         ? `<ul class="list-disc pl-5 mt-3 text-xs text-slate-400 space-y-1">${noteList.map(n => `<li>${labInline(n)}</li>`).join('')}</ul>` : '';
       const id = String(sec.id || '').replace(/[^A-Za-z0-9_-]/g, ''), tr = !!(id && id === sec.id && sec.trades && Array.isArray(sec.trades.where));   // LAB-LIVE block, filled by labPaint()
-      const idAttr = sec.id ? ` id="lab-${escapeHtml(id)}"${tr ? ` ontoggle="__labToggle('${id}',this.open)"` : ''}` : '';
+      const book = !!(id && id === sec.id && sec.book === true && !tr);   // MODEL-BOOK-LAB list, filled by __labBook when opened
+      const idAttr = sec.id ? ` id="lab-${escapeHtml(id)}"${tr ? ` ontoggle="__labToggle('${id}',this.open)"` : book ? ' ontoggle="__labBook(this.open,this)"' : ''}` : '';
       const added = labAddedLabel(sec.added);
       const addedChip = added ? ` <span class="lab-added text-[0.6rem] font-normal text-slate-500 whitespace-nowrap">· added ${escapeHtml(added)}</span>` : '';
       return `<details${idAttr} class="lab-section bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 mb-2"${open ? ' open' : ''}>
-        <summary class="cursor-pointer text-sm font-semibold text-slate-100">${escapeHtml(sec.title)}${addedChip}${tr ? `<span class="lab-count hidden" data-sec="${id}"></span>` : ''}</summary>${callout}${kpis}${tr ? `<div id="labt-${id}" class="lab-trades mt-3"></div><div class="text-xs font-semibold text-slate-200 mt-4">The study</div>` : ''}${LAB_TONIGHT[id] ? `<div id="labn-${id}"></div>` : ''}${paras}${chart}${table}${examples}${notes}</details>`;
+        <summary class="cursor-pointer text-sm font-semibold text-slate-100">${escapeHtml(sec.title)}${addedChip}${tr ? `<span class="lab-count hidden" data-sec="${id}"></span>` : ''}</summary>${callout}${kpis}${tr ? `<div id="labt-${id}" class="lab-trades mt-3"></div><div class="text-xs font-semibold text-slate-200 mt-4">The study</div>` : ''}${LAB_TONIGHT[id] ? `<div id="labn-${id}"></div>` : ''}${paras}${chart}${table}${book ? `<div id="labb-${id}" class="lab-book mt-2"></div>` : ''}${examples}${notes}</details>`;
     }
     // Pure: whole file → HTML. false/null/no sections → the "didn't load" state with Retry.
     function labHtml(data) {
@@ -26090,6 +26776,110 @@
       const head = `<div class="lab-reveal rounded-lg border border-slate-600 bg-slate-900 px-2.5 py-2 mb-1.5"><div class="text-sm text-slate-100">${mine === null ? 'You passed.' : `You made <b class="${labCls(mine)}">${labR(mine)}</b>${open ? ' so far, still holding' : ''}.`} The rule made <b class="${labCls(r)}">${labR(r)}</b>.</div><div class="text-[0.7rem] text-slate-400 mt-0.5">${labScoreText(s)}</div></div>`;
       labOpenPast(T, q.row, q.b, `<div class="mb-1.5">${labNavBtn('__labPractice()', '▶ Next setup', false, 'w-full bg-sky-600 border-sky-500 text-white font-semibold')}</div>`, head);
     };
+    // ── MODEL-BOOK-LAB (owner's vision, 2026-12-24: a model-book style list of liquid leaders "added into my app maybe lab
+    // or its own tab") ─────────────────────────────────────────────────────────────────────────────────────────────
+    // A lab.json section with `book: true` gets a browsable list of past leader runs from data/research/model_book.json
+    // (scripts/leader_greens/export_model_book.py ← knowledge/leader_greens/model_book.csv; definitions in
+    // knowledge/leader-greens-2026-12.md § Model-book list). Loaded only when the section is opened. Facts about what each
+    // stock did; a tap opens its chart around the run with the start, the first 52-week high, the first RS 90 day and the peak.
+    const MODEL_BOOK_URL = `${BASE}/research/model_book.json`;
+    const MODEL_BOOK_ROWS = 30;          // rows before "More"
+    const MODEL_BOOK_BEFORE_DAYS = 120;  // calendar days of bars before the run's start on its chart
+    const MODEL_BOOK_AFTER_DAYS = 90;    // and after its peak; the worker's window is at most 800 days, so a longer run shows its last part
+    const MODEL_BOOK_WINDOW_DAYS = 790;
+    const MODEL_BOOK_SORTS = [['gain', 'Biggest gain'], ['rs', 'Highest RS'], ['fast', 'Fewest days'], ['recent', 'Latest peak']];
+    let _mbook = null, _mbookP = null;   // null = not loaded, false = failed
+    const _mbookUi = { year: '', ind: '', core: true, sort: 'gain', q: '', shown: MODEL_BOOK_ROWS };
+    function loadModelBook() {
+      if (_mbookP) return _mbookP;
+      _mbookP = fetchSide(MODEL_BOOK_URL).then(r => (r.ok ? r.json() : null)).then(j => { _mbook = j && Array.isArray(j.rows) && Array.isArray(j.cols) ? j : false; })
+        .catch(() => { _mbook = false; }).finally(() => { _mbookP = null; document.querySelectorAll('.lab-book').forEach(el => modelBookPaint(el)); });
+      return _mbookP;
+    }
+    // Pure: one file row → named fields.
+    function modelBookRun(book, row) {
+      const o = {};
+      book.cols.forEach((c, i) => { o[c] = row[i]; });
+      o.ind = o.ind == null ? '' : book.inds[o.ind] || '';
+      return o;
+    }
+    // Pure: the runs that pass the filters, sorted. year = the run was under way that year (start to peak).
+    function modelBookRows(book, ui) {
+      if (!book || !Array.isArray(book.rows)) return [];
+      const y = ui.year ? String(ui.year) : '', q = String(ui.q || '').trim().toUpperCase();
+      const runs = book.rows.map(r => modelBookRun(book, r)).filter(r => (!ui.core || r.core === 1) && (!ui.ind || r.ind === ui.ind)
+        && (!y || (String(r.s).slice(0, 4) <= y && String(r.pk).slice(0, 4) >= y)) && (!q || String(r.t).startsWith(q)));
+      const by = { gain: (a, b) => b.g - a.g, rs: (a, b) => (b.rs ?? -1) - (a.rs ?? -1) || b.g - a.g, fast: (a, b) => a.d - b.d || b.g - a.g,
+        recent: (a, b) => String(b.pk).localeCompare(String(a.pk)) || b.g - a.g }[ui.sort] || ((a, b) => b.g - a.g);
+      return runs.sort((a, b) => by(a, b) || (a.t < b.t ? -1 : 1));
+    }
+    // Pure: the years and industries the filters offer.
+    function modelBookChoices(book) {
+      const years = new Set();
+      (book.rows || []).forEach(r => { const o = modelBookRun(book, r); for (let y = +String(o.s).slice(0, 4); y <= +String(o.pk).slice(0, 4); y++) years.add(y); });
+      return { years: [...years].sort((a, b) => b - a), inds: (book.inds || []).slice() };
+    }
+    function _mbPct(g) { return g >= 10000 ? `+${Math.round(g / 100).toLocaleString('en-US')}×` : `+${Math.round(g).toLocaleString('en-US')}%`; }
+    // Pure: one run as a tappable row.
+    function modelBookRowHtml(r, k) {
+      const facts = [`${r.d} sessions`, r.rs != null ? `peak RS ${r.rs}` : 'before the RS panel', `${r.b} base${r.b === 1 ? '' : 's'}`, `$${r.dv}M/day at the peak`];
+      return `<button type="button" class="lab-book-row block w-full text-left border-t border-slate-700/50 py-1.5 active:bg-slate-700/40 min-h-[44px]" data-k="${k}" onclick="__labBookShow(${k})">
+          <div class="flex items-baseline justify-between gap-2 text-xs"><span><b class="text-slate-100">${escapeHtml(r.t)}</b> <span class="text-slate-400">${escapeHtml(r.ind)}</span></span><span class="tabular-nums text-slate-100 font-semibold">${_mbPct(r.g)}</span></div>
+          <div class="text-[0.65rem] text-slate-400 tabular-nums">${escapeHtml(r.s)} → ${escapeHtml(r.pk)}${r.on ? ' · still running at the data\'s end' : ''} · ${facts.join(' · ')}${r.core ? '' : ' · not core'}${r.jump ? ' · has a 2.5× one-day jump' : ''}</div></button>`;
+    }
+    // Pure: the whole list block (filters, count, rows, More). The file's own counts head it.
+    function modelBookHtml(book, ui) {
+      if (book === false) return `<div class="text-xs text-slate-500 mt-2">The model book didn’t load. <button class="text-sky-400" onclick="__labBookRetry()">Retry</button></div>`;
+      if (!book) return '<div class="text-xs text-slate-500 mt-2">Loading the model book…</div>';
+      const rows = modelBookRows(book, ui), ch = modelBookChoices(book);
+      const sel = (key, val, opts, label) => `<label class="flex items-center gap-1 text-[0.65rem] text-slate-400">${label}<select class="lab-book-${key} bg-slate-900 border border-slate-600 rounded text-[0.7rem] text-slate-200 px-1 py-0.5" onchange="__labBookSet('${key}',this.value)"><option value="">Any</option>${opts.map(o => `<option value="${escapeHtml(String(o))}"${String(o) === String(val) ? ' selected' : ''}>${escapeHtml(String(o))}</option>`).join('')}</select></label>`;
+      const pill = (k, t) => `<button type="button" class="lab-book-sort text-[0.65rem] px-2 py-1 rounded ${ui.sort === k ? 'bg-slate-600 text-white' : 'bg-slate-800 text-slate-400 border border-slate-700'}" onclick="__labBookSet('sort','${k}')">${t}</button>`;
+      return `<div class="text-[0.7rem] text-slate-400 mt-2">${book.n.toLocaleString('en-US')} runs, ${book.core.toLocaleString('en-US')} core. Showing <b class="lab-book-count text-slate-200">${rows.length.toLocaleString('en-US')}</b>.</div>
+        <div class="flex flex-wrap gap-2 items-center mt-1.5">
+          ${sel('year', ui.year, ch.years, 'Year')}${sel('ind', ui.ind, ch.inds, 'Industry')}
+          <label class="flex items-center gap-1 text-[0.65rem] text-slate-400"><input type="checkbox" class="lab-book-core" ${ui.core ? 'checked' : ''} onchange="__labBookSet('core',this.checked)"> Core only</label>
+          <input type="search" class="lab-book-q bg-slate-900 border border-slate-600 rounded text-[0.7rem] text-slate-200 px-1.5 py-0.5 w-20" placeholder="Ticker" value="${escapeHtml(ui.q)}" onchange="__labBookSet('q',this.value)">
+        </div>
+        <div class="flex flex-wrap gap-1 mt-1.5">${MODEL_BOOK_SORTS.map(([k, t]) => pill(k, t)).join('')}</div>
+        <div class="lab-book-list mt-1.5">${rows.slice(0, ui.shown).map((r, k) => modelBookRowHtml(r, k)).join('') || '<div class="text-xs text-slate-500 py-2">No run passes these filters.</div>'}</div>
+        ${rows.length > ui.shown ? `<button type="button" class="lab-book-more text-[0.7rem] text-sky-400 mt-1 min-h-[44px]" onclick="__labBookMore()">More (${(rows.length - ui.shown).toLocaleString('en-US')})</button>` : ''}`;
+    }
+    function modelBookPaint(el) { if (el) el.innerHTML = modelBookHtml(_mbook, _mbookUi); }
+    function modelBookPaintAll() { document.querySelectorAll('.lab-book').forEach(modelBookPaint); }
+    window.__labBook = function (open, el) {
+      if (!open) return;
+      const box = el && el.querySelector('.lab-book');
+      if (_mbook === null && !_mbookP) loadModelBook();
+      modelBookPaint(box);
+    };
+    window.__labBookSet = function (key, v) { _mbookUi[key] = key === 'core' ? !!v : v; _mbookUi.shown = MODEL_BOOK_ROWS; modelBookPaintAll(); };
+    window.__labBookMore = function () { _mbookUi.shown += MODEL_BOOK_ROWS; modelBookPaintAll(); };
+    window.__labBookRetry = function () { _mbook = null; modelBookPaintAll(); loadModelBook(); };
+    // Pure: the chart window for a run: [from, to] in calendar days, at most MODEL_BOOK_WINDOW_DAYS, ending after the peak.
+    function modelBookWindow(r, today) {
+      const to0 = labShift(r.pk, MODEL_BOOK_AFTER_DAYS), to = to0 > today ? today : to0;
+      let from = labShift(r.s, -MODEL_BOOK_BEFORE_DAYS);
+      const min = labShift(to, -MODEL_BOOK_WINDOW_DAYS), cut = from < min;
+      if (cut) from = min;
+      return { from, to, cut };
+    }
+    // Pure: the dashed lines on a run's chart.
+    function modelBookLevels(r) {
+      return [{ p: r.sp, label: `Start ${r.s}`, cls: 'text-slate-300' }, { p: r.pp, label: `Peak ${r.pk}`, cls: 'text-emerald-300' }].filter(l => Number.isFinite(l.p));
+    }
+    window.__labBookShow = async function (k) {
+      const r = modelBookRows(_mbook, _mbookUi)[k];
+      if (!r) return;
+      const w = modelBookWindow(r, etClock().date), seq = ++_labSeq;
+      labBusy('Loading the chart…');
+      const b = await labWindow(r.t, w.from, w.to);
+      if (seq !== _labSeq) return;
+      if (b.error) { labFail(b.error); return; }
+      labBusy('');
+      const marks = [['first 52-week high', r.h52], ['first RS 90', r.r90]].filter(([, d]) => d).map(([t, d]) => `${t} ${escapeHtml(d)}`).join(' · ');
+      labOpenChart(b, { title: `${r.t} ${r.s} → ${r.pk}`, lab: { book: 1 }, levels: modelBookLevels(r), range: { key: 'fit', n: b.d.length, fit: b.d.length },
+        note: `<div class="text-xs text-slate-200 mb-0.5"><b>${_mbPct(r.g)}</b> in ${r.d} sessions, ${r.b} base${r.b === 1 ? '' : 's'} of 15%+ inside, deepest pullback ${r.dd}%</div><div class="text-[0.65rem] text-slate-400">${marks}${marks ? ' · ' : ''}${r.g52 != null ? `${_mbPct(r.g52)} from the first 52-week high` : ''}${r.g90 != null ? ` · ${_mbPct(r.g90)} from the first RS 90 day` : ''}${w.cut ? ' · the run started before this window' : ''}. ${escapeHtml(r.ind)}. <button type="button" class="text-sky-400 underline" onclick="__pcFullClose();__lookupSym('${escapeHtml(r.t)}')">${escapeHtml(r.t)} today</button></div>` });
+    };
     function renderLab() {
       const el = document.getElementById('lab-content');
       if (!el) return;
@@ -26108,6 +26898,7 @@
         labPaintChips(); labPaintExamples(); loadLabTrades(); labDayBars();
       }
       labPaintTonight();
+      el.querySelectorAll('details.lab-section[open] .lab-book').forEach(b => __labBook(true, b.closest('details')));
       if (state.radarWaves === null) loadRadarWaves().then(() => { if (state.tab === 'lab') labPaintTonight(); });
     }
     window.__labRetry = function () {

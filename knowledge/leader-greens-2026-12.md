@@ -208,7 +208,7 @@ sessions), 347 features, labels: reaches RS ≥ 90 / a leader high within 63 ses
 
 ## Model-book list (for the app later)
 
-`knowledge/leader_greens/model_book.csv` (a JSON copy stays out of `data/`, which is owner tier, until the app needs it), built by `scripts/leader_greens/build_model_book.py`.
+`knowledge/leader_greens/model_book.csv`, built by `scripts/leader_greens/build_model_book.py`; the app's copy is `data/research/model_book.json` (`export_model_book.py`, MODEL-BOOK-LAB 2026-12-24).
 A run = an up-leg on closes cut by a 35% fall (zigzag), kept at a 100%+ gain, RS ≥ 90 on some day of the leg (panel runs)
 and $20M+ daily dollar volume at the peak. 3,176 runs: 2,965 from the 2017–26 panel, 211 classics 1995–2016 from Yahoo
 full history for 57 past model-book names (AAPL, NFLX, CMG, LULU, ISRG, QCOM, MNST, …; no RS, as there is no universe).
@@ -219,7 +219,7 @@ data_jump, core. Counts after the review fix (the leg finder started at row 0, s
 incl. PLTR, APP, HOOD and SNDK, had no runs): **3,176 runs (2,965 panel, 211 classic), 797 core (711 panel, 86 classic).**
 **How it could slot in:** a Lab section or its own tab: a sortable table of runs (filter by year, industry, gain, tier),
 each row opening the price chart with the leg shaded and markers at the first 52-week high, the first RS ≥ 90 day, each
-15% base and the peak, plus the option 1 green-flag count at each 15% pullback inside the run. Not built.
+15% base and the peak, plus the option 1 green-flag count at each 15% pullback inside the run. **Built 2026-12-24 (MODEL-BOOK-LAB):** Lab section `model-book`: filter by the year a run was under way, industry, core or all; sort by gain, peak RS, fewest sessions, latest peak; a tap opens the chart from before the start to after the peak with the start and peak lines and the first 52-week high and first RS 90 dates in the note. Not yet: the leg shading, base markers and green-flag counts on the chart.
 Gaps: the 35% zigzag merges multi-year runs into one leg (LLY 2016–26, SMCI +7,335% with 30 bases) and lets very short legs
 in (SMCI, 12 sessions in Feb 2025); a tighter cut (25%), a minimum length or a time cap would fix both. A leg's start is the
 zigzag low, not always the base low (NVDA 2017).
@@ -236,7 +236,9 @@ critique (`review_method.md`) and the U&R fill recheck for issue #710 (`fills_RE
   (+0.06R on honest fills); option 5's level-vs-close gap (not settled); the E6 row; the model-book counts.
 - **Known issues, not yet rerun:**
   - New-high rates count late events that hit but drop late misses: with only events that have 120 sessions left, the
-    4-flag rate is 70.4% (not 71.8%) and the base 57.1% (not 58.1%).
+    4-flag rate is 70.4% (not 71.8%) and the base 57.1% (not 58.1%). The final-top rate has the same lean: on breaks
+    with 250 sessions after them, 4 flags 18.7% (not 13.7%), none 44.7%, all breaks 31.6% (not 28%). The app card uses
+    the corrected figures (`knowledge/leader_greens/card_numbers.json`, below).
   - Split-adjusted price is used as a feature (`price_log`, `lib_price`); the repo's feature-library rule says the price
     must be split-undone. In option 2 it carries signal (AUC 0.33 on the 2x label), so option 2's model AUCs may lean on
     it. The $5 floor on adjusted prices also drops early NVDA and SMCI sessions.
@@ -252,6 +254,84 @@ critique (`review_method.md`) and the U&R fill recheck for issue #710 (`fills_RE
   - Scripts import from `/mnt/project-files/leader-greens/` paths (change `PANEL` / `sys.path` to rerun elsewhere).
   - The owner's 0.1 ATR stop is measured from the low so far in `bars_scoreboard.py`; the daily studies here use the full
     day's low.
+
+## The leader-health score (LH, follow-on study 2026-12-24)
+
+Owner's pick from the follow-on menu (2026-12-24, item 3 "one calibrated leader-health score"). Every definition,
+threshold and test here is **ours**; the owner rule used is the U&R stop 0.1 ATR under the entry day's low. Full report:
+`knowledge/leader_greens/score/REPORT.md`; numbers `knowledge/leader_greens/lh_score_card_table.json`.
+
+**The score.** Five facts read at any session's close, the same rules at the break and on every later night, range −2..+3:
++1 close ≥ 10% above the 200SMA (G1's test, ≥); +1 industry peers' median RS ≥ 75 (G4, same peers: the other members of
+the stock's first Finviz industry, 3+ of them); +1 close above the 50SMA; −1 close under the 200SMA; −1 RS rating under 80.
+An input with no read scores 0.
+
+**Concept and why it might make money.** A leader's pullback ends with institutions defending it (holds the long average,
+takes back the 50-day, keeps RS, its group stays strong) or distributing it (loses the 200-day, RS fades, the group rolls).
+Those footprints show up during the pullback, not only on the break day, so re-reading the chart each night should say more
+than the break-day snapshot. For a U&R trader the money is in the tail: at +3 only 15% of next-session U&R trades won, but
+the winners averaged +13.2R, because a healthy leader that resumes runs for months while the 50SMA exit keeps you in.
+
+**Method.** `scripts/leader_greens/score/build_states.py`: every session from each of the 4,989 15% breaks (day 0) to +126
+while no close has exceeded the old peak (384,052 rows; the 10% depth, 6,816 breaks, as a check), inputs at each close
+only. Labels from each row: new high within 120 / 250, final top (none within 250), the quant-2 final, a 2x leg within
+250, RS ≥ 90 63 sessions later. R: E5 (the prior-day-low U&R, honest "p" fill, owner stop, 50SMA exit, 0.02 ATR a side):
+at the break the first fill within 40 sessions (reproduces option 1's E5 exactly); during the pullback the fill on the next
+session only (tonight's score, tomorrow's order), so each trade appears once. `analyze_score.py`: each candidate input alone
+and in both halves (`inputs_onoff.csv`); kept inputs that point the same way alone and in both halves on new high ≤ 120 and
+final top and don't flip R; picked the fewest inputs with a monotone dose on the pullback AUC. Picked on the full sample
+(not out of sample); checks: notch tests, halves, years, tapes, walk-forward calibration (isotonic on the level, trained on
+rows whose label window closed before the test year), a walk-forward LightGBM ceiling (700+ features at the break, 42 state
+features in the pullback).
+
+**Evals and results.** Labels are read only on rows with their whole window of bars after them, hit or miss
+(correction 2026-12-24 after review: the first run kept late rows' hits and dropped their misses, so new-high rates read
+about a point high and final-top rates 2–6 points low; old → new and the reason: `knowledge/leader_greens/score/REPORT.md`
+top. R never depended on the labels and is unchanged. At the break the "all" rates now equal option 1's corrected
+57.1% / 31.6%.)
+
+| Read | During the pullback (any session) | At the break |
+|---|---|---|
+| New high ≤ 120 by level −2 → +3 | 18% → 33% → 49% → 56% → 66% → 76% (all 42%) | 30% … 72% (all 57%) |
+| Final top (none within 250) | 64% → 17% (all 44%) | 49% … 18% (all 32%) |
+| RS ≥ 90 three months on | 5% → 45% (all 19%) | 5% → 63% |
+| New-high AUC, LH vs the 4-green count | 0.722 vs 0.55 (halves 0.717 / 0.725; every year 0.71–0.76 walk-forward) | 0.606 vs 0.607 (tie); 2x leg 0.679 vs 0.649; RS 90+ later 0.750 vs 0.717 |
+| Tested R, top vs bottom level | next-session E5: +3 **+1.09R** (n 7,940, win 15%, avg win +13.2R, 10R+ 4.7%, without the best 3 +0.74R, halves +1.26 / +1.02, 6/9 years) vs −2 +0.35R (n 51,746); all +0.57R | first E5: +3 **+1.29R** (n 523, halves +0.88 / +1.44, without the best 3 +0.72R) vs 4 of 4 green +0.96R |
+| Calibration (walk-forward) | new high Brier skill +15%, slope 0.76, levels within 0–4 points | new high skill +4%, slope 0.31 (weak); RS 90+ later skill +18%, slope 0.91 |
+| LightGBM ceiling | new high 0.711 vs LH 0.720; final top 0.634 vs 0.676 | new high 0.549 vs LH 0.600 (model overfits); RS 90+ later 0.801 vs 0.745 (model wins) |
+
+Notch tests: every threshold moved a notch either side (200SMA 5 / 15%, peers 70 / 80, the 50SMA ±2%, the 200SMA ±2%,
+RS 75 / 85) keeps the sign, the monotone dose and the AUC within 0.005. The split by days since the break holds at every age.
+
+**What failed (weak spots, shown on the card).** With QQQ under its 200SMA, +3 pullback sessions made +0.03R (n 1,690) vs
++1.37R above it; the path ranking held in both tapes (AUC 0.708 / 0.721). R top-minus-bottom was negative in 3 of 9 years
+during the pullback (2022 −0.95, 2024 −0.51, 2026 −0.26R) and at the break (2019, 2021, 2022). At the break R by level is
+not monotone below +3 (−2 +0.43, −1 +0.23, 0 +0.34, +1 +0.43, +2 +0.67, +3 +1.29R): the bottom level's U&R trades win
+often on small moves. The 2x-leg label barely ranks in the pullback. Pullback rows of one break are correlated (the
+breaks, not the rows, are the independent units). Survivorship (today's names). Daily bars: hourly checks read U&R
+results about 15–30% lower. A heavy-volume penalty (−1 if break-day volume ≥ 2x) lifts the break's top level to +2.09R
+(n 234) but hurts the pullback's top level, so it is left out.
+
+**Where it goes (built 2026-12-24, branch `claude/leader-health-card`).** `scripts/leader_health.py` `lh_score`
+(`LH_SCORE_*`) adds to every listed item its score at the break (`sb`), tonight's score, inputs and values (`sc`, `si`,
+`sv`) and the tested entry's score at the close before the fill (`se`); the live log records `lh_break` / `lh_entry` and
+the live tally is scored by level (`live.by_lh`, `live.trades_lh`). Parity: `scripts/leader_greens/parity_score.py` runs the
+app's code on the panel for all 384,052 state rows: equal on every row (2026-12-24 run, 100.000%, day 0 and later); the
+real-break fixture test compares it with the study's `score_rules.py` every session. PWA (rule 15 level 3): the
+leader-health card shows "Health score now n (at the break m)", the five inputs, tonight's level's tested rates beside all
+sessions, the next-session U&R with its payoff shape, halves, years and 60-session exit, the break level's line, a level
+table and the weak spots above; the Picks chip and card badge show `health n`; Today counts by score; Guide
+`leader_health_score`; Lab `leader-health-score`. Numbers: `LEADER_HEALTH_SCORE` =
+`scripts/leader_greens/lh_score_constant.py` on the card table (a test checks they're equal). No sizing, sell or skip.
+
+**Rerun.** From the study folder with the panel and option 1's events (step 2 below):
+`python3 -I score/build_states.py && python3 -I score/analyze_score.py && python3 -I score/score_rules.py` (about 15 min;
+score_rules' self-check reproduces 20 / 20 sampled rows; the 2026-12-24 full-window rerun rebuilt the states and gave
+byte-identical outputs to `analyze_score.full_window` on the earlier states). Then copy `card_table.json` to
+`knowledge/leader_greens/lh_score_card_table.json`, `regimes.csv` to `lh_score_regimes.csv` and `summary.json`,
+`calibration.json`, `robustness.json` to `knowledge/leader_greens/score/` (REPORT.md there is the hand write-up), run
+`python3 -I lh_score_constant.py` and paste its line over `LEADER_HEALTH_SCORE` in `docs/index.html`, and run
+`python3 -I parity_score.py` (the app's code against the new state rows).
 
 ## Coverage table
 
@@ -343,13 +423,14 @@ so it waits on the owner (dropped from the list on 2026-12-24 15:12 UTC with ite
 
 | Finding | Baseline | Checks passed | Where it goes | Told the owner |
 |---|---|---|---|---|
-| Option 1 green-flag count at a 15% break | all breaks +0.56R / 58% new high | halves, years, two overlapping depths, thresholds from the tops study (same data); hourly check on 2024–26 | Candidate card or Lab line on a Top RS name in a 10–20% pullback: "3 of 4 green flags"; owner's call | 2026-12-24 |
-| Stop ≤ 0.5 ATR on level entries (width at the fill) | same entry, all stops | halves, 9 / 9 years, tapes; hourly size about 15–30% under daily | Lab finding; maybe a stop-width fact on the U&R card; owner's call | 2026-12-24 |
+| Option 1 green-flag count at a 15% break | all breaks +0.56R / 57% new high (corrected) | halves, years, two overlapping depths, thresholds from the tops study (same data); hourly check on 2024–26; without the best 3 trades 4 flags +0.56R, 0 flags +0.18R | Results card + Picks chip (level 3), owner yes 2026-12-24: LEADER-HEALTH (`scripts/leader_health.py`, Today / Lookup / Picks, live record `data/themes/leader_health_signals.csv`), Lab `leader-greens` | 2026-12-24 |
+| Leader-health score (LH −2..+3, re-read every close) | all pullback sessions 42% new high, +0.57R next-session U&R; 4-green count AUC 0.55 | halves, years (AUC 0.71–0.76 walk-forward), notch tests, tapes, walk-forward calibration (skill +15%), LightGBM ceiling; fails: QQQ-down tape R, top < bottom R in 3 of 9 years, break R not monotone below +3 | Score on the leader-health card, Picks chip, Today counts (level 3; built 2026-12-24 with the card, owner merge), live tally by level, Guide `leader_health_score`, Lab `leader-health-score` | with this branch's report (main session) |
+| Stop ≤ 0.5 ATR on level entries (width at the fill) | same entry, all stops | halves, 9 / 9 years, tapes; hourly size about 15–30% under daily | Lab finding; on the leader-health card under the tested entry (`leaderHealthStopWidthHtml`, issue #716): this fill's width, every width's R, the hourly read, the fill-order and Lab Top 30 caveats, and that it doesn't pass rule 15 (numbers `scripts/leader_greens/stop_width_numbers.py` → `knowledge/leader_greens/stop_width.json`) | 2026-12-24 |
 | Published U&R figures and the hindsight fill | Lab rebuild | issue #710 recheck | nowhere: nothing published was inflated; level-vs-close needs 5-minute or owner fills | 2026-12-24 |
 | Early-emergence flag | same RS bucket | halves, tapes, every entry; 4 of 7 years | Lab; needs a live score pipeline first | 2026-12-24 |
 | Group breadth thrust | same-date members | entry lift gone on honest fills (+0.06R) | group fact only, not an entry filter | 2026-12-24 |
 | Ex-leader second wave (200SMA reclaim, RS through 80) | never-leaders, random days | halves; bursty years | Lab | 2026-12-24 |
-| Model-book list | — | data checks (jump flag) | Lab section or own tab (owner's vision) | 2026-12-24 |
+| Model-book list | — | data checks (jump flag) | Lab section `model-book` (owner's vision), built 2026-12-24 | 2026-12-24 |
 
 ## Rerun
 
@@ -362,6 +443,23 @@ point there; change `PANEL` in `lg_core.py` to your copy). Inputs: extract the 1
 3. `python3 -I analyze_events.py opt1/events_15.parquet opt1/an15 --lib opt1/lib_15.parquet --labels nh60,nh120,final250,rs90_at63,race_2_1,half_back60,leg2x_250 --main-r E2_R_st_01atr_daylow_x_s50` (and `events_15b` with `--main-r E5_R_st_01atr_daylow_x_s50`)
 4. `python3 -I opt1_green_flags.py` → check figure: 15% depth, 4 greens, n 748, new high ≤ 120 0.718, E5 R +0.956.
 5. `python3 -I build_model_book.py` → 3,176 runs, 797 core (after the review fix; 2,372 / 655 before it).
+6. The app's numbers and its nightly code (LEADER-HEALTH, 2026-12-24): `python3 -I card_numbers.py` →
+   `knowledge/leader_greens/card_numbers.json` (per green count: corrected new-high and final-top rates, the E5 trade's
+   full EV notes, without the best 1 / 3, halves, years, the ≤ 0.5 ATR cell; copied into the PWA's `LEADER_HEALTH_HISTORY`). `python3 -I stop_width_numbers.py --write` →
+   `knowledge/leader_greens/stop_width.json` (E5 R by stop width 0.1–0.25 / 0.25–0.5 / 0.5–1 / 1+ ATR, ≤ 0.5 vs wider, 3+ green ≤ 0.5,
+   plus the reviews' hourly, fill-order, reclaim (with its group edges, `rhi`) and Lab Top 30 figures with their sources);
+   paste its line over the PWA's `LEADER_HEALTH_STOP_WIDTH` (issue #716). The card (2026-12-25 review) leads with the reads
+   that know the width at the fill: this fill's group by the width seen at the fill (the nightly `ur.sf` = prior low − open
+   + 0.1 ATR when the fill day opened under the prior low, `ur.ou`), the hourly cell, the account test and the Lab Top 30
+   reversal; the daily table follows under its own subhead, plain. **Ours:** the daily table stays, de-emphasised.
+   `python3 -I parity_live.py` runs `scripts/leader_health.py` on the panel: all 4,989 breaks, their four flags and their
+   E5 entry day, stop width and R equal the study's (2026-12-24 run: 4,989 / 4,989, every column 1.0000). It ranks RS
+   with `theme_radar.rs_rating` over the panel's universe and full history; the nightly job uses the radar's own `_rs`
+   (`trend_template`'s RS over the radar's ~2,300 $1B+ names and its 2 years of bars), so a name's RS, and with it the RS
+   90+ high that starts a run, its peers' median RS (G4) and the score's RS-under-80 input, can differ by a point or two
+   live. Parity checks the code, not the universe: a break near a threshold can land on the other side of it nightly.
+   `make_lh_fixture.py` writes the real-break test fixture; `make_lh_block_fixture.py` the PWA tests' block.
+7. The leader-health score: see § The leader-health score, Rerun (`score/`, `lh_score_constant.py`, `parity_score.py`).
 Options 2–5: each `optN/` folder's scripts carry their own Rerun block (see the copied REPORTs).
 
 **Who ran what:** option 1, the shared code, the model-book list and this write-up: the main session (Claude, default

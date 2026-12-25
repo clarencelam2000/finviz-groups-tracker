@@ -2779,6 +2779,428 @@
     "Top 30 only: on ranks 31–100 the #1 stocks that follow SPY did no better than other #1s.",
     "Drug and biotech stocks under 0.2 count as in between. Stocks within 4 ATR of the 50-day, the app's exits, today's industry lists."
    ]
+  },
+  {
+   "id": "leader-greens",
+   "title": "Leader green flags: a top RS leader's 15% pullback",
+   "added": "2026-12-24",
+   "batch": "Leader green flags",
+   "callout": "At a leader's first 15% pullback, four green flags split the ones that came back from the final tops: with all four, 70% made a new high within 120 sessions, against 37% with none.",
+   "kpis": [
+    {
+     "label": "New high ≤ 120 sessions",
+     "value": "70% vs 37%",
+     "sub": "4 of 4 green vs none"
+    },
+    {
+     "label": "Final top",
+     "value": "19% vs 45%",
+     "sub": "no new high within 250 sessions"
+    },
+    {
+     "label": "Tested entry",
+     "value": "+0.96R vs +0.27R",
+     "sub": "a trade; medians −1.00R vs −0.20R"
+    },
+    {
+     "label": "3+ green, stop ≤ 0.5 ATR",
+     "value": "+1.63R",
+     "sub": "daily; +1.36R on hourly bars"
+    }
+   ],
+   "paras": [
+    "**The break:** a liquid stock ($20M+ a day) closes at a 252-session closing high with RS 90+, and later, within 126 sessions, closes 15% under its highest close since. 4,989 breaks on 1,453 stocks, 2018–2026.",
+    "**The four green flags** (the leader-tops study's red flags flipped, at that study's own thresholds): the close more than 10% above the 200-day; up 30%+ over 126 sessions; break-day volume under 2× its 50-day average; the median RS of the other stocks in its industry 75+. Red = the same four from the other side.",
+    "**The tested entry:** the first session within 40 after the break that dips under the prior day's low and trades back up to it, filled at that low; stop 0.1 ATR under that session's low; exit a close under the 50-day. 0.02 ATR slippage a side.",
+    "**The stop width mattered more than the count:** on the same entry a stop within 0.5 ATR made +1.26R a trade and a wider one −0.23R. With 3+ green and the tight stop: ==+1.63R==, 1,346 trades, 9 of 9 years, halves +2.39R / +1.31R. Daily bars measure the stop from the whole entry day's low, which a trader only knows at the close; walked on hourly bars (2024–26) with the stop width known at the fill, the cell made +1.36R (462 trades), about 15–30% lower."
+   ],
+   "table": {
+    "cols": [
+     "Green flags",
+     "Breaks",
+     "New high ≤ 120",
+     "Final top",
+     "2× leg",
+     "RS 90+ 3 mo later",
+     "Entry R",
+     "Halves",
+     "Years +"
+    ],
+    "rows": [
+     [
+      "0 of 4",
+      "368",
+      "37%",
+      "45%",
+      "9%",
+      "7%",
+      "+0.27",
+      "+0.15 / +0.35",
+      "7/9"
+     ],
+     [
+      "1 of 4",
+      "1,039",
+      "48%",
+      "38%",
+      "8%",
+      "11%",
+      "+0.35",
+      "+0.30 / +0.38",
+      "7/9"
+     ],
+     [
+      "2 of 4",
+      "1,060",
+      "55%",
+      "33%",
+      "22%",
+      "32%",
+      "+0.28",
+      "+0.37 / +0.23",
+      "6/9"
+     ],
+     [
+      "3 of 4",
+      "1,774",
+      "63%",
+      "27%",
+      "27%",
+      "49%",
+      "+0.73",
+      "+1.22 / +0.49",
+      "9/9"
+     ],
+     [
+      "4 of 4",
+      "748",
+      "70%",
+      "19%",
+      "33%",
+      "58%",
+      "+0.96",
+      "+0.90 / +0.98",
+      "6/9"
+     ],
+     [
+      "All",
+      "4,989",
+      "57%",
+      "32%",
+      "20%",
+      "36%",
+      "+0.56",
+      "+0.68 / +0.49",
+      "9/9"
+     ]
+    ],
+    "caption": "New-high rate counted on breaks with 120 sessions after them, final top on breaks with 250 (an earlier version counted late hits and dropped late misses: 72% / 14% for 4 of 4). Entry = the tested entry above.",
+    "bold_rows": [
+     4
+    ]
+   },
+   "notes": [
+    "Survivorship: today's member lists, so names that died are missing; comeback rates lean high.",
+    "On the app: Today card, a chip on Picks rows and a card on Lookup and the expanded Picks row, with the flags, the leader-tops study's later signs (heavy-volume break, failed 50-day retest, 10 closes under the 50-day) and the tested entry's prices. Breaks from Dec 24 on are logged and scored as they play out.",
+    "Study: knowledge/leader-greens-2026-12.md option 1; card numbers knowledge/leader_greens/card_numbers.json."
+   ]
+  },
+  {
+   "id": "leader-health-score",
+   "title": "Leader health score: a leader's 15% pullback, re-read every close",
+   "added": "2026-12-24",
+   "batch": "Leader green flags",
+   "callout": "Five chart facts, added up each night (−2 to +3), split a leader's pullback days far better than the break-day flags: at +3 76% made a new high within 120 sessions, at −2 18% (all 42%).",
+   "kpis": [
+    {
+     "label": "New high ≤ 120 sessions",
+     "value": "76% vs 18%",
+     "sub": "score +3 vs −2, any pullback session"
+    },
+    {
+     "label": "Final top",
+     "value": "17% vs 64%",
+     "sub": "no new high within 250"
+    },
+    {
+     "label": "Next-session tested entry",
+     "value": "+1.09R vs +0.35R",
+     "sub": "a trade; medians −1.00R vs −0.40R"
+    },
+    {
+     "label": "Ranking (AUC)",
+     "value": "0.72 vs 0.55",
+     "sub": "score vs green count from the break"
+    }
+   ],
+   "paras": [
+    "**The score** (ours, round thresholds), read at any session's close from the break to 126 sessions on: +1 close 10%+ above the 200-day; +1 the median RS of the other stocks in its industry 75+; +1 close above the 50-day; −1 close under the 200-day; −1 RS rating under 80. The same rules at the break and every later night.",
+    "**Why it can work:** a leader's pullback ends with institutions defending it (holds the long average, takes back the 50-day, keeps RS, its group stays strong) or distributing it (loses the 200-day, RS fades). Those footprints show up during the pullback, not only on the break day, so tonight's state says more than the break-day snapshot: the green count carried from the break ranks new highs at AUC 0.55, the score at 0.72.",
+    "**The tested entry:** the U&R of the prior day's low the next session (tonight's score, tomorrow's order), filled at that low, stop 0.1 ATR under that session's low, exit a close under the 50-day, 0.02 ATR slippage a side. At +3: +1.09R a trade over 7,940 trades, 15% won at +13.17R on average, 4.7% at 10R+; without the best 3 +0.74R. The money is in the tail.",
+    "**At the break** the score ties the green count on new highs (AUC 0.606 vs 0.607) and ranks 2× legs and RS 90+ three months later better; its top level made +1.29R a trade (523 trades) vs +0.96R for 4 of 4 green. New high / tested R by score at the break: −2 30% / +0.43R, −1 48% / +0.23R, 0 54% / +0.34R, +1 58% / +0.43R, +2 63% / +0.67R, +3 72% / +1.29R.",
+    "**Five rules vs a model on everything:** walk-forward LightGBM on 700+ features at the break ranked new highs at 0.549 against the score's 0.600 (it overfit 4,989 breaks); during the pullback 0.711 vs 0.720. Fitted year by year on earlier years only, the score's level rates held within 4 points (Brier skill +15%)."
+   ],
+   "table": {
+    "cols": [
+     "Score",
+     "Sessions",
+     "New high ≤ 120",
+     "Final top",
+     "RS 90+ 3 mo later",
+     "Next-session R",
+     "Won",
+     "Without best 3",
+     "Halves",
+     "Years +"
+    ],
+    "rows": [
+     [
+      "+3",
+      "20,114",
+      "76%",
+      "17%",
+      "45%",
+      "+1.09",
+      "15%",
+      "+0.74",
+      "+1.26 / +1.02",
+      "6/9"
+     ],
+     [
+      "+2",
+      "60,954",
+      "66%",
+      "25%",
+      "41%",
+      "+0.90",
+      "21%",
+      "+0.78",
+      "+1.15 / +0.77",
+      "7/9"
+     ],
+     [
+      "+1",
+      "61,419",
+      "56%",
+      "33%",
+      "31%",
+      "+0.57",
+      "32%",
+      "+0.50",
+      "+0.69 / +0.50",
+      "8/9"
+     ],
+     [
+      "0",
+      "53,800",
+      "49%",
+      "37%",
+      "13%",
+      "+0.56",
+      "28%",
+      "+0.51",
+      "+0.67 / +0.49",
+      "7/9"
+     ],
+     [
+      "−1",
+      "68,523",
+      "33%",
+      "50%",
+      "9%",
+      "+0.57",
+      "32%",
+      "+0.49",
+      "+0.61 / +0.54",
+      "8/9"
+     ],
+     [
+      "−2",
+      "114,253",
+      "18%",
+      "64%",
+      "5%",
+      "+0.35",
+      "42%",
+      "+0.34",
+      "+0.40 / +0.33",
+      "9/9"
+     ],
+     [
+      "All",
+      "379,063",
+      "42%",
+      "44%",
+      "19%",
+      "+0.57",
+      "32%",
+      "+0.55",
+      "+0.69 / +0.52",
+      "8/9"
+     ]
+    ],
+    "caption": "Every pullback session of 4,989 breaks, 2018–2026 (15% depth). New high and final top counted only on sessions with the whole 120 / 250 sessions after them. R = the next session's tested entry, each trade once. Halves 2018–21 / 2022–26.",
+    "bold_rows": [
+     0
+    ]
+   },
+   "notes": [
+    "Weak spots: with QQQ under its 200-day, +3 sessions made +0.03R a trade (1,690) vs +1.37R above it; the new-high ranking held in both tapes (AUC 0.71 / 0.72). +3 made less R than −2 in 2022, 2024, 2026. At the break, R by score isn't in order below +3.",
+    "The score was picked on the same 2018–26 sample (only its level rates were fitted walk-forward); every threshold moved a notch either way kept the sign and the order. The live record (every break from Dec 21 on, the first session after the backtest's last bar, with its score at the break and at the tested entry) is its first fresh test.",
+    "Survivorship: today's member lists, so names that died are missing; rates lean high. Daily bars: hourly checks read U&R results about 15–30% lower.",
+    "On the app: the leader-health card on Lookup and the expanded Picks row (score now and at the break, the five inputs, this score's results), the Picks chip, Today's counts. Study: knowledge/leader-greens-2026-12.md § The leader-health score."
+   ]
+  },
+  {
+   "id": "model-book",
+   "title": "Model book: 3,176 leader runs, 1995–2026",
+   "added": "2026-12-24",
+   "batch": "Leader green flags",
+   "callout": "Every big up-leg of a liquid leader in 10 years of bars, plus 57 classic model-book names back to 1995: start, peak, gain, sessions, bases and peak RS. Tap a run for its chart.",
+   "kpis": [
+    {
+     "label": "Runs",
+     "value": "3,176",
+     "sub": "2,965 since 2017, 211 classics"
+    },
+    {
+     "label": "Core",
+     "value": "797",
+     "sub": "$100M+/day at the peak, 100%+ after the first 52-week high"
+    },
+    {
+     "label": "Core median",
+     "value": "+458%",
+     "sub": "566 sessions, 10 bases of 15%+"
+    }
+   ],
+   "paras": [
+    "**A run** = an up-leg on closes, cut where the stock falls 35% (a zigzag), kept when it gained 100%+, had an RS 90+ day on the leg (2017–26 panel) and traded $20M+ a day at the peak. The 211 classics (AAPL, NFLX, CMG, LULU, ISRG, QCOM, MNST and others, 1995–2016) come from Yahoo's full history and have no RS: there is no universe to rank them against.",
+    "**Core** = $100M+ a day at the peak, 100%+ from the first 52-week high on, and no 2.5× one-day jump (bad data or a buyout).",
+    "Filter by the year a run was under way (start to peak), by industry, core or all; sort by gain, peak RS, fewest sessions or latest peak. A tap opens the chart from a few months before the start to after the peak, with the start and peak marked; a run longer than the chart window shows its last part."
+   ],
+   "book": true,
+   "notes": [
+    "Gaps: the 35% cut merges a multi-year advance into one leg (LLY 2016–26, SMCI 2020–24) and lets very short legs in (SMCI, 12 sessions in Feb 2025). A run's start is the zigzag low, not always the base low (NVDA 2017).",
+    "Survivorship: the panel is today's member lists, so leaders that later died are missing. The 2.5× flag marks runs with a one-day jump that may be a data break.",
+    "Facts about what each stock did; nothing here says what to buy. Built by scripts/leader_greens/build_model_book.py; the app's copy by export_model_book.py. Study: knowledge/leader-greens-2026-12.md § Model-book list."
+   ]
+  },
+  {
+   "id": "leader-edges",
+   "title": "Leader edges: early emergence, ex-leader comebacks, group 200-day trend",
+   "added": "2026-12-24",
+   "batch": "Leader green flags",
+   "callout": "Six plain inputs find tomorrow's big leaders before RS 90: names scoring 5+ of 6 became 2× model-book leaders 12% of the time vs 1.7%, and their next prior-day-high break made +0.99R a trade vs +0.29R.",
+   "kpis": [
+    {
+     "label": "Early list → 2× leader",
+     "value": "12.2% vs 1.7%",
+     "sub": "5+ of 6 points, walk-forward 2020–26"
+    },
+    {
+     "label": "Early list, next PDH break",
+     "value": "+0.99R vs +0.29R",
+     "sub": "7,352 trades; same date and RS +0.58R"
+    },
+    {
+     "label": "Ex-leader back over the 200-day",
+     "value": "+0.32R vs +0.04R",
+     "sub": "vs never-leaders; noise test failed (p 0.11)"
+    },
+    {
+     "label": "Group 200-day trend, decile 9",
+     "value": "+1.03R",
+     "sub": "RS 90+ members' breaks; decile 10 +0.34R"
+    }
+   ],
+   "paras": [
+    "**Early emergence** (ours): liquid names with RS 40–89 that haven't been RS 90 in 63 sessions get a point for each of six inputs: RS 70+; a 63-session stdev of daily moves of 2.49%+; 60.9%+ over the 252-day closing low; the RS line 19.7%+ under its 252-day high; RS up 36+ from its 63-session low; 3+ industry peers at RS 90. 5–6 points = the list (median 18 names a night), 4 = the watch tier (4 or more: median 54 a night).",
+    "**Why it can work:** model-book winners start as violent rebounds in groups that are already working, and the RS rating (a 12-month average) notices last. Volatility is the fuel; far off the low but far under the RS-line high picks the turn, not the extension; peers at RS 90 say money is already flowing into the group. The payoff is a fatter right tail (winners +10.5R vs +4.9R) on a lower win rate (18% vs 23%).",
+    "**How it was judged:** walk-forward by year against a 347-feature LightGBM: the six inputs rank 2× leaders as well (AUC 0.837 vs 0.830) and beat it through entries (+0.58R matched vs +0.20R). Every entry and stop is positive: prior-day-low stop +0.66R, the signal-day close +0.65R, U&R at the close +0.58R, the 21EMA reclaim +0.70R. Weak spot: behind the rest in 2021–23 (ahead in 4 of 7 years).",
+    "**Ex-leader comebacks** (ours): a former RS 90 leader at a 52-week high that fell 35%+ and lost RS 50, on its first close back over the 200-day since the low. Ex-leaders bought on the next prior-day-high break with a prior-day-low stop made +0.32R a trade (1,071) vs +0.04R for never-leaders on the same signal, ahead in 7 of 9 years. RS crossing 80 (stage 2) made +1.24R vs +0.14R at the close, but 2025 alone was +8.54R a trade; without 2025, −0.16R a trade. Neither passed the noise test (p 0.11, 0.056); without the best 3 trades the 200-day line keeps +0.08R.",
+    "**Group 200-day trend rank** (ours): the slope of each group's basket index 200-day average over 21 sessions, ranked within industries and within themes. Group level: IC +0.053 at 63 sessions for industries (t 4.6, 6 of 9 years), +0.215 for themes (today's lists: an upper bound). Member trades peak in decile 9 (RS 90+ breaks +1.03R) and fall at decile 10 (+0.34R); the top-20% gap failed the noise test (p 0.08). When an industry first enters the top 10%, its top 3 by RS stay leaders (RS 90 three months later 32% vs 9%) but entries in the first 20 sessions made −0.12R vs +0.29R for its other members (229 take-offs since 2018; a take-off needs 63 ranked sessions outside the top 10%)."
+   ],
+   "table": {
+    "cols": [
+     "Edge",
+     "Result",
+     "Baseline",
+     "n",
+     "Halves",
+     "Years",
+     "Noise",
+     "Without best 3"
+    ],
+    "rows": [
+     [
+      "Early list, PDH break",
+      "+0.99R",
+      "+0.29R",
+      "7,352",
+      "+1.41 / +0.60",
+      "4 of 7",
+      "p 0.003",
+      "+0.90"
+     ],
+     [
+      "Early list, close",
+      "+0.65R",
+      "−0.05R",
+      "7,437",
+      "+0.96 / +0.38",
+      "4 of 7",
+      "p 0.003",
+      "+0.49"
+     ],
+     [
+      "Ex-leader 200-day, PDH, prior-low stop",
+      "+0.32R",
+      "+0.04R",
+      "1,071",
+      "+0.75 / +0.13",
+      "7 of 9 ahead",
+      "p 0.11",
+      "+0.08"
+     ],
+     [
+      "Ex-leader RS 80, close",
+      "+1.24R",
+      "+0.14R",
+      "587",
+      "+0.43 / +1.60",
+      "3 of 9 positive",
+      "p 0.056",
+      "+0.06"
+     ],
+     [
+      "Industry decile 9, RS 90+, PDH",
+      "+1.03R",
+      "decile 10 +0.34R",
+      "7,166",
+      "+0.90 / +1.09",
+      "—",
+      "top 20% p 0.08",
+      "+0.89"
+     ],
+     [
+      "Take-off top 3, PDH (20 sessions)",
+      "−0.12R",
+      "other members +0.29R",
+      "687",
+      "—",
+      "—",
+      "—",
+      "—"
+     ]
+    ],
+    "caption": "R a trade: stop 0.1 ATR under the entry day's low unless named, exit a close under the 50-day, 0.02 ATR slippage a side. Halves 2020–21 / 2022–26 for the early list (its tests start in 2020), 2018–21 / 2022–26 for the rest. Today's member lists (names that died are missing)."
+   },
+   "notes": [
+    "Live in the app: Today's Early leaders and Ex-leader comebacks cards, chips on Picks rows, cards on Lookup, and the 200-day trend rank on Themes → Ranks.",
+    "Study: knowledge/leader-edges-2026-12.md; scripts scripts/leader_greens/edges/; nightly port scripts/leader_edges.py.",
+    "Not tested: a portfolio sim of any of the three lists; fundamentals; themes through entries."
+   ]
   }
  ]
 }

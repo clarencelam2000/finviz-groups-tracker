@@ -1,0 +1,67 @@
+{
+ "version": "2026-12-24",
+ "fit_rows": 237289,
+ "fit_years": "2018-2025 labelled rows",
+ "label": "lbl_big: RS>=90 at a 252-session closing high within 63 sessions AND a 100%+ rise within 252",
+ "universe": "liquid (50d $vol >= $20M, price >= $5), RS 40-89, RS < 90 on each of the last 63 sessions",
+ "points": {
+  "rs": {
+   "col": "rs",
+   "dir": 1,
+   "cut": 70.0
+  },
+  "vol63": {
+   "col": "vol63",
+   "dir": 1,
+   "cut": 2.4889
+  },
+  "off_low252": {
+   "col": "pct_from_lo252",
+   "dir": 1,
+   "cut": 60.9194
+  },
+  "rsl_dd252": {
+   "col": "rsl_dd252",
+   "dir": -1,
+   "cut": -19.7211
+  },
+  "rs_rise63": {
+   "col": "em_rs_rise_from_min63",
+   "dir": 1,
+   "cut": 36.0
+  },
+  "peers_rs90": {
+   "col": "g_peer_n_rs90",
+   "dir": 1,
+   "cut": 3.0
+  }
+ },
+ "flag_points": 5,
+ "logit": {
+  "intercept": -5.096086502075195,
+  "coef": {
+   "rs": 0.3549732565879822,
+   "vol63": 0.9330745935440063,
+   "off_low252": 0.1803845763206482,
+   "rsl_dd252": -0.06564769148826599,
+   "rs_rise63": 0.1540697067975998,
+   "peers_rs90": 0.41102850437164307
+  },
+  "mean": {
+   "rs": 0.617431104183197,
+   "vol63": 0.5977451205253601,
+   "off_low252": 0.3446028530597687,
+   "rsl_dd252": -0.12865804135799408,
+   "rs_rise63": 0.22520390152931213,
+   "peers_rs90": 0.6688365340232849
+  },
+  "sd": {
+   "rs": 0.13338516652584076,
+   "vol63": 0.4079090356826782,
+   "off_low252": 0.20256265997886658,
+   "rsl_dd252": 0.09348400682210922,
+   "rs_rise63": 0.16088879108428955,
+   "peers_rs90": 0.6971612572669983
+  }
+ }
+}
