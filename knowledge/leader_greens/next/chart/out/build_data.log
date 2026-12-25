@@ -1,0 +1,14 @@
+loaded 8
+generic rows 118023
+generic windows+labels (118023, 250, 9) 17
+/usr/local/lib/python3.13/dist-packages/pandas/core/internals/blocks.py:347: RuntimeWarning: divide by zero encountered in log10
+  result = func(self.values, **kwargs)
+generic features (118023, 141) 58
+ev15 windows+labels (4989, 250, 9) 58
+/usr/local/lib/python3.13/dist-packages/pandas/core/internals/blocks.py:347: RuntimeWarning: divide by zero encountered in log10
+  result = func(self.values, **kwargs)
+ev15 features (4989, 141) 83
+ev10 windows+labels (6816, 250, 9) 84
+/usr/local/lib/python3.13/dist-packages/pandas/core/internals/blocks.py:347: RuntimeWarning: divide by zero encountered in log10
+  result = func(self.values, **kwargs)
+ev10 features (6816, 141) 107

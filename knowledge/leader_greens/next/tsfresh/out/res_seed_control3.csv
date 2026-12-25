@@ -1,0 +1,21 @@
+label,score,auc
+y_nh60,hand (probability),0.7611998420526318
+y_nh60,prank(hand) alone,0.7564277937671519
+y_nh60,prank(hand_bag) alone,0.7593227376043632
+y_nh60,blend hand + hand_bag (published control),0.7597330129446858
+y_nh60,blend hand + tsfresh,0.7589931811029469
+y_nh60,hand_full (probability),0.7576745229347556
+y_nh60,prank(hand_full) alone,0.7565561004323907
+y_nh60,blend hand_full + hand_bag (published control),0.7606722552172761
+y_nh60,blend hand_full + tsfresh,0.7595198471498043
+y_nh60,blend hand_full + 1D-CNN,0.7594777873119684
+y_rs90_at63,hand (probability),0.7572767221550084
+y_rs90_at63,prank(hand) alone,0.7678215666307382
+y_rs90_at63,prank(hand_bag) alone,0.771825161812014
+y_rs90_at63,blend hand + hand_bag (published control),0.7716347217679774
+y_rs90_at63,blend hand + tsfresh,0.7669218719439659
+y_rs90_at63,hand_full (probability),0.758458561695716
+y_rs90_at63,prank(hand_full) alone,0.7673335696389438
+y_rs90_at63,blend hand_full + hand_bag (published control),0.7718740051634375
+y_rs90_at63,blend hand_full + tsfresh,0.766755475731468
+y_rs90_at63,blend hand_full + 1D-CNN,0.772223059694547

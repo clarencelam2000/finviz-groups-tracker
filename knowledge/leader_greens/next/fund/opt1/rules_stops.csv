@@ -1,0 +1,209 @@
+rule,group,col,n,mean,win
+R1 EPS g>=25% & accelerating,rule,E5_R_st_01atr_daylow_x_s50,1750,0.5130739951732025,0.3485714285714286
+R1 EPS g>=25% & accelerating,rule,E5_R_st_prior_low_x_s50,0,,
+R1 EPS g>=25% & accelerating,rule,E5_R_st_daylow_x_s50,1750,1.2260493621501862,0.3291428571428571
+R1 EPS g>=25% & accelerating,rule,E5_R_st_swing10_x_s50,1750,0.3452623849018705,0.3811428571428571
+R1 EPS g>=25% & accelerating,rule,E5_R_st_7pct_x_s50,1750,0.05691112585841639,0.40685714285714286
+R1 EPS g>=25% & accelerating,rule,E5_R_st_8pct_x_s50,1750,0.04580150852476792,0.4097142857142857
+R1 EPS g>=25% & accelerating,rule,E5_R_st_1atr_x_s50,1750,0.03074254128209261,0.4045714285714286
+R1 EPS g>=25% & accelerating,rule,E5_R_st_15atr_x_s50,1750,0.05376421826092448,0.4217142857142857
+R1 EPS g>=25% & accelerating,rule,E5_R_st_2atr_x_s50,1750,0.04205635091289308,0.42742857142857144
+R1 EPS g>=25% & accelerating,rule,E5_R_st_01atr_daylow_x_e21,1750,0.3639316310371989,0.4005714285714286
+R1 EPS g>=25% & accelerating,rule,E5_R_st_01atr_daylow_x_tr3,1750,0.7523875120714144,0.15885714285714286
+R1 EPS g>=25% & accelerating,rule,E5_R_st_01atr_daylow_x_t60,1750,0.9042654737296143,0.10971428571428571
+R1 EPS g>=25% & accelerating,rule,E5_R_st_01atr_daylow_x_s50_be1,1750,0.5360552687031753,0.32571428571428573
+R1 EPS g>=25% & accelerating,complement (has fund),E5_R_st_01atr_daylow_x_s50,2823,0.65085160549469,0.3528161530286929
+R1 EPS g>=25% & accelerating,complement (has fund),E5_R_st_prior_low_x_s50,0,,
+R1 EPS g>=25% & accelerating,complement (has fund),E5_R_st_daylow_x_s50,2823,1.4202804527849844,0.3269571377966702
+R1 EPS g>=25% & accelerating,complement (has fund),E5_R_st_swing10_x_s50,2823,0.37614632733718834,0.38292596528515765
+R1 EPS g>=25% & accelerating,complement (has fund),E5_R_st_7pct_x_s50,2823,0.06274627115106104,0.4031172511512575
+R1 EPS g>=25% & accelerating,complement (has fund),E5_R_st_8pct_x_s50,2823,0.07287064412359408,0.4070138150903294
+R1 EPS g>=25% & accelerating,complement (has fund),E5_R_st_1atr_x_s50,2823,0.07840845985305805,0.4038257173219979
+R1 EPS g>=25% & accelerating,complement (has fund),E5_R_st_15atr_x_s50,2823,0.061812225850966275,0.416223875309954
+R1 EPS g>=25% & accelerating,complement (has fund),E5_R_st_2atr_x_s50,2823,0.05550720873373436,0.4211831385051364
+R1 EPS g>=25% & accelerating,complement (has fund),E5_R_st_01atr_daylow_x_e21,2823,0.43800353293972244,0.40134608572440666
+R1 EPS g>=25% & accelerating,complement (has fund),E5_R_st_01atr_daylow_x_tr3,2823,0.768880293746962,0.15479985830676585
+R1 EPS g>=25% & accelerating,complement (has fund),E5_R_st_01atr_daylow_x_t60,2823,0.8218440330637328,0.11052072263549416
+R1 EPS g>=25% & accelerating,complement (has fund),E5_R_st_01atr_daylow_x_s50_be1,2823,0.6073165619870291,0.332624867162593
+R2 EPS g>=25% two quarters,rule,E5_R_st_01atr_daylow_x_s50,1990,0.6151371445621421,0.35326633165829147
+R2 EPS g>=25% two quarters,rule,E5_R_st_prior_low_x_s50,0,,
+R2 EPS g>=25% two quarters,rule,E5_R_st_daylow_x_s50,1990,1.3757579728435674,0.3326633165829146
+R2 EPS g>=25% two quarters,rule,E5_R_st_swing10_x_s50,1990,0.4159843606664125,0.38241206030150754
+R2 EPS g>=25% two quarters,rule,E5_R_st_7pct_x_s50,1990,0.07265639746459238,0.4105527638190955
+R2 EPS g>=25% two quarters,rule,E5_R_st_8pct_x_s50,1990,0.07330771104946392,0.4135678391959799
+R2 EPS g>=25% two quarters,rule,E5_R_st_1atr_x_s50,1990,0.0852508581714118,0.40804020100502514
+R2 EPS g>=25% two quarters,rule,E5_R_st_15atr_x_s50,1990,0.06832518936452912,0.421608040201005
+R2 EPS g>=25% two quarters,rule,E5_R_st_2atr_x_s50,1990,0.06383266181050332,0.42663316582914573
+R2 EPS g>=25% two quarters,rule,E5_R_st_01atr_daylow_x_e21,1990,0.406859944167083,0.4030150753768844
+R2 EPS g>=25% two quarters,rule,E5_R_st_01atr_daylow_x_tr3,1990,0.7950375819264492,0.1577889447236181
+R2 EPS g>=25% two quarters,rule,E5_R_st_01atr_daylow_x_t60,1990,0.9543946569917136,0.10552763819095477
+R2 EPS g>=25% two quarters,rule,E5_R_st_01atr_daylow_x_s50_be1,1990,0.6289810559734209,0.33668341708542715
+R2 EPS g>=25% two quarters,complement (has fund),E5_R_st_01atr_daylow_x_s50,2583,0.5850215471103181,0.34959349593495936
+R2 EPS g>=25% two quarters,complement (has fund),E5_R_st_prior_low_x_s50,0,,
+R2 EPS g>=25% two quarters,complement (has fund),E5_R_st_daylow_x_s50,2583,1.3229886705443814,0.3240418118466899
+R2 EPS g>=25% two quarters,complement (has fund),E5_R_st_swing10_x_s50,2583,0.32453015018389286,0.3821138211382114
+R2 EPS g>=25% two quarters,complement (has fund),E5_R_st_7pct_x_s50,2583,0.05115794144681969,0.399922570654278
+R2 EPS g>=25% two quarters,complement (has fund),E5_R_st_8pct_x_s50,2583,0.05419439538939866,0.4037940379403794
+R2 EPS g>=25% two quarters,complement (has fund),E5_R_st_1atr_x_s50,2583,0.04084294295305284,0.4010840108401084
+R2 EPS g>=25% two quarters,complement (has fund),E5_R_st_15atr_x_s50,2583,0.05134191587242844,0.41579558652729387
+R2 EPS g>=25% two quarters,complement (has fund),E5_R_st_2atr_x_s50,2583,0.03998004930313333,0.42121564072783585
+R2 EPS g>=25% two quarters,complement (has fund),E5_R_st_01atr_daylow_x_e21,2583,0.4118130231945178,0.3995354239256678
+R2 EPS g>=25% two quarters,complement (has fund),E5_R_st_01atr_daylow_x_tr3,2583,0.7375541724115426,0.15524583817266743
+R2 EPS g>=25% two quarters,complement (has fund),E5_R_st_01atr_daylow_x_t60,2583,0.7755652020720994,0.11382113821138211
+R2 EPS g>=25% two quarters,complement (has fund),E5_R_st_01atr_daylow_x_s50_be1,2583,0.5423457504192151,0.3248161053039102
+R3 EPS g>=25% & beat,rule,E5_R_st_01atr_daylow_x_s50,2377,0.6856738949215242,0.355490113588557
+R3 EPS g>=25% & beat,rule,E5_R_st_prior_low_x_s50,0,,
+R3 EPS g>=25% & beat,rule,E5_R_st_daylow_x_s50,2377,1.4909546629495818,0.33235170382835505
+R3 EPS g>=25% & beat,rule,E5_R_st_swing10_x_s50,2377,0.4220671594503984,0.3840976020193521
+R3 EPS g>=25% & beat,rule,E5_R_st_7pct_x_s50,2377,0.11668961718308843,0.41144299537231804
+R3 EPS g>=25% & beat,rule,E5_R_st_8pct_x_s50,2377,0.10590287063271729,0.41396718552797646
+R3 EPS g>=25% & beat,rule,E5_R_st_1atr_x_s50,2377,0.09795364516605681,0.40723601177955404
+R3 EPS g>=25% & beat,rule,E5_R_st_15atr_x_s50,2377,0.08202555334893682,0.421960454354228
+R3 EPS g>=25% & beat,rule,E5_R_st_2atr_x_s50,2377,0.0717323668954822,0.42742953302482123
+R3 EPS g>=25% & beat,rule,E5_R_st_01atr_daylow_x_e21,2377,0.38181375728525685,0.40218763146823727
+R3 EPS g>=25% & beat,rule,E5_R_st_01atr_daylow_x_tr3,2377,0.7913838705570234,0.15649978965082037
+R3 EPS g>=25% & beat,rule,E5_R_st_01atr_daylow_x_t60,2377,1.0165856515948264,0.1089608750525873
+R3 EPS g>=25% & beat,rule,E5_R_st_01atr_daylow_x_s50_be1,2377,0.6825427100994719,0.3357172907025663
+R3 EPS g>=25% & beat,complement (has fund),E5_R_st_01atr_daylow_x_s50,2196,0.503363718413548,0.3465391621129326
+R3 EPS g>=25% & beat,complement (has fund),E5_R_st_prior_low_x_s50,0,,
+R3 EPS g>=25% & beat,complement (has fund),E5_R_st_daylow_x_s50,2196,1.1889976630891075,0.32285974499089254
+R3 EPS g>=25% & beat,complement (has fund),E5_R_st_swing10_x_s50,2196,0.3018290608549904,0.3802367941712204
+R3 EPS g>=25% & beat,complement (has fund),E5_R_st_7pct_x_s50,2196,-0.0002932724647209264,0.3970856102003643
+R3 EPS g>=25% & beat,complement (has fund),E5_R_st_8pct_x_s50,2196,0.015544328226448481,0.4016393442622951
+R3 EPS g>=25% & beat,complement (has fund),E5_R_st_1atr_x_s50,2196,0.01926717433931143,0.4007285974499089
+R3 EPS g>=25% & beat,complement (has fund),E5_R_st_15atr_x_s50,2196,0.03351937851706411,0.4143897996357013
+R3 EPS g>=25% & beat,complement (has fund),E5_R_st_2atr_x_s50,2196,0.02722569592091702,0.41939890710382516
+R3 EPS g>=25% & beat,complement (has fund),E5_R_st_01atr_daylow_x_e21,2196,0.4397964602626954,0.3998178506375228
+R3 EPS g>=25% & beat,complement (has fund),E5_R_st_01atr_daylow_x_tr3,2196,0.7313787591341551,0.15619307832422585
+R3 EPS g>=25% & beat,complement (has fund),E5_R_st_01atr_daylow_x_t60,2196,0.6767332379439163,0.11156648451730419
+R3 EPS g>=25% & beat,complement (has fund),E5_R_st_01atr_daylow_x_s50_be1,2196,0.46910170893146413,0.3237704918032787
+"R4 CAN-SLIM-ish: g>=25, accel, TTM g>=25",rule,E5_R_st_01atr_daylow_x_s50,1145,0.42352122309246565,0.35458515283842795
+"R4 CAN-SLIM-ish: g>=25, accel, TTM g>=25",rule,E5_R_st_prior_low_x_s50,0,,
+"R4 CAN-SLIM-ish: g>=25, accel, TTM g>=25",rule,E5_R_st_daylow_x_s50,1145,1.0591386003458074,0.3353711790393013
+"R4 CAN-SLIM-ish: g>=25, accel, TTM g>=25",rule,E5_R_st_swing10_x_s50,1145,0.313697833366696,0.3851528384279476
+"R4 CAN-SLIM-ish: g>=25, accel, TTM g>=25",rule,E5_R_st_7pct_x_s50,1145,-0.044317937319322924,0.4148471615720524
+"R4 CAN-SLIM-ish: g>=25, accel, TTM g>=25",rule,E5_R_st_8pct_x_s50,1145,-0.042446602951544316,0.4165938864628821
+"R4 CAN-SLIM-ish: g>=25, accel, TTM g>=25",rule,E5_R_st_1atr_x_s50,1145,-0.04595487405976608,0.40873362445414846
+"R4 CAN-SLIM-ish: g>=25, accel, TTM g>=25",rule,E5_R_st_15atr_x_s50,1145,-0.014700942735872483,0.4253275109170306
+"R4 CAN-SLIM-ish: g>=25, accel, TTM g>=25",rule,E5_R_st_2atr_x_s50,1145,-0.012306832435466862,0.43056768558951963
+"R4 CAN-SLIM-ish: g>=25, accel, TTM g>=25",rule,E5_R_st_01atr_daylow_x_e21,1145,0.37466509507404855,0.40611353711790393
+"R4 CAN-SLIM-ish: g>=25, accel, TTM g>=25",rule,E5_R_st_01atr_daylow_x_tr3,1145,0.732718511709382,0.1467248908296943
+"R4 CAN-SLIM-ish: g>=25, accel, TTM g>=25",rule,E5_R_st_01atr_daylow_x_t60,1145,0.8366254840744528,0.09868995633187773
+"R4 CAN-SLIM-ish: g>=25, accel, TTM g>=25",rule,E5_R_st_01atr_daylow_x_s50_be1,1145,0.4537284658004912,0.3327510917030568
+"R4 CAN-SLIM-ish: g>=25, accel, TTM g>=25",complement (has fund),E5_R_st_01atr_daylow_x_s50,3428,0.6564474251527832,0.3500583430571762
+"R4 CAN-SLIM-ish: g>=25, accel, TTM g>=25",complement (has fund),E5_R_st_prior_low_x_s50,0,,
+"R4 CAN-SLIM-ish: g>=25, accel, TTM g>=25",complement (has fund),E5_R_st_daylow_x_s50,3428,1.4417515765982751,0.32526254375729285
+"R4 CAN-SLIM-ish: g>=25, accel, TTM g>=25",complement (has fund),E5_R_st_swing10_x_s50,3428,0.38123869207884753,0.3812718786464411
+"R4 CAN-SLIM-ish: g>=25, accel, TTM g>=25",complement (has fund),E5_R_st_7pct_x_s50,3428,0.09552836404384446,0.40110851808634773
+"R4 CAN-SLIM-ish: g>=25, accel, TTM g>=25",complement (has fund),E5_R_st_8pct_x_s50,3428,0.09756937825518322,0.40519253208868145
+"R4 CAN-SLIM-ish: g>=25, accel, TTM g>=25",complement (has fund),E5_R_st_1atr_x_s50,3428,0.09561401989710534,0.4025670945157526
+"R4 CAN-SLIM-ish: g>=25, accel, TTM g>=25",complement (has fund),E5_R_st_15atr_x_s50,3428,0.08326017356081376,0.4159859976662777
+"R4 CAN-SLIM-ish: g>=25, accel, TTM g>=25",complement (has fund),E5_R_st_2atr_x_s50,3428,0.0712913615786186,0.42123687281213534
+"R4 CAN-SLIM-ish: g>=25, accel, TTM g>=25",complement (has fund),E5_R_st_01atr_daylow_x_e21,3428,0.4213456225041275,0.39935822637106183
+"R4 CAN-SLIM-ish: g>=25, accel, TTM g>=25",complement (has fund),E5_R_st_01atr_daylow_x_tr3,3428,0.7725392413843077,0.15956826137689614
+"R4 CAN-SLIM-ish: g>=25, accel, TTM g>=25",complement (has fund),E5_R_st_01atr_daylow_x_t60,3428,0.8589831111728398,0.11406067677946324
+"R4 CAN-SLIM-ish: g>=25, accel, TTM g>=25",complement (has fund),E5_R_st_01atr_daylow_x_s50_be1,3428,0.6222381217556527,0.3290548424737456
+R5 2-3 quarters accelerating,rule,E5_R_st_01atr_daylow_x_s50,1172,0.5037980746873032,0.3310580204778157
+R5 2-3 quarters accelerating,rule,E5_R_st_prior_low_x_s50,0,,
+R5 2-3 quarters accelerating,rule,E5_R_st_daylow_x_s50,1172,1.318153977920128,0.310580204778157
+R5 2-3 quarters accelerating,rule,E5_R_st_swing10_x_s50,1172,0.34388964309854125,0.36689419795221845
+R5 2-3 quarters accelerating,rule,E5_R_st_7pct_x_s50,1172,0.018589390533288504,0.386518771331058
+R5 2-3 quarters accelerating,rule,E5_R_st_8pct_x_s50,1172,0.021526121862575867,0.3916382252559727
+R5 2-3 quarters accelerating,rule,E5_R_st_1atr_x_s50,1172,0.06139897506815904,0.3916382252559727
+R5 2-3 quarters accelerating,rule,E5_R_st_15atr_x_s50,1172,0.05455551791060247,0.4044368600682594
+R5 2-3 quarters accelerating,rule,E5_R_st_2atr_x_s50,1172,0.04492874573216302,0.40955631399317405
+R5 2-3 quarters accelerating,rule,E5_R_st_01atr_daylow_x_e21,1172,0.35334096587606295,0.3890784982935154
+R5 2-3 quarters accelerating,rule,E5_R_st_01atr_daylow_x_tr3,1172,0.9363960789013264,0.16296928327645052
+R5 2-3 quarters accelerating,rule,E5_R_st_01atr_daylow_x_t60,1172,1.003316132606136,0.11518771331058021
+R5 2-3 quarters accelerating,rule,E5_R_st_01atr_daylow_x_s50_be1,1172,0.4985713041171365,0.310580204778157
+R5 2-3 quarters accelerating,complement (has fund),E5_R_st_01atr_daylow_x_s50,3401,0.6306328227965584,0.35812996177594825
+R5 2-3 quarters accelerating,complement (has fund),E5_R_st_prior_low_x_s50,0,,
+R5 2-3 quarters accelerating,complement (has fund),E5_R_st_daylow_x_s50,3401,1.355531208424712,0.3337253748897383
+R5 2-3 quarters accelerating,complement (has fund),E5_R_st_swing10_x_s50,3401,0.37137065390757584,0.3875330785063217
+R5 2-3 quarters accelerating,complement (has fund),E5_R_st_7pct_x_s50,3401,0.07496043163971182,0.41076154072331666
+R5 2-3 quarters accelerating,complement (has fund),E5_R_st_8pct_x_s50,3401,0.07663565229529874,0.413701852396354
+R5 2-3 quarters accelerating,complement (has fund),E5_R_st_1atr_x_s50,3401,0.05974329039369672,0.4084092913848868
+R5 2-3 quarters accelerating,complement (has fund),E5_R_st_15atr_x_s50,3401,0.06017178140037328,0.4231108497500735
+R5 2-3 quarters accelerating,complement (has fund),E5_R_st_2atr_x_s50,3401,0.052231394988179906,0.4284034107615407
+R5 2-3 quarters accelerating,complement (has fund),E5_R_st_01atr_daylow_x_e21,3401,0.42906460329232254,0.4051749485445457
+R5 2-3 quarters accelerating,complement (has fund),E5_R_st_01atr_daylow_x_tr3,3401,0.7026671599236385,0.15407233166715673
+R5 2-3 quarters accelerating,complement (has fund),E5_R_st_01atr_daylow_x_t60,3401,0.8017182525584685,0.10849750073507791
+R5 2-3 quarters accelerating,complement (has fund),E5_R_st_01atr_daylow_x_s50_be1,3401,0.6081228480725245,0.3366656865627757
+R6 big beat >=10% & positive reaction,rule,E5_R_st_01atr_daylow_x_s50,1663,0.5835182200466248,0.33794347564642213
+R6 big beat >=10% & positive reaction,rule,E5_R_st_prior_low_x_s50,0,,
+R6 big beat >=10% & positive reaction,rule,E5_R_st_daylow_x_s50,1663,1.3147791965823699,0.31449188214070956
+R6 big beat >=10% & positive reaction,rule,E5_R_st_swing10_x_s50,1663,0.38233880040834883,0.3788334335538184
+R6 big beat >=10% & positive reaction,rule,E5_R_st_7pct_x_s50,1663,0.11780743219983093,0.40408899579073965
+R6 big beat >=10% & positive reaction,rule,E5_R_st_8pct_x_s50,1663,0.12645194068001994,0.4076969332531569
+R6 big beat >=10% & positive reaction,rule,E5_R_st_1atr_x_s50,1663,0.10157106211536537,0.4010823812387252
+R6 big beat >=10% & positive reaction,rule,E5_R_st_15atr_x_s50,1663,0.09278157916494334,0.41611545399879735
+R6 big beat >=10% & positive reaction,rule,E5_R_st_2atr_x_s50,1663,0.07078744304040394,0.4221286831028262
+R6 big beat >=10% & positive reaction,rule,E5_R_st_01atr_daylow_x_e21,1663,0.3637068480432996,0.39446782922429346
+R6 big beat >=10% & positive reaction,rule,E5_R_st_01atr_daylow_x_tr3,1663,0.8959991773196334,0.16115453998797355
+R6 big beat >=10% & positive reaction,rule,E5_R_st_01atr_daylow_x_t60,1663,0.9197484750236328,0.11605532170775706
+R6 big beat >=10% & positive reaction,rule,E5_R_st_01atr_daylow_x_s50_be1,1663,0.5814899095123974,0.31509320505111243
+R6 big beat >=10% & positive reaction,complement (has fund),E5_R_st_01atr_daylow_x_s50,2910,0.6064751800436692,0.35876288659793815
+R6 big beat >=10% & positive reaction,complement (has fund),E5_R_st_prior_low_x_s50,0,,
+R6 big beat >=10% & positive reaction,complement (has fund),E5_R_st_daylow_x_s50,2910,1.3637664254496067,0.3353951890034364
+R6 big beat >=10% & positive reaction,complement (has fund),E5_R_st_swing10_x_s50,2910,0.35403464968112447,0.384192439862543
+R6 big beat >=10% & positive reaction,complement (has fund),E5_R_st_7pct_x_s50,2910,0.027770939506307643,0.4048109965635739
+R6 big beat >=10% & positive reaction,complement (has fund),E5_R_st_8pct_x_s50,2910,0.025971440181572755,0.40824742268041236
+R6 big beat >=10% & positive reaction,complement (has fund),E5_R_st_1atr_x_s50,2910,0.03650647873229977,0.40584192439862543
+R6 big beat >=10% & positive reaction,complement (has fund),E5_R_st_15atr_x_s50,2910,0.03927406507992949,0.4195876288659794
+R6 big beat >=10% & positive reaction,complement (has fund),E5_R_st_2atr_x_s50,2910,0.03868589229439973,0.42439862542955326
+R6 big beat >=10% & positive reaction,complement (has fund),E5_R_st_01atr_daylow_x_e21,2910,0.4359174706212809,0.4048109965635739
+R6 big beat >=10% & positive reaction,complement (has fund),E5_R_st_01atr_daylow_x_tr3,2910,0.6863163517148106,0.15360824742268042
+R6 big beat >=10% & positive reaction,complement (has fund),E5_R_st_01atr_daylow_x_t60,2910,0.8154599898286741,0.10687285223367697
+R6 big beat >=10% & positive reaction,complement (has fund),E5_R_st_01atr_daylow_x_s50_be1,2910,0.5792211873542347,0.3384879725085911
+R7 losing money (EPS<=0),rule,E5_R_st_01atr_daylow_x_s50,978,0.9550052572501597,0.24539877300613497
+R7 losing money (EPS<=0),rule,E5_R_st_prior_low_x_s50,0,,
+R7 losing money (EPS<=0),rule,E5_R_st_daylow_x_s50,978,2.231230866523564,0.2147239263803681
+R7 losing money (EPS<=0),rule,E5_R_st_swing10_x_s50,978,0.3917518884439839,0.29141104294478526
+R7 losing money (EPS<=0),rule,E5_R_st_7pct_x_s50,978,0.119155571474691,0.2893660531697341
+R7 losing money (EPS<=0),rule,E5_R_st_8pct_x_s50,978,0.13552679229748887,0.2965235173824131
+R7 losing money (EPS<=0),rule,E5_R_st_1atr_x_s50,978,0.06850845610738254,0.30265848670756645
+R7 losing money (EPS<=0),rule,E5_R_st_15atr_x_s50,978,0.12325396542647551,0.3312883435582822
+R7 losing money (EPS<=0),rule,E5_R_st_2atr_x_s50,978,0.09106994277999518,0.34049079754601225
+R7 losing money (EPS<=0),rule,E5_R_st_01atr_daylow_x_e21,978,0.461767249109485,0.3343558282208589
+R7 losing money (EPS<=0),rule,E5_R_st_01atr_daylow_x_tr3,978,0.9489157237605926,0.14621676891615543
+R7 losing money (EPS<=0),rule,E5_R_st_01atr_daylow_x_t60,978,1.029758360697895,0.08997955010224949
+R7 losing money (EPS<=0),rule,E5_R_st_01atr_daylow_x_s50_be1,978,0.9247377838362056,0.2147239263803681
+R7 losing money (EPS<=0),complement (has fund),E5_R_st_01atr_daylow_x_s50,3595,0.5010398977118103,0.3799721835883171
+R7 losing money (EPS<=0),complement (has fund),E5_R_st_prior_low_x_s50,0,,
+R7 losing money (EPS<=0),complement (has fund),E5_R_st_daylow_x_s50,3595,1.1051166382516802,0.35855354659248956
+R7 losing money (EPS<=0),complement (has fund),E5_R_st_swing10_x_s50,3595,0.3568670121704979,0.4069541029207232
+R7 losing money (EPS<=0),complement (has fund),E5_R_st_7pct_x_s50,3595,0.044559956831551124,0.43588317107093183
+R7 losing money (EPS<=0),complement (has fund),E5_R_st_8pct_x_s50,3595,0.042648474384507855,0.4383866481223922
+R7 losing money (EPS<=0),complement (has fund),E5_R_st_1atr_x_s50,3595,0.05789854223527812,0.4317107093184979
+R7 losing money (EPS<=0),complement (has fund),E5_R_st_15atr_x_s50,3595,0.04117967102831783,0.4420027816411683
+R7 losing money (EPS<=0),complement (has fund),E5_R_st_2atr_x_s50,3595,0.03928485683283997,0.4461752433936022
+R7 losing money (EPS<=0),complement (has fund),E5_R_st_01atr_daylow_x_e21,3595,0.3954814904519773,0.4191933240611961
+R7 losing money (EPS<=0),complement (has fund),E5_R_st_01atr_daylow_x_tr3,3595,0.711874168994378,0.15910987482614744
+R7 losing money (EPS<=0),complement (has fund),E5_R_st_01atr_daylow_x_t60,3595,0.8054037851469268,0.11571627260083449
+R7 losing money (EPS<=0),complement (has fund),E5_R_st_01atr_daylow_x_s50_be1,3595,0.4862747766698555,0.3613351877607789
+R8 EPS falling YoY (g<0),rule,E5_R_st_01atr_daylow_x_s50,938,0.39847702191699197,0.3443496801705757
+R8 EPS falling YoY (g<0),rule,E5_R_st_prior_low_x_s50,0,,
+R8 EPS falling YoY (g<0),rule,E5_R_st_daylow_x_s50,938,0.9081249453780156,0.31343283582089554
+R8 EPS falling YoY (g<0),rule,E5_R_st_swing10_x_s50,938,0.2690344801728322,0.3859275053304904
+R8 EPS falling YoY (g<0),rule,E5_R_st_7pct_x_s50,938,-0.00623239497136283,0.40191897654584224
+R8 EPS falling YoY (g<0),rule,E5_R_st_8pct_x_s50,938,0.03470806044981905,0.4072494669509595
+R8 EPS falling YoY (g<0),rule,E5_R_st_1atr_x_s50,938,0.015647463251981845,0.4051172707889126
+R8 EPS falling YoY (g<0),rule,E5_R_st_15atr_x_s50,938,0.03318054695132807,0.4200426439232409
+R8 EPS falling YoY (g<0),rule,E5_R_st_2atr_x_s50,938,0.020625005961509138,0.42643923240938164
+R8 EPS falling YoY (g<0),rule,E5_R_st_01atr_daylow_x_e21,938,0.36102426083706557,0.40298507462686567
+R8 EPS falling YoY (g<0),rule,E5_R_st_01atr_daylow_x_tr3,938,0.5071250155986631,0.14712153518123666
+R8 EPS falling YoY (g<0),rule,E5_R_st_01atr_daylow_x_t60,938,0.5337070601225172,0.10554371002132196
+R8 EPS falling YoY (g<0),rule,E5_R_st_01atr_daylow_x_s50_be1,938,0.35258986539822895,0.31556503198294245
+R8 EPS falling YoY (g<0),complement (has fund),E5_R_st_01atr_daylow_x_s50,3635,0.6496457021475862,0.3529573590096286
+R8 EPS falling YoY (g<0),complement (has fund),E5_R_st_prior_low_x_s50,0,,
+R8 EPS falling YoY (g<0),complement (has fund),E5_R_st_daylow_x_s50,3635,1.4589317477882413,0.3314993122420908
+R8 EPS falling YoY (g<0),complement (has fund),E5_R_st_swing10_x_s50,3635,0.3889177202885941,0.381292984869326
+R8 EPS falling YoY (g<0),complement (has fund),E5_R_st_7pct_x_s50,3635,0.07773677584451509,0.4052269601100413
+R8 EPS falling YoY (g<0),complement (has fund),E5_R_st_8pct_x_s50,3635,0.06968646700889124,0.4082530949105915
+R8 EPS falling YoY (g<0),complement (has fund),E5_R_st_1atr_x_s50,3635,0.07165590340536067,0.40385144429160935
+R8 EPS falling YoY (g<0),complement (has fund),E5_R_st_15atr_x_s50,3635,0.06532598142876199,0.41788170563961485
+R8 EPS falling YoY (g<0),complement (has fund),E5_R_st_2atr_x_s50,3635,0.058032794707290065,0.4228335625859697
+R8 EPS falling YoY (g<0),complement (has fund),E5_R_st_01atr_daylow_x_e21,3635,0.42220730980433757,0.40055020632737276
+R8 EPS falling YoY (g<0),complement (has fund),E5_R_st_01atr_daylow_x_tr3,3635,0.8284852684294643,0.15873452544704264
+R8 EPS falling YoY (g<0),complement (has fund),E5_R_st_01atr_daylow_x_t60,3635,0.9358770459342013,0.11141678129298486
+R8 EPS falling YoY (g<0),complement (has fund),E5_R_st_01atr_daylow_x_s50_be1,3635,0.638740599993508,0.33370013755158184
