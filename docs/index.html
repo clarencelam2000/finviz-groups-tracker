@@ -1820,6 +1820,9 @@
         { id: 'leader_health_score', label: 'Leader health score', tabs: ['today', 'picks', 'lookup'],
           oneLiner: "A 15% pullback leader's health, −2 to +3, re-read every close: +1 each for 10%+ over the 200-day, peers' RS 75+ and above the 50-day; −1 under the 200-day or RS under 80.",
           detail: ["Peers = the median RS of its industry's other stocks. Sessions at +3 vs −2, 2018–26: new high within 120 sessions 76% vs 18% (all 42%); final top 17% vs 64%.", "Tested entry the next session (prior-day-low U&R, stop 0.1 ATR under that low, exit under the 50-day): +1.09R vs +0.35R a trade. With QQQ under its 200-day, +3 made +0.03R.", "Picked on the same years; the live record is its fresh test. Lab → Leader health score."] },
+        { id: 'live_edges', label: 'Live edges', tabs: ['today'],
+          oneLiner: "Every stock with a tested entry for the next session, in one list by edge: the price it hangs on, what that entry made in testing, and a tap to its card.",
+          detail: ["A stock is listed while its tested entry can still come, or the evening it came. Distance is from the last close to that price, in ATR.", "Live record: each signal is logged the evening it fires and scored by its tested rules, one trade per stock and edge at a time, beside backtest trades of the same age, since losers finish first.", "\"Usually\" = the middle 80% of what as many random backtest trades averaged."] },
         { id: 'early_emergence', label: 'Early-emergence list', tabs: ['today', 'picks', 'lookup'],
           oneLiner: "$20M+ a day, $5+, RS 40–89, no RS 90 in 63 sessions, 5–6 of 6 points: RS 70+, big daily moves, far off its low, RS line far under its high, RS rising, 3+ peers at RS 90.",
           detail: ["2020–26: 12% of names at 5+ became 2× model-book leaders vs 1.7%. The next prior-day-high break +0.99R a trade vs +0.29R; median −1R, winners +10.5R.", "4 points = the watch tier. Ahead in 4 of 7 years (behind 2021–23). Lab → Leader edges."] },
@@ -19242,7 +19245,7 @@
       const b = ebData(d);
       if (!b) return '';
       const G = ebEdges(), ids = Object.keys(G).filter(id => ebRows(b, id).length);
-      const names = new Set(b.rows.filter(r => r.e !== 'gs').map(r => r.t));
+      const names = new Set(b.rows.filter(r => r.e !== 'gs').map(r => r.t)), two = [...names].filter(t => ebAlso(b, b.rows.find(r => r.t === t && r.e !== 'gs')).length);
       const row = (id, r) => {
         const also = ebAlso(b, r), mark = G[id].mark(r.tag), fresh = r.d === b.date;
         const right = r.st === 'wait' ? (r.gap != null ? `${r.gap.toFixed(1)} ATR away` : '') : r.x ? `stopped that day` : b.edges[id].entry === 'close' ? _rlDay(r.d) : `${_rcR(r.r)} at the close`;
@@ -19256,16 +19259,17 @@
         const rows = ebRows(b, id), all = open && open[id], more = rows.length - EB_SHOWN;
         return `<div class="eb-group mt-2 pt-2 border-t border-slate-700/60" data-edge="${id}">
             <div class="flex items-baseline justify-between gap-2"><span class="text-[0.7rem] font-semibold text-slate-200">${G[id].h}</span><span class="text-[0.65rem] text-slate-400">${rows.length}</span></div>
-            <div class="eb-res text-[0.65rem] text-slate-300 leading-snug mt-0.5">${G[id].res}</div>
-            <div class="eb-how text-[0.65rem] text-slate-500 leading-snug mt-0.5">Tested entry: ${G[id].how}</div>
+            <div class="eb-res text-[0.65rem] text-slate-300 leading-snug mt-0.5">${G[id].res.replace(/[+−][\d.]+R/, '<b class="text-slate-100">$&</b>')}</div>
+            <div class="eb-how text-[0.65rem] text-slate-400 leading-snug mt-0.5">Tested entry: ${G[id].how}</div>
             ${all ? `<div class="space-y-1 mt-1">${rows.map(r => row(id, r)).join('')}</div>` : `<div class="flex flex-wrap gap-1 mt-1.5">${rows.slice(0, EB_SHOWN).map(r => chip(id, r)).join('')}</div>`}
-            <button class="eb-more block text-[0.65rem] text-sky-400 min-h-[44px]" data-edge="${id}" aria-expanded="${!!all}">${all ? 'Close the list' : `${more > 0 ? `${more} more, ` : ''}distances and stops`}</button>
+            <button class="eb-more block text-[0.65rem] text-sky-400 min-h-[44px]" data-edge="${id}" aria-expanded="${!!all}">${all ? 'Close the list' : `${more > 0 ? `${more} more, distances` : 'Distances'} and stops`}</button>
           </div>`;
       };
       return `<div class="today-edges rounded-xl bg-slate-800 border border-slate-600 px-3 py-2 mb-3">
           <div class="flex items-center justify-between gap-2"><span class="text-sm font-semibold text-slate-100">Live edges for ${_ebWeekday(next)} ${guideInfoBtn('live_edges')}</span><span class="text-[0.6rem] text-slate-500 whitespace-nowrap">${_rlDay(b.date)} close</span></div>
           ${behind ? `<div class="eb-behind text-[0.65rem] text-amber-300 mt-1">Prices end ${_rlDay(b.date)}, behind the newest group data.</div>` : ''}
           <div class="text-[0.65rem] text-slate-400 mt-0.5">${names.size ? `${names.size} stock${names.size === 1 ? '' : 's'} with a tested entry, best-tested edge first, nearest entry on top. Tap one for its card.` : 'No stock has a tested entry tonight.'}</div>
+          ${two.length ? `<div class="eb-two text-[0.65rem] text-slate-300 mt-0.5">On more than one list: ${two.map(escapeHtml).join(', ')}</div>` : ''}
           ${ids.map(group).join('')}
           ${names.size ? `<button class="eb-flip text-[0.7rem] text-sky-400 min-h-[44px]">▶ Flip ${names.size} chart${names.size === 1 ? '' : 's'}</button>` : ''}
           ${edgeScoreHtml(b)}
