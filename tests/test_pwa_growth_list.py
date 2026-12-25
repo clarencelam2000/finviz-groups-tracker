@@ -20,7 +20,7 @@ const a = s.indexOf('    // ── RESTED-LEG (owner ask 2026-12-20)'), b = s.in
 const grabFn = f => { const i = s.indexOf('\n    function ' + f + '('); if (i < 0) throw new Error(f); return s.slice(i, s.indexOf('\n    }\n', i) + 7); };
 const window = {}, [fn, args, list] = JSON.parse(process.argv[2]), state = { growthList: list };
 function guideInfoBtn(id) { return '<i data-guide="' + id + '"></i>'; }
-const api = eval(grabFn('escapeHtml') + s.slice(a, b) + ';({growthTodayHtml, growthCardHtml, growthLiveText, growthDeck, growthItemFor, growthData, GROWTH_TESTED})');
+const api = eval(grabFn('escapeHtml') + s.slice(a, b) + ';({growthTodayHtml, growthCardHtml, growthLiveText, growthDeck, growthItemFor, growthData, newSharesCardHtml, newSharesChipHtml, newSharesTodayHtml, GROWTH_TESTED})');
 const v = api[fn];
 console.log(JSON.stringify(typeof v === 'function' ? v(...args) : v));
 """
@@ -40,6 +40,10 @@ def _item(t, kind="quiet", s=0, **k):
 
 LIST = {"schema": 1, "date": "2026-12-24", "from": "2026-12-24", "n": {"quiet": 5, "lead": 8, "strong": 3},
         "items": [_item(f"ST{k}", "lead", int(k < 3), rs=95) for k in range(8)] + [_item("WEAK", first=1), _item("<b>X", ind=None, rk=None)] + [_item(f"QT{k}") for k in range(3)],
+        "diluted": {**{f"NS{k}": {"g0": 40.0, "g1": 30.0, "sh": 18.2, "end": "2026-09-30", "filed": "2026-11-05", "rs": 99 - k, "liq": 1} for k in range(8)},
+                    "MID": {"g0": 40.0, "g1": 30.0, "sh": 10.4, "end": "2026-09-30", "filed": "2026-11-05", "rs": 60, "liq": 1},
+                    "THN": {"g0": 40.0, "g1": 30.0, "sh": 12.0, "end": "2026-09-30", "filed": "2026-11-05", "rs": 95, "liq": 0},
+                    "NEW": {"g0": 40.0, "g1": 30.0, "sh": 12.0, "end": "2026-09-30", "filed": "2026-11-05", "rs": None, "liq": 0}},
         "names": {"n": 0, "gone": 0}, "trades": {"sig": 8, "wait": 8, "none": 0, "open": 0, "closed": 0, "n": 0, "r": None, "win": None}, "newest": []}
 BANNED = re.compile(r"\b(sell|skip|avoid|hold off|size down|fewer shares|reduce|don't chase|chase|wait for|buy now)\b", re.I)
 COLOURS = re.compile(r"\b(text|bg|border)-(emerald|green|rose|red)-\d")
@@ -53,7 +57,7 @@ def test_leaders_carry_tonights_high_and_quiet_ones_no_price():
     h = _js("growthTodayHtml", LIST, False, False)
     t = _text(h)
     assert "Leading, RS 90+: 8" in t and "Still quiet, to watch: 5" in t
-    assert re.findall(r'gr-name[^>]*data-sym="(\w+)"', h) == [f"ST{k}" for k in range(6)] + ["WEAK", "QT0", "QT1"], "six leading, four quiet"
+    assert re.findall(r'gr-name[^>]*data-sym="(\w+)"', h) == [f"ST{k}" for k in range(6)] + [f"NS{k}" for k in range(6)] + ["WEAK", "QT0", "QT1"], "six leading, six with new shares, four quiet"
     assert t.count("over $51.25") == 6 and "sales +31%, then +48%" in t and "RS 95" in t and t.count("(strong)") == 3
     assert "Show all 13" in t and "behind the newest" not in t and "first profit" in t and "<b>X" not in h
     assert "behind the newest group data" in _text(_js("growthTodayHtml", LIST, False, True))
@@ -62,7 +66,7 @@ def test_leaders_carry_tonights_high_and_quiet_ones_no_price():
 def test_show_all_adds_the_rest_and_the_weak_spots():
     h = _js("growthTodayHtml", LIST, True, False)
     t = _text(h)
-    assert len(re.findall("gr-name ", h)) == 13 and t.count("over $51.25") == 8 and "Show fewer" in t
+    assert len(re.findall("gr-name ", h)) == 21 and t.count("over $51.25") == 8 and "Show fewer" in t
     assert "7.5% vs 3.1%" in t and "The cutoffs are ours" in t and "could be luck" in t and "+0.29R, likely between +0.02R and +0.59R" in t
 
 
@@ -92,10 +96,29 @@ def test_card_for_one_stock():
     assert _js("growthCardHtml", "NOPE", data=LIST) == _js("growthCardHtml", "ST0", data=False) == ""
 
 
+def test_new_shares_card_by_rs_band():
+    lead, mid, none = (_text(_js("newSharesCardHtml", t, data=LIST)) for t in ("NS0", "MID", "NEW"))
+    assert "Share count +18.2% in the year, while sales grew +30%, then +40%" in lead
+    assert "21% of RS 90+ stocks like this fell 40%+ within a year, other RS 90+ stocks 10%" in lead and "6.5 points more often, higher in 12 of 15 years" in lead and "9.8 points behind" in lead
+    assert "+0.05R a trade over 4,335, other RS 90+ stocks +0.41R , and were behind in 11 of 16 years" in lead.replace("+0.41R,", "+0.41R ,") and "−0.35R, likely between −0.57R and −0.15R" in lead
+    assert "0–5% +0.72R, 5–10% +0.57R, 10–20% +0.04R" in lead and "−0.10R" in lead
+    assert "11% of RS 40–69 stocks like this" in mid and "18% of stocks like this" in none
+    assert _js("newSharesCardHtml", "ST0", data=LIST) == _js("newSharesCardHtml", "NS0", data=False) == ""
+    old = {k: v for k, v in LIST.items() if k != "diluted"}
+    assert _js("newSharesCardHtml", "NS0", data=old) == _js("newSharesTodayHtml", old, True) == ""
+
+
+def test_new_shares_chip_and_today_names():
+    c = _js("newSharesChipHtml", "NS0", data=LIST)
+    assert "new shares +18%" in _text(c) and "+0.05R a trade" in c and _js("newSharesChipHtml", "ST0", data=LIST) == ""
+    t = _text(_js("newSharesTodayHtml", LIST, False))
+    assert "paid for with new shares: 8" in t and "+2 more" in t and "THN" not in t and "MID" not in t
+
+
 def test_empty_and_missing():
     assert _js("growthTodayHtml", None, False, False) == ""
     assert _js("growthData", {"schema": 0, "items": []}) is None and _js("growthData", False) is None
-    t = _text(_js("growthTodayHtml", {**LIST, "items": []}, False, False))
+    t = _text(_js("growthTodayHtml", {**LIST, "items": [], "diluted": {}}, False, False))
     assert t.count("None tonight.") == 2 and "Flip" not in t and "Show all" not in t
 
 
@@ -107,6 +130,6 @@ def test_chart_decks():
 
 
 def test_facts_not_advice():
-    for h in (_js("growthTodayHtml", LIST, True, False), _js("growthCardHtml", "ST0", data=LIST), _js("growthCardHtml", "WEAK", data=LIST)):
+    for h in (_js("growthTodayHtml", LIST, True, False), _js("growthCardHtml", "ST0", data=LIST), _js("growthCardHtml", "WEAK", data=LIST), _js("newSharesCardHtml", "NS0", data=LIST), _js("newSharesChipHtml", "NS0", data=LIST)):
         assert not BANNED.search(_text(h)) and not COLOURS.search(h)
         assert all("min-h-[44px]" in b or "openLab" in b for b in re.findall(r"<button[^>]*>", h))

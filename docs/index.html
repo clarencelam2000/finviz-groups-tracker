@@ -1832,6 +1832,9 @@
         { id: 'growth_list', label: 'Sales growers', tabs: ['today', 'picks', 'lookup'],
           oneLiner: "Stocks with sales up 25%+ on the year two quarters running and share count up under 10%: the ones leading at RS 90+, and the quiet ones the price hasn't noticed.",
           detail: ["RS 90+: the next prior-day-high break made +0.64R a trade vs +0.41R for other RS 90+ stocks, 2011–26. Strong industry (200-day trend rank 70–90): +1.38R vs +0.53R.", "Quiet (RS 40–89, no RS 90 in 63 sessions, under 4 early-leader points): 4.6% doubled within a year vs 1.8%. To watch: its breaks did no better than other quiet stocks'.", "Sales come from SEC filings, read each evening. The cutoffs are ours. Lab → Sales growth."] },
+        { id: 'new_shares', label: 'Sales growth with new shares', tabs: ['today', 'picks', 'lookup'],
+          oneLiner: "Sales up 25%+ on the year two quarters running, with the share count up 10%+ in the year: growth paid for with new shares.",
+          detail: ["2011–26, RS 90+: the next prior-day-high break made +0.05R a trade vs +0.41R for other RS 90+ stocks, behind in 11 of 16 years.", "Fell 40%+ within a year 6.5 points more often than stocks of the same date, volatility and RS, in 13 of 15 years. They double more often too.", "Shares issued in a takeover count. The cutoffs are ours. Lab → Sales growth."] },
         { id: 'early_emergence', label: 'Early-emergence list', tabs: ['today', 'picks', 'lookup'],
           oneLiner: "$20M+ a day, $5+, RS 40–89, no RS 90 in 63 sessions, 5–6 of 6 points: RS 70+, big daily moves, far off its low, RS line far under its high, RS rising, 3+ peers at RS 90.",
           detail: ["2020–26: 12% of names at 5+ became 2× model-book leaders vs 1.7%. The next prior-day-high break +0.99R a trade vs +0.29R; median −1R, winners +10.5R.", "4 points = the watch tier. Ahead in 4 of 7 years (behind 2021–23). Lab → Leader edges."] },
@@ -10847,7 +10850,7 @@
         ${row('52-week high', s.offHigh === null ? '—' : `$${s.high52.toFixed(2)} <span class="${s.offHigh >= 0 ? 'text-emerald-400' : 'text-slate-300'}">${s.offHigh >= 0 ? 'at the high' : `${Math.abs(s.offHigh).toFixed(Math.abs(s.offHigh) < 0.1 ? 2 : 1)}% below`}</span>`)}
         ${s.relVol === null ? '' : row('Volume', `${s.relVol.toFixed(1)}× its 50-day average`)}
         ${rmvpSetupRowsHtml(entry.bars, row)}
-        ${chartId === 'pc-setup' ? restedCardHtml(symbol) + (stackCardHtml(symbol) ? `<div class="text-[0.7rem]">${stackCardHtml(symbol)}</div>` : '') + leaderHealthCardHtml(symbol) + growthCardHtml(symbol) + emergenceCardHtml(symbol) + fallenCardHtml(symbol) : ''}
+        ${chartId === 'pc-setup' ? restedCardHtml(symbol) + (stackCardHtml(symbol) ? `<div class="text-[0.7rem]">${stackCardHtml(symbol)}</div>` : '') + leaderHealthCardHtml(symbol) + growthCardHtml(symbol) + newSharesCardHtml(symbol) + emergenceCardHtml(symbol) + fallenCardHtml(symbol) : ''}
         ${rets ? `<div class="text-[0.7rem] text-slate-300 pt-0.5">${rets}</div>` : ''}
         <div class="text-[0.6rem] text-slate-600">Numbers from Yahoo daily bars, so they can differ slightly from Finviz.</div>`);
     }
@@ -17623,6 +17626,7 @@
             ${stackCardHtml(ticker)}
             ${leaderHealthCardHtml(ticker)}
             ${growthCardHtml(ticker)}
+            ${newSharesCardHtml(ticker)}
             ${emergenceCardHtml(ticker)}
             ${fallenCardHtml(ticker)}
             ${topRsChecklistBlockHtml(r)}
@@ -17642,7 +17646,7 @@
       // render on their own wrapping line under the row. Inside the fixed w-16 ticker column
       // they overflowed onto the extension number on phones (e.g. DEO "3-up +2.3 ATR" over
       // "4.7×"). The short Focus score and E badges stay beside the ticker.
-      const rowChipsHtml = `${restedChipHtml(ticker)}${leaderHealthChipHtml(ticker)}${emergenceChipHtml(ticker)}${fallenChipHtml(ticker)}${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${waveChip}${ttChip}${rslChip}${mom40ChipHtml(ticker)}${rsDvolChipHtml(r)}${topRsChipHtml(r)}${stackChipHtml(ticker)}${trendChipHtml(r)}${gapPickChipHtml(r)}${rmvpChipHtml(ticker, opts.rmvpFilter ? state.pickFilters : null, _pF(r.Price), _pF(r.ATR))}${runRankChipHtml(r)}${extChipHtml(ticker)}`;
+      const rowChipsHtml = `${restedChipHtml(ticker)}${leaderHealthChipHtml(ticker)}${emergenceChipHtml(ticker)}${newSharesChipHtml(ticker)}${fallenChipHtml(ticker)}${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${waveChip}${ttChip}${rslChip}${mom40ChipHtml(ticker)}${rsDvolChipHtml(r)}${topRsChipHtml(r)}${stackChipHtml(ticker)}${trendChipHtml(r)}${gapPickChipHtml(r)}${rmvpChipHtml(ticker, opts.rmvpFilter ? state.pickFilters : null, _pF(r.Price), _pF(r.ATR))}${runRankChipHtml(r)}${extChipHtml(ticker)}`;
       const rowBorderCls = 'border-b border-slate-700/40 last:border-0';
 
       const rowClick = opts.expandable ? `onclick="__togglePickRow('${key}','${expandKey}')" style="cursor:pointer"` : '';
@@ -18893,8 +18897,8 @@
     // better than other quiet stocks', so no price is shown).
     // GROWTH_TESTED = knowledge/leader_greens/fundamentals/card_numbers.json (scripts/leader_greens/fundamentals/growth_card_numbers.py; a test
     // checks they are equal). Tested results on companies worth $1B+ on the day; every cut-off is ours; no size, no instruction.
-    const GR_SCHEMA = 1, GR_LEAD_SHOWN = 6, GR_QUIET_SHOWN = 4, GR_LIVE_SMALL = 30;
-    const GROWTH_TESTED = {"version":"2026-12-25","eras":["2011-17","2018-21","2022-26"],"quiet":{"x2":[4.62,1.8],"eras":[[3.23,0.7],[3.8,2.39],[5.97,2.37]],"no2":[3.29,0.92],"no10":[3.07,1.65],"fell":[7.46,3.14],"doublers":92,"n":11782,"trade":[0.24,0.31]},"lead":{"on":{"n":10165,"r":0.64,"pl":0.29,"win":20,"aw":7.5,"t3":0.41,"up":0.75,"dn":0.32,"eras":[0.92,0.35,0.64],"yrs":"12/16"},"off":{"n":46145,"r":0.41,"pl":0.07,"win":19,"aw":6.9,"t3":0.34,"up":0.43,"dn":0.29,"eras":[0.51,0.32,0.39],"yrs":"12/16"},"gap":[0.29,0.02,0.59],"ahead":"11/16"},"strong":{"on":{"n":2282,"r":1.38,"pl":0.92,"win":20,"aw":11.0,"t3":0.51,"up":1.52,"dn":0.6,"eras":[0.58,0.17,2.31],"yrs":"9/16"},"off":{"n":11541,"r":0.53,"pl":0.19,"win":19,"aw":7.4,"t3":0.34,"up":0.56,"dn":0.37,"eras":[0.61,0.1,0.79],"yrs":"12/16"},"gap":[0.63,-0.2,1.64]},"basket":[[7.8,20.76,11.88],[12.55,12.74,4.4],[15.96,26.42,11.44]],"dilution":{"fell":6.52,"eras":[4.3,10.49,4.98],"yrs":"13/15","year":-6.67,"x2":1.38}};
+    const GR_SCHEMA = 1, GR_LEAD_SHOWN = 6, GR_QUIET_SHOWN = 4, NS_TODAY_SHOWN = 6, GR_LIVE_SMALL = 30;
+    const GROWTH_TESTED = {"version":"2026-12-25","eras":["2011-17","2018-21","2022-26"],"quiet":{"x2":[4.62,1.8],"eras":[[3.23,0.7],[3.8,2.39],[5.97,2.37]],"no2":[3.29,0.92],"no10":[3.07,1.65],"fell":[7.46,3.14],"doublers":92,"n":11782,"trade":[0.24,0.31]},"lead":{"on":{"n":10165,"r":0.64,"pl":0.29,"win":20,"aw":7.5,"t3":0.41,"up":0.75,"dn":0.32,"eras":[0.92,0.35,0.64],"yrs":"12/16"},"off":{"n":46145,"r":0.41,"pl":0.07,"win":19,"aw":6.9,"t3":0.34,"up":0.43,"dn":0.29,"eras":[0.51,0.32,0.39],"yrs":"12/16"},"gap":[0.29,0.02,0.59],"ahead":"11/16"},"strong":{"on":{"n":2282,"r":1.38,"pl":0.92,"win":20,"aw":11.0,"t3":0.51,"up":1.52,"dn":0.6,"eras":[0.58,0.17,2.31],"yrs":"9/16"},"off":{"n":11541,"r":0.53,"pl":0.19,"win":19,"aw":7.4,"t3":0.34,"up":0.56,"dn":0.37,"eras":[0.61,0.1,0.79],"yrs":"12/16"},"gap":[0.63,-0.2,1.64]},"basket":[[7.8,20.76,11.88],[12.55,12.74,4.4],[15.96,26.42,11.44]],"dilution":{"fell":{"all":[17.52,6.02,6.52,"13/15"],"lo":[21.83,7.57,8.59,"13/15"],"mid":[10.67,4.09,4.11,"11/15"],"hi":[13.77,4.69,5.32,"10/15"],"lead":[21.08,10.06,6.51,"12/15"]},"year":{"all":-6.67,"lo":-8.14,"mid":-4.46,"hi":-3.33,"lead":-9.81},"eras":[4.3,10.49,4.98],"x2":[10.18,5.09],"on":{"n":4335,"r":0.05,"pl":-0.17,"win":19,"aw":4.5,"t3":-0.05,"up":0.1,"dn":-0.17,"eras":[0.16,0.33,-0.15],"yrs":"4/16"},"gap":[-0.35,-0.57,-0.15],"ahead":"5/16","steps":[["0-5%",0.72],["5-10%",0.57],["10-20%",0.04],["20-50%",-0.01],["50%+",0.16]],"listed":-0.1}};
     let _grAll = false, _growthListLoading = null;
     function loadGrowthList() {
       if (state.growthList !== null) return Promise.resolve();
@@ -18958,6 +18962,7 @@
           ${head('Leading, RS 90+', lead.length)}
           ${growthLeadTestedHtml()}
           ${lead.length ? `<div class="text-[0.65rem] text-slate-400 mt-1">"over" = tonight's high, the tested entry for the next session. Strong industries first.</div><div class="space-y-1 mt-0.5">${cut(lead, GR_LEAD_SHOWN).map(growthRowHtml).join('')}</div>` : '<div class="text-[0.65rem] text-slate-500 mt-1">None tonight.</div>'}
+          ${newSharesTodayHtml(d, showAll)}
           ${head('Still quiet, to watch', quiet.length)}
           ${growthQuietTestedHtml()}
           ${quiet.length ? `<div class="space-y-1 mt-1">${cut(quiet, GR_QUIET_SHOWN).map(growthRowHtml).join('')}</div>` : '<div class="text-[0.65rem] text-slate-500 mt-1">None tonight.</div>'}
@@ -18984,6 +18989,48 @@
           <div class="text-[0.6rem] text-slate-500 mt-1">Past results, not a forecast. Sales from SEC filings; prices ${_rlDay(d.date)} close.
             <button class="tap underline hover:text-slate-300" onclick="event.stopPropagation();openLab('leader-fundamentals')">Full study → Lab</button></div>
         </div>`;
+    }
+    // ── New shares (DILUTION-FLAG, 2026-12-26): the same sales growth with the share count up 10%+ in the year. growth_list.json `diluted`
+    // {ticker: g0, g1, sh, end, filed, rs, liq}. A fact with its tested results on Lookup, in the open Picks row, as a Picks chip, and named
+    // on Today's Sales growers card; neutral colours. Not marked on the early-leaders card: on those names alone the test didn't hold.
+    function newSharesFor(ticker) { const d = growthData(state.growthList); return (d && d.diluted && ticker && d.diluted[_leKey(ticker)]) || null; }
+    function _nsBand(rs) { return rs == null ? 'all' : rs >= 90 ? 'lead' : rs >= 70 ? 'hi' : rs >= 40 ? 'mid' : 'lo'; }
+    function _nsWho(k) { return { all: 'stocks', lo: 'stocks under RS 40', mid: 'RS 40–69 stocks', hi: 'RS 70–89 stocks', lead: 'RS 90+ stocks' }[k]; }
+    function newSharesTradeText() {
+      const D = GROWTH_TESTED.dilution, a = D.on, y = D.ahead.split('/').map(Number);
+      return `Bought at RS 90+ on the next break of a prior day's high, they made <b>${_leR(a.r)} a trade</b> over ${_leN(a.n)}, other RS 90+ stocks ${_leR(GROWTH_TESTED.lead.off.r)}, and were behind in ${y[1] - y[0]} of ${y[1]} years`;
+    }
+    function newSharesCardHtml(ticker) {
+      const r = newSharesFor(ticker);
+      if (!r) return '';
+      const D = GROWTH_TESTED.dilution, k = _nsBand(r.rs), f = D.fell[k], who = _nsWho(k), pts = v => Math.abs(v).toFixed(1);
+      return `<div class="ns-card mt-2 pt-2 border-t border-slate-700/50">
+          <div class="font-semibold text-slate-200 mb-1">◫ Sales growth with new shares ${guideInfoBtn('new_shares')}</div>
+          <div class="text-slate-300 leading-snug">Share count <b>${_grPct(r.sh, 1)}</b> in the year, while sales grew ${_grPct(r.g1)}, then ${_grPct(r.g0)} on the year (quarter to ${_rlDay(r.end)}, filed ${_rlDay(r.filed)}).</div>
+          <div class="ns-tested text-[0.65rem] text-slate-300 leading-snug space-y-1 mt-1.5">
+            <div>${f[0].toFixed(0)}% of ${who} like this fell 40%+ within a year, other ${who} ${f[1].toFixed(0)}%. Next to stocks of the same date, volatility and RS that is ${pts(f[2])} points more often, higher in ${f[3].replace('/', ' of ')} years, and a year later they were ${pts(D.year[k])} points behind.</div>
+            <div>${newSharesTradeText()}. Next to RS 90+ stocks flagged the same evening: ${_leR(D.gap[0])}, likely between ${_leR(D.gap[1])} and ${_leR(D.gap[2])}.</div>
+            <div>By new shares in the year: ${D.steps.map(([w, v]) => `${w.replace('-', '–')} ${_leR(v)}`).join(', ')}. A listing raises the count too; stocks listed over a year made ${_leR(D.listed)}.</div>
+          </div>
+          <div class="text-[0.65rem] text-slate-400 leading-snug mt-1">They also double more often than other stocks: ${D.x2[0].toFixed(0)}% within a year vs ${D.x2[1].toFixed(0)}%. On early-leaders names alone it didn't hold (few cases). Shares issued in a takeover count too. Tested 2011–26 on companies worth $1B+ at the time; the cutoffs are ours: sales up 25%+ twice, share count up 10%+.</div>
+          <div class="text-[0.6rem] text-slate-500 mt-1">Past results, not a forecast. <button class="tap underline hover:text-slate-300" onclick="event.stopPropagation();openLab('leader-fundamentals')">Full study → Lab</button></div>
+        </div>`;
+    }
+    // Pure: chip on Picks rows (neutral). '' without the flag.
+    function newSharesChipHtml(ticker) {
+      const r = newSharesFor(ticker);
+      if (!r) return '';
+      const D = GROWTH_TESTED.dilution, tip = `Sales up 25%+ twice, share count ${_grPct(r.sh, 1)} in the year. RS 90+ breaks of such stocks made ${_leR(D.on.r)} a trade, other RS 90+ stocks ${_leR(GROWTH_TESTED.lead.off.r)}. Tap the row for the card.`;
+      return `<span class="pick-ns-chip inline-flex items-center gap-1 text-[0.6rem] leading-none px-2 py-1 rounded-full border font-semibold ml-1 bg-slate-800 border-slate-600 text-slate-300" title="${escapeHtml(tip)}">◫ new shares ${_grPct(r.sh)}</span>`;
+    }
+    // Pure: the RS 90+ ones by name on Today's Sales growers card.
+    function newSharesTodayHtml(d, showAll) {
+      const l = Object.entries(d.diluted || {}).filter(([, r]) => r.rs >= 90 && r.liq).sort((a, b) => b[1].rs - a[1].rs || (a[0] < b[0] ? -1 : 1));
+      if (!l.length) return '';
+      const shown = showAll ? l : l.slice(0, NS_TODAY_SHOWN);
+      return `<div class="gr-ns"><div class="text-[0.7rem] font-semibold text-slate-200 mt-2">RS 90+, but paid for with new shares: ${l.length} ${guideInfoBtn('new_shares')}</div>
+          <div class="text-[0.65rem] text-slate-300 leading-snug mt-1">The same sales growth, share count up 10%+. ${newSharesTradeText()}.</div>
+          <div class="flex flex-wrap gap-1 mt-1">${shown.map(([t, r]) => `<button class="gr-name inline-flex items-center gap-1 text-[0.65rem] px-2 min-h-[44px] rounded-full border border-slate-600 bg-slate-900/40 text-slate-300" data-sym="${escapeHtml(t)}"><b class="text-slate-100">${escapeHtml(t)}</b> shares ${_grPct(r.sh)}</button>`).join('')}${l.length > shown.length ? `<span class="text-[0.65rem] text-slate-400 self-center">+${l.length - shown.length} more</span>` : ''}</div></div>`;
     }
     function renderTodayGrowth() {
       const el = document.getElementById('today-growth');

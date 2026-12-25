@@ -3236,7 +3236,7 @@
     "**How early:** a year before the breakout (first RS 90 at a 52-week high) 36% of big leaders already had sales up 25%+, against 16% of the market. Where the flag came while RS was under 90, it came a median 66 days before the first RS 90 close and 149 days before the breakout. Western Digital: flagged Feb 7 2025 at $48.72 with RS 40, breakout Jul 14 at $66.93.",
     "**The trade:** sales find the names, price times the buy, and it pays once the stock leads. At RS 90+ the next break of a prior day's high (stop 0.1 ATR under that day's low, out on a close under the 50-day) made +0.64R a trade against +0.41R for other RS 90+ stocks; against those flagged the same evening +0.29R, likely between +0.02R and +0.59R. In an industry whose 200-day trend ranks ahead of 70–90% of industries it made +1.38R against +0.53R, but three stocks made much of that (+0.51R vs +0.34R without). Bought while still quiet, the same break did no better than other quiet stocks' (+0.24R vs +0.31R).",
     "**How far to trust it:** as a list to watch, all three stretches agree. The RS 90+ trade led in 2011–17 (+0.92R vs +0.51R), was level in 2018–21 (+0.35R vs +0.32R) and led in 2022–26 (+0.64R vs +0.39R). Held as one basket, all fast growers with few new shares made 7.8% a year in 2011–17 and 15.8% in 2018–26, against QQQ's 16.0% and 17.9%.",
-    "**The red flag:** the same sales growth with the share count up 10%+ fell 40% within a year 6.5 points more often than stocks of the same date, volatility and RS, in 13 of 15 years, and was 6.7 points behind them a year later."
+    "**The red flag:** the same sales growth with the share count up 10%+ fell 40% within a year 6.5 points more often than stocks of the same date, volatility and RS, in 13 of 15 years, and was 6.7 points behind them a year later. On breakouts too: at RS 90+ their next break of a prior day's high made +0.05R a trade against +0.41R for other RS 90+ stocks, behind in 11 of 16 years. By new shares in the year: 0–5% +0.72R, 5–10% +0.57R, 10–20% +0.04R, 20–50% −0.01R."
    ],
    "table": {
     "cols": [
@@ -3308,7 +3308,7 @@
     "caption": "Companies worth $1B+ and trading $20M+ a day on the date. Companies bought or delisted before late 2024 are missing here; a separate run on 3,057 companies with the dead ones in agrees (basket 21.2% a year vs 8.9%, 2017–26). Growers = sales up 25%+ two quarters running, share count up under 10%. Baseline = other stocks in the same group; last row, all other stocks."
    },
    "notes": [
-    "Live in the app: Today → Sales growers, cards on Lookup and in open Picks rows, and a live log of every name since its first evening.",
+    "Live in the app: Today → Sales growers, the new shares chip on Picks, cards on Lookup and in open Picks rows, and a live log of every name since its first evening.",
     "Study: knowledge/leader-fundamentals-2026-12.md; scripts scripts/leader_greens/fundamentals/; nightly port scripts/sec_growth.py and scripts/growth_list.py.",
     "Tried without a lift for trades: 13F fund buying, insider buying, faster growth than last quarter, first profit after losses."
    ]

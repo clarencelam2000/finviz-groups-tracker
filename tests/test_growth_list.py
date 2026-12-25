@@ -57,6 +57,17 @@ def test_fast_growth_without_new_shares(change, ok):
     assert gl.is_grower(f, TODAY) is ok
 
 
+def test_new_shares_flag_is_the_other_side_of_the_same_growth():
+    days = pd.bdate_range(end=TODAY, periods=60)
+    f = {"DIL": [*GOOD[:4], 10.0, 0], "FEW": GOOD, "SLOW": [GOOD[0], GOOD[1], 20.0, 40.0, 30.0, 0], "NOSH": [*GOOD[:4], None, 0], "OLD": ["2026-03-31", "2026-05-01", 40.0, 31.0, 30.0, 0], "OUT": [*GOOD[:4], 50.0, 0]}
+    C = pd.DataFrame(50.0, index=days, columns=[t for t in f if t != "OUT"])
+    RS = pd.DataFrame(95.0, index=days, columns=C.columns)
+    got = gl.diluted(C, C * 0 + 1e6, RS, f, TODAY)
+    assert got == {"DIL": {"g0": 40.0, "g1": 31.0, "sh": 10.0, "end": "2026-09-30", "filed": "2026-11-05", "rs": 95, "liq": 1}}
+    assert gl.diluted(C, C * 0 + 1e3, RS * np.nan, f, TODAY)["DIL"] | {"g0": 0} == got["DIL"] | {"g0": 0, "rs": None, "liq": 0}
+    assert not gl.is_grower(f["DIL"], TODAY)
+
+
 def _frames(monkeypatch, points):
     days = pd.bdate_range(end=TODAY, periods=300)
     names = list(points)

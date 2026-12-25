@@ -1,6 +1,21 @@
 {
-  "current": "2026.12.26",
+  "current": "2026.12.26.1",
   "releases": [
+    {
+      "version": "2026.12.26.1",
+      "date": "2026-12-26",
+      "title": "Growth paid for with new shares",
+      "tag": "feature",
+      "tab": "picks",
+      "go": "#picks",
+      "why": "See when a stock's fast sales growth came with 10%+ new shares: at RS 90+ its breaks made +0.05R a trade, other RS 90+ stocks +0.41R.",
+      "notes": [
+        "Picks: a new shares chip on stocks with sales up 25%+ twice and the share count up 10%+ in the year",
+        "Lookup, Picks: how often such stocks fell 40%+, next to others at the same RS, and results by how many new shares",
+        "Today: Sales growers names the RS 90+ ones",
+        "Lab: the test, 2011–26, in the sales growth study"
+      ]
+    },
     {
       "version": "2026.12.26",
       "date": "2026-12-26",

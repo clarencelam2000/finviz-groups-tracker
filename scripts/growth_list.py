@@ -12,6 +12,9 @@ worth $1B+ on the day, 2011-2026. Every cut-off is OURS.
                    quiet did no better than other quiet stocks' (+0.24R, +0.31R), so this group is watched, not traded
   s = 1            its industry's 200-day trend ranks 0.7 up to 0.9 (radar `group_slope`): with RS 90+ the break made +1.38R
 
+  `diluted`        the same sales growth with MAX_NEW_SHARES (10) % or more new shares in the year (DILUTION-FLAG), any stock of the radar: shown as a
+                   fact with its tested results on Lookup, Picks and Today. RS 90+ breaks of these made +0.05R a trade, others +0.41R
+
 Two logs, written the evening a name is first seen and never rewritten:
   data/themes/growth_names.csv     every quiet name; growth_year.csv gets its result a year later
   data/themes/growth_signals.csv / growth_trades.csv   the tested trade of the RS 90+ names (next break of a prior day's high within 20
@@ -61,13 +64,32 @@ NAME_COLS = ["date", "ticker", "close", "rs", "points", "g0", "g1", "sh", "indus
 YEAR_COLS = ["date", "ticker", "ret", "high", "middle", "spy", "settled_at"]
 
 
-def is_grower(f: list, today: str) -> bool:
-    """PURE. f = a growth_facts row [end, filed, g0, g1, sh, first]: the tested rule on a report that isn't stale. A report SEC took in after
-    its close carries the next business day's date, so `filed` can be after `today`; the reader only ever sees public ones."""
+def sales_up(f: list, today: str) -> bool:
+    """PURE. f = a growth_facts row [end, filed, g0, g1, sh, first]: fast sales growth on a report that isn't stale, with a share count to
+    judge it by. A report SEC took in after its close carries the next business day's date, so `filed` can be after `today`; the reader only
+    ever sees public ones."""
     _, filed, g0, g1, sh, _ = f
     if None in (g0, g1, sh) or (date.fromisoformat(today) - date.fromisoformat(filed)).days > STALE_DAYS:
         return False
-    return g0 >= MIN_GROWTH and g1 >= MIN_GROWTH and sh < MAX_NEW_SHARES
+    return g0 >= MIN_GROWTH and g1 >= MIN_GROWTH
+
+
+def is_grower(f: list, today: str) -> bool:
+    """PURE. Fast sales growth with few new shares."""
+    return sales_up(f, today) and f[4] < MAX_NEW_SHARES
+
+
+def diluted(C, V, RS, facts: dict, today: str) -> dict:
+    """PURE. {ticker: its numbers} for every radar stock whose fast sales growth came with new shares. rs = tonight's rating; liq = 1 when it
+    trades enough for the lists here."""
+    out = {}
+    dv = (C * V).tail(50).mean()
+    for t in sorted(facts):
+        f = facts[t]
+        if t in C.columns and sales_up(f, today) and f[4] >= MAX_NEW_SHARES:
+            c, rs = C[t].iloc[-1], RS[t].iloc[-1]
+            out[t] = {"g0": f[2], "g1": f[3], "sh": f[4], "end": f[0], "filed": f[1], "rs": int(rs) if np.isfinite(rs) else None, "liq": int(dv[t] >= le.EM_LIQ_DV and c >= le.EM_LIQ_PX)}
+    return out
 
 
 def tonight(C, V, H, RS, spy, industry_of: dict, ranks: dict, facts: dict, ciks: dict, today: str) -> tuple[list[dict], dict]:
@@ -219,6 +241,7 @@ def main(argv=None) -> int:
     facts = {tr.yahoo_symbol(t): v for t, v in facts_file["names"].items()}
     ciks = {tr.yahoo_symbol(t): v[0] for t, v in json.loads(COMPANIES_JSON.read_text()).items()}
     items, n = tonight(Cf, V, H, RS, sp.to_numpy(float), ind, ranks, facts, ciks, last)
+    shares = diluted(Cf, V, RS, facts, last)
     liquid = ((Cf * V).rolling(50, min_periods=50).mean() >= le.EM_LIQ_DV) & (C >= le.EM_LIQ_PX)
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     quiet = [r for r in items if r["k"] == "quiet"]
@@ -236,11 +259,12 @@ def main(argv=None) -> int:
     lead = [r for r in items if r["k"] == "lead"]
     out = {"schema": SCHEMA, "date": last, "generated_at": stamp, "facts_at": facts_file.get("generated_at"), "from": min((r["date"] for r in logged), default=None),
            "n": {**n, "lead": len(lead), "strong": sum(r["s"] for r in lead), "quiet": len(quiet), "facts": sum(v[2] is not None for v in facts.values())},
-           "items": items, "names": path, "trades": score, "newest": trades}
-    print(f"growth list {last}: {n['growers']} growers, {len(lead)} at RS 90+ ({out['n']['strong']} in a strong industry), {len(quiet)} quiet; "
+           "items": items, "diluted": shares, "names": path, "trades": score, "newest": trades}
+    print(f"growth list {last}: {n['growers']} growers, {len(lead)} at RS 90+ ({out['n']['strong']} in a strong industry), {len(quiet)} quiet, {len(shares)} with new shares; "
           f"{len(fresh)} new names, {len(sig)} new trade signals, {len(closed)} settled; live {path}, trades {out['trades']}")
     if a.dry_run:
         print(pd.DataFrame(items).head(90).to_string())
+        print(pd.DataFrame(shares).T.sort_values("rs", ascending=False).head(40).to_string())
         return 0
     eb.append_csv(NAMES_CSV, NAME_COLS, fresh)
     eb.append_csv(YEAR_CSV, YEAR_COLS, [{**r, "settled_at": stamp} for r in year])

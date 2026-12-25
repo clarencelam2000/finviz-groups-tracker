@@ -100,6 +100,14 @@ Three universes, from flattering to strict. Read the label before quoting.
 
 **Evals** (dated panel, `dated_gap.csv`): **40%+ falls within a year 6.5 points more often** than names of the same date, volatility and RS, 13 of 15 years, all three eras (+4.3, +10.5, +5.0). A year later 6.7 points behind the same peers, behind in all three eras. They still double more often than the average stock, which is why people buy them. On the early-leaders list, any name with shares up 10%+ (whatever its sales) fell 40%+ 43% of the time against 10% for shares up under 3% in 2018–21, but no more often since 2022, so on that list it is a caution, not a filter.
 
+**On breakouts too (added 2026-12-25 for the app, `dated_trades.csv`, `dated_same_evening.csv`, `dated_shares_steps.csv`, `dated_dilution.csv`).** The next prior-day-high break at RS 90+, owner stop: **+0.05R over 4,335 trades against +0.41R for other RS 90+ stocks**, behind in 11 of 16 years; against RS 90+ names flagged the same evening −0.35R, 5–95% −0.57 to −0.15 (99.8% of redraws under zero). Prior-day-low stop −0.17R against +0.07R.
+
+| RS 90+ growers by new shares in the year | under 0% | 0–5% | 5–10% | 10–20% | 20–50% | 50%+ | 10%+, listed over a year |
+|---|---|---|---|---|---|---|---|
+| R a trade, owner stop | +0.49 | +0.72 | +0.57 | **+0.04** | **−0.01** | +0.16 | **−0.10** |
+
+The step sits at the 10% we had already drawn, and a listing (preferred shares turning into common) doesn't explain it. By RS band the 40%+ falls were higher in 10 to 13 of 15 years everywhere (`dated_dilution.csv`; RS 90+ 21% vs 10%). On the early-leaders list alone (4+ points) it was higher in only 4 of 15 years, on 679 rows, so that card carries no mark.
+
 ### 4. Once a name is on the early-leaders list, price has already done the job
 
 **Concept.** The list needs a stock up 60%+ from its low with strong peers. By then the market has read the 10-Q.
@@ -154,7 +162,7 @@ Two fresh reviewers, before the dated test. **Rebuild from raw files**: baskets 
 |---|---|---|---|---|
 | Clean growth, quiet stocks (RS 40–89, no RS 90 in 63 sessions, 0–3 points) | doubled 4.6% vs 1.8%; any RS, same risk and RS +2.0 points | 3 of 3 eras; 13 of 15 years; noise 3%; 3.1 vs 1.7 without the top 10 names | **In the app (2026-12-26): Today → Sales growers**, "Still quiet, to watch", without a price; a card on Lookup and in the open Picks row; live log | yes |
 | Clean growth + strong group break | +0.71R / +0.32R vs +0.35 / +0.04 | 2024–25 and a few tickers carry it; trails in 2011–17 | In the app only where it held: growers at RS 90+ (+0.64R vs +0.41R), same card, "Leading", with tonight's high and its own trade log | yes |
-| Growth paid for with new shares | 40%+ falls +6.5 points, 13 of 15 years | 3 of 3 eras | Red line on Lookup, Picks and the early-leaders card. Sprint DILUTION-FLAG | yes |
+| Growth paid for with new shares | 40%+ falls +6.5 points, 13 of 15 years; RS 90+ break +0.05R vs +0.41R | 3 of 3 eras; same evening −0.57 to −0.15 | In the app (2026-12-26): Picks chip, a card on Lookup and in the open Picks row, the RS 90+ names on Today → Sales growers; not on the early-leaders card, where it didn't hold | yes |
 | Early list sorted by industry rank 0.7–0.9 | +1.36 / +1.33R vs +0.88 / +0.47R | radar panel only, both eras | Order and a mark on the Today early-leaders card. Sprint EARLY-GROUP-SORT | yes |
 | Backlog faster than sales | +2.2 points, 126 sessions | thin coverage, radar panel | Lookup fact once retested. Sprint BACKLOG-LEAD | yes |
 | First profit after four losing quarters | big leader 9.8% vs 2.0% | 6 of 7 years, trades flat | In the app: a "first profit" tag on the same card | yes |

@@ -314,6 +314,9 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 280 | Early-leaders list (row 263), industry 200-day trend rank 0.7–0.9, 2020–26, today's names | same | in the points | prior-day-low stop (0.1 ATR stop +1.36) | close < 50SMA | any | 1,587 | +1.33 (rest of the list +0.47) | | | | | | [fe] |
 | 281 | Early leaders (row 263's list) on $1B+ names as they were, 2003–26 | next prior-day-high break within 20 sessions | none | none (stop 0.1 ATR under the entry day's low) | close < 50SMA | any | 10,313 | +0.66 (rest +0.41; 2018–26 +0.80 vs +0.34) | 16 | 9.96 | −1.16 | 3.9% | −0.01 / +0.80 (2003–17 / 2018–26) | [eh] |
 | 282 | same | same | none | prior-day-low stop | close < 50SMA | any | 10,313 | +0.26 (rest +0.07; 2018–26 +0.33 vs +0.01) | 20 | 5.67 | −1.12 | 2.6% | −0.10 / +0.33 | [eh] |
+| 283 | same as 276, any industry, RS 90+ | same | none | same (prior-day-low stop +0.29) | close < 50SMA | any | 10,165 | +0.64 (other RS 90+ names +0.41; same evening +0.29, 5–95% +0.02 to +0.59; without 3 tickers +0.41 vs +0.34) | 20 | 7.49 | −1.06 | 3.6% | +0.92 / +0.35 / +0.64 | [fe] |
+| 284 | same as 276, any industry, still quiet (RS 40–89, no RS 90 in 63 sessions, 0–3 early points) | same | none | same (prior-day-low stop −0.03) | close < 50SMA | any | 12,692 | +0.24 (other quiet names +0.31) | 23 | 4.54 | −1.03 | 2.5% | +0.61 / +0.25 / +0.06 | [fe] |
+| 285 | RS 90+, sales up 25%+ two quarters running, **share count up 10%+** in the year, 2011–26 | same | none | same (prior-day-low stop −0.17) | close < 50SMA | any | 4,335 | **+0.05** (other RS 90+ names +0.41; same evening −0.35, 5–95% −0.57 to −0.15) | 19 | 4.54 | −1.03 | 2.3% | +0.16 / +0.33 / −0.15 | [fe] |
 
 Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-sources/tune.py`,
 `tune_results.csv`). [b] same doc § Round 2 (`knowledge/picks-sources/exits.py` + `cuts*.py`,

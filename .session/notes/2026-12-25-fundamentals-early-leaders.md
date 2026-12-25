@@ -14,4 +14,6 @@
   quarter (no email needed; GitHub's runners reach it). `scripts/growth_list.py` makes the list and two append-only logs. First evening
   Dec 24: 36 at RS 90+ (10 in strong industries), 31 quiet. The reviewer caught that the +0.71R trade isn't the quiet names' (+0.07R):
   the break is shown only for RS 90+ growers (+0.64R vs +0.41R), where it held. Adding tickers: `--refresh-companies` by hand with your own SEC_CONTACT_EMAIL.
-- Next: DILUTION-FLAG from `growth_facts.json`.
+- DILUTION-FLAG built: sales growth with 10%+ new shares. New finding while building it: RS 90+ breaks of such stocks made +0.05R vs +0.41R
+  (same evening −0.35R, −0.57 to −0.15). On early-leaders names alone it didn't hold, so that card has no mark.
+- Next: DILUTION-UNR (the split on U&R entries), then BACKLOG-LEAD.
