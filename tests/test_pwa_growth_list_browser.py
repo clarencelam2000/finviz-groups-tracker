@@ -32,7 +32,7 @@ def test_card_on_today_show_all_and_a_tap():
             wait_app_ready(page)
             page.click("[data-tab='today']")
             page.wait_for_selector("#today-growth .gr-name")
-            assert page.locator("#today-growth .gr-name").count() == 15
+            assert page.locator("#today-growth .gr-name").count() == 16
             page.click("#today-growth .gr-more")
             page.wait_for_selector("#today-growth .gr-more[aria-expanded='true']")
             assert page.locator("#today-growth .gr-name").count() == 21
