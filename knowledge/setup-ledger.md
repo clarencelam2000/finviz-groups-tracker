@@ -307,6 +307,8 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 273 | same take-off top 3 (row 268; 269–272 are PR #726's) | the take-off day's close | none | prior-day-low stop | close < 50SMA | any | 531 | +0.81 (the rest −0.27); without the best 3 −0.44 (AXTI +444R) | | | | | +0.55 / +0.96 | [edge board](edge-board-2026-12.md) |
 | 274 | same | the take-off day's close | none | 1 ATR stop | close < 50SMA | any | 687 | −0.11 (the rest −0.12) | | | | | −0.16 / −0.09 | [edge board](edge-board-2026-12.md) |
 | 275 | same | the next open | none | stop at the take-off day's low | close < 50SMA | any | 591 | −0.04 (the rest −0.49); without the best 3 −0.74 | | | | | −0.51 / +0.22 | [edge board](edge-board-2026-12.md) |
+| 276 | Early leaders (row 263's list) on $1B+ names as they were, 2003–26 | next prior-day-high break within 20 sessions | none | none (stop 0.1 ATR under the entry day's low) | close < 50SMA | any | 10,313 | +0.66 (rest +0.41; 2018–26 +0.80 vs +0.34) | 16 | 9.96 | −1.16 | 3.9% | −0.01 / +0.80 (2003–17 / 2018–26) | [eh] |
+| 277 | same | same | none | prior-day-low stop | close < 50SMA | any | 10,313 | +0.26 (rest +0.07; 2018–26 +0.33 vs +0.01) | 20 | 5.67 | −1.12 | 2.6% | −0.10 / +0.33 | [eh] |
 
 Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-sources/tune.py`,
 `tune_results.csv`). [b] same doc § Round 2 (`knowledge/picks-sources/exits.py` + `cuts*.py`,
@@ -319,6 +321,7 @@ Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-s
 [ln1]–[ln5] `knowledge/leader-next-2026-12.md` §§ 1–5 (`scripts/leader_greens/next/{portfolio,sizing,fund,chart,tsfresh}/`; rows 251–253 use the honest E3 recheck `fund/followup_honest_fill.py`, "strata gap" = rule minus the rest within RS × ATR% strata by half 2017–21 / 2022–26; rows 254–256 halves are 2020–21 / 2022–26). Rows 257–260 are account sims: the R/trade column holds the account result, not R. Review 2026-12-24 (`scripts/leader_greens/next/sizing/review_checks.py`): rows 247, 248, 257 and 258 use the fill day's full low for the stop width and the share count, known only at its close; rows 251 and 253 rerun after the after-hours report-date fix in `build_fund.py`.
 [ep] `knowledge/entry-proofs-2026-12.md` (rows 269–272; `scripts/entry_proofs/`). Stops known before the order; a day that touches both the entry and the stop counts as stopped; rows 269–270 sell under the 50SMA only once the stock has closed over it since the entry.
 [le] `knowledge/leader-edges-2026-12.md` (rows 263–268; `scripts/leader_greens/edges/`, tables `knowledge/leader_greens/edges/`). Honest entries only; 0.02 ATR slippage a side; stop 0.1 ATR under the entry day's low unless named.
+[eh] `knowledge/early-leaders-hold-2026-12.md` (rows 276–277; `scripts/early_leaders_hold/entries_wide.py`). Account results of the basket are in the doc, not here.
 
 ## Definitions
 
