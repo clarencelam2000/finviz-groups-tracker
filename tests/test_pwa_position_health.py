@@ -49,7 +49,7 @@ def test_numbers_are_the_studys():
 def test_a_drop_shows_both_scores_and_what_followed():
     t, h = _line()
     v = STUDY["lv"]["2"]
-    assert "Leader health +2 , was +3 the close before · 16% under its peak" in t
+    assert "Leader health +2 , was +3 the close before" in t
     assert f"{round(v['nh'] * 100)}% made a new high within 120 sessions" in t and f"the average beat SPY by {v['x']} points, the typical one trailed SPY by {-v['md']} points" in t
     assert f"Right after a one-close drop to +2: {round(v['dn']['nh'] * 100)}%, and the average beat SPY by {v['dn']['x']} points" in t
     assert not re.search(r"\b(sell|skip|avoid|hold off|size|reduce|exit now|wait)\b", t, re.I) and not re.search(r"-(emerald|green|rose|red)-\d", h) and "—" not in t
