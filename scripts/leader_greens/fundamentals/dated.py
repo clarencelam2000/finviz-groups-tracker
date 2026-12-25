@@ -6,7 +6,7 @@ were bought or delisted before about late 2024 are still missing, see survivorsh
 It also adds years the main study never looked at: 2011-2017.
 Sales and share growth: SEC frames API per calendar quarter, used from 105 days after the calendar quarter's end (no filing date in
 that file, so this is later than the real filing nearly always).  Clean growth, strong group: as clean_growth.py.
-Outputs: dated_basket.csv, dated_years.csv, dated_trades.csv, dated_gap.csv, dated_noise.csv, dated_early.csv, dated_path.csv, dated_quiet.csv, dated_panel.parquet.
+Outputs: dated_basket.csv, dated_years.csv, dated_trades.csv, dated_same_evening.csv, dated_gap.csv, dated_noise.csv, dated_early.csv, dated_path.csv, dated_quiet.csv, dated_panel.parquet.
 Inputs: EL = folder with wide_{O,H,L,C,V,RAW}.npy, wide_meta.pkl and feat_wide/ (build_wide_panel.py, then signals.py wide).
 Rerun: EL=/tmp/el python3 -I scripts/leader_greens/fundamentals/dated.py       (~2 min)
 """
@@ -145,8 +145,10 @@ def main():
     E["worst"] = np.where(lo_hit, np.minimum(E.pl, -1.0), E.pl)
     E["up"], E["ticker"] = up[E.t], np.array(names)[E.j]
     E["C"], E["G"], E["G9"], E["RS"] = CL[E.t, E.j], (f["grs"][E.t, E.j] >= 0.7) & (f["grs"][E.t, E.j] < 0.9), f["grs"][E.t, E.j] >= 0.9, f["RS"][E.t, E.j]
+    q = E["Q"] = np.isin(np.load(EL / "feat_wide" / "pts.npy")[E.t, E.j], [0, 1, 2, 3])      # quiet, as dated_quiet.csv: RS 40-89, no RS 90 in 63 sessions, 0-3 points
     grp = {"Every name with sales data": E.C | ~E.C, "Clean growth": E.C, "Not clean growth": ~E.C, "Clean growth + strong group": E.C & E.G, "Strong group only": ~E.C & E.G, "Clean growth, group rank over 0.9": E.C & E.G9,
-           "RS 90+: clean growth + strong group": E.C & E.G & (E.RS >= 90), "RS 90+: strong group only": ~E.C & E.G & (E.RS >= 90), "RS 90+: clean growth": E.C & (E.RS >= 90), "RS 90+: rest": ~E.C & (E.RS >= 90)}
+           "RS 90+: clean growth + strong group": E.C & E.G & (E.RS >= 90), "RS 90+: strong group only": ~E.C & E.G & (E.RS >= 90), "RS 90+: clean growth": E.C & (E.RS >= 90), "RS 90+: rest": ~E.C & (E.RS >= 90),
+           "Quiet: clean growth": E.C & q, "Quiet: rest": ~E.C & q, "Quiet: clean growth + strong group": E.C & E.G & q, "Quiet: strong group only": ~E.C & E.G & q}
     rows = []
     for nm, g in grp.items():
         z = E[g].drop_duplicates(["j", "bar"])
@@ -158,6 +160,21 @@ def main():
     Tr = pd.DataFrame(rows).round(2)
     Tr.to_csv(OUT / "dated_trades.csv", index=False)
     print(Tr.to_string())
+    # clean growth against the other RS 90+ names bought off the same evening's flags; 2,000 redraws of whole tickers for the range (GROWTH-LIST, 2026-12-25)
+    rng, rows = np.random.default_rng(0), []
+    for nm, g in {"RS 90+": E.RS >= 90, "RS 90+, strong group": (E.RS >= 90) & E.G, "Quiet": q}.items():
+        for r in ("own", "pl"):
+            z = E[g].drop_duplicates(["j", "bar"])
+            d = z[r] - z.groupby("t")[r].transform("mean")
+            a = d.groupby([z.ticker, z.C]).agg(["sum", "count"]).unstack(fill_value=0)
+            w = rng.multinomial(len(a), np.ones(len(a)) / len(a), 2000)
+            S, N = w @ a["sum"].to_numpy(), w @ a["count"].to_numpy()
+            b = S[:, 1] / N[:, 1] - S[:, 0] / N[:, 0]
+            yy = z.groupby(["y", "C"])[r].mean().unstack()
+            rows.append(dict(group=nm, stop={"own": "0.1 ATR under the entry day's low", "pl": "prior day's low"}[r], gap=d[z.C].mean() - d[~z.C].mean(), p5=np.percentile(b, 5), p95=np.percentile(b, 95), share_under_0=(b < 0).mean() * 100, years_ahead=f"{(yy[True] > yy[False]).sum()}/{len(yy)}"))
+    Sd = pd.DataFrame(rows).round(2)
+    Sd.to_csv(OUT / "dated_same_evening.csv", index=False)
+    print(Sd.to_string())
     # path: doubled within a year; return over the next 126 / 252 sessions against the median name, and inside the same date x volatility x RS cell / industry
     n = len(dates)
     vol = np.load(EL / "feat_wide" / "vol.npy")

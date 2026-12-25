@@ -26,9 +26,13 @@ def numbers():
 
     peers = "same date, volatility and RS"
     dil = "sales up 25%+ twice, shares up 10%+"
+    ev = pd.read_csv(D / "dated_same_evening.csv").set_index(["group", "stop"])
+    e, es = ev.loc[("RS 90+", own)], ev.loc[("RS 90+, strong group", own)]
     return dict(version="2026-12-25", eras=ERAS,
-                quiet=dict(x2=two("doubled"), eras=[two(e) for e in ERAS], no2=two("without_2020_2025"), no10=two("without_top10_doublers"), fell=two("fell40"), doublers=int(q.loc["clean growth", "doublers"]), n=int(q.loc["clean growth", "n"])),
-                trade=dict(on=trade("Clean growth + strong group"), off=trade("Strong group only")),
+                quiet=dict(x2=two("doubled"), eras=[two(e) for e in ERAS], no2=two("without_2020_2025"), no10=two("without_top10_doublers"), fell=two("fell40"), doublers=int(q.loc["clean growth", "doublers"]), n=int(q.loc["clean growth", "n"]),
+                           trade=[t.loc[("Quiet: clean growth", own), "mean"], t.loc[("Quiet: rest", own), "mean"]]),
+                lead=dict(on=trade("RS 90+: clean growth"), off=trade("RS 90+: rest"), gap=[e.gap, e.p5, e.p95], ahead=e.years_ahead),
+                strong=dict(on=trade("RS 90+: clean growth + strong group"), off=trade("RS 90+: strong group only"), gap=[es.gap, es.p5, es.p95]),
                 basket=[[b.loc[k, e] for e in ERAS] for k in ("Clean growth", "Not clean growth", "QQQ")],
                 dilution=dict(fell=g.loc[(dil, "fell40", peers), "all"], eras=[g.loc[(dil, "fell40", peers), e] for e in ERAS], yrs=g.loc[(dil, "fell40", peers), "years_ahead"], year=g.loc[(dil, "xsu252", peers), "all"], x2=g.loc[(dil, "x2", peers), "all"]))
 

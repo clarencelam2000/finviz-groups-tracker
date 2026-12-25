@@ -4,17 +4,18 @@
     {
       "version": "2026.12.26",
       "date": "2026-12-26",
-      "title": "Quiet growers: sales growth before the price leads",
+      "title": "Sales growers: leaders with sales behind them",
       "tag": "feature",
       "tab": "today",
       "go": "#today",
-      "why": "See stocks whose sales grow fast while the price is still quiet: they doubled within a year 2.6 times as often as other quiet stocks.",
+      "why": "See which RS 90+ stocks have fast sales growth behind them, with tonight's price for each, and which growers the price hasn't noticed yet.",
       "notes": [
-        "Today: stocks with sales up 25%+ two quarters running, few new shares and RS 40–89, strong industries first",
-        "Today: tonight's high beside each one in a strong industry; there the next prior-day-high break made +0.71R a trade vs +0.35R",
+        "Today: RS 90+ stocks with sales up 25%+ two quarters running; their next prior-day-high break made +0.64R vs +0.41R for the rest",
+        "Today: tonight's high beside each one, strong industries first; there it made +1.38R vs +0.53R, a few stocks made much of it",
+        "Today: quiet growers to watch; 4.6% doubled within a year vs 1.8% of other quiet stocks, 2011–26",
         "Lookup, Picks: the stock's sales growth, share count and filing date, with where the test was weak",
-        "Today: each stock is logged the evening it first shows, set against the middle stock and SPY",
-        "Lab: the full study, 2011–26, on what each company looked like on the day"
+        "Today: every name is logged the evening it first shows, winners and losers",
+        "Lab: the full study, on what each company looked like on the day"
       ]
     },
     {

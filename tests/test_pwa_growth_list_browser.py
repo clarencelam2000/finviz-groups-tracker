@@ -1,4 +1,4 @@
-"""GROWTH-LIST (2026-12-25) in a browser: Today's Quiet growers from a stubbed growth_list.json, Show all, and a tap to the stock's Lookup.
+"""GROWTH-LIST (2026-12-25) in a browser: Today's Sales growers from a stubbed growth_list.json, Show all, and a tap to the stock's Lookup.
 Same page setup as tests/test_pwa_edge_board_browser.py."""
 import json
 from pathlib import Path
@@ -32,10 +32,10 @@ def test_card_on_today_show_all_and_a_tap():
             wait_app_ready(page)
             page.click("[data-tab='today']")
             page.wait_for_selector("#today-growth .gr-name")
-            assert page.locator("#today-growth .gr-name").count() == 6
+            assert page.locator("#today-growth .gr-name").count() == 10
             page.click("#today-growth .gr-more")
             page.wait_for_selector("#today-growth .gr-more[aria-expanded='true']")
-            assert page.locator("#today-growth .gr-name").count() == 9
+            assert page.locator("#today-growth .gr-name").count() == 13
             page.click("#today-growth .gr-name[data-sym='ST3']")
             page.wait_for_selector("#tab-lookup:not(.hidden)")
             assert page.input_value("#ticker-input") == "ST3"

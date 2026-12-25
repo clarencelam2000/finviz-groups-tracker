@@ -46,7 +46,8 @@ REQUESTS_A_SECOND = 5       # SEC allows 10
 WORKERS = 4
 GIVE_UP_AFTER = 5           # tries per request
 MAX_FAILED_SHARE = 0.1      # more failed companies than this: keep the old file and exit 1
-QUARTER_ENDS_BACK = 3       # balance-sheet lists read each night
+QUARTER_ENDS_BACK = 4       # balance-sheet lists read each night, this quarter's first (a fiscal quarter that ended in November is in it)
+STOP_AFTER_S = 360          # stop asking after this long and save what came; the rest is read the next night
 MIN_YEAR_AGO_SALES = 1e6    # $: growth on less than this means nothing
 SHARE_FALL_BREAK = -40.0    # %: a bigger "fall" in a year is a data break, left blank
 FORMS = {"10-Q", "10-K", "10-KT", "10-QT", "20-F", "40-F", "6-K", "10-K405"}
@@ -158,8 +159,8 @@ def read_company(facts: dict, bank: bool = False) -> list | None:
 
 
 def quarter_ends(today: date, n: int = QUARTER_ENDS_BACK) -> list[str]:
-    """PURE. The last n calendar quarters as the frames API names their balance-sheet dates, newest first."""
-    q = today.year * 4 + (today.month - 1) // 3 - 1
+    """PURE. The running calendar quarter and the ones before it, n in all, as the frames API names their balance-sheet dates, newest first."""
+    q = today.year * 4 + (today.month - 1) // 3
     return [f"CY{(q - i) // 4}Q{(q - i) % 4 + 1}I" for i in range(n)]
 
 
@@ -240,7 +241,11 @@ def main(argv=None) -> int:
         todo = who_changed(lists, {t: c[0] for t, c in companies.items()}, have)
     failed, got = [], {}
 
+    t0 = time.monotonic()
+
     def one(t):
+        if not a.all and time.monotonic() - t0 > STOP_AFTER_S:
+            return t, None
         try:
             return t, read_company(get_json(f"{DATA}/api/xbrl/companyfacts/CIK{companies[t][0]:010d}.json"), bool(companies[t][1]))
         except RuntimeError as x:

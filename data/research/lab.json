@@ -3215,9 +3215,9 @@
      "sub": "$1B+ on the day; ahead in 13 of 15 years"
     },
     {
-     "label": "In a strong industry, next PDH break",
-     "value": "+0.71R vs +0.35R",
-     "sub": "8,897 trades; since 2022 +1.09R"
+     "label": "Growers at RS 90+, next PDH break",
+     "value": "+0.64R vs +0.41R",
+     "sub": "10,165 trades vs other RS 90+ stocks; 11 of 16 years"
     },
     {
      "label": "Days before the first RS 90 close",
@@ -3234,14 +3234,14 @@
     "**The rule** (ours): sales up 25%+ on a year ago in each of the last two reported quarters, and a diluted share count up less than 10% in the year. Quiet = RS 40–89, no RS 90 in 63 sessions, 0–3 of the six early-leader points. Numbers from SEC filings, used only once they were public.",
     "**Why it can work:** the RS rating is a 12-month average, so it notices a turn late. Sales are on file first. Two quarters of 25%+ growth means customers are buying more of something new, funds screen for exactly that, and a flat share count means the growth reaches the owners of the stock.",
     "**How early:** a year before the breakout (first RS 90 at a 52-week high) 36% of big leaders already had sales up 25%+, against 16% of the market. Where the flag came while RS was under 90, it came a median 66 days before the first RS 90 close and 149 days before the breakout. Western Digital: flagged Feb 7 2025 at $48.72 with RS 40, breakout Jul 14 at $66.93.",
-    "**The trade:** sales find the names, price times the buy. In an industry whose 200-day trend ranks ahead of 70–90% of industries, the next break of a prior day's high (stop 0.1 ATR under that day's low, out on a close under the 50-day) made +0.71R a trade against +0.35R for any stock in such an industry; with a prior-day-low stop +0.32R against +0.04R. 26% won, averaging +5.7R.",
-    "**How far to trust it:** as a list to watch, all three stretches agree. The trade's edge came mostly after 2021 (+0.20R in 2011–17, +0.36R, then +1.09R). Held as one basket, the growers made 7.8% a year in 2011–17 and 15.8% in 2018–26, against QQQ's 16.0% and 17.9%.",
+    "**The trade:** sales find the names, price times the buy, and it pays once the stock leads. At RS 90+ the next break of a prior day's high (stop 0.1 ATR under that day's low, out on a close under the 50-day) made +0.64R a trade against +0.41R for other RS 90+ stocks; against those flagged the same evening +0.29R, likely between +0.02R and +0.59R. In an industry whose 200-day trend ranks ahead of 70–90% of industries it made +1.38R against +0.53R, but three stocks made much of that (+0.51R vs +0.34R without). Bought while still quiet, the same break did no better than other quiet stocks' (+0.24R vs +0.31R).",
+    "**How far to trust it:** as a list to watch, all three stretches agree. The RS 90+ trade led in 2011–17 (+0.92R vs +0.51R), was level in 2018–21 (+0.35R vs +0.32R) and led in 2022–26 (+0.64R vs +0.39R). Held as one basket, all fast growers with few new shares made 7.8% a year in 2011–17 and 15.8% in 2018–26, against QQQ's 16.0% and 17.9%.",
     "**The red flag:** the same sales growth with the share count up 10%+ fell 40% within a year 6.5 points more often than stocks of the same date, volatility and RS, in 13 of 15 years, and was 6.7 points behind them a year later."
    ],
    "table": {
     "cols": [
      "Read",
-     "Quiet growers",
+     "Growers",
      "Baseline",
      "2011–17",
      "2018–21",
@@ -3249,7 +3249,7 @@
     ],
     "rows": [
      [
-      "Doubled within a year",
+      "Quiet: doubled within a year",
       "4.6%",
       "1.8%",
       "3.2 vs 0.7",
@@ -3257,7 +3257,7 @@
       "6.0 vs 2.4"
      ],
      [
-      "Fell 40%+ within a year",
+      "Quiet: fell 40%+ within a year",
       "7.5%",
       "3.1%",
       "—",
@@ -3265,23 +3265,39 @@
       "—"
      ],
      [
-      "Strong industry, PDH break, 0.1 ATR stop",
-      "+0.71R",
-      "+0.35R",
-      "+0.20 vs +0.46",
-      "+0.36 vs +0.27",
-      "+1.09 vs +0.33"
+      "Quiet: PDH break",
+      "+0.24R",
+      "+0.31R",
+      "+0.61 vs +0.47",
+      "+0.25 vs +0.27",
+      "+0.06 vs +0.21"
      ],
      [
-      "Same, prior-day-low stop",
-      "+0.32R",
-      "+0.04R",
-      "—",
-      "—",
-      "—"
+      "RS 90+: PDH break",
+      "+0.64R",
+      "+0.41R",
+      "+0.92 vs +0.51",
+      "+0.35 vs +0.32",
+      "+0.64 vs +0.39"
      ],
      [
-      "Held as a basket, a year",
+      "RS 90+: same, prior-day-low stop",
+      "+0.29R",
+      "+0.07R",
+      "+0.47 vs +0.21",
+      "−0.08 vs −0.07",
+      "+0.35 vs +0.05"
+     ],
+     [
+      "RS 90+, strong industry: PDH break",
+      "+1.38R",
+      "+0.53R",
+      "+0.58 vs +0.61",
+      "+0.17 vs +0.10",
+      "+2.31 vs +0.79"
+     ],
+     [
+      "All growers held as a basket, a year",
       "—",
       "—",
       "7.8 vs 12.6",
@@ -3289,10 +3305,10 @@
       "11.9 vs 4.4"
      ]
     ],
-    "caption": "Companies worth $1B+ and trading $20M+ a day on the date. Companies bought or delisted before late 2024 are missing here; a separate run on 3,057 companies with the dead ones in agrees (basket 21.2% a year vs 8.9%, 2017–26). Baseline = other quiet stocks (rows 1, 2), any stock in a strong industry (3, 4), all other stocks (5)."
+    "caption": "Companies worth $1B+ and trading $20M+ a day on the date. Companies bought or delisted before late 2024 are missing here; a separate run on 3,057 companies with the dead ones in agrees (basket 21.2% a year vs 8.9%, 2017–26). Growers = sales up 25%+ two quarters running, share count up under 10%. Baseline = other stocks in the same group; last row, all other stocks."
    },
    "notes": [
-    "Live in the app: Today → Quiet growers, cards on Lookup and in open Picks rows, and a live log of every name since its first evening.",
+    "Live in the app: Today → Sales growers, cards on Lookup and in open Picks rows, and a live log of every name since its first evening.",
     "Study: knowledge/leader-fundamentals-2026-12.md; scripts scripts/leader_greens/fundamentals/; nightly port scripts/sec_growth.py and scripts/growth_list.py.",
     "Tried without a lift for trades: 13F fund buying, insider buying, faster growth than last quarter, first profit after losses."
    ]

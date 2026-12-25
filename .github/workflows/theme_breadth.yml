@@ -36,7 +36,7 @@ jobs:
     # On workflow_run, only after a successful picks run (a failed one means a bad data day).
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-22.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -86,8 +86,8 @@ jobs:
         continue-on-error: true
         timeout-minutes: 8
         run: python scripts/sec_growth.py
-      - name: Quiet growers (tonight's list + the live record)
-        # GROWTH-LIST: fast sales growth without new shares, before the price leads -> derived data/themes/growth_list.json; names and
+      - name: Sales growers (tonight's list + the live record)
+        # GROWTH-LIST: fast sales growth without new shares, at RS 90+ or still quiet -> derived data/themes/growth_list.json; names and
         # trades logged the evening they first show (append-only growth_names.csv, growth_signals.csv, results in growth_year.csv,
         # growth_trades.csv). Reads the charts the radar just fetched. A failure keeps yesterday's files (red step, job continues).
         if: steps.radar.outcome == 'success'

@@ -1,4 +1,4 @@
-"""GROWTH-LIST (2026-12-25): the nightly SEC reader and the quiet-growers list with its live record. No network."""
+"""GROWTH-LIST (2026-12-25): the nightly SEC reader and the sales growers list with its live record. No network."""
 import json
 import sys
 from datetime import date
@@ -51,7 +51,7 @@ def test_the_contact_email_is_never_in_the_code():
 
 # ── the rule ───────────────────────────────────────────────────────────────
 @pytest.mark.parametrize("change, ok", [({}, True), ({2: 25.0, 3: 25.0}, True), ({2: 24.9}, False), ({3: 24.9}, False), ({4: 10.0}, False), ({4: 9.9}, True), ({4: None}, False),
-                                        ({2: None}, False), ({1: "2026-05-01"}, False), ({1: "2026-12-29"}, False)])
+                                        ({2: None}, False), ({1: "2026-05-01"}, False), ({1: "2026-12-28"}, True)])
 def test_fast_growth_without_new_shares(change, ok):
     f = [change.get(i, v) for i, v in enumerate(GOOD)]
     assert gl.is_grower(f, TODAY) is ok
@@ -67,29 +67,37 @@ def _frames(monkeypatch, points):
     return C
 
 
-def test_quiet_names_only_strong_industries_first(monkeypatch):
+def test_leaders_first_then_the_quiet_ones(monkeypatch):
     pts = {"SLO": 1, "STR": 3, "TOP": 2, "EAR": 4, "LED": None, "NOT": None}
     C = _frames(monkeypatch, pts)
     RS = pd.DataFrame(60.0, index=C.index, columns=C.columns)
     RS["LED"] = 95.0
     facts = {t: GOOD for t in pts if t != "NOT"} | {"NOT": [*GOOD[:2], 5.0, 40.0, 0.0, 0], "GONE": GOOD}
     ind = {"SLO": "Weak", "STR": "Strong", "TOP": "Hot"}
-    items, n = gl.tonight(C, C * 1e6, C + 1, RS, np.ones(300), ind, {"Strong": [1.0, 0.8, 0], "Weak": [0.1, 0.3, 0], "Hot": [2.0, 0.95, 0]}, facts, TODAY)
-    assert [(r["t"], r["s"], r["rk"]) for r in items] == [("STR", 1, 0.8), ("SLO", 0, 0.3), ("TOP", 0, 0.95)]
+    items, n = gl.tonight(C, C * 1e6, C + 1, RS, np.ones(300), ind, {"Strong": [1.0, 0.8, 0], "Weak": [0.1, 0.3, 0], "Hot": [2.0, 0.95, 0]}, facts, {}, TODAY)
+    assert [(r["t"], r["k"], r["s"], r["rk"]) for r in items] == [("LED", "lead", 0, None), ("SLO", "quiet", 0, 0.3), ("STR", "quiet", 1, 0.8), ("TOP", "quiet", 0, 0.95)]
     assert items[0]["h"] == 51.0 and n == {"growers": 5, "early": 1}
+
+
+def test_leaders_need_the_volume_and_a_company_counts_once(monkeypatch):
+    C = _frames(monkeypatch, {"AA": None, "AB": None, "THIN": None})
+    RS = pd.DataFrame(95.0, index=C.index, columns=C.columns)
+    V = pd.DataFrame({"AA": 1e6, "AB": 2e6, "THIN": 1e5}, index=C.index)
+    items, n = gl.tonight(C, V, C, RS, np.ones(300), {}, {}, {t: GOOD for t in C}, {"AA": 7, "AB": 7, "THIN": 8}, TODAY)
+    assert [r["t"] for r in items] == ["AB"] and n["growers"] == 2
 
 
 # ── the live record ────────────────────────────────────────────────────────
 CAL = [d.strftime("%Y-%m-%d") for d in pd.bdate_range(end=TODAY, periods=300)]
 
 
-def _item(t, s=1):
-    return {"t": t, "c": 50.0, "h": 50.5, "rs": 60, "p": 2, "ind": "Strong", "rk": 0.8, "s": s, "g0": 40.0, "g1": 31.0, "sh": 2.0, "end": "2026-09-30", "filed": "2026-11-05", "first": 0}
+def _item(t, k="lead", s=1):
+    return {"t": t, "k": k, "c": 50.0, "h": 50.5, "rs": 60, "p": 2, "ind": "Strong", "rk": 0.8, "s": s, "g0": 40.0, "g1": 31.0, "sh": 2.0, "end": "2026-09-30", "filed": "2026-11-05", "first": 0}
 
 
 def test_a_name_is_logged_once_a_year():
-    logged = [{"ticker": "OLD", "date": CAL[-253]}, {"ticker": "NEW", "date": CAL[-100]}]
-    got = gl.new_names([_item("OLD"), _item("NEW"), _item("FRE", 0)], logged, CAL, "s")
+    logged = [{"ticker": "OLD", "date": CAL[-253]}, {"ticker": "EDG", "date": CAL[-252]}, {"ticker": "NEW", "date": CAL[-100]}]
+    got = gl.new_names([_item("OLD"), _item("EDG"), _item("NEW"), _item("FRE")], logged, CAL, "s")
     assert [r["ticker"] for r in got] == ["OLD", "FRE"] and set(got[0]) == set(gl.NAME_COLS)
 
 
@@ -98,12 +106,40 @@ def test_each_name_is_set_against_the_middle_stock_and_settled_after_a_year():
     C = pd.DataFrame({t: np.linspace(100, e, 300) for t, e in (("UP", 260), ("MID", 120), ("LOW", 90))}, index=days)
     ok = pd.DataFrame(True, index=days, columns=C.columns)
     logged = [{"date": CAL[0], "ticker": "UP"}, {"date": CAL[-2], "ticker": "LOW"}, {"date": CAL[-1], "ticker": "MID"}, {"date": CAL[0], "ticker": "GONE"}]
-    live, year = gl.follow(logged, set(), C, C, np.linspace(100, 110, 300), ok)
-    assert live["n"] == 2 and live["best"] == "UP" and live["doubled"] == 1, "tonight's name has no change yet; a name without bars is left out"
+    live, year = gl.follow(logged, {}, C, C, np.linspace(100, 110, 300), ok)
+    assert (live["n"], live["gone"], live["doubled"]) == (2, 1, 1), "tonight's name has no change yet; a name without bars is counted, not hidden"
     assert [(r["ticker"], r["date"]) for r in year] == [("UP", CAL[0])] and year[0]["ret"] == pytest.approx(C.UP.iloc[252] / 100 - 1, abs=1e-4)
     assert year[0]["middle"] == pytest.approx(C.MID.iloc[252] / 100 - 1, abs=1e-4)
-    assert gl.follow(logged, {(CAL[0], "UP")}, C, C, np.ones(300), ok)[1] == [], "settled once"
-    assert gl.follow([], set(), C, C, np.ones(300), ok)[0] == {"n": 0}
+    done = {(CAL[0], "UP"): {**year[0], "ret": "0.5"}}
+    live, again = gl.follow(logged, done, C, C, np.ones(300), ok)
+    assert again == [] and live["n"] == 2 and live["avg"] == pytest.approx((50 + (C.LOW.iloc[-1] / C.LOW.iloc[-2] - 1) * 100) / 2, abs=0.1), "a filed year result stands"
+    assert gl.follow([], {}, C, C, np.ones(300), ok)[0] == {"n": 0, "gone": 0}
+
+
+def test_a_loser_that_left_the_radar_stays_in_the_record_and_nothing_is_nan():
+    days = pd.bdate_range(end=TODAY, periods=30)
+    C = pd.DataFrame({"UP": np.linspace(100, 130, 30), "OUT": np.linspace(100, 40, 30)}, index=days)
+    radar_only = pd.DataFrame(True, index=days, columns=["UP"])
+    cal = [d.strftime("%Y-%m-%d") for d in days]
+    logged = [{"date": cal[0], "ticker": t} for t in C]
+    live, _ = gl.follow(logged, {}, C, C, np.linspace(100, 101, 30), radar_only)
+    assert live["n"] == 2 and live["avg"] == -15.0 and live["mid"] == 30.0, "the middle stock is read on the radar's names only"
+    live, _ = gl.follow(logged, {}, C, C, np.full(30, np.nan), radar_only & False)
+    assert live["mid"] is None and live["spy"] is None
+    json.dumps(live, allow_nan=False)
+
+
+def test_logged_names_outside_the_radar_are_fetched_too(monkeypatch, tmp_path):
+    import theme_radar as tr
+    for k in ("NAMES_CSV", "YEAR_CSV", "SIGNALS_CSV", "TRADES_CSV", "LIST_JSON"):
+        monkeypatch.setattr(gl, k, tmp_path / getattr(gl, k).name)
+    eb.append_csv(gl.NAMES_CSV, gl.NAME_COLS, [{"date": CAL[-5], "ticker": "OUT"}, {"date": CAL[0], "ticker": "DONE"}])
+    eb.append_csv(gl.YEAR_CSV, gl.YEAR_COLS, [{"date": CAL[0], "ticker": "DONE", "ret": 0.1}])
+    eb.append_csv(gl.SIGNALS_CSV, eb.SIGNAL_COLS, [{"date": CAL[-3], "edge": "gr", "ticker": "SIG"}])
+    asked = []
+    monkeypatch.setattr(tr, "load_baskets", lambda: {tr.BASKET_TYPE_INDUSTRY: {"Ind": ["AAA"]}})
+    monkeypatch.setattr(tr, "fetch_bars", lambda syms, cache_dir=None: asked.extend(syms) or {})
+    assert gl.main([]) == 1 and set(asked) == {"AAA", "OUT", "SIG", "SPY"}
 
 
 def _bars(last_high=50.5):
@@ -116,7 +152,7 @@ def _bars(last_high=50.5):
 def test_the_trade_log_uses_the_edge_boards_engine_and_leaves_its_list_alone():
     before = dict(eb.EDGES)
     bars = {"STR": _bars(), "SLO": _bars(), "SPY": _bars()}
-    score, trades, sig, closed = gl.trade_log([_item("STR"), _item("SLO", 0)], [], [], bars, TODAY, "s")
+    score, trades, sig, closed = gl.trade_log([_item("STR"), _item("SLO", "quiet")], [], [], bars, TODAY, "s")
     assert [(r["ticker"], r["edge"], r["level"]) for r in sig] == [("STR", "gr", 50.5)] and score["wait"] == 1 and (trades, closed) == ([], [])
     assert eb.EDGES == before
     old = [{"date": CAL[-2], "edge": "gr", "ticker": "STR", "tag": "0.8", "close": 50, "level": 50.5, "logged_at": ""}]

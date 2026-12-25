@@ -76,6 +76,16 @@ Three universes, from flattering to strict. Read the label before quoting.
 | RS 90+, strong group only | 11,541 | +0.53 / +0.19 | +0.61 / +0.22 | +0.10 / −0.17 | +0.79 / +0.43 | 12 of 16 |
 
 - **Exciting, and carried by a few winners.** Win 26%, average win +5.7R, average loss −1.0R. Without its three best tickers it is +0.39R against +0.31R for strong group only. The reviewer's rebuild put 38% of all R in WDC and FTAI, and the big years at 2024 and 2025; in 2011–17 it trailed. So log it every night, and don't lean on it yet.
+- **It belongs to stocks that already lead (added 2026-12-25, from the review of the growth list).** Split by where the price is, owner stop / prior-day-low stop:
+
+| Next prior-day-high break | Clean growth | Other names of the same kind | Trades |
+|---|---|---|---|
+| RS 90+, any industry | **+0.64R / +0.29R** | +0.41R / +0.07R | 10,165 |
+| RS 90+, strong industry | +1.38R / +0.92R | +0.53R / +0.19R | 2,282 |
+| **Quiet (the names of finding 1)**, any industry | +0.24R / −0.03R | +0.31R / +0.01R | 12,692 |
+| Quiet, strong industry | +0.07R / −0.14R | +0.28R / −0.01R | 2,516 |
+
+  Against the RS 90+ names flagged the same evening the lead is +0.29R, 5–95% +0.02 to +0.59 (whole tickers redrawn 2,000 times), ahead in 11 of 16 years; in strong industries +0.63R but −0.20 to +1.64 (`dated_same_evening.csv`). **So: watch the quiet ones, and take the break once RS is 90+.** Our reading of why: the 50-day exit shakes a slow starter out long before the double; once the price leads, the sales growth tells you which leaders have something behind them.
 - **With QQQ over its 200-day** +0.81R, under it +0.32R (strong group only +0.35 / +0.39).
 - **Harshest reading of the prior-low stop** (a touch of the prior low on the entry day counts as stopped): +0.08R against −0.10R.
 - Radar panel, same rule: +0.69R / +0.35R vs +0.34R / +0.02R; at most 0.5% of random swaps beat it. For RS 90+ 6.5% to 10% of whole-history swaps do, so that cell is unproven.
@@ -142,8 +152,8 @@ Two fresh reviewers, before the dated test. **Rebuild from raw files**: baskets 
 
 | Finding | Result vs baseline | Floors and checks | Where it goes | Told the owner |
 |---|---|---|---|---|
-| Clean growth, quiet stocks (RS 40–89, no RS 90 in 63 sessions, 0–3 points) | doubled 4.6% vs 1.8%; any RS, same risk and RS +2.0 points | 3 of 3 eras; 13 of 15 years; noise 3%; 3.1 vs 1.7 without the top 10 names | **In the app (2026-12-26): Today → Quiet growers**, strong industries first with tonight's high; a card on Lookup and in the open Picks row; live log | yes |
-| Clean growth + strong group break | +0.71R / +0.32R vs +0.35 / +0.04 | 2024–25 and a few tickers carry it; trails in 2011–17 | In the app: same card, the trigger price, the result by stretch and its own trade log | yes |
+| Clean growth, quiet stocks (RS 40–89, no RS 90 in 63 sessions, 0–3 points) | doubled 4.6% vs 1.8%; any RS, same risk and RS +2.0 points | 3 of 3 eras; 13 of 15 years; noise 3%; 3.1 vs 1.7 without the top 10 names | **In the app (2026-12-26): Today → Sales growers**, "Still quiet, to watch", without a price; a card on Lookup and in the open Picks row; live log | yes |
+| Clean growth + strong group break | +0.71R / +0.32R vs +0.35 / +0.04 | 2024–25 and a few tickers carry it; trails in 2011–17 | In the app only where it held: growers at RS 90+ (+0.64R vs +0.41R), same card, "Leading", with tonight's high and its own trade log | yes |
 | Growth paid for with new shares | 40%+ falls +6.5 points, 13 of 15 years | 3 of 3 eras | Red line on Lookup, Picks and the early-leaders card. Sprint DILUTION-FLAG | yes |
 | Early list sorted by industry rank 0.7–0.9 | +1.36 / +1.33R vs +0.88 / +0.47R | radar panel only, both eras | Order and a mark on the Today early-leaders card. Sprint EARLY-GROUP-SORT | yes |
 | Backlog faster than sales | +2.2 points, 126 sessions | thin coverage, radar panel | Lookup fact once retested. Sprint BACKLOG-LEAD | yes |
