@@ -65,6 +65,10 @@ def main(out):
         p = out / f"rested_{k}.json"
         if p.exists():
             J.setdefault(k, {}).update(json.loads(p.read_text()))
+    p = out / "rest_dated_early" / "outcomes.json"
+    if p.exists() and "early" in J:
+        J["early"]["RESTED_HISTORY"] = {k: {"r": v["R"], "n": v["n"]} for k, v in rested(json.loads(p.read_text()), {
+            "quiet": "rested leg + dry-up + QQQ above its 200SMA", "heavy": "rested leg WITHOUT the dry-up", "list": "all Top 20 RS U&R trades"}).items()}
     (DST / "top_rs.json").write_text(json.dumps(tidy(J), indent=1) + "\n")
     print({k: list(v) if isinstance(v, dict) else v for k, v in J.items()})
 

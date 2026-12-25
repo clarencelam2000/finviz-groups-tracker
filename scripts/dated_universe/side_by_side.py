@@ -14,16 +14,12 @@ def r(v):
     return "–" if v is None else ("−" if round(v, 2) < 0 else "+") + f"{abs(v):.2f}R"
 
 
-def rows(top, leader, score, edges, proofs, board):
-    """PURE. [group, edge, what it's compared with, [with, without, trades with]] on one set of files."""
+def rows(top, leader=None, score=None, edges=None, proofs=None, board=None):
+    """PURE. [group, edge, what it's compared with, [with, without, trades with]] on one set of files; the leader rows only where their files are given."""
     g, a, sh = top["STACK_GRID"], top["STACK_ALL"], top["STACK_DIP"]
     ck, ob, pb, ln = top["TOP_RS_CHECKS_HISTORY"], top["QQQ_OB_TESTED"], top["QQQ_PB_TESTED"], top["LINKED_TESTED"]
     i1, own, rc, q = top["IND_FIRST_HISTORY"], top["OWN_MOVES_HISTORY"], top["RECLAIM_HISTORY"], top["RESTED_HISTORY"]
-    e, fl, by, lv = edges["em"]["e"], edges["fl"]["t"], leader["by_greens"], score["moments"]["depth15_during_pullback"]["levels"]
-    m = lambda k: lv[k]["R"]["mean"]  # noqa: E731
-    mix = lambda ks: sum(by[k]["e5"]["r"] * by[k]["e5"]["n"] for k in ks) / sum(by[k]["e5"]["n"] for k in ks)  # noqa: E731
-    cb, f = proofs["cb"], proofs["fl"]
-    return [
+    out = [
         ["RS Top 30", "Checklist 5–6 of 6, undercuts", "4 or fewer", [ck["hi"]["r"], ck["lo"]["r"], ck["hi"]["n"]]],
         ["RS Top 30", "QQQ pullback above its 200-day, breaks", "whole list", [pb["pdh"]["r"], pb["pdh"]["listR"], pb["pdh"]["n"]]],
         ["RS Top 30", "QQQ pullback above its 200-day, undercuts", "whole list", [pb["uar"]["r"], pb["uar"]["listR"], pb["uar"]["n"]]],
@@ -39,6 +35,14 @@ def rows(top, leader, score, edges, proofs, board):
         ["RS Top 30", "Off the list, coming back", "same day's others", [rc["r"], rc["base"], rc["n"]]],
         ["RS Top 30", "Rested leg, quiet, QQQ over its 200-day", "whole list", [q["quiet"]["r"], q["list"]["r"], q["quiet"]["n"]]],
         ["RS Top 30", "Rested leg, heavy volume", "whole list", [q["heavy"]["r"], q["list"]["r"], q["heavy"]["n"]]],
+    ]
+    if leader is None:
+        return out
+    e, fl, by, lv = edges["em"]["e"], edges["fl"]["t"], leader["by_greens"], score["moments"]["depth15_during_pullback"]["levels"]
+    m = lambda k: lv[k]["R"]["mean"]  # noqa: E731
+    mix = lambda ks: sum(by[k]["e5"]["r"] * by[k]["e5"]["n"] for k in ks) / sum(by[k]["e5"]["n"] for k in ks)  # noqa: E731
+    cb, f = proofs["cb"], proofs["fl"]
+    return out + [
         ["Leaders", "Early leaders, next break", "all others", [e["pdh"]["flag"]["r"], e["pdh"]["rest"]["r"], e["pdh"]["flag"]["n"]]],
         ["Leaders", "Early leaders, prior-low stop", "all others", [e["pdh"]["flag"]["pl"], e["pdh"]["rest"]["pl"], None]],
         ["Leaders", "Health score +3 in a 15% pullback", "every score", [m("3"), score["moments"]["depth15_during_pullback"]["base_rates"]["R"]["mean"], int(lv["3"]["R"]["n"])]],
@@ -56,22 +60,31 @@ def verdict(old, new):
     return "gone" if a * b <= 0 or abs(b) < .05 else "keeps" if abs(b) >= abs(a) / 2 else "smaller"
 
 
+def same_way(published, early):
+    """PURE. In the years before the studies: is the gap on the published side by 0.05R or more?"""
+    a, b = published[0] - published[1], early[0] - early[1]
+    return "yes" if a * b > 0 and abs(b) >= .05 else "no"
+
+
 def load():
     J = json.loads((D / "top_rs.json").read_text())
     J["dated"]["TOP_RS_CHECKS_HISTORY"] = json.loads((D / "checklist.json").read_text())["dated_pub"]["app"]
     old = {k: json.loads((D / "published" / f"{k}.json").read_text()) for k in CARDS}
     new = {k: json.loads((ROOT / p).read_text()) for k, p in CARDS.items()}
-    return (J["published"], *old.values()), (J["dated"], *new.values())
+    J["early"]["TOP_RS_CHECKS_HISTORY"] = json.loads((D / "checklist.json").read_text())["dated_early"]["app"]
+    return (J["published"], *old.values()), (J["dated"], *new.values()), J["early"]
 
 
 def main():
-    a, b = load()
-    out = [{"group": x[0], "edge": x[1], "against": x[2], "old": x[3], "new": y[3], "verdict": verdict(x[3], y[3])} for x, y in zip(rows(*a), rows(*b))]
+    a, b, e = load()
+    old, new, early = rows(*a), rows(*b), {x[1]: x[3] for x in rows(e)}
+    out = [{"group": x[0], "edge": x[1], "against": x[2], "old": x[3], "new": y[3], "verdict": verdict(x[3], y[3]), "early": early.get(x[1]),
+            "early_verdict": same_way(x[3], early[x[1]]) if x[1] in early else None} for x, y in zip(old, new)]
     (D / "side_by_side.json").write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n")
-    print("| Edge | Compared with | Before: with / without | As they were: with / without | Trades | The gap |\n|---|---|---|---|---|---|")
+    print("| Edge | Compared with | Before, 2018–26: with / without | As they were, 2018–26 | Trades | The gap | As they were, 2008–17 | Same way there |\n|---|---|---|---|---|---|---|---|")
     for x in out:
-        n = x["new"][2]
-        print(f"| {x['edge']} | {x['against']} | {r(x['old'][0])} / {r(x['old'][1])} | {r(x['new'][0])} / {r(x['new'][1])} | {f'{n:,}' if n else ''} | {x['verdict']} |")
+        n, q = x["new"][2], x["early"]
+        print(f"| {x['edge']} | {x['against']} | {r(x['old'][0])} / {r(x['old'][1])} | {r(x['new'][0])} / {r(x['new'][1])} | {f'{n:,}' if n else 'not counted'} | {x['verdict']} | {f'{r(q[0])} / {r(q[1])}' if q else 'not run'} | {x['early_verdict'] or 'not run'} |")
 
 
 if __name__ == "__main__":

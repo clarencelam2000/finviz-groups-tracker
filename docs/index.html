@@ -3292,10 +3292,28 @@
       const since = !o.sessions_since_drop ? '' : `${o.since_drop_capped ? 'over ' : ''}${_plural(o.sessions_since_drop, 'session')} since an 8% drop`;
       return [`QQQ RSI(14) ${Number(o.rsi14).toFixed(1)}`, below, since].filter(Boolean).join(' · ');
     }
+    // The same tests in 2008-17, years no study picked its cuts on (`early` of knowledge/dated_universe/top_rs.json, written by scripts/dated_universe/to_app.py):
+    // [R with, R of what it's compared with, trades]. Companies delisted before 2025 are missing from that file, so these lean high.
+    const EARLY_YEARS = {
+      pbB: [0.22, 0.05, 6011],
+      pbU: [0.17, 0.18, 2370],
+      obB: [-0.32, 0.05, 979],
+      obU: [0.45, 0.18, 426],
+      lkB: [0.02, 0.03, 13913],
+      lkU: [0.07, 0.13, 7812],
+      boxB: [-0.07, 0.03, 2564],
+      boxU: [0.28, 0.14, 1413],
+      ind1: [0.07, 0.25, 2460],
+      ownB: [-0.03, 0.05, 2359],
+      ownU: [0.18, 0.12, 1426],
+      rc: [0.09, -0.04, 10396],
+      rl: [0.09, 0.03, 44],
+    };
+    const _ey = k => `${_obR(EARLY_YEARS[k][0])} vs ${_obR(EARLY_YEARS[k][1])}`;
     function qqqObResultsHtml() {
       const T = QQQ_OB_TESTED, p = T.pdh, u = T.uar;
       return `<div class="text-[0.7rem] text-slate-300 leading-snug">Prior-day-high breaks: under the list in ${p.years} years it was on, and in both halves (2018–21, 2022–26; the second is one stretch, mid-2024). ${p.n.toLocaleString('en-US')} trades. Wins ${p.win}% vs ${p.listWin}%, average win +${p.avgWin}R vs +${p.listAvgWin}R, 10R+ ${p.big}% vs ${p.listBig}% of trades.</div>
-            <div class="text-[0.7rem] text-slate-400 leading-snug mt-1">Undercut & rally: wins ${u.win}% vs ${u.listWin}%, 10R+ ${u.big}% vs ${u.listBig}%.</div>`;
+            <div class="text-[0.7rem] text-slate-400 leading-snug mt-1">Undercut & rally: wins ${u.win}% vs ${u.listWin}%, 10R+ ${u.big}% vs ${u.listBig}%. Same test 2008–17: breaks ${_ey('obB')}, undercut & rally ${_ey('obU')}.</div>`;
     }
     // Pure: (read) → the pop-up body (RSI curve, Top N, what the test doesn't show).
     function qqqObPopupHtml(o) {
@@ -3369,7 +3387,7 @@
     }
     // The two caveats that must show on or off: under the results while posted, in the pop-up always.
     const _pbCaveats = () => { const p = QQQ_PB_TESTED.pdh.no2020, u = QQQ_PB_TESTED.uar.no2020;
-      return `2020 is a big part: without it, ${_obR(p[0])} vs ${_obR(p[1])} for prior-day-high breaks and ${_obR(u[0])} vs ${_obR(u[1])} for undercut & rally. It was the best of about a dozen rules tried.`; };
+      return `2020 is a big part: without it, ${_obR(p[0])} vs ${_obR(p[1])} for prior-day-high breaks and ${_obR(u[0])} vs ${_obR(u[1])} for undercut & rally. It was the best of about a dozen rules tried. Same test 2008–17: breaks ${_ey('pbB')}, undercut & rally ${_ey('pbU')}.`; };
     function qqqPbResultsHtml() {
       const T = QQQ_PB_TESTED, p = T.pdh, u = T.uar;
       return `<div class="text-[0.7rem] text-slate-300 leading-snug">Better than the list in ${T.years} years for each entry and in both halves (2018–21, 2022–26). Wins are rare: ${p.win}% and ${u.win}% of trades (list ${p.listWin}% and ${u.listWin}%). 10R+ ${p.big}% vs ${p.listBig}%, and ${u.big}% vs ${u.listBig}%.</div>
@@ -3421,7 +3439,7 @@
     function linkedResultsHtml() {
       const T = LINKED_TESTED, w = T.wide, e = T.entries, x = T.wideEntries;
       return `<div class="text-[0.7rem] text-slate-300 leading-snug">Ahead on ${e[0]} of ${e[2]} entries on the Top 30 and ${x[0]} of ${x[2]} on ranks 31–100; in both halves (before 2022, since) on ${e[1]} and ${x[1]}. Ranks 31–100: breaks ${_obR(w.pdh[0])} on, ${_obR(w.pdh[1])} off; undercuts ${_obR(w.uar[0])} and ${_obR(w.uar[1])}.</div>
-            <div class="text-[0.7rem] text-slate-400 leading-snug mt-1">Top 30 entries it trailed on since 2022: ${T.trailed.join(', ')}. Breaks trailed in ${T.behind[0].join(' and ')}, undercuts in ${T.behind[1].join(', ')}.</div>`;
+            <div class="text-[0.7rem] text-slate-400 leading-snug mt-1">Top 30 entries it trailed on since 2022: ${T.trailed.join(', ')}. Breaks trailed in ${T.behind[0].join(', ')}, undercuts in ${T.behind[1].join(', ')}. Same test 2008–17: breaks ${_ey('lkB')}, undercuts ${_ey('lkU')}, so it did nothing then.</div>`;
     }
     // Pure: (read) → the pop-up body, with the share over the sessions on file.
     function linkedPopupHtml(o) {
@@ -18197,7 +18215,7 @@
           <div>${restedDotsHtml()} <span class="ml-1">Seen <b>${q.n} times</b> since 2018 (about 3 a month)</span></div>
           <div><b>${q.won}</b> won. <b>${q.big}</b> ran to 10R or more and was held about ${q.holdWeeks} weeks.</div>
           <div class="flex flex-wrap gap-x-3"><span><b class="text-emerald-300">${_rcR(q.r)}</b> average</span><span><b>−1R</b> typical trade</span><span>vs <b>${_rcR(H.list.r)}</b> for all Top RS</span></div>
-          <div>2020 made all of it: outside 2020 and 2025 the average was <b>${_rcR(q.otherYearsR)}</b> (${n(q.otherYearsN)} trades). ${q.losingYears.split(',').length} of ${q.yearsWithTrades} years lost money. Longest losing run: ${q.longestLosingRun}. The biggest were ${escapeHtml(q.top)}.</div>
+          <div>2020 made all of it: outside 2020 and 2025 the average was <b>${_rcR(q.otherYearsR)}</b> (${n(q.otherYearsN)} trades), and 2008–17 made ${_rcR(EARLY_YEARS.rl[0])} (${EARLY_YEARS.rl[2]} trades). ${q.losingYears.split(',').length} of ${q.yearsWithTrades} years lost money. Longest losing run: ${q.longestLosingRun}. The biggest were ${escapeHtml(q.top)}.</div>
           ${restedYearsHtml()}
         </div>`;
     }
@@ -19094,7 +19112,7 @@
           ${items.length ? `<div class="reclaim-back grid grid-cols-2 gap-1.5 mt-1">${items.map(back).join('')}</div>` : ''}
           ${watch.length ? `<div class="text-[0.65rem] text-slate-400 mt-2">Next close over this price would do it, nearest first: ${watch.length}</div><div class="reclaim-watch grid grid-cols-2 gap-1.5 mt-1">${shown.map(soon).join('')}</div>` : ''}
           ${watch.length > RECLAIM_WATCH_SHOWN ? `<button class="today-reclaim-more w-full text-[0.65rem] text-sky-400 min-h-[44px]">${showAll ? 'Show fewer' : `Show all ${watch.length}`}</button>` : ''}
-          <div class="reclaim-tested text-[0.65rem] text-slate-300 leading-snug mt-1.5">Tested 2018–26 on companies as they were, ${H.n.toLocaleString('en-US')} trades: <b>${_rcR(H.r)}</b> a trade, against ${_rcR(H.base)} for other off-list stocks the same day. Since 2022 ${_rcR(H.r22)} against ${_rcR(H.base22)}. Bought at the next open: ${_rcR(H.open)} against ${_rcR(H.openBase)}. ${H.win}% won, ${H.avgWin}R on average; the rest lost ${H.avgLoss}R. As tested: bought at that close, stop at the day's low, the app's exits.</div>
+          <div class="reclaim-tested text-[0.65rem] text-slate-300 leading-snug mt-1.5">Tested 2018–26 on companies as they were, ${H.n.toLocaleString('en-US')} trades: <b>${_rcR(H.r)}</b> a trade, against ${_rcR(H.base)} for other off-list stocks the same day. Since 2022 ${_rcR(H.r22)} against ${_rcR(H.base22)}; 2008–17 ${_rcR(EARLY_YEARS.rc[0])} against ${_rcR(EARLY_YEARS.rc[1])}. Bought at the next open: ${_rcR(H.open)} against ${_rcR(H.openBase)}. ${H.win}% won, ${H.avgWin}R on average; the rest lost ${H.avgLoss}R. As tested: bought at that close, stop at the day's low, the app's exits.</div>
           <div class="flex gap-4 text-[0.65rem]">${n ? `<button class="today-reclaim-flip text-sky-400 min-h-[44px]">▶ Flip ${n} chart${n === 1 ? '' : 's'}</button>` : ''}<button class="today-reclaim-lab text-slate-400 underline min-h-[44px]" onclick="openLab('reclaim-watch')">How it was tested → Lab</button></div>
         </div>`;
     }
@@ -19135,7 +19153,7 @@
       const rd = state.radarWaves && state.radarWaves.reclaims, g = rd && rd.first && rd.first[String(ticker || '').toUpperCase().replace(/\./g, '-')];
       if (!g) return '';
       const H = IND_FIRST_HISTORY, top = (rd.first_top || []).includes(String(ticker || '').toUpperCase().replace(/\./g, '-'));   // an older radar file has no first_top
-      return `<span class="pick-ind1-chip text-[0.55rem] px-1 rounded font-bold ml-1 bg-slate-700 text-slate-200" title="${escapeHtml(`Highest RS score in ${g} at the last close. Tested on Top 30 21EMA undercuts (21EMA rising, stop within 1 ATR), 2018–26: ${_rcR(H.r)} a trade (${H.n.toLocaleString('en-US')}), the rest ${_rcR(H.rest)} (${H.nRest.toLocaleString('en-US')}). #1s in the list's top 10 by RS: ${_rcR(H.top)} (${H.nTop.toLocaleString('en-US')}), ranked 11–30 ${_rcR(H.low)} (${H.nLow.toLocaleString('en-US')}).`)}">#1 in industry${top ? ' · RS top 10' : ''}</span>`;
+      return `<span class="pick-ind1-chip text-[0.55rem] px-1 rounded font-bold ml-1 bg-slate-700 text-slate-200" title="${escapeHtml(`Highest RS score in ${g} at the last close. Tested on Top 30 21EMA undercuts (21EMA rising, stop within 1 ATR), 2018–26: ${_rcR(H.r)} a trade (${H.n.toLocaleString('en-US')}), the rest ${_rcR(H.rest)} (${H.nRest.toLocaleString('en-US')}). #1s in the list's top 10 by RS: ${_rcR(H.top)} (${H.nTop.toLocaleString('en-US')}), ranked 11–30 ${_rcR(H.low)} (${H.nLow.toLocaleString('en-US')}). 2008–17: #1s ${_rcR(EARLY_YEARS.ind1[0])}, the rest ${_rcR(EARLY_YEARS.ind1[1])}.`)}">#1 in industry${top ? ' · RS top 10' : ''}</span>`;
     }
     // "Moves on its own" on Picks rows (OWN-MOVES-MARK): Top 30 names whose 60-session correlation with SPY is under 0.2 (RC_OWN_* in scripts/theme_radar.py).
     const OWN_MOVES_HISTORY = { brk: -0.26, nBrk: 3328, brkRest: 0.11, und: -0.31, nUnd: 2003, undRest: 0.35 };   // knowledge/spy-linked-study-2026-12.md § The weak end, Top 30 without drug industries
@@ -19143,7 +19161,7 @@
       const rd = state.radarWaves && state.radarWaves.reclaims, v = rd && rd.own && rd.own[String(ticker || '').toUpperCase().replace(/\./g, '-')];
       if (typeof v !== 'number') return '';
       const H = OWN_MOVES_HISTORY, n = x => x.toLocaleString('en-US');
-      return `<span class="pick-own-chip text-[0.55rem] px-1 rounded font-bold ml-1 bg-slate-700 text-slate-200" title="${escapeHtml(`Its daily moves had a ${v.toFixed(2).replace('-', '−')} correlation with SPY's over 60 sessions (last close). Tested on the Top 30 without drug and biotech stocks, 2018–26, under 0.2: prior-day-high breaks ${_rcR(H.brk)} a trade (${n(H.nBrk)}), the rest ${_rcR(H.brkRest)}; undercuts ${_rcR(H.und)} (${n(H.nUnd)}), the rest ${_rcR(H.undRest)}.`)}">Moves on its own ${v.toFixed(2).replace('-', '−')}</span>`;
+      return `<span class="pick-own-chip text-[0.55rem] px-1 rounded font-bold ml-1 bg-slate-700 text-slate-200" title="${escapeHtml(`Its daily moves had a ${v.toFixed(2).replace('-', '−')} correlation with SPY's over 60 sessions (last close). Tested on the Top 30 without drug and biotech stocks, 2018–26, under 0.2: prior-day-high breaks ${_rcR(H.brk)} a trade (${n(H.nBrk)}), the rest ${_rcR(H.brkRest)}; undercuts ${_rcR(H.und)} (${n(H.nUnd)}), the rest ${_rcR(H.undRest)}. 2008–17: breaks ${_rcR(EARLY_YEARS.ownB[0])} against ${_rcR(EARLY_YEARS.ownB[1])}, undercuts ${_rcR(EARLY_YEARS.ownU[0])} against ${_rcR(EARLY_YEARS.ownU[1])}.`)}">Moves on its own ${v.toFixed(2).replace('-', '−')}</span>`;
     }
     // ── STACKED-EDGES (owner ask 2026-12-24) ─────────────────────────────────────────────────
     // Tonight's Top RS list on the map the study tested: rows = place in its industry, columns = how closely it follows SPY
@@ -19244,7 +19262,7 @@
           ${up.length ? `<div class="stack-up text-[0.65rem] text-emerald-300 mt-1.5">Moved to a better box tonight: ${up.map(escapeHtml).join(', ')}</div>` : ''}
           <div class="text-[0.7rem] text-slate-300 mt-2"><b>${STACK_P[sp]} · ${STACK_L[sl]}</b>: ${_rcR(r)} a trade over ${n.toLocaleString('en-US')} trades, whole list ${_rcR(STACK_ALL[mode])}. ${STACK_P[sp]} row: ${STACK_SHAPE[mode][sp][0]}% won, winners ${_rcR(STACK_SHAPE[mode][sp][1]).replace(/0R$/, 'R')}, losers ${_rcR(STACK_SHAPE[mode][sp][2])}.${sel === 'lead10|with' ? ` ${stackBestText(mode)}` : ''}</div>
           <div class="stack-names space-y-1.5 mt-1">${here.length ? here.map(row).join('') : '<div class="text-[0.7rem] text-slate-400 py-1">No stock in this box tonight.</div>'}</div>
-          <div class="text-[0.6rem] text-slate-500 leading-snug mt-1.5">Backtest 2018–26 on companies as they were, the app's exits. ${mode === 'breaks' ? "Break = over the prior day's high, stop at its low." : 'Undercut = low under the line, close back above, 21EMA rising, stop at that low within 1 ATR.'}${left ? ` ${left} of ${Object.keys(rd.names).length} not placed: over ${rd.rules.ext_max_atr} ATR above the 50-day, or no industry rank.` : ''}</div>
+          <div class="text-[0.6rem] text-slate-500 leading-snug mt-1.5">Backtest 2018–26 on companies as they were, the app's exits. In 2008–17 the best box made ${_rcR(EARLY_YEARS[mode === 'breaks' ? 'boxB' : 'boxU'][0])}, the list ${_rcR(EARLY_YEARS[mode === 'breaks' ? 'boxB' : 'boxU'][1])}. ${mode === 'breaks' ? "Break = over the prior day's high, stop at its low." : 'Undercut = low under the line, close back above, 21EMA rising, stop at that low within 1 ATR.'}${left ? ` ${left} of ${Object.keys(rd.names).length} not placed: over ${rd.rules.ext_max_atr} ATR above the 50-day, or no industry rank.` : ''}</div>
           <div class="flex gap-4 text-[0.7rem]">${all.length ? `<button class="stack-flip text-sky-400 min-h-[44px]">▶ Flip ${all.length} chart${all.length === 1 ? '' : 's'}, best box first</button>` : ''}<button class="stack-lab text-slate-400 underline min-h-[44px]" onclick="openLab('stacked-edges')">How it was tested → Lab</button></div>
         </div>`;
     }

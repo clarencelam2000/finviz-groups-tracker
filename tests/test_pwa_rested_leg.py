@@ -33,7 +33,7 @@ const state = { radarWaves: ctx.waves || null, radarData: null, marketState: ctx
 function guideInfoBtn(id) { return '<i data-guide="' + id + '"></i>'; }
 function loadRadarWaves() { return Promise.resolve(); }
 function loadMarketState() { return Promise.resolve(); }
-const api = eval(grabFn('escapeHtml') + s.slice(a, b) + ';({restedChipHtml, restedCardHtml, restedTodayHtml, restedRadar, restedQqqOn, restedChartLevels, restedOverlay, restedState, restedLevels, restedItemFor, restedBreakoutLine, restedLookFor, restedWhyText})');
+const api = eval(s.match(/const EARLY_YEARS = \{[\s\S]*?\};/)[0] + grabFn('escapeHtml') + s.slice(a, b) + ';({restedChipHtml, restedCardHtml, restedTodayHtml, restedRadar, restedQqqOn, restedChartLevels, restedOverlay, restedState, restedLevels, restedItemFor, restedBreakoutLine, restedLookFor, restedWhyText})');
 const v = api[fn];
 console.log(JSON.stringify(typeof v === 'function' ? v(...args) : v));
 """

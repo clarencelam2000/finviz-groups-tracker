@@ -20,7 +20,7 @@ SAVED = json.loads((ROOT / "knowledge" / "dated_universe" / "top_rs.json").read_
 
 def test_app_constants_are_the_rerun():
     want = to_app.shown()
-    assert set(want) == set(collect.NAMES)
+    assert set(want) == {*collect.NAMES, "EARLY_YEARS"}
     assert collect.constants(HTML, list(want)) == want
 
 

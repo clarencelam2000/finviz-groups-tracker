@@ -22,7 +22,7 @@ const [fn, args, waves] = JSON.parse(process.argv[2]);
 if (fn === 'reclaimChart') args[3] = new Date(args[3] || '2026-12-23T15:00:00Z');
 const state = { radarWaves: waves };
 const guideInfoBtn = id => '<i data-guide="' + id + '"></i>';
-const api = eval(grab('escapeHtml') + oneLine('_rlDay') + s.slice(s.indexOf('    const NYSE_HOLIDAYS = '), s.indexOf('    // Local-calendar date ->')) + grab('barsLastIsOpen') + grab('nyseNextSession') + grab('nyseSessionOver') + s.slice(a, b) + ';({reclaimTodayHtml, reclaimDeck, reclaimChart, reclaimData, indFirstChipHtml, ownMovesChipHtml, reclaimLevel, RECLAIM_WATCH_SHOWN})');
+const api = eval(s.match(/const EARLY_YEARS = \{[\s\S]*?\};/)[0] + grab('escapeHtml') + oneLine('_rlDay') + s.slice(s.indexOf('    const NYSE_HOLIDAYS = '), s.indexOf('    // Local-calendar date ->')) + grab('barsLastIsOpen') + grab('nyseNextSession') + grab('nyseSessionOver') + s.slice(a, b) + ';({reclaimTodayHtml, reclaimDeck, reclaimChart, reclaimData, indFirstChipHtml, ownMovesChipHtml, reclaimLevel, RECLAIM_WATCH_SHOWN})');
 console.log(JSON.stringify(typeof api[fn] === 'function' ? api[fn](...args) : api[fn]));
 """
 ITEM = {"rs": 96, "left": 2, "ind": "Apparel Retail", "c": 179.5, "dv": 268, "ma": "e9", "n": 1, "both": 0, "stop": 177.08, "sa": .31, "on": 0}

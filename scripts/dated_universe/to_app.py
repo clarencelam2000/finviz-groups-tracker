@@ -61,9 +61,20 @@ def cards():
             "POSITION_HEALTH": get("leader_greens/position_health.json")}
 
 
+def early_years(E):
+    """PURE. EARLY_YEARS: [with, compared with, trades] of the app's Top 30 edges on the 2008-17 arm."""
+    s = lambda c, k: [E[c][k]["r"], E[c][k]["listR"], E[c][k]["n"]]  # noqa: E731
+    box = lambda e: [E["STACK_GRID"][e]["lead10"]["with"][0], E["STACK_ALL"][e], E["STACK_GRID"][e]["lead10"]["with"][1]]  # noqa: E731
+    i, o, rc, q = E["IND_FIRST_HISTORY"], E["OWN_MOVES_HISTORY"], E["RECLAIM_HISTORY"], E["RESTED_HISTORY"]
+    return {"pbB": s("QQQ_PB_TESTED", "pdh"), "pbU": s("QQQ_PB_TESTED", "uar"), "obB": s("QQQ_OB_TESTED", "pdh"), "obU": s("QQQ_OB_TESTED", "uar"), "lkB": s("LINKED_TESTED", "pdh"), "lkU": s("LINKED_TESTED", "uar"),
+            "boxB": box("breaks"), "boxU": box("undercuts"), "ind1": [i["r"], i["rest"], i["n"]], "ownB": [o["brk"], o["brkRest"], o["nBrk"]], "ownU": [o["und"], o["undRest"], o["nUnd"]],
+            "rc": [rc["r"], rc["base"], rc["n"]], "rl": [q["quiet"]["r"], q["list"]["r"], q["quiet"]["n"]]}
+
+
 def shown():
-    D = json.loads(SRC.read_text())["dated"]
-    return {k: f(D[k]) for k, f in KEYS.items() if k in D}
+    J = json.loads(SRC.read_text())
+    D = J["dated"]
+    return {**{k: f(D[k]) for k, f in KEYS.items() if k in D}, "EARLY_YEARS": early_years(J["early"])}
 
 
 def main():
