@@ -124,7 +124,8 @@ def cut(b, last):
     return b.loc[:last]
 
 
-def test_one_trade_per_name_and_a_rerun_adds_nothing():
+def test_one_trade_per_name_and_a_rerun_adds_nothing(monkeypatch):
+    monkeypatch.setattr(eb, "LIVE_FROM", "2026-12-23")
     b = {"AAA": flat(), "SPY": flat()}
     b1, new, done = eb.build(radar("2026-12-23", ["AAA"]), {t: cut(x, "2026-12-23") for t, x in b.items()}, [], [], BACKTEST, "s", None)
     assert [(r["date"], r["edge"], r["ticker"]) for r in new] == [("2026-12-23", "em", "AAA")] and not done
@@ -152,10 +153,45 @@ def test_a_fill_shows_that_evening_then_leaves_the_list_and_settles_once():
     assert later["trades"][0]["r"] == round(done[0]["r"], 2)
 
 
+def _sig(t, d, e="em"):
+    return {"date": d, "edge": e, "ticker": t, "tag": "5", "close": 50, "level": 51, "logged_at": ""}
+
+
+def test_a_listed_name_shows_while_its_earlier_trade_is_open():
+    b = flat()
+    i = b.index.get_loc("2026-12-22")
+    b.iloc[i, b.columns.get_indexer(["open", "high", "low", "close"])] = [50.2, 60, 50.1, 59]       # breaks out and holds
+    b.iloc[i + 1:, b.columns.get_indexer(["open", "high", "low", "close"])] = [58, 58.5, 57.5, 58]
+    brd, new, _ = eb.build(radar("2026-12-24", ["AAA"]), {"AAA": b, "SPY": flat()}, [_sig("AAA", "2026-12-21")], [], BACKTEST, "s", "2026-12-23")
+    assert [(r["st"], r["on"], r["lv"], r["left"]) for r in brd["rows"]] == [("wait", "2026-12-22", 58.5, 20)]
+    assert new == [], "listed, but one live trade at a time"
+
+
+def test_a_stock_that_stops_trading_is_settled_at_its_last_close():
+    b = flat()
+    i = b.index.get_loc("2026-12-02")
+    b.iloc[i, b.columns.get_indexer(["open", "high", "low", "close"])] = [51, 60, 50.9, 59]
+    b.iloc[i + 1:, b.columns.get_indexer(["open", "high", "low", "close"])] = [59, 59.5, 58.5, 59]
+    sig = [_sig("AAA", "2026-12-01"), _sig("BBB", "2026-12-01")]
+    bars = {"AAA": b.loc[:"2026-12-04"], "BBB": flat().loc[:"2026-12-04"], "SPY": flat()}
+    _, _, done = eb.build(radar("2026-12-24"), bars, sig, [], BACKTEST, "s", "2026-12-23")
+    assert [(d["ticker"], d["status"], d["exit_date"], d["why"]) for d in done] == [("AAA", "closed", "2026-12-04", "stopped trading"), ("BBB", "none", "", "")]
+    early = eb.build(radar("2026-12-11"), bars, sig, [], BACKTEST, "s", "2026-12-10")
+    assert early[2] == [], "a halt of a few sessions waits"
+
+
 def test_a_name_that_loses_its_bars_is_counted_not_dropped():
-    sig = [{"date": "2026-12-21", "edge": "em", "ticker": "GONE", "tag": "5", "close": 50, "level": 51, "logged_at": ""}]
-    brd = eb.build(radar("2026-12-24"), {"SPY": flat()}, sig, [], BACKTEST, "s", "2026-12-23")[0]
+    brd = eb.build(radar("2026-12-24"), {"SPY": flat()}, [_sig("GONE", "2026-12-21")], [], BACKTEST, "s", "2026-12-23")[0]
     assert brd["score"]["em"]["lost"] == 1 and brd["rows"] == []
+
+
+def test_a_late_signal_from_inside_a_passed_window_is_refused_as_in_the_replay():
+    book = eb.Book({"AAA": flat(), "SPY": flat()}, "2026-12-24")
+    d = book.stock("AAA")[0]
+    old = _sig("AAA", d[-21], "fl")                  # window of 20 sessions ends tonight, no entry
+    assert book.free_from("fl", "AAA", d[-21], {}) == d[-1]
+    late = lambda day: eb.new_signals([("fl", "AAA", day, "ma200")], [old], {}, book, "s", "2026-11-01")  # noqa: E731
+    assert late(d[-3]) == [] and len(late(d[-1])) == 1
 
 
 def test_every_edge_block_becomes_a_signal():
@@ -166,33 +202,36 @@ def test_every_edge_block_becomes_a_signal():
               fallen={"date": d, "items": {"BCK": {"ma200": "2026-12-22"}, "R80": {"ma200": None}}},
               group_slope={"date": d, "takeoff": [{"g": "Ind", "d": "2026-12-22", "top": [["TOP", 90, 91]]}]},
               reclaims={"date": d, "items": {"OFF": {"ma": "e9"}}})
-    got = {(e, t) for e, t, *_ in eb.candidates(r, "2026-12-23")}
-    assert got == {("em", "EM5"), ("st_u", "BOX"), ("st_b", "BOX"), ("lhg", "GRN"), ("lh3", "OLD"), ("rl", "TRG"), ("fl", "BCK"), ("gs", "TOP"), ("rc", "OFF")}
-    assert {e for e, _ in got} == set(eb.EDGES)
+    since = eb.log_since(r, "2026-12-23")
+    got = {(e, t) for e, t, day, _ in eb.candidates(r)}
+    assert got == {("em", "EM5"), ("st_u", "BOX"), ("st_b", "BOX"), ("lhg", "GRN"), ("lhg", "OLD"), ("lh3", "OLD"), ("rl", "TRG"), ("fl", "BCK"), ("gs", "TOP"), ("rc", "OFF")}
+    assert {e for e, _ in got} == set(eb.EDGES) and since == eb.LIVE_FROM
     stale = {**r, "stack": {**r["stack"], "date": "2026-12-23"}}
-    assert not any(e.startswith("st") for e, *_ in eb.candidates(stale, "2026-12-23")), "a block from an earlier night is left out"
+    assert not any(e.startswith("st") for e, *_ in eb.candidates(stale)), "a block from an earlier night is left out"
+    odd = {**r, "emergence": {"date": d, "items": {"X": {"p": None}}}, "leader_health": {"date": d, "items": {"Y": {"n": None}}}, "group_slope": {"date": d, "takeoff": [{"g": "I", "d": d, "top": None}]}}
+    assert not {"X", "Y"} & {t for _, t, *_ in eb.candidates(odd)}
 
 
-def test_catch_up_reaches_back_to_the_last_board():
-    d = "2026-12-31"
-    r = radar(d, fallen={"date": d, "items": {"BCK": {"ma200": "2026-12-22"}}})
-    assert not eb.candidates(r, "2026-12-30")
-    assert eb.candidates(r, "2026-12-21") and eb.candidates(r, None)
-    r["fallen"]["items"]["BCK"]["ma200"] = "2026-12-17"
-    assert not eb.candidates(r, None), "before the live start"
+def test_the_log_reaches_back_to_the_last_board_and_never_before_the_start():
+    r = radar("2027-01-29")
+    assert eb.log_since(r, "2027-01-28") == r["dates"][-4] and eb.log_since(r, "2027-01-08") == "2027-01-08"
+    assert eb.log_since(r, None) == eb.log_since(r, "2026-01-01") == eb.LIVE_FROM
 
 
-def test_usual_range_reads_backtest_trades_at_the_live_ages():
-    old = BACKTEST["edges"]["em"]["sample"]
-    lo, hi = eb.usual_range(old, [250] * 200)
-    assert lo < np.mean([x[-1] for x in old]) < hi
-    assert eb.usual_range(old, [0]) != eb.usual_range(old, [250]) and eb.usual_range([], [1]) is None
+def test_usual_range_is_read_from_past_records_of_the_same_length():
+    w = BACKTEST["edges"]["em"]["window"]
+    assert eb.usual(w, 21) == [round(x, 2) for x in w["21"][:3]]
+    lo, hi = sorted((w["21"][2], w["34"][2]))
+    assert lo <= eb.usual(w, 27)[2] <= hi + 0.01 and eb.usual(w, 9999) == eb.usual(w, 500)
+    assert eb.usual(None, 5) is None and eb.usual(w, 0) is None
+    for e, b in BACKTEST["edges"].items():
+        assert all(v[1] < v[0] < v[2] for v in b["window"].values()), e
 
 
 def test_backtest_covers_every_edge_and_matches_the_studies():
     """Every-signal R of the replay against each study's own number (knowledge/edge-board-2026-12.md)."""
     want = {"st_u": 1.28, "st_b": 0.62, "em": 0.99, "lhg": 0.80, "lh3": 1.09, "gs": -0.12, "fl": 0.32, "rc": 0.25}
-    assert set(BACKTEST["edges"]) == set(eb.EDGES) and BACKTEST["mark_ages"] == list(eb.MARK_AGES)
+    assert set(BACKTEST["edges"]) == set(eb.EDGES) and BACKTEST["windows"] == list(eb.WINDOWS)
     for e, r in want.items():
         assert BACKTEST["edges"][e]["all"]["r"] == pytest.approx(r, abs=0.05), e
 

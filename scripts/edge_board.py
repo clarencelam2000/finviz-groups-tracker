@@ -9,7 +9,7 @@ backtest's own rules. The app's Today section and the scoreboard read the one fi
 Every choice here (which edges, the box cut on the RS Top 30 map, one trade per name at a time, the live start) is OURS, not
 the owner's. Definitions of the edges are their studies'; EDGES below names each study.
 
-Reads   data/themes/radar_recent.json (tonight's blocks), the radar's cached Yahoo charts (--bars-cache), data/picks/market_state.json,
+Reads   data/themes/radar_recent.json (tonight's blocks), the radar's cached Yahoo charts (--bars-cache),
         knowledge/edge_board/backtest.json (scripts/edge_board_replay.py)
 Writes  data/themes/edge_signals.csv  append-only: one row per signal, the evening it fired, never rewritten
         data/themes/edge_trades.csv   append-only: a signal's result once it is settled (closed, or its window passed)
@@ -40,7 +40,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 ROOT = Path(__file__).resolve().parent.parent
 THEMES = ROOT / "data" / "themes"
 RADAR_JSON = THEMES / "radar_recent.json"
-MARKET_STATE_JSON = ROOT / "data" / "picks" / "market_state.json"
 SIGNALS_CSV = THEMES / "edge_signals.csv"
 TRADES_CSV = THEMES / "edge_trades.csv"
 BOARD_JSON = THEMES / "edge_board.json"
@@ -48,7 +47,7 @@ BACKTEST_JSON = ROOT / "knowledge" / "edge_board" / "backtest.json"
 SCHEMA = 1
 
 # ── Constants (ours) ───────────────────────────────────────────────────────
-LIVE_FROM = "2026-12-18"  # first signal date counted live: the studies' price panel ends that day, so no result after it was seen
+LIVE_FROM = "2026-12-24"   # first signal date counted live: the first evening the list was made (nothing is back-filled)
 CATCHUP = 3                # a dated signal (break, 200-day reclaim, take-off) is logged up to this many sessions late, or back
                            # to the last stored board if that is older (LIVE_FROM when there is none yet)
 SLIP_ATR = 0.02            # per side (= SLIPPAGE_ATR)
@@ -56,9 +55,9 @@ STOP_ATR = 0.1             # the "0.1 ATR under the low" stop
 MAX_HOLD = 250             # sessions; the leader studies' cap (the RS Top 30 studies' was 120: APP_HOLD)
 APP_HOLD = 120
 SMALL_N = 30               # under this many trades the app says the record is too young to judge
-BAND = (10, 90)            # the usual range shown beside the live average, percentiles of BAND_DRAWS draws
-BAND_DRAWS = 4000
-MARK_AGES = (0, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 250)   # sessions since the fill at which the replay's R is kept
+BAND = (10, 90)            # the usual range beside the live average: percentiles of ten-year records of the same length
+WINDOWS = (1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 250, 375, 500)   # record lengths (sessions) the replay measures
+LOST_AFTER = 10            # a stock with no new bar for this many sessions (bought out, delisted) is settled at its last close
 # RS Top 30 map boxes listed here: #1 in its industry and top 10 by RS, or #1 and moving with SPY. Each made over twice the
 # whole list's R on both entries (knowledge/stacked-edges-study-2026-12.md § B).
 MAP_BOXES = (("lead10", "with"), ("lead10", "mid"), ("lead", "with"))
@@ -189,28 +188,33 @@ def trade(S: dict, edge: str, t: int, end: int) -> dict:
 
 
 # ── tonight ────────────────────────────────────────────────────────────────
-def candidates(radar: dict, stored: str | None) -> list[tuple]:
+def log_since(radar: dict, stored: str | None) -> str:
+    """PURE. Oldest signal date the log still takes: CATCHUP sessions back, or the last board's date if older, never before LIVE_FROM."""
+    days = radar["dates"]
+    return max(LIVE_FROM, min(days[-min(len(days), CATCHUP + 1)], stored or LIVE_FROM))
+
+
+def candidates(radar: dict) -> list[tuple]:
     """PURE. (edge, ticker, signal date, tag) for every edge in the radar file. Lists count for its last session; dated
-    signals (a leader's break, a 200-day reclaim, a take-off) up to CATCHUP sessions back, or to `stored`, the last board's date."""
+    signals (a leader's break, a 200-day reclaim, a take-off) keep their own date."""
     days = radar.get("dates") or []
     if not days:
         return []
     last = days[-1]
-    since = max(LIVE_FROM, min(days[-min(len(days), CATCHUP + 1)], stored or LIVE_FROM))
     out = []
     block = lambda k: radar[k] if (radar.get(k) or {}).get("date") == last else {}  # noqa: E731
     for t, v in (block("stack").get("names") or {}).items():
         if (v.get("p"), v.get("l")) in MAP_BOXES and v.get("ext") is not None and v["ext"] <= EXT_MAX_ATR:
             out += [(e, t, last, f"{v['p']}|{v['l']}") for e in ("st_u", "st_b")]
-    out += [("em", t, last, str(v["p"])) for t, v in (block("emergence").get("items") or {}).items() if v.get("p", 0) >= EM_POINTS]
+    out += [("em", t, last, str(v["p"])) for t, v in (block("emergence").get("items") or {}).items() if (v.get("p") or 0) >= EM_POINTS]
     for t, v in (block("leader_health").get("items") or {}).items():
-        if v.get("n", 0) >= LHG_MIN and since <= v["bd"] <= last:
+        if (v.get("n") or 0) >= LHG_MIN and v.get("bd"):
             out.append(("lhg", t, v["bd"], str(v["n"])))
         if v.get("sc") == 3:
             out.append(("lh3", t, last, "3"))
     out += [("rl", t, last, "quiet" if v.get("quiet") else "heavy") for t, v in (block("rested").get("items") or {}).items() if v.get("st") == "triggered"]
-    out += [("fl", t, v["ma200"], "ma200") for t, v in (block("fallen").get("items") or {}).items() if v.get("ma200") and since <= v["ma200"] <= last]
-    out += [("gs", x[0], g["d"], g["g"]) for g in (block("group_slope").get("takeoff") or []) if since <= g["d"] <= last for x in g["top"]]
+    out += [("fl", t, v["ma200"], "ma200") for t, v in (block("fallen").get("items") or {}).items() if v.get("ma200")]
+    out += [("gs", x[0], g["d"], g["g"]) for g in (block("group_slope").get("takeoff") or []) for x in g.get("top") or []]
     out += [("rc", t, last, v.get("ma") or "") for t, v in (block("reclaims").get("items") or {}).items()]
     return out
 
@@ -220,6 +224,24 @@ class Book:
 
     def __init__(self, bars: dict[str, pd.DataFrame], last: str):
         self.bars, self.last, self._s, self._t = bars, last, {}, {}
+        spy = self.stock("SPY")
+        self.cal = spy[0] if spy else []
+
+    def quiet(self, date: str) -> bool:
+        """No bar for LOST_AFTER sessions after `date`: the stock stopped trading."""
+        return sum(d > date for d in self.cal) >= LOST_AFTER
+
+    def free_from(self, edge: str, ticker: str, date: str, settled: dict) -> str | None:
+        """The first evening the name can signal again after the signal of `date`, or None while that one waits or is open:
+        the session its trade ended, or the last one of a window that passed with no entry (as the replay's run_symbol)."""
+        f = settled.get((edge, ticker, date))
+        r = self.trade(edge, ticker, date) if f is None else {"st": f["status"], "xd": f["exit_date"]}
+        if r["st"] == "closed":
+            return r["xd"]
+        got = self.stock(ticker)
+        if r["st"] != "none" or got is None or date not in got[0]:
+            return "" if f is not None else None      # settled long ago and out of the bars: free
+        return got[0][min(len(got[0]) - 1, got[0].index(date) + max(1, EDGES[edge]["look"]))]
 
     def stock(self, ticker: str) -> tuple[list[str], dict] | None:
         if ticker not in self._s:
@@ -241,13 +263,15 @@ class Book:
             else:
                 d, S = x
                 r = trade(S, edge, d.index(date), len(d) - 1)
+                if r["st"] in ("wait", "open") and self.quiet(d[-1]):
+                    r = {"st": "none"} if r["st"] == "wait" else {**r, "st": "closed", "x": len(d) - 1, "why": "stopped trading"}
                 if "k" in r:
-                    r = {**r, "fd": d[r["k"]], "xd": None if r["x"] is None else d[r["x"]], "age": len(d) - 1 - r["k"]}
+                    r = {**r, "fd": d[r["k"]], "xd": None if r["x"] is None else d[r["x"]]}
                 self._t[key] = r
         return self._t[key]
 
 
-def new_signals(cands: list[tuple], signals: list[dict], settled: dict, book: Book, stamp: str | None) -> list[dict]:
+def new_signals(cands: list[tuple], signals: list[dict], settled: dict, book: Book, stamp: str | None, since: str) -> list[dict]:
     """PURE apart from the book's cache. The candidates to log tonight: names with nothing waiting or open for that edge."""
     latest: dict[tuple, dict] = {}
     for s in signals:
@@ -256,14 +280,12 @@ def new_signals(cands: list[tuple], signals: list[dict], settled: dict, book: Bo
             latest[k] = s
     out = []
     for e, t, d, tag in sorted(set(cands), key=lambda x: (x[2], x[0], x[1])):
+        if not since <= d <= book.last:
+            continue
         prev = latest.get((e, t))
         if prev is not None:
-            if d <= prev["date"]:
-                continue
-            if (e, t, prev["date"]) not in settled and book.trade(e, t, prev["date"])["st"] in ("wait", "open", "nobars"):
-                continue
-            x = settled.get((e, t, prev["date"]), {}).get("exit_date") or book.trade(e, t, prev["date"]).get("xd")
-            if x and d < x:       # a late dated signal from while the last trade was still open
+            free = None if d <= prev["date"] else book.free_from(e, t, prev["date"], settled)
+            if free is None or d < free:
                 continue
         got = book.stock(t)
         if got is None or d not in got[0]:
@@ -291,31 +313,37 @@ def _px(x) -> float | None:
     return None if x is None or not math.isfinite(x) else float(f"{x:.5g}")
 
 
-def tonight(signals: list[dict], settled: dict, book: Book) -> list[dict]:
-    """PURE. Tonight's rows: signals still waiting for their entry, and trades whose entry came in the last session."""
+def tonight(cands: list[tuple], signals: list[dict], book: Book) -> list[dict]:
+    """PURE. Tonight's rows: every signal whose entry can still come, and the ones whose entry came in the last session. A name
+    that is on a list tonight counts even while an earlier live trade of it is open (`on` = that trade's fill date): the studies
+    counted every evening, and the entry is just as live for someone who isn't in it."""
+    first = {}
+    for e, t, d, tag in [(s["edge"], s["ticker"], s["date"], s["tag"]) for s in signals] + sorted(set(cands), key=lambda x: x[2], reverse=True):
+        if e in EDGES and (e, t) not in first:
+            r = book.trade(e, t, d)
+            if r["st"] == "wait" or r.get("fd") == book.last:
+                first[(e, t)] = (d, tag, r)
+    held = {(s["edge"], s["ticker"]): r["fd"] for s in signals if s["edge"] in EDGES and (r := book.trade(s["edge"], s["ticker"], s["date"]))["st"] == "open"}
     out = []
-    for s in signals:
-        e, t, d = s["edge"], s["ticker"], s["date"]
-        if e not in EDGES:
-            continue
-        r = book.trade(e, t, d)
+    for (e, t), (d, tag, r) in first.items():
         got = book.stock(t)
         if got is None or got[0][-1] != book.last:
+            print(f"::warning::edge_board: {t} has no bar for {book.last}; left off tonight's list")
             continue
         S, i, rule = got[1], len(got[0]) - 1, EDGES[e]
         a = S["am"][i] if rule["exit"] == "app" else S["aw"][i]
-        row = {"t": t, "e": e, "tag": s["tag"], "d": d, "c": _px(S["c"][i])}
+        row = {"t": t, "e": e, "tag": tag, "d": d, "c": _px(S["c"][i])}
         if r["st"] == "wait":
             lv = {"over": S["h"][i], "dip": S["l"][i], "undercut": undercut_line(S, i)}[rule["entry"]]
             if lv is None:
                 continue
-            row |= {"st": "wait", "lv": _px(lv), "left": rule["look"] - (len(got[0]) - 1 - got[0].index(d)), "gap": round(float(abs(lv - S["c"][i]) / a), 2) if a > 0 else None}
+            row |= {"st": "wait", "lv": _px(lv), "left": rule["look"] - (i - got[0].index(d)), "gap": round(float(abs(lv - S["c"][i]) / a), 2) if a > 0 else None}
             if rule["stop"] == "prior":
                 row["s"] = _px(S["l"][i])
-        elif r.get("fd") == book.last:
-            row |= {"st": "in", "lv": _px(r["e"]), "s": _px(r["s"]), "r": round(r["r"], 2), "x": int(r["x"] is not None)}
+            if (e, t) in held:
+                row["on"] = held[(e, t)]
         else:
-            continue
+            row |= {"st": "in", "lv": _px(r["e"]), "s": _px(r["s"]), "r": round(r["r"], 2), "x": int(r["x"] is not None)}
         out.append(row)
     return sorted(out, key=lambda r: (r["t"], r["e"]))
 
@@ -336,31 +364,23 @@ def settle(signals: list[dict], settled: dict, book: Book, stamp: str | None) ->
     return out
 
 
-def curve_at(curve: list[float], age: int) -> float:
-    return float(np.interp(age, MARK_AGES, curve))
-
-
-def usual_range(sample: list, ages: list[int]) -> list[float] | None:
-    """PURE. BAND percentiles of the average R of len(ages) backtest trades read at the live trades' ages."""
-    if not sample or not ages:
+def usual(window: dict | None, sessions: int) -> list[float] | None:
+    """PURE. [average, low, high] of the ten-year replay's records that were `sessions` long (knowledge/edge_board/backtest.json `window`)."""
+    if not window or sessions < 1:
         return None
-    A = np.array(sample, float)
-    col = [max(i for i, a in enumerate(MARK_AGES) if a <= x) for x in ages]
-    rng = np.random.default_rng(1)
-    tot = np.zeros(BAND_DRAWS)
-    for k in col:
-        tot += A[rng.integers(0, len(A), BAND_DRAWS), k]
-    return [round(float(v), 2) for v in np.percentile(tot / len(col), BAND)]
+    at = [w for w in WINDOWS if str(w) in window]
+    return [round(float(np.interp(sessions, at, [window[str(w)][k] for w in at])), 2) for k in range(3)] if at else None
 
 
 def scoreboard(signals: list[dict], settled: dict, book: Book, backtest: dict) -> tuple[dict, list[dict]]:
-    """PURE. ({edge: live counts and average R beside the backtest at the same ages}, the trades behind it, newest first)."""
+    """PURE. ({edge: live counts and average R beside ten-year records of the same length}, the trades behind it, newest first)."""
     bt = backtest.get("edges") or {}
-    cal = [d for d in (book.stock("SPY") or ([],))[0]]
+    start = min((s["date"] for s in signals), default=None)
+    sessions = sum(d > start for d in book.cal) if start else 0
     board, trades = {}, []
     for e in EDGES:
         n = {"sig": 0, "wait": 0, "none": 0, "open": 0, "closed": 0, "lost": 0}
-        rs, ages, wins = [], [], 0
+        rs, wins = [], 0
         for s in signals:
             if s["edge"] != e:
                 continue
@@ -382,16 +402,11 @@ def scoreboard(signals: list[dict], settled: dict, book: Book, backtest: dict) -
                 r = q["r"]
                 row = {"st": "open", "fd": q["fd"], "p": _px(q["e"]), "s": _px(q["s"]), "xd": None, "why": None}
             rs.append(r)
-            ages.append(max(0, sum(d > row["fd"] for d in cal)))
             trades.append({"e": e, "t": s["ticker"], "d": s["date"], **row, "r": round(r, 2)})
         b = bt.get(e) or {}
         one = b.get("one") or {}
-        out = {**n, "n": len(rs), "r": round(float(np.mean(rs)), 2) if rs else None, "win": round(wins / n["closed"], 2) if n["closed"] else None,
-               "bt": {"n": one.get("n"), "r": one.get("r"), "win": one.get("win"), "big": one.get("big")}}
-        if rs and b.get("curve"):
-            out["same_age"] = round(float(np.mean([curve_at(b["curve"], a) for a in ages])), 2)
-            out["usual"] = usual_range(b.get("sample"), ages)
-        board[e] = out
+        board[e] = {**n, "n": len(rs), "r": round(float(np.mean(rs)), 2) if rs else None, "win": round(wins / n["closed"], 2) if n["closed"] else None,
+                    "usual": usual(b.get("window"), sessions), "bt": {"n": one.get("n"), "r": one.get("r"), "win": one.get("win"), "years": b.get("years")}}
     trades.sort(key=lambda r: (r["fd"], r["t"], r["e"]), reverse=True)
     return board, trades
 
@@ -422,14 +437,16 @@ def build(radar: dict, bars: dict[str, pd.DataFrame], signals: list[dict], resul
     last = radar["dates"][-1]
     book = Book(bars, last)
     settled = {(r["edge"], r["ticker"], r["date"]): r for r in results}
-    fresh = new_signals(candidates(radar, stored), signals, settled, book, stamp)
+    cands = candidates(radar)
+    fresh = new_signals(cands, signals, settled, book, stamp, log_since(radar, stored))
     signals = signals + fresh
     done = settle(signals, settled, book, stamp)
     settled |= {(r["edge"], r["ticker"], r["date"]): r for r in done}
     board, trades = scoreboard(signals, settled, book, backtest)
     return {"schema": SCHEMA, "date": last, "generated_at": stamp, "from": min((s["date"] for s in signals), default=None), "small_n": SMALL_N,
             "edges": {e: {"name": v["name"], "entry": v["entry"]} for e, v in EDGES.items()},
-            "rows": tonight(signals, settled, book), "score": board, "trades": trades[:TRADES_KEPT],
+            "sessions": sum(d > min(s["date"] for s in signals) for d in book.cal) if signals else 0,
+            "rows": tonight(cands, signals, book), "score": board, "trades": trades[:TRADES_KEPT],
             "backtest": {k: backtest.get(k) for k in ("made", "from", "to")}}, fresh, done
 
 
@@ -448,7 +465,7 @@ def main(argv=None) -> int:
         return 0
     signals, results = read_csv(SIGNALS_CSV), read_csv(TRADES_CSV)
     over = {(r["edge"], r["ticker"], r["date"]) for r in results}
-    want = {"SPY"} | {c[1] for c in candidates(radar, stored)} | {s["ticker"] for s in signals if (s["edge"], s["ticker"], s["date"]) not in over}
+    want = {"SPY"} | {c[1] for c in candidates(radar)} | {s["ticker"] for s in signals if (s["edge"], s["ticker"], s["date"]) not in over}
     now = tr._now_et()
     bars = {t: tr.drop_unsettled(b, now) for t, b in tr.fetch_bars(sorted(want), cache_dir=args.bars_cache).items()}
     if "SPY" not in bars:
@@ -457,7 +474,7 @@ def main(argv=None) -> int:
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     board, fresh, done = build(radar, bars, signals, results, json.loads(BACKTEST_JSON.read_text()), stamp, stored)
     for e, b in board["score"].items():
-        print(f"{e:5s} signals {b['sig']:4d} waiting {b['wait']:3d} open {b['open']:3d} closed {b['closed']:3d} live R {b['r']} same-age backtest {b.get('same_age')} usual {b.get('usual')}")
+        print(f"{e:5s} signals {b['sig']:4d} waiting {b['wait']:3d} open {b['open']:3d} closed {b['closed']:3d} lost {b['lost']} live R {b['r']} usual [avg, low, high] {b['usual']}")
     print(f"edge board {last}: {len(board['rows'])} rows for {len({r['t'] for r in board['rows']})} names, {len(fresh)} new signals, {len(done)} settled")
     if args.dry_run:
         return 0

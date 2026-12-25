@@ -33,7 +33,7 @@ def test_section_on_today_and_a_tap_opens_the_lookup_card():
             wait_app_ready(page)
             page.click("[data-tab='today']")
             page.wait_for_selector("#today-edges .eb-group")
-            assert page.locator("#today-edges .eb-group").count() == 6
+            assert page.locator("#today-edges .eb-group").count() == 7
             page.click("#today-edges .eb-more[data-edge='em']")
             page.wait_for_selector("#today-edges .eb-more[data-edge='em'][aria-expanded='true']")
             assert page.locator("#today-edges .eb-group[data-edge='em'] .eb-name").count() == 8

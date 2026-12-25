@@ -4,8 +4,9 @@
 The studies' published R and the live log aren't like for like: studies sampled some lists weekly, counted overlapping
 trades, and averaged finished trades only, while a young live record is mostly open trades and quick stop-outs. This runs
 edge_board.trade(), the function that scores the live log, on every signal day of the leader study's price panel with the
-live rule of one trade per name and edge at a time, and keeps each trade's R at fixed ages (sessions since the fill). The
-nightly scoreboard then compares live trades with backtest trades of the same age.
+live rule of one trade per name and edge at a time. It also replays the live record itself: started fresh on an evening in
+the past, scored W sessions later, for every fifth evening and each length in edge_board.WINDOWS. The spread of those records
+is the scoreboard's usual range, so trades that cluster in the same weeks widen it as they widen the live one.
 
 Inputs   the leader studies' folder (LG_ROOT, default /mnt/project-files/leader-greens): panel/{o,h,l,c,v}.parquet (daily Yahoo
          bars, today's radar members, 2016-12-19 to 2026-12-18), next/edges/edge2_live_events.parquet (ex-leader triggers),
@@ -38,8 +39,8 @@ LG = Path(os.environ.get("LG_ROOT", "/mnt/project-files/leader-greens"))
 OUT = eb.BACKTEST_JSON
 FIRST = "2018-01-01"        # signals counted from here (a year of prices before it for RS)
 EM_FIRST = "2020-01-01"     # early leaders: the study's walk-forward years
-SAMPLE = 400                # trades kept per edge for the usual range
-SEED = 7
+STEP = 5                    # sessions between two record starts
+MIN_N = 5                   # a past record needs this many trades to count toward the range
 G: dict = {}
 
 
@@ -175,32 +176,53 @@ def leader_pullbacks(P, rs, ind_of) -> dict[str, list]:
     return out
 
 
-def run_symbol(a) -> list:
-    """All trades of one stock: [edge, tag, t, once (kept under one at a time), marks at MARK_AGES, final R, closed, hold]."""
+def run_symbol(a) -> tuple[list, dict]:
+    """All trades of one stock: [edge, tag, t, once (kept under one at a time), R, closed, hold], and per edge the sums and
+    counts of R of fresh records started at each G["starts"] and read WINDOWS sessions later."""
     j, sigs = a
-    P, end = G["P"], G["end"]
+    P, end, starts = G["P"], G["end"], G["starts"]
     S = eb.series(*(P[k][:, j] for k in "ohlc"))
-    out = []
+    out, recs = [], {}
     for edge, evs in sigs.items():
-        busy, fills = -1, set()
+        T = []                  # (signal session, first evening free again, fill, marks) of every signal
+        fills = set()
         for t, tag in sorted(set(evs)):
             r = eb.trade(S, edge, t, end)
-            if r["st"] in ("wait", "none"):
-                if t >= busy:     # a waiting signal blocks the name until the evening its window has passed
-                    busy = max(t + 1, min(end, t + eb.EDGES[edge]["look"]))
-                    out.append([edge, tag, t, True, None, None, False, None])
+            if "k" not in r:
+                T.append((t, max(t + 1, t + eb.EDGES[edge]["look"]), None, None))
+                out.append([edge, tag, t, False, None, False, None])
                 continue
-            once = t >= busy      # busy = the first evening with nothing waiting or open, as edge_board.new_signals()
-            if once:
-                busy = r["x"] if r["x"] is not None else end
-            if not once and r["k"] in fills:
-                continue
-            fills.add(r["k"])
             m = r["marks"]
-            closed = r["x"] is not None
-            at = [round(m[min(x, len(m) - 1)], 3) if closed or x < len(m) else None for x in eb.MARK_AGES]
-            out.append([edge, tag, t, once, at, r["r"], closed, len(m) - 1])
-    return out
+            T.append((t, r["x"] if r["x"] is not None else end + 1, r["k"], m))
+            out.append([edge, tag, t, False, r["r"] if r["k"] not in fills else None, r["x"] is not None, len(m) - 1])
+            fills.add(r["k"])
+        base = len(out) - len(T)
+        busy = -1
+        for i, (t, free, k, m) in enumerate(T):
+            if t >= busy:       # busy = the first evening with nothing waiting or open, as edge_board.new_signals()
+                busy = free
+                out[base + i][3] = True
+                if k is not None:
+                    out[base + i][4] = m[-1]
+        sums, cnts = np.zeros((len(starts), len(eb.WINDOWS))), np.zeros((len(starts), len(eb.WINDOWS)))
+        ts = np.array([x[0] for x in T])
+        for si, s0 in enumerate(starts):
+            busy = -1
+            for i in range(int(np.searchsorted(ts, s0)), len(T)):
+                t, free, k, m = T[i]
+                if t > s0 + eb.WINDOWS[-1]:
+                    break
+                if t < busy:
+                    continue
+                busy = free
+                if k is None:
+                    continue
+                for wi, w in enumerate(eb.WINDOWS):
+                    if s0 + w <= end and k <= s0 + w:
+                        sums[si, wi] += m[min(s0 + w - k, len(m) - 1)]
+                        cnts[si, wi] += 1
+        recs[edge] = (sums, cnts)
+    return out, recs
 
 
 def main():
@@ -242,45 +264,60 @@ def main():
     for e, v in sig.items():
         for t, j, tag in v:
             by.setdefault(j, {}).setdefault(e, []).append((t, tag))
-    G.update(P={k: P[k].to_numpy(float) for k in "ohlc"}, end=len(C) - 1)
+    first = int(np.searchsorted(C.index.values, np.datetime64(FIRST)))
+    starts = np.arange(first, len(C) - 1, STEP)
+    G.update(P={k: P[k].to_numpy(float) for k in "ohlc"}, end=len(C) - 1, starts=starts)
+    rows, tot = [], {e: [0.0, 0.0] for e in eb.EDGES}
     with Pool(4) as pool:
-        rows = [x for r in pool.imap_unordered(run_symbol, sorted(by.items()), chunksize=16) for x in r]
+        for r, recs in pool.imap(run_symbol, sorted(by.items()), chunksize=16):
+            rows += r
+            for e, (a, b) in recs.items():
+                tot[e][0], tot[e][1] = tot[e][0] + a, tot[e][1] + b
     yr = np.array([d.year for d in C.index])
-    rng = np.random.default_rng(SEED)
     res = {}
     for e in eb.EDGES:
         X = [r for r in rows if r[0] == e]
         sigs = sum(r[3] for r in X)
         tr_all = [r for r in X if r[4] is not None]
-        one = sorted((r for r in tr_all if r[3]), key=lambda r: (r[2], r[1], r[5]))
-        res[e] = {"all": stats(tr_all, yr), "one": stats(one, yr), "signals": sigs, "filled": round(len(one) / max(1, sigs), 3), **ages(one, rng)}
+        one = [r for r in tr_all if r[3]]
+        res[e] = {"all": stats(tr_all, yr), "one": stats(one, yr), "signals": sigs, "filled": round(len(one) / max(1, sigs), 3),
+                  "years": f"{EM_FIRST[:4] if e == 'em' else FIRST[:4]}–{C.index[-1]:%y}", "window": windows(*tot[e], first_start(starts, C, e))}
         a, o = res[e]["all"], res[e]["one"]
         print(f"{e:5s} every signal n {a['n']:6d} R {a['r']:+.2f} | one at a time n {o['n']:6d} R {o['r']:+.2f} win {o['win']:.2f} halves {o['h1']} / {o['h2']}")
         tags = sorted({r[1] for r in one}) if e in ("st_u", "st_b", "em", "lhg", "rl") else []
         res[e]["tags"] = {t: {k: stats([r for r in one if r[1] == t], yr)[k] for k in ("n", "r")} for t in tags}
     OUT.write_text(json.dumps({"made": time.strftime("%Y-%m-%d"), "from": FIRST, "em_from": EM_FIRST, "to": C.index[-1].strftime("%Y-%m-%d"),
-                               "mark_ages": list(eb.MARK_AGES), "edges": res}, separators=(",", ":")) + "\n")
+                               "windows": list(eb.WINDOWS), "edges": res}, separators=(",", ":")) + "\n")
     print(f"wrote {OUT} ({OUT.stat().st_size // 1024} KB) in {time.time() - t0:.0f}s")
 
 
 def stats(X: list, yr) -> dict:
-    r = np.array([x[5] for x in X], float)
+    r = np.array([x[4] for x in X], float)
     if not len(r):
         return {"n": 0, "r": None, "win": None, "aw": None, "al": None, "h1": None, "h2": None, "big": None, "hold": None}
     y = yr[[x[2] for x in X]]
     f = lambda v: None if not len(v) else round(float(v.mean()), 3)  # noqa: E731
     return {"n": len(r), "r": f(r), "win": f(r > 0), "aw": f(r[r > 0]), "al": f(r[r <= 0]), "h1": f(r[y < 2022]), "h2": f(r[y >= 2022]),
-            "big": f(r >= 10), "hold": int(np.median([x[7] for x in X]))}
+            "big": f(r >= 10), "hold": int(np.median([x[6] for x in X]))}
 
 
-def ages(X: list, rng) -> dict:
-    """Mean R at each age, and a random sample of trades' marks, both over trades old enough to have every age read."""
-    M = [x[4] for x in X if None not in x[4]]
-    A = np.array(M, float)
-    if not len(A):
-        return {"curve": None, "sample": []}
-    pick = rng.permutation(len(A))[:SAMPLE]
-    return {"curve": [round(float(v), 3) for v in A.mean(axis=0)], "sample": [[round(float(v), 2) for v in row] for row in A[pick]]}
+def first_start(starts, C, edge: str) -> int:
+    """Index of the first record start in the edge's own years."""
+    return int(np.searchsorted(C.index.values[starts], np.datetime64(EM_FIRST if edge == "em" else FIRST)))
+
+
+def windows(sums, cnts, lo: int) -> dict:
+    """{length: [average R over past records, low, high (eb.BAND), median trades]}, records with MIN_N+ trades."""
+    out = {}
+    for wi, w in enumerate(eb.WINDOWS):
+        if np.isscalar(sums):
+            break
+        a, n = sums[lo:, wi], cnts[lo:, wi]
+        ok = n >= MIN_N
+        if ok.sum() >= 40:
+            v = a[ok] / n[ok]
+            out[str(w)] = [round(float(x), 3) for x in (v.mean(), *np.percentile(v, eb.BAND))] + [int(np.median(n[ok]))]
+    return out
 
 
 if __name__ == "__main__":

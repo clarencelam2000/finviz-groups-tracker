@@ -31,16 +31,47 @@ Every signal counted, as the studies did. R = profit or loss divided by the firs
 | Industry take-off, top 3 | next prior-day-high break | −0.12R | −0.12R (687) | −0.12R (686), 16% won | −0.15 / −0.10 |
 
 They agree, so the live log is scored by the rules that made the published numbers. One trade at a time is lower where a
-stock stays on a list for days (early leaders, the Top 30 boxes): counting every evening counts the same big winner many
-times. An account can only hold it once, so that is the fair yardstick for a live record.
+stock stays on a list for days (early leaders, the Top 30 boxes, rested legs): counting every evening counts the same big
+winner many times. An account can only hold it once, so that is the fair yardstick for a live record. How each one ends, one
+trade at a time:
 
-## Why live trades are compared at the same age
+| Edge | Median sessions held | Won | Average winner | Average loser | Reached 10R+ |
+|---|---|---|---|---|---|
+| RS Top 30, best boxes: undercut | 2 | 12% | +14.35R | −1.08R | 4.1% |
+| RS Top 30, best boxes: break | 5 | 19% | +6.39R | −0.89R | 3.3% |
+| Early leaders | 2 | 18% | +8.94R | −1.09R | 4.2% |
+| Leader pullback, 3+ green flags | 1 | 32% | +4.77R | −1.01R | 2.9% |
+| Leader pullback, health +3 | 2 | 17% | +11.58R | −1.12R | 4.7% |
+| Rested leg | 2 | 16% | +17.93R | −1.14R | 5.8% |
+| Ex-leader back over the 200-day | 4 | 24% | +4.39R | −0.99R | 2.6% |
+| Off the RS Top 30, coming back | 2 | 23% | +3.82R | −0.90R | 2.0% |
+| Industry take-off, top 3 | 2 | 16% | +5.06R | −1.13R | 2.5% |
 
-These edges lose small and often and win rarely and big: 12–32% won, winners +5R to +18R. In the first weeks the losers
-have already been stopped out and the big winners are still small, so a young record always looks poor beside a ten-year
-average. The replay keeps each trade's R at 13 ages (0 to 250 sessions after the fill). The scoreboard reads the ten-year
-trades at the ages the live trades are now, and draws 4,000 sets of the same size for the "usually" range (the middle 80%).
-Under 30 trades it says the record is too young to judge.
+## Why live trades are compared with past records of the same length
+
+These edges lose small and often and win rarely and big, so a young record (quick stop-outs, winners still small) looks poor
+beside a finished ten-year average. The trades also come in clusters: a good month for leaders is good for all of them. So
+the replay starts a fresh live record on every fifth evening of the past, with the same one-trade-at-a-time rule, and reads
+its average R after 1 to 500 sessions. The scoreboard shows what records of tonight's length averaged and the range the
+middle 80% fell in. Under 30 trades it gives no verdict.
+
+What that range says about patience (R a trade, middle 80% of past records):
+
+| Edge | After 21 sessions | After 89 | After 250 |
+|---|---|---|---|
+| RS Top 30, best boxes: undercut | −0.97R to +1.60R | −0.75R to +2.51R | −0.65R to +2.27R |
+| RS Top 30, best boxes: break | −0.68R to +1.26R | −0.48R to +1.84R | −0.28R to +1.41R |
+| Early leaders | −0.64R to +1.35R | −0.53R to +1.64R | −0.38R to +1.68R |
+| Leader pullback, 3+ green flags | −0.55R to +2.54R | −0.27R to +2.12R | +0.15R to +1.67R |
+| Leader pullback, health +3 | −0.82R to +2.29R | −0.72R to +2.98R | −0.54R to +2.65R |
+| Rested leg | −1.17R to +3.09R | −1.11R to +4.36R | −0.82R to +4.45R |
+| Ex-leader back over the 200-day | −0.75R to +0.69R | −0.74R to +0.90R | −0.56R to +1.40R |
+| Off the RS Top 30, coming back | −0.55R to +0.70R | −0.31R to +0.87R | −0.20R to +0.70R |
+| Industry take-off, top 3 | −1.03R to +1.52R | −0.89R to +0.56R | −0.56R to +0.38R |
+
+Even after a year most of these can sit under zero without anything being broken. Only the 3+ green flag pullback was above zero
+in nine of ten one-year records. A first version drew random trades instead of whole stretches of time; the PR #725 review
+showed it called 51% of the early leaders' own past records "below usual", so it was replaced before release.
 
 ## Found along the way
 
@@ -50,7 +81,8 @@ prior-day-low stop they show +0.81R, but one trade (AXTI, +444R) makes it: −0.
 they rose 9.9% against 6.8% for the same industries' other names (`knowledge/edge_board/takeoffs_out.txt`). So the group is worth knowing and the tight-stop entry isn't the way
 in. They are logged and scored, and left off the entry list.
 
-**A stock on two lists did better on the pullback and early-leader entries** (a lead, not in the app as a result yet).
+**A stock on two lists did better on leader pullbacks** (a lead, not in the app as a result yet). Health +3 holds best: +1.34R
+without its best stock against +1.05R on one list. Early leaders mostly don't: +1.68R falls to +1.08R without WDC, against +1.00R.
 `knowledge/edge_board/overlap_out.txt`:
 
 | Entry | On one list | On two or more | Without its best stock | Ahead |
@@ -64,7 +96,7 @@ in. They are logged and scored, and left off the entry list.
 | Ex-leader back over the 200-day | +0.36R (954) | +0.02R (117) | −0.11R | 2 of 8 |
 
 Why it could be real: the lists read different things (relative strength, the group, the health of the pullback), and a
-stock being bought for more than one reason has more buyers under it on a dip. It helps on dips and early names and does
+stock being bought for more than one reason has more buyers under it on a dip. It helps on dips and does
 nothing on breakouts, which are crowded already. What holds it back: the Top 30 undercut gap flips after 2022 (+1.54R on one list,
 +1.31R on two), every signal is counted so neighbouring evenings overlap, and the 3+ flag line rests on 107 trades. Today's section
 names the stocks that are on more than one list and states no result. Next step: sprint EDGE-OVERLAP.
@@ -75,9 +107,11 @@ names the stocks that are on more than one list and states no result. Next step:
   Nightly lists log a name when nothing is waiting or open for that edge; dated signals (a 15% break, a 200-day close, a
   take-off) are caught up to the last stored board.
 - **Results** `data/themes/edge_trades.csv`: one row once a signal is over (closed, or its window passed with no entry).
-- Live from signals dated Dec 18, 2026, the panel's last day: nothing after it was seen by any study.
+- Live from Dec 24, 2026, the first evening the list was made; nothing is back-filled.
+- Tonight's list isn't limited by the log: a stock back on a list while its earlier live trade is open is shown, marked, and not logged twice.
 - The trade is read from the bars by date, not from logged prices, so a later split can't break it.
-- A name whose bars disappear is counted as lost, not dropped.
+- A stock with no new bar for 10 sessions (bought out, delisted) is settled at its last close. One whose bars vanish before
+  that is counted as lost and the scoreboard says so.
 
 ## Limits
 
@@ -101,6 +135,6 @@ Data: `/mnt/project-files/leader-greens/` in the quant-3 channel; how to refetch
 | Finding (plain words) | Result vs its baseline | Checks | Where it goes | Told the owner |
 |---|---|---|---|---|
 | All tested edges in one list with entry prices | each edge's own numbers | replay equals each study | Today → Live edges | this session's report |
-| Live results beside the backtest at the same age | 10-year replay, one trade at a time | engine tests against both study engines | Today → Live edges → Live record | this session's report |
+| Live results beside past records of the same length | 10-year replay, one trade at a time | engine tests against both study engines; range covers 80% of past records by construction | Today → Live edges → Live record | this session's report |
 | Industry take-off names lose on tight-stop entries | −0.12R; +0.81R at the close is one trade | four entries tried | Scoreboard line, not on the entry list; already on Themes → Ranks | this session's report |
-| Stocks on two lists did better on dips and early names | +1.68R vs +1.00R, +1.86R vs +1.05R | both halves on early leaders and health +3; without the best stock; not run: one trade at a time, dose, an account | Names shown on Today with no result; sprint EDGE-OVERLAP | this session's report |
+| Stocks on two lists did better on leader pullbacks | health +3 +1.86R vs +1.05R; +1.34R without its best stock | both halves; early leaders lean on one stock (+1.08R without WDC vs +1.00R); not run: one trade at a time, by number of lists, an account | Names shown on Today with no result; sprint EDGE-OVERLAP | this session's report |

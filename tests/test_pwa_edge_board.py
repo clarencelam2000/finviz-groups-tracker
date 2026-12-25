@@ -42,26 +42,26 @@ def _row(t, e, gap=0.2, **k):
 
 
 def _score(**k):
-    s = {"sig": 0, "wait": 0, "none": 0, "open": 0, "closed": 0, "lost": 0, "n": 0, "r": None, "win": None, "bt": {"n": 5000, "r": 0.74, "win": 0.18, "big": 0.04}}
+    s = {"sig": 0, "wait": 0, "none": 0, "open": 0, "closed": 0, "lost": 0, "n": 0, "r": None, "win": None, "usual": None, "bt": {"n": 5000, "r": 0.74, "win": 0.18, "years": "2020–26"}}
     return {**s, **k}
 
 
 BOARD = {
-    "schema": eb.SCHEMA, "date": "2026-12-24", "from": "2026-12-18", "small_n": eb.SMALL_N,
+    "schema": eb.SCHEMA, "date": "2026-12-24", "from": "2026-12-18", "sessions": 4, "small_n": eb.SMALL_N,
     "edges": {e: {"name": v["name"], "entry": v["entry"]} for e, v in eb.EDGES.items()},
     "rows": [_row(f"EM{k}", "em", gap=0.9 - k / 10) for k in range(8)]
-    + [_row("BOX", "st_b", tag="lead10|with", s=9.8), _row("BOX", "st_u", tag="lead10|with", lv=9.9), _row("BOX", "lh3", tag="3", lv=9.9),
+    + [_row("ONN", "rl", on="2026-12-21"), _row("BOX", "st_b", tag="lead10|with", s=9.8), _row("BOX", "st_u", tag="lead10|with", lv=9.9), _row("BOX", "lh3", tag="3", lv=9.9),
        _row("RCL", "rc", st="in", lv=10.0, s=9.7, r=-0.1, x=0, tag="e9", gap=None), _row("TOP", "gs", tag="Some Industry"),
        _row("<b>X", "fl", tag="ma200", d="2026-12-22", s=9.9)],
-    "score": {e: _score() for e in eb.EDGES} | {"em": _score(sig=9, wait=8, open=1, n=1, r=0.4, same_age=0.25, usual=[-1.0, 1.6])},
+    "score": {e: _score() for e in eb.EDGES} | {"em": _score(sig=11, wait=8, open=1, lost=2, n=1, r=0.4, usual=[0.25, -1.0, 1.6])},
     "trades": [{"e": "em", "t": "OLD", "d": "2026-12-21", "st": "open", "fd": "2026-12-22", "p": 9.0, "s": 8.5, "xd": None, "why": None, "r": 0.4}],
 }
 BANNED = re.compile(r"\b(sell|skip|avoid|hold off|size down|fewer shares|reduce|don't chase|chase|wait for|buy now)\b", re.I)
 COLOURS = re.compile(r"\b(text|bg|border)-(emerald|green|rose|red)-\d")
 
 
-def _html(open_=None, behind=False, board=BOARD):
-    return _js("edgeBoardHtml", board, open_ or {}, "2026-12-28", behind)
+def _html(open_=None, behind=False, board=BOARD, qqq=None):
+    return _js("edgeBoardHtml", board, open_ or {}, "2026-12-28", behind, qqq)
 
 
 def _text(h):
@@ -70,8 +70,8 @@ def _text(h):
 
 def test_groups_names_and_prices():
     h, t = _html(), _text(_html())
-    assert "Live edges for Mon, Dec 28" in t and "11 stocks with a tested entry" in t
-    assert re.findall(r'eb-group[^>]*data-edge="(\w+)"', h) == ["st_u", "lh3", "em", "st_b", "fl", "rc"], "best-tested first; take-offs aren't listed"
+    assert "Live edges for Mon, Dec 28" in t and "11 stocks with a tested entry still ahead, 1 whose entry came last session" in t
+    assert re.findall(r'eb-group[^>]*data-edge="(\w+)"', h) == ["rl", "st_u", "lh3", "em", "st_b", "fl", "rc"], "best-tested first; take-offs aren't listed"
     assert "TOP" not in t.split("Live record")[0]
     em = h.split('eb-group mt-2 pt-2 border-t border-slate-700/60" data-edge="em">')[1].split("eb-more")[0]
     assert re.findall(r'data-sym="(\w+)"', em) == ["EM7", "EM6", "EM5", "EM4", "EM3", "EM2"], "nearest first, six shown"
@@ -82,9 +82,10 @@ def test_groups_names_and_prices():
 
 
 def test_an_open_list_shows_distance_stop_and_the_other_list():
-    t = _text(_html({"em": True, "st_b": True, "fl": True}))
+    t = _text(_html({"em": True, "st_b": True, "fl": True, "rl": True}))
     assert "0.2 ATR away" in t and "Close the list" in t and all(f"EM{k}" in t for k in range(8))
     assert "over $10.50, stop $9.80" in t and "also Leader pullback" in t and "since Dec 22" in t
+    assert "live trade open since Dec 21" in t
 
 
 def test_numbers_are_the_ones_on_each_edges_card():
@@ -112,13 +113,13 @@ def test_cards_named_for_a_tap_exist():
 
 def test_live_record_compares_at_the_same_age_and_says_when_its_too_young():
     t = _text(_html())
-    assert "9 signals, 1 trade since Dec 18" in t and "+0.40R a trade over 1 (1 open), 8 waiting for an entry" in t
-    assert "Backtest at this age +0.25R, usually −1.00R to +1.60R" in t and "Under 30 trades is too few to judge" in t
+    assert "11 signals, 1 trade since Dec 18" in t and "+0.40R a trade over 1 (1 open), 8 waiting for an entry, 2 with no prices any more, left out" in t
+    assert "Past records 4 sessions old averaged +0.25R, usually −1.00R to +1.60R." in t and "2020–26 +0.74R" in t and "Under 30 trades is too few to judge" in t
     assert "OLD Early leader, in Dec 22 at $9.00" in t and "usual range." not in t
-    big = {"n": 40, "sig": 40, "open": 0, "wait": 0, "same_age": 0.3, "usual": [-0.2, 0.9]}
-    assert _js("ebScoreText", {**big, "r": 1.2}, 30)["read"].endswith("Above its usual range.")
-    assert _js("ebScoreText", {**big, "r": -0.5}, 30)["read"].endswith("Below its usual range.")
-    assert _js("ebScoreText", {**big, "r": 0.1}, 30)["read"].endswith("Inside its usual range.")
+    big = {"n": 40, "sig": 40, "open": 0, "wait": 0, "usual": [0.3, -0.2, 0.9]}
+    assert _js("ebScoreText", {**big, "r": 1.2}, 30, 90)["read"].endswith("Above its usual range.")
+    assert _js("ebScoreText", {**big, "r": -0.5}, 30, 90)["read"].endswith("Below its usual range.")
+    assert _js("ebScoreText", {**big, "r": 0.1}, 30, 90)["read"].endswith("Inside its usual range.")
 
 
 def test_facts_only_and_neutral_colours():
@@ -126,15 +127,24 @@ def test_facts_only_and_neutral_colours():
     assert not BANNED.search(_text(h)) and not COLOURS.search(h) and "—" not in _text(h)
 
 
+def test_the_tape_line_reads_each_studys_own_split():
+    E, S = _js("LEADER_EDGES"), _js("LEADER_HEALTH_SCORE")
+    down, up = _text(_html(qqq=False)), _text(_html(qqq=True))
+    f = E["em"]["e"]["pdh"]["flag"]
+    assert f"QQQ is under its 200-day: there +{f['down']:.2f}R , over it +{f['up']:.2f}R." in down
+    assert f"QQQ is over its 200-day: there +{S['tape']['up']['r3']:.2f}R , under it +{S['tape']['down']['r3']:.2f}R." in up
+    assert "its 200-day: there" not in _text(_html()), "no market read, no line"
+
+
 def test_empty_or_unknown_board():
-    assert _js("edgeBoardHtml", {"schema": 0}, {}, "2026-12-28", False) == "" and _js("ebData", False) is None
+    assert _js("edgeBoardHtml", {"schema": 0}, {}, "2026-12-28", False) == "" and _js("ebData", False) is None and _js("ebData", {**BOARD, "edges": None}) is None
     assert "No stock has a tested entry tonight." in _text(_html(board={**BOARD, "rows": []}))
 
 
 def test_deck_has_each_name_once_with_its_entry_line():
     d = _js("edgeDeck", BOARD)
-    assert [x["ticker"] for x in d][:2] == ["BOX", "EM7"] and len(d) == 11
-    assert d[0]["levels"] == [{"p": 9.9, "label": "Dip line", "cls": "text-slate-200"}]
+    assert [x["ticker"] for x in d][:2] == ["ONN", "BOX"] and len(d) == 12
+    assert d[1]["levels"] == [{"p": 9.9, "label": "Dip line", "cls": "text-slate-200"}]
 
 
 def test_todays_real_board_renders():
