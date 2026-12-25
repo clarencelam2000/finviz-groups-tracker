@@ -19272,6 +19272,7 @@
           <div class="flex items-center justify-between gap-2"><span class="text-sm font-semibold text-slate-100">Live edges for ${_ebWeekday(next)} ${guideInfoBtn('live_edges')}</span><span class="text-[0.6rem] text-slate-500 whitespace-nowrap">${_rlDay(b.date)} close</span></div>
           ${behind ? `<div class="eb-behind text-[0.65rem] text-amber-300 mt-1">Prices end ${_rlDay(b.date)}, behind the newest group data.</div>` : ''}
           <div class="text-[0.65rem] text-slate-400 mt-0.5">${names.size ? `${ahead} stock${ahead === 1 ? '' : 's'} with a tested entry still ahead${names.size > ahead ? `, ${names.size - ahead} whose entry came last session` : ''}. Best-tested edge first, nearest entry on top. Tap one for its card.` : 'No stock has a tested entry tonight.'}</div>
+          ${ids.length ? '<div class="eb-high text-[0.65rem] text-slate-300 leading-snug mt-0.5">Read every tested R here as too high, perhaps double: the tests used today\'s stocks, so ones that later sank are missing.</div>' : ''}
           ${two.length ? `<div class="eb-two text-[0.65rem] text-slate-300 mt-0.5">On more than one list: ${two.map(escapeHtml).join(', ')}</div>` : ''}
           ${ids.map(group).join('')}
           ${names.size ? `<button class="eb-flip text-[0.7rem] text-sky-400 min-h-[44px]">▶ Flip ${names.size} chart${names.size === 1 ? '' : 's'}</button>` : ''}

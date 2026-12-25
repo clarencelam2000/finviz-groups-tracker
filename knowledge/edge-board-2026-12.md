@@ -119,6 +119,14 @@ Today's member lists, so stocks that died are missing from the ten years (every 
 cuts were fitted on 2018–25. Rested legs come from the Lab's saved trades, and the card's own quiet / heavy split isn't scored apart.
 Fills are at the tested price with 0.02 ATR of slippage; a real fill on a gap can be worse.
 
+## The R levels read too high (added after the dated-universe check, 2026-12-25)
+
+Every backtest on this board draws on the names in today's radar, so stocks that were leaders then and later sank are missing. The
+early-leaders holding study (pull request 727, `knowledge/early-leaders-hold-2026-12.md`) rebuilt the universe as it was on each date
+and found plain Top 30 results 1.5 to 2.5 times too high, and early leaders +0.80R where the card says +0.99R. The section says so in
+one line, and a live record under its "usual range" is partly this, not only a fading edge. Ranking one edge over another is hit less
+than the level. The rerun on dated names is that study's follow-up; when it lands, `backtest.json` is rebuilt from it and the line goes.
+
 ## Rerun
 
 ```
