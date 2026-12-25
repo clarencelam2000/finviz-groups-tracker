@@ -1,0 +1,9 @@
+universe,side,names_a_quarter,a_year,e1,e2,quarter_mean,quarter_median,fell_30,vanished
+every US stock,clean growth,132.1,21.19,24.54,17.75,3.44,0.6,6.91,1.2
+every US stock,rest,1472.0,8.89,13.41,4.33,2.71,1.51,5.03,0.97
+still trading (our panel),clean growth,92.0,27.23,31.34,23.05,4.6,1.72,6.07,0.08
+still trading (our panel),rest,1024.0,12.55,16.55,8.49,3.63,2.47,3.74,0.06
+gone from our panel,clean growth,40.1,6.7,13.53,-0.06,0.79,-0.41,8.82,3.77
+gone from our panel,rest,448.0,0.67,7.86,-6.37,0.61,0.0,7.98,3.06
+QQQ,index fund,1.0,19.37,27.15,13.95,5.18,4.75,0.0,
+SPY,index fund,1.0,13.41,16.27,10.48,3.53,5.43,0.0,
