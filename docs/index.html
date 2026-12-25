@@ -215,8 +215,8 @@
       <div id="today-watch"></div>
       <div id="today-week"></div>
       <div id="today-since-last"></div>
-      <div id="market-tape" class="mb-3"></div>
       <div id="today-edges"></div>
+      <div id="market-tape" class="mb-3"></div>
       <div id="today-stack"></div>
       <div id="today-billboard"></div>
       <div id="today-market-state"></div>
@@ -19185,7 +19185,7 @@
     // card (LEADER_EDGES, LEADER_HEALTH_*, RESTED_HISTORY, STACK_GRID, RECLAIM_HISTORY); the scoreboard's come from the file
     // (knowledge/edge_board/backtest.json). Tested results only: no size, skip or wait words (CLAUDE.md § The app shows facts).
     const EB_SCHEMA = 1;
-    const EB_SHOWN = 3;          // rows per edge before "Show all"
+    const EB_SHOWN = 6;          // names per edge shown as chips while its list is closed
     const EB_TRADES_SHOWN = 12;  // newest live trades listed under the scoreboard
     const EB_FAMILY = { st_u: 'st', st_b: 'st', lhg: 'lh', lh3: 'lh' };   // edges that read the same thing count as one list
     const EB_SHORT = { rl: 'Rested leg', st_u: 'RS Top 30', st_b: 'RS Top 30', lh3: 'Leader pullback', lhg: 'Leader pullback', em: 'Early leader', fl: 'Ex-leader', rc: 'Off the Top 30', gs: 'Industry take-off' };
@@ -19237,7 +19237,7 @@
       const fam = e => EB_FAMILY[e] || e;
       return [...new Set(b.rows.filter(x => x.t === r.t && x.e !== 'gs' && fam(x.e) !== fam(r.e)).map(x => EB_SHORT[x.e]))];
     }
-    // Pure: Today's card. open = {edge id: true} for groups shown whole; next = the next session's date.
+    // Pure: Today's card. open = {edge id: true} for lists opened to rows with distances and stops; next = the next session's date.
     function edgeBoardHtml(d, open, next, behind) {
       const b = ebData(d);
       if (!b) return '';
@@ -19251,14 +19251,15 @@
             <div class="flex items-baseline justify-between gap-2 text-xs"><span class="text-slate-100"><b>${escapeHtml(r.t)}</b> <span class="text-slate-300">${ebEntryText({ ...r, fd: b.date }, b.edges[id].entry)}</span></span><span class="text-[0.65rem] text-slate-400 whitespace-nowrap">${right}</span></div>
             ${sub || !fresh ? `<div class="text-[0.65rem] text-slate-400 leading-snug mt-0.5">${escapeHtml(sub)}${fresh ? '' : `${sub ? ' · ' : ''}since ${_rlDay(r.d)}`}</div>` : ''}</button>`;
       };
+      const chip = (id, r) => `<button class="eb-name tap inline-flex items-center gap-1 text-[0.7rem] px-2 py-1 rounded-full border border-slate-600 bg-slate-900/40 text-slate-300" data-sym="${escapeHtml(r.t)}" data-edge="${id}"><b class="text-slate-100">${escapeHtml(r.t)}</b> ${r.st === 'wait' ? (b.edges[id].entry === 'over' ? 'over' : 'under') : 'in at'} ${_rlPx(r.lv)}</button>`;
       const group = id => {
-        const rows = ebRows(b, id), all = open && open[id], shown = all ? rows : rows.slice(0, EB_SHOWN);
-        return `<div class="eb-group mt-2.5" data-edge="${id}">
+        const rows = ebRows(b, id), all = open && open[id], more = rows.length - EB_SHOWN;
+        return `<div class="eb-group mt-2 pt-2 border-t border-slate-700/60" data-edge="${id}">
             <div class="flex items-baseline justify-between gap-2"><span class="text-[0.7rem] font-semibold text-slate-200">${G[id].h}</span><span class="text-[0.65rem] text-slate-400">${rows.length}</span></div>
             <div class="eb-res text-[0.65rem] text-slate-300 leading-snug mt-0.5">${G[id].res}</div>
             <div class="eb-how text-[0.65rem] text-slate-500 leading-snug mt-0.5">Tested entry: ${G[id].how}</div>
-            <div class="space-y-1 mt-1">${shown.map(r => row(id, r)).join('')}</div>
-            ${rows.length > EB_SHOWN ? `<button class="eb-more w-full text-[0.65rem] text-sky-400 min-h-[44px]" data-edge="${id}">${all ? 'Show fewer' : `Show all ${rows.length}`}</button>` : ''}
+            ${all ? `<div class="space-y-1 mt-1">${rows.map(r => row(id, r)).join('')}</div>` : `<div class="flex flex-wrap gap-1 mt-1.5">${rows.slice(0, EB_SHOWN).map(r => chip(id, r)).join('')}</div>`}
+            <button class="eb-more block text-[0.65rem] text-sky-400 min-h-[44px]" data-edge="${id}" aria-expanded="${!!all}">${all ? 'Close the list' : `${more > 0 ? `${more} more, ` : ''}distances and stops`}</button>
           </div>`;
       };
       return `<div class="today-edges rounded-xl bg-slate-800 border border-slate-600 px-3 py-2 mb-3">

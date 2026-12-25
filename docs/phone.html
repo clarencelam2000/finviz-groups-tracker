@@ -1,1 +1,4 @@
-<!DOCTYPE html><meta charset=utf-8><title>phone</title><body style="margin:0;background:#888;display:flex;gap:12px"><iframe id=f src="index.html#today" style="width:390px;height:900px;border:0;background:#000"></iframe></body>
+<!DOCTYPE html><meta charset=utf-8><title>phone</title><body style="margin:0;background:#888;display:flex;gap:10px"><script>
+const q=new URLSearchParams(location.search),sel=q.get('sel')||'#today-edges',n=+(q.get('n')||4),click=(q.get('click')||'').split('|').filter(Boolean),tab=q.get('tab')||'today';
+for(let k=0;k<n;k++){const f=document.createElement('iframe');f.style='width:405px;height:940px;border:0;background:#000;flex:none';f.src='index.html#'+tab;f.onload=()=>{let t=0;const go=()=>{const d=f.contentDocument,e=d.querySelector(sel);if((!e||!e.innerHTML)&&t++<60)return setTimeout(go,300);click.forEach(c=>d.querySelectorAll(c).forEach(x=>x.click()));setTimeout(()=>{const y=d.querySelector(sel).getBoundingClientRect().top+f.contentWindow.scrollY-115;f.contentWindow.scrollTo(0,y+k*800)},1500)};setTimeout(go,1500)};document.body.appendChild(f)}
+</script></body>
