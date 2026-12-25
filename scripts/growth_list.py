@@ -5,20 +5,22 @@ Stocks whose sales grow fast without new shares, in two groups. Study: knowledge
 worth $1B+ on the day, 2011-2026. Every cut-off is OURS.
 
   fast growth      sales up MIN_GROWTH (25) % or more on the year in each of the last two reported quarters
-  few new shares   diluted share count up less than MAX_NEW_SHARES (10) % in the year
-  k = "lead"       RS 90+. The next break of a prior day's high made +0.64R a trade, other RS 90+ stocks +0.41R
+  few new shares   share count up less than MAX_NEW_SHARES (10) % in the year: the basic count, shares really out there; the diluted one (which
+                   also jumps when a company turns profitable) only where a filing has no basic count
+  k = "lead"       RS 90+ in a strong industry (200-day trend rank 0.7 up to 0.9, radar `group_slope`). The next break of a prior day's high made
+                   +1.45R a trade, other RS 90+ stocks there +0.57R; a few big winners made much of it
+  k = "else"       RS 90+ in any other industry, where growers did no better than other RS 90+ stocks
   k = "quiet"      the early-leaders universe (scripts/leader_edges.py em_eligible: $20M+ a day, $5+, RS 40-89, no RS 90 in 63 sessions)
-                   with 0-3 of its six points. Doubled within a year 4.6% of the time, other quiet stocks 1.8%; breaks bought while still
-                   quiet did no better than other quiet stocks' (+0.24R, +0.31R), so this group is watched, not traded
-  s = 1            its industry's 200-day trend ranks 0.7 up to 0.9 (radar `group_slope`): with RS 90+ the break made +1.38R
-
-  `diluted`        the same sales growth with MAX_NEW_SHARES (10) % or more new shares in the year (DILUTION-FLAG), any stock of the radar: shown as a
-                   fact with its tested results on Lookup, Picks and Today. RS 90+ breaks of these made +0.05R a trade, others +0.41R
+                   with 0-3 of its six points. Doubled within a year 4.6% of the time, other quiet stocks 1.8%: a list to watch
+  `issuers`        the same sales growth with the share count up MAX_NEW_SHARES % or more, any stock of the radar (DILUTION-FLAG): fell 40%+ within
+                   a year 27.5% of the time, other stocks 12.4%; RS 90+ breaks +0.17R, others +0.50R
+Numbers: scripts/leader_greens/fundamentals/filed.py, the rules read on the day each report was filed, as here.
 
 Two logs, written the evening a name is first seen and never rewritten:
   data/themes/growth_names.csv     every quiet name; growth_year.csv gets its result a year later
-  data/themes/growth_signals.csv / growth_trades.csv   the tested trade of the RS 90+ names (next break of a prior day's high within 20
-                                   sessions, stop 0.1 ATR under that day's low, out on a close under the 50-day), scored by edge_board.py's engine
+  data/themes/growth_signals.csv / growth_trades.csv   the tested trade (next break of a prior day's high within 20 sessions, stop 0.1 ATR under
+                                   that day's low, out on a close under the 50-day) of the RS 90+ names, scored by edge_board.py's engine:
+                                   edge gr = "lead", go = "else", gi = issuers
 Writes data/themes/growth_list.json (DERIVED): tonight's names, both live records.
 
   python3 scripts/growth_list.py --bars-cache /tmp/bars2y            # nightly (theme_breadth.yml, after the radar)
@@ -58,42 +60,46 @@ STRONG = (0.7, 0.9)
 LEAD_RS = 90
 STALE_DAYS = 200           # a report older than this is not used
 YEAR = 252                 # sessions a name is followed; it can be logged again after that
-EDGE = "gr"
-TRADE = dict(name="Sales growers at RS 90+", entry="over", look=20, stop="day01", exit="s50", study="leader-fundamentals-2026-12.md")
+EDGE_OF = {"lead": "gr", "else": "go", "issuer": "gi"}
+TRADE = dict(name="Sales growers", entry="over", look=20, stop="day01", exit="s50", study="leader-fundamentals-2026-12.md")
 NAME_COLS = ["date", "ticker", "close", "rs", "points", "g0", "g1", "sh", "industry", "rank", "logged_at"]
 YEAR_COLS = ["date", "ticker", "ret", "high", "middle", "spy", "settled_at"]
 
 
+def new_shares(f: list) -> float | None:
+    """PURE. Share count change over the year, %: basic where the filing has it, else diluted."""
+    return f[6] if f[6] is not None else f[4]
+
+
 def sales_up(f: list, today: str) -> bool:
-    """PURE. f = a growth_facts row [end, filed, g0, g1, sh, first]: fast sales growth on a report that isn't stale, with a share count to
-    judge it by. A report SEC took in after its close carries the next business day's date, so `filed` can be after `today`; the reader only
-    ever sees public ones."""
-    _, filed, g0, g1, sh, _ = f
-    if None in (g0, g1, sh) or (date.fromisoformat(today) - date.fromisoformat(filed)).days > STALE_DAYS:
+    """PURE. f = a growth_facts row [end, filed, g0, g1, sh, first, bs]: fast sales growth on a report that isn't stale, with a share count
+    to judge it by. A report SEC took in after its close carries the next business day's date, so `filed` can be after `today`; the reader
+    only ever sees public ones."""
+    if None in (f[2], f[3], new_shares(f)) or (date.fromisoformat(today) - date.fromisoformat(f[1])).days > STALE_DAYS:
         return False
-    return g0 >= MIN_GROWTH and g1 >= MIN_GROWTH
+    return f[2] >= MIN_GROWTH and f[3] >= MIN_GROWTH
 
 
 def is_grower(f: list, today: str) -> bool:
     """PURE. Fast sales growth with few new shares."""
-    return sales_up(f, today) and f[4] < MAX_NEW_SHARES
+    return sales_up(f, today) and new_shares(f) < MAX_NEW_SHARES
 
 
-def diluted(C, V, RS, facts: dict, today: str) -> dict:
+def issuers(C, V, RS, facts: dict, today: str) -> dict:
     """PURE. {ticker: its numbers} for every radar stock whose fast sales growth came with new shares. rs = tonight's rating; liq = 1 when it
-    trades enough for the lists here."""
+    trades as much as the tested stocks did."""
     out = {}
     dv = (C * V).tail(50).mean()
     for t in sorted(facts):
         f = facts[t]
-        if t in C.columns and sales_up(f, today) and f[4] >= MAX_NEW_SHARES:
+        if t in C.columns and sales_up(f, today) and new_shares(f) >= MAX_NEW_SHARES:
             c, rs = C[t].iloc[-1], RS[t].iloc[-1]
-            out[t] = {"g0": f[2], "g1": f[3], "sh": f[4], "end": f[0], "filed": f[1], "rs": int(rs) if np.isfinite(rs) else None, "liq": int(dv[t] >= le.EM_LIQ_DV and c >= le.EM_LIQ_PX)}
+            out[t] = {"g0": f[2], "g1": f[3], "sh": new_shares(f), "end": f[0], "filed": f[1], "rs": int(rs) if np.isfinite(rs) else None, "liq": int(dv[t] >= le.EM_LIQ_DV and c >= le.EM_LIQ_PX)}
     return out
 
 
 def tonight(C, V, H, RS, spy, industry_of: dict, ranks: dict, facts: dict, ciks: dict, today: str) -> tuple[list[dict], dict]:
-    """PURE. (the list: RS 90+ names in strong industries, the other RS 90+ names, then the quiet ones; counts). Frames are sessions x Yahoo
+    """PURE. (the list: RS 90+ names in strong industries, the quiet ones, then the other RS 90+ names; counts). Frames are sessions x Yahoo
     symbols, last row = tonight. Two share classes of one company count once: the one that trades more."""
     groups = le._groups(list(C.columns), industry_of)
     R, last_rs = RS.to_numpy(float), RS.iloc[-1].to_numpy(float)
@@ -108,8 +114,9 @@ def tonight(C, V, H, RS, spy, industry_of: dict, ranks: dict, facts: dict, ciks:
         n["growers"] += 1
         j, f, ind = C.columns.get_loc(t), facts[t], industry_of.get(t)
         c, v, k, pts = C.iloc[:, j].to_numpy(float), V.iloc[:, j].to_numpy(float), None, None
+        rank, h = (ranks.get(ind) or [None, None])[1], H.iloc[-1, j]
         if last_rs[j] >= LEAD_RS and dv[t] >= le.EM_LIQ_DV:
-            k = "lead"
+            k = "lead" if rank is not None and STRONG[0] <= rank < STRONG[1] else "else"
         elif le.em_eligible(c, v, R[:, j]):
             peers = [p for p in groups.get(ind, []) if p != j]
             pts = le.em_signal(c, v, R[:, j], spy, last_rs[peers] if peers else [])["points"]
@@ -119,10 +126,9 @@ def tonight(C, V, H, RS, spy, industry_of: dict, ranks: dict, facts: dict, ciks:
                 n["early"] += 1
         if k is None:
             continue
-        rank, h = (ranks.get(ind) or [None, None])[1], H.iloc[-1, j]
         out.append({"t": t, "k": k, "c": eb._px(c[-1]), "h": eb._px(h) if np.isfinite(h) else None, "rs": int(last_rs[j]), "p": pts, "ind": ind, "rk": rank,
-                    "s": int(rank is not None and STRONG[0] <= rank < STRONG[1]), "g0": f[2], "g1": f[3], "sh": f[4], "end": f[0], "filed": f[1], "first": f[5]})
-    out.sort(key=lambda r: (r["k"] != "lead", -r["s"] if r["k"] == "lead" else 0, -r["rs"], r["t"]))
+                    "g0": f[2], "g1": f[3], "sh": new_shares(f), "end": f[0], "filed": f[1], "first": f[5]})
+    out.sort(key=lambda r: (["lead", "quiet", "else"].index(r["k"]), -r["rs"], r["t"]))
     return out, n
 
 
@@ -174,20 +180,23 @@ def follow(logged: list[dict], done: dict, C, H, spy, liquid) -> tuple[dict, lis
             "doubled": int((d.high >= 1).sum())}, settled
 
 
-def trade_log(items: list[dict], signals: list[dict], results: list[dict], bars: dict, last: str, stamp: str | None) -> tuple[dict, list[dict], list[dict], list[dict]]:
-    """PURE. (scores, newest trades, signals to append, results to append) for the tested trade of the RS 90+ names, run by
-    edge_board.py's engine with our edge added for the time of the call (its own list, and Today's Live edges, stay as they are)."""
-    eb.EDGES[EDGE] = TRADE
+def trade_log(names: dict, signals: list[dict], results: list[dict], bars: dict, last: str, stamp: str | None) -> tuple[dict, list[dict], list[dict], list[dict]]:
+    """PURE. ({kind: score}, newest trades, signals to append, results to append) for the tested trade of the RS 90+ names; names = {kind:
+    tickers}, kinds as EDGE_OF. Run by edge_board.py's engine with our edges added for the time of the call (its own list, and Today's Live
+    edges, stay as they are)."""
+    eb.EDGES.update({e: TRADE for e in EDGE_OF.values()})
     try:
         book = eb.Book(bars, last)
         settled = {(r["edge"], r["ticker"], r["date"]): r for r in results}
-        sig = eb.new_signals([(EDGE, r["t"], last, "strong" if r["s"] else "other") for r in items if r["k"] == "lead"], signals, settled, book, stamp, last)
+        sig = eb.new_signals([(EDGE_OF[k], t, last, k) for k, ts in names.items() for t in ts], signals, settled, book, stamp, last)
         signals = signals + sig
         closed = eb.settle(signals, settled, book, stamp)
         board, trades = eb.scoreboard(signals, settled | {(r["edge"], r["ticker"], r["date"]): r for r in closed}, book, {})
-        return {k: board[EDGE][k] for k in ("sig", "wait", "none", "open", "closed", "lost", "n", "r", "win")}, trades[:12], sig, closed
+        keep = ("sig", "wait", "none", "open", "closed", "lost", "n", "r", "win")
+        return {k: {x: board[e][x] for x in keep} for k, e in EDGE_OF.items()}, trades[:12], sig, closed
     finally:
-        del eb.EDGES[EDGE]
+        for e in EDGE_OF.values():
+            del eb.EDGES[e]
 
 
 def main(argv=None) -> int:
@@ -241,7 +250,7 @@ def main(argv=None) -> int:
     facts = {tr.yahoo_symbol(t): v for t, v in facts_file["names"].items()}
     ciks = {tr.yahoo_symbol(t): v[0] for t, v in json.loads(COMPANIES_JSON.read_text()).items()}
     items, n = tonight(Cf, V, H, RS, sp.to_numpy(float), ind, ranks, facts, ciks, last)
-    shares = diluted(Cf, V, RS, facts, last)
+    shares = issuers(Cf, V, RS, facts, last)
     liquid = ((Cf * V).rolling(50, min_periods=50).mean() >= le.EM_LIQ_DV) & (C >= le.EM_LIQ_PX)
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     quiet = [r for r in items if r["k"] == "quiet"]
@@ -250,17 +259,17 @@ def main(argv=None) -> int:
     path, year = follow(logged, done, Ca, Ha, sp, liquid)
     if path["gone"]:
         print(f"::warning::growth_list: {path['gone']} logged names have no prices any more; the live record counts them as gone")
-    score, trades, sig, closed = trade_log(items, signals, results, {**bars, "SPY": spy}, last, stamp)
+    rs90 = {k: [r["t"] for r in items if r["k"] == k] for k in ("lead", "else")} | {"issuer": [t for t, r in shares.items() if (r["rs"] or 0) >= LEAD_RS and r["liq"]]}
+    score, trades, sig, closed = trade_log(rs90, signals, results, {**bars, "SPY": spy}, last, stamp)
     on = {}
     for r in logged:
         on[r["ticker"]] = max(on.get(r["ticker"], ""), r["date"])
     for r in quiet:
         r["on"] = on.get(r["t"])
-    lead = [r for r in items if r["k"] == "lead"]
     out = {"schema": SCHEMA, "date": last, "generated_at": stamp, "facts_at": facts_file.get("generated_at"), "from": min((r["date"] for r in logged), default=None),
-           "n": {**n, "lead": len(lead), "strong": sum(r["s"] for r in lead), "quiet": len(quiet), "facts": sum(v[2] is not None for v in facts.values())},
-           "items": items, "diluted": shares, "names": path, "trades": score, "newest": trades}
-    print(f"growth list {last}: {n['growers']} growers, {len(lead)} at RS 90+ ({out['n']['strong']} in a strong industry), {len(quiet)} quiet, {len(shares)} with new shares; "
+           "n": {**n, "lead": len(rs90["lead"]), "else": len(rs90["else"]), "quiet": len(quiet), "facts": sum(v[2] is not None for v in facts.values())},
+           "items": items, "issuers": shares, "names": path, "trades": score, "newest": trades}
+    print(f"growth list {last}: {n['growers']} growers, {len(rs90['lead'])} at RS 90+ in a strong industry, {len(rs90['else'])} at RS 90+ elsewhere, {len(quiet)} quiet; {len(shares)} with new shares; "
           f"{len(fresh)} new names, {len(sig)} new trade signals, {len(closed)} settled; live {path}, trades {out['trades']}")
     if a.dry_run:
         print(pd.DataFrame(items).head(90).to_string())

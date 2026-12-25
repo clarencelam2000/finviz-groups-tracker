@@ -1,36 +1,21 @@
 {
-  "current": "2026.12.26.1",
+  "current": "2026.12.26",
   "releases": [
-    {
-      "version": "2026.12.26.1",
-      "date": "2026-12-26",
-      "title": "Growth paid for with new shares",
-      "tag": "feature",
-      "tab": "picks",
-      "go": "#picks",
-      "why": "See when a stock's fast sales growth came with 10%+ new shares: at RS 90+ its breaks made +0.05R a trade, other RS 90+ stocks +0.41R.",
-      "notes": [
-        "Picks: a new shares chip on stocks with sales up 25%+ twice and the share count up 10%+ in the year",
-        "Lookup, Picks: how often such stocks fell 40%+, next to others at the same RS, and results by how many new shares",
-        "Today: Sales growers names the RS 90+ ones",
-        "Lab: the test, 2011–26, in the sales growth study"
-      ]
-    },
     {
       "version": "2026.12.26",
       "date": "2026-12-26",
-      "title": "Sales growers: leaders with sales behind them",
+      "title": "Sales growers, and growth with new shares",
       "tag": "feature",
       "tab": "today",
       "go": "#today",
-      "why": "See which RS 90+ stocks have fast sales growth behind them, with tonight's price for each, and which growers the price hasn't noticed yet.",
+      "why": "See stocks whose sales grow fast before the price leads: they doubled within a year 2.6 times as often as other quiet stocks.",
       "notes": [
-        "Today: RS 90+ stocks with sales up 25%+ two quarters running; their next prior-day-high break made +0.64R vs +0.41R for the rest",
-        "Today: tonight's high beside each one, strong industries first; there it made +1.38R vs +0.53R, a few stocks made much of it",
-        "Today: quiet growers to watch; 4.6% doubled within a year vs 1.8% of other quiet stocks, 2011–26",
-        "Lookup, Picks: the stock's sales growth, share count and filing date, with where the test was weak",
+        "Today: quiet stocks with sales up 25%+ two quarters running and few new shares; 4.6% doubled within a year vs 1.8%",
+        "Today: the RS 90+ ones in strong industries with tonight's high; the next break made +1.45R vs +0.57R, a few big winners",
+        "Today, Picks, Lookup: the same growth with 10%+ new shares; 28% fell 40%+ within a year vs 12% of other stocks",
+        "Lookup, Picks: a stock's sales growth, share count and filing date, with where each test was weak",
         "Today: every name is logged the evening it first shows, winners and losers",
-        "Lab: the full study, on what each company looked like on the day"
+        "Lab: the full study, 2011–26, on what each company looked like on the day"
       ]
     },
     {

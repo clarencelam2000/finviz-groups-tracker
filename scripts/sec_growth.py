@@ -11,7 +11,7 @@ Feeds the growth watch list on Today (scripts/growth_list.py) and the new-shares
 
 Reads   data/themes/sec_companies.json   {ticker: [SEC company number, 1 if a bank, broker or insurer]}
 Writes  data/themes/growth_facts.json    DERIVED: {ticker: [quarter end, filed, sales growth %, the quarter before's, share count change %,
-                                         1 when this is the first profit after four losing quarters]}
+                                         1 when this is the first profit after four losing quarters, basic share count change %]}
 SEC's data site answers without a contact address. www.sec.gov (the ticker list, --refresh-companies) wants one: SEC_CONTACT_EMAIL in the
 environment, never in the repo.
 
@@ -115,13 +115,24 @@ class Book:
         return best[2], best[3]
 
 
+    def basic(self, e):
+        """(this quarter, year-ago quarter) of the basic share count: shares really out there. The diluted count also jumps when a company
+        turns profitable, because options are left out of it while it loses money."""
+        for tag in TAGS["shares"][1:]:
+            a, b = self.quarter(("shares", tag), e), self.quarter(("shares", tag), e - 364)
+            if a is not None and b is not None:
+                return a, b
+        return None, None
+
+
 def growth(a, b, floor=0.0):
     return (a / b - 1) * 100 if a is not None and b is not None and b > floor else None
 
 
-def read_company(facts: dict, bank: bool = False) -> list | None:
-    """PURE. SEC company facts → [quarter end, filed, sales growth, the quarter before's, share change, first profit] of the newest
-    quarter on file, or None. Filings are read in the order they were filed, each with only what was public by then."""
+def history(facts: dict, bank: bool = False) -> list[dict]:
+    """PURE. SEC company facts → one row per quarter, as its filing told it: end, filed (day numbers), g sales growth, sh diluted and bs basic
+    share change (%), ni profit. Filings are read in the order they were filed, each with only what was public by then.
+    scripts/leader_greens/fundamentals/filed.py tests the rules on these same rows."""
     filings: dict = {}
     for tag, body in ((facts or {}).get("facts", {}).get("us-gaap", {}) or {}).items():
         if tag not in TAG_OF:
@@ -144,9 +155,16 @@ def read_company(facts: dict, bank: bool = False) -> list | None:
             continue
         last = max(ends)
         a, b = book.pair("sales", last, bank)
-        sh = growth(*book.pair("shares", last))
+        sh, bs = (x if x is not None and x > SHARE_FALL_BREAK else None for x in (growth(*book.pair("shares", last)), growth(*book.basic(last))))
         rows.append({"end": last, "filed": filed, "g": growth(a, b, MIN_YEAR_AGO_SALES) if a is not None and a > 0 else None,
-                     "sh": sh if sh is not None and sh > SHARE_FALL_BREAK else None, "ni": book.pair("profit", last)[0]})
+                     "sh": sh, "bs": bs, "ni": book.pair("profit", last)[0]})
+    return rows
+
+
+def read_company(facts: dict, bank: bool = False) -> list | None:
+    """PURE. SEC company facts → [quarter end, filed, sales growth, the quarter before's, diluted share change, first profit, basic share
+    change] of the newest quarter on file, or None."""
+    rows = history(facts, bank)
     if not rows:
         return None
     back = {round((rows[-1]["end"] - r["end"]) / 91.3): r for r in rows}
@@ -155,7 +173,7 @@ def read_company(facts: dict, bank: bool = False) -> list | None:
     first = z["ni"] is not None and z["ni"] > 0 and all(n is not None and n <= 0 for n in was)
     rd = lambda v: None if v is None else round(max(-100.0, min(v, 1000.0)), 1)  # noqa: E731
     iso = lambda d: date.fromordinal(d).isoformat()  # noqa: E731
-    return [iso(z["end"]), iso(z["filed"]), rd(z["g"]), rd(back[1]["g"]) if 1 in back else None, rd(z["sh"]), int(first)]
+    return [iso(z["end"]), iso(z["filed"]), rd(z["g"]), rd(back[1]["g"]) if 1 in back else None, rd(z["sh"]), int(first), rd(z["bs"])]
 
 
 def quarter_ends(today: date, n: int = QUARTER_ENDS_BACK) -> list[str]:
@@ -178,17 +196,19 @@ def who_changed(lists: list[list[dict]], ciks: dict[str, int], have: dict[str, l
 _lock, _next = threading.Lock(), [0.0]
 
 
-def get_json(url: str):
-    """Rate-limited GET. None on 404; raises after GIVE_UP_AFTER tries."""
+def get_json(url: str, stop_at: float = float("inf")):
+    """Rate-limited GET. None on 404; raises after GIVE_UP_AFTER tries, or once stop_at (time.monotonic) has passed."""
     err = ""
     for k in range(GIVE_UP_AFTER):
+        if time.monotonic() > stop_at:
+            raise RuntimeError(f"{url.split('/')[-1]}: out of time")
         with _lock:
             now = time.time()
             at = max(now, _next[0])
             _next[0] = at + 1 / REQUESTS_A_SECOND
         time.sleep(at - now)
         try:
-            r = requests.get(url, headers={"User-Agent": f"stock-research-script/1.0 {os.environ.get('SEC_CONTACT_EMAIL', '')}".strip()}, timeout=120)
+            r = requests.get(url, headers={"User-Agent": f"stock-research-script/1.0 {os.environ.get('SEC_CONTACT_EMAIL', '')}".strip()}, timeout=30)
             if r.status_code == 200:
                 return r.json()
             if r.status_code == 404:
@@ -231,23 +251,25 @@ def main(argv=None) -> int:
     if missing:
         print(f"::warning::sec_growth: {len(missing)} radar names have no SEC company number, so no sales numbers: {' '.join(missing[:20])}")
     have = json.loads(FACTS_JSON.read_text())["names"] if FACTS_JSON.exists() else {}
+    stop_at = float("inf") if a.all else time.monotonic() + STOP_AFTER_S
     if a.all:
         todo = sorted(companies)
     else:
-        lists = [(get_json(f"{DATA}/api/xbrl/frames/us-gaap/Assets/USD/{q}.json") or {}).get("data") or [] for q in quarter_ends(datetime.now(timezone.utc).date())]
+        lists = [(get_json(f"{DATA}/api/xbrl/frames/us-gaap/Assets/USD/{q}.json", stop_at) or {}).get("data") or [] for q in quarter_ends(datetime.now(timezone.utc).date())]
         if not any(lists):
             print("::error::sec_growth: SEC's balance-sheet lists came back empty; keeping the stored numbers")
             return 1
-        todo = who_changed(lists, {t: c[0] for t, c in companies.items()}, have)
+        todo = sorted(who_changed(lists, {t: c[0] for t, c in companies.items()}, have), key=lambda t: (have.get(t) or [""])[0])      # longest out of date first
     failed, got = [], {}
 
-    t0 = time.monotonic()
+    late: list = []
 
     def one(t):
-        if not a.all and time.monotonic() - t0 > STOP_AFTER_S:
+        if time.monotonic() > stop_at:
+            late.append(t)
             return t, None
         try:
-            return t, read_company(get_json(f"{DATA}/api/xbrl/companyfacts/CIK{companies[t][0]:010d}.json"), bool(companies[t][1]))
+            return t, read_company(get_json(f"{DATA}/api/xbrl/companyfacts/CIK{companies[t][0]:010d}.json", stop_at), bool(companies[t][1]))
         except RuntimeError as x:
             failed.append(f"{t} ({x})")
             return t, None
@@ -258,6 +280,8 @@ def main(argv=None) -> int:
                 got[t] = r
     if failed:
         print(f"::warning::sec_growth: {len(failed)} of {len(todo)} companies failed, tried again tomorrow: {'; '.join(failed[:5])}")
+    if late:
+        print(f"::warning::sec_growth: out of time with {len(late)} companies unread, first in line tomorrow")
     names = dict(sorted({**{t: v for t, v in have.items() if t in companies}, **got}.items()))
     print(f"sec_growth: {len(todo)} companies with a newer quarter, {len(got)} read; {len(names)} names on file, "
           f"{sum(v[2] is not None for v in names.values())} with sales growth, {sum(v[4] is not None for v in names.values())} with a share count")
@@ -268,7 +292,7 @@ def main(argv=None) -> int:
         return 0
     body = ",\n".join(f"{json.dumps(t)}:{json.dumps(v, separators=(',', ':'))}" for t, v in names.items())   # a line per name: small nightly diffs
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    FACTS_JSON.write_text(f'{{"schema":{SCHEMA},"generated_at":"{stamp}","fields":["end","filed","g0","g1","sh","first"],"names":{{\n{body}\n}}}}\n')
+    FACTS_JSON.write_text(f'{{"schema":{SCHEMA},"generated_at":"{stamp}","fields":["end","filed","g0","g1","sh","first","bs"],"names":{{\n{body}\n}}}}\n')
     print(f"wrote {FACTS_JSON.relative_to(ROOT)} ({FACTS_JSON.stat().st_size // 1024} KB)")
     return 0
 

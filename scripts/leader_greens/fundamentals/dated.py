@@ -139,6 +139,7 @@ def main():
     M = fs.menu(K[ok, 2], jj[ok], Pp[ok, 2], H, L, C, O, A, e21, s50, 250)
     col = fs.col_names()
     E = pd.DataFrame(dict(t=tt[ok], j=jj[ok], bar=K[ok, 2], y=yrs[tt[ok]], own=M[:, col.index("R_st_01atr_daylow_x_s50")], pl=M[:, col.index("R_st_prior_low_x_s50")]))
+    E[["t", "j", "bar", "own", "pl"]].to_parquet(OUT / "dated_breaks.parquet")      # every weekly evening's next break, for filed.py
     lo_hit = X["L"][E.bar, E.j] <= X["L"][E.bar - 1, E.j]  # the entry day also traded at or under the prior low: order inside the day unknown
     q = C0[:, names.index("QQQ")]
     up = q > pd.Series(q).rolling(200).mean().to_numpy()

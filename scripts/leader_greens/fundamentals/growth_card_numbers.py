@@ -1,7 +1,8 @@
-"""growth_card_numbers.py - the study's numbers the app shows, in one file (GROWTH-LIST, 2026-12-25). Reads the committed tables, computes nothing new.
+"""growth_card_numbers.py - the study's numbers the app shows, in one file (GROWTH-LIST, DILUTION-FLAG, 2026-12-25). Computes nothing new.
 
-Out: knowledge/leader_greens/fundamentals/card_numbers.json = GROWTH_TESTED in docs/index.html (a test checks they are equal).
-Rerun: python3 -I scripts/leader_greens/fundamentals/growth_card_numbers.py       (after dated.py, once its tables are copied to knowledge/)
+In: knowledge/leader_greens/fundamentals/filed_*.csv (filed.py: every rule read on the day each report was filed, as the app does; basic share
+count). Out: card_numbers.json beside them = GROWTH_TESTED in docs/index.html (a test checks they are equal).
+Rerun: python3 -I scripts/leader_greens/fundamentals/growth_card_numbers.py       (after filed.py, once its tables are copied to knowledge/)
 """
 import json
 from pathlib import Path
@@ -9,37 +10,29 @@ from pathlib import Path
 import pandas as pd
 
 D = Path(__file__).resolve().parents[3] / "knowledge" / "leader_greens" / "fundamentals"
-BANDS = {"all": "all", "lo": "RS under 40", "mid": "RS 40-69", "hi": "RS 70-89", "lead": "RS 90+"}
 ERAS = ["2011-17", "2018-21", "2022-26"]
+BANDS = {"all": "all", "lo": "RS under 40", "mid": "RS 40-69", "hi": "RS 70-89", "lead": "RS 90+", "early": "early list, 4+ points"}
 
 
 def numbers():
-    q = pd.read_csv(D / "dated_quiet.csv").set_index("quiet_names")
-    t = pd.read_csv(D / "dated_trades.csv").set_index(["group", "stop"])
-    b = pd.read_csv(D / "dated_basket.csv").set_index("basket")
-    f = pd.read_csv(D / "dated_dilution.csv").set_index(["stocks", "read"])
-    st = pd.read_csv(D / "dated_shares_steps.csv").set_index("new_shares").own
-    two = lambda k: [q.loc["clean growth", k], q.loc["not clean growth", k]]  # noqa: E731
-    own, prl = "0.1 ATR under the entry day's low", "prior day's low"
+    keys = ["count", "flag", "stocks"]
+    R, T = pd.read_csv(D / "filed_reads.csv").set_index([*keys, "read"]).loc["basic"], pd.read_csv(D / "filed_trades.csv").set_index(keys).loc["basic"]
+    S = pd.read_csv(D / "filed_steps.csv").query("count == 'basic'").set_index("new_shares").r
 
-    def trade(name):
-        a, p = t.loc[(name, own)], t.loc[(name, prl)]
-        return dict(n=int(a.n), r=a["mean"], pl=p["mean"], win=round(a.win), aw=round(a.avg_win, 1), t3=a.without_top3, up=a.qqq_up, dn=a.qqq_down, eras=[a[e] for e in ERAS], yrs=a.years_up)
+    def read(flag, stocks, what):
+        x = R.loc[(flag, stocks, what)]
+        return dict(r=[x.flagged, x.others], gap=[x.gap, x.p5, x.p95], yrs=x.years_higher)
 
-    ev = pd.read_csv(D / "dated_same_evening.csv").set_index(["group", "stop"])
-    e, es = ev.loc[("RS 90+", own)], ev.loc[("RS 90+, strong group", own)]
-    n = ev.loc[("RS 90+: sales growth with new shares against the rest", own)]
-    return dict(version="2026-12-25", eras=ERAS,
-                quiet=dict(x2=two("doubled"), eras=[two(e) for e in ERAS], no2=two("without_2020_2025"), no10=two("without_top10_doublers"), fell=two("fell40"), doublers=int(q.loc["clean growth", "doublers"]), n=int(q.loc["clean growth", "n"]),
-                           trade=[t.loc[("Quiet: clean growth", own), "mean"], t.loc[("Quiet: rest", own), "mean"]]),
-                lead=dict(on=trade("RS 90+: clean growth"), off=trade("RS 90+: rest"), gap=[e.gap, e.p5, e.p95], ahead=e.years_ahead),
-                strong=dict(on=trade("RS 90+: clean growth + strong group"), off=trade("RS 90+: strong group only"), gap=[es.gap, es.p5, es.p95]),
-                basket=[[b.loc[k, e] for e in ERAS] for k in ("Clean growth", "Not clean growth", "QQQ")],
-                # the same growth paid for with new shares (DILUTION-FLAG): [flagged, other stocks, gap to stocks of the same date, volatility and RS, years higher]
-                dilution=dict(fell={b: [f.loc[(k, "fell40"), c] for c in ("flagged", "others", "gap", "years_higher")] for b, k in BANDS.items()},
-                              year={b: f.loc[(k, "xsu252"), "gap"] for b, k in BANDS.items()}, eras=[f.loc[("all", "fell40"), e_] for e_ in ERAS], x2=[f.loc[("all", "x2"), c] for c in ("flagged", "others")],
-                              on=trade("RS 90+: sales growth with new shares"), gap=[n.gap, n.p5, n.p95], ahead=n.years_ahead,
-                              steps=[[k, st[k]] for k in ("0-5%", "5-10%", "10-20%", "20-50%", "50%+")], listed=st["10%+, a year after listing"]))
+    def trade(flag, stocks):
+        x = T.loc[(flag, stocks)]
+        return dict(n=int(x.n), r=[x.r, x.others], pl=[x.prior_low, x.others_prior_low], win=round(x.win), aw=round(x.avg_win, 1), no3=[x.without_top3, x.others_without_top3], eras=[[x[e], x[f"{e} others"]] for e in ERAS],
+                    gap=[x.gap, x.p5, x.p95], yrs=x.years_higher)
+
+    q = R.loc[("grower", "quiet", "x2")]
+    return dict(version="2026-12-26", eras=ERAS,
+                quiet=dict(x2=read("grower", "quiet", "x2") | dict(eras=[[q[e], q[f"{e} others"]] for e in ERAS], no10=[q.without_top10, q.others_without_top10]), fell=read("grower", "quiet", "fell")),
+                lead=trade("grower", "RS 90+, industry rank 0.7-0.9"), under=trade("grower", "RS 90+, industry rank under 0.7")["r"], over=trade("grower", "RS 90+, industry rank 0.9+")["r"],
+                issuer=dict(fell={b: read("issuer", k, "fell") for b, k in BANDS.items()}, x2={b: read("issuer", k, "x2")["r"] for b, k in BANDS.items()}, trade=trade("issuer", "RS 90+"), steps=[[k, v] for k, v in S.items()]))
 
 
 if __name__ == "__main__":

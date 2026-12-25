@@ -1830,11 +1830,11 @@
           oneLiner: "Every stock with a tested entry for the next session, in one list by edge: the price it hangs on, what that entry made in testing, and a tap to its card.",
           detail: ["A stock is listed while its tested entry can still come, or the evening it came. Distance is from the last close to that price, in ATR.", "Live record: each signal is logged the evening it's first seen and scored by its tested rules, one trade per stock and edge at a time.", "\"Usually\" = the middle 80% of past records just as long, started on every fifth evening since 2018 (early leaders 2020)."] },
         { id: 'growth_list', label: 'Sales growers', tabs: ['today', 'picks', 'lookup'],
-          oneLiner: "Stocks with sales up 25%+ on the year two quarters running and share count up under 10%: the ones leading at RS 90+, and the quiet ones the price hasn't noticed.",
-          detail: ["RS 90+: the next prior-day-high break made +0.64R a trade vs +0.41R for other RS 90+ stocks, 2011–26. Strong industry (200-day trend rank 70–90): +1.38R vs +0.53R.", "Quiet (RS 40–89, no RS 90 in 63 sessions, under 4 early-leader points): 4.6% doubled within a year vs 1.8%. To watch: its breaks did no better than other quiet stocks'.", "Sales come from SEC filings, read each evening. The cutoffs are ours. Lab → Sales growth."] },
+          oneLiner: "Stocks with sales up 25%+ on the year two quarters running and share count up under 10%: the quiet ones the price hasn't noticed, and the RS 90+ ones in strong industries.",
+          detail: ["Quiet (RS 40–89, no RS 90 in 63 sessions, under 4 early-leader points): 4.6% doubled within a year vs 1.8%, 2011–26, ahead in 14 of 15 years.", "RS 90+ in a strong industry (200-day trend ahead of 70–90%): the next prior-day-high break made +1.45R vs +0.57R. A few big winners; could be luck.", "Sales come from SEC filings, read each evening. The cutoffs are ours. Lab → Sales growth."] },
         { id: 'new_shares', label: 'Sales growth with new shares', tabs: ['today', 'picks', 'lookup'],
-          oneLiner: "Sales up 25%+ on the year two quarters running, with the share count up 10%+ in the year: growth paid for with new shares.",
-          detail: ["2011–26, RS 90+: the next prior-day-high break made +0.05R a trade vs +0.41R for other RS 90+ stocks, behind in 11 of 16 years.", "Fell 40%+ within a year 6.5 points more often than stocks of the same date, volatility and RS, in 13 of 15 years. They double more often too.", "Shares issued in a takeover count. The cutoffs are ours. Lab → Sales growth."] },
+          oneLiner: "Sales up 25%+ on the year two quarters running, with the share count up 10%+ in the year.",
+          detail: ["2011–26: 28% fell 40%+ at some close within a year vs 12% of other stocks; next to the same date, volatility and RS 5 points more, in 14 of 15 years.", "At RS 90+ the next prior-day-high break made +0.17R vs +0.50R for other RS 90+ stocks: fewer big winners.", "Shares issued in a takeover or at a listing count too. The cutoffs are ours. Lab → Sales growth."] },
         { id: 'early_emergence', label: 'Early-emergence list', tabs: ['today', 'picks', 'lookup'],
           oneLiner: "$20M+ a day, $5+, RS 40–89, no RS 90 in 63 sessions, 5–6 of 6 points: RS 70+, big daily moves, far off its low, RS line far under its high, RS rising, 3+ peers at RS 90.",
           detail: ["2020–26: 12% of names at 5+ became 2× model-book leaders vs 1.7%. The next prior-day-high break +0.99R a trade vs +0.29R; median −1R, winners +10.5R.", "4 points = the watch tier. Ahead in 4 of 7 years (behind 2021–23). Lab → Leader edges."] },
@@ -18860,7 +18860,7 @@
       const E = LEADER_EDGES.em, e = E.e.pdh.flag;
       const items = Object.entries(b.items || {}).sort(_emOrder);
       const flag = items.filter(([, it]) => it.p >= 5), watch = items.filter(([, it]) => it.p === 4);
-      const chip = ([t, it]) => `<button class="today-em-name tap inline-flex items-center gap-1 text-[0.65rem] px-2 py-1 rounded-full border border-slate-600 bg-slate-800 text-slate-300" data-sym="${escapeHtml(t)}"><b>${escapeHtml(t)}</b> <span class="opacity-80">${it.p}/6 · RS ${it.x && it.x[0] != null ? it.x[0] : '—'}${typeof it.h === 'number' ? ` · over ${_rlPx(it.h)}` : ''}</span></button>`;
+      const chip = ([t, it]) => `<button class="today-em-name tap inline-flex items-center gap-1 text-[0.65rem] px-2 py-1 rounded-full border border-slate-600 bg-slate-800 text-slate-300" data-sym="${escapeHtml(t)}"><b>${escapeHtml(t)}</b> <span class="opacity-80">${it.p}/6 · RS ${it.x && it.x[0] != null ? it.x[0] : '—'}${typeof it.h === 'number' ? ` · over ${_rlPx(it.h)}` : ''}${newSharesFor(t) ? ' · ◫ new shares' : ''}</span></button>`;
       const shown = showAll ? flag : flag.slice(0, EM_TODAY_SHOWN);
       const wShown = showAll ? watch : [];
       return `<div class="today-em rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 mb-3">
@@ -18891,14 +18891,14 @@
       if (fb && b) fb.addEventListener('click', () => { chartFlipRegister('emergence', emergenceDeck(b), 'Early leaders'); window.__openChartFlip('emergence', 0); });
     }
 
-    // ── Sales growers (GROWTH-LIST, 2026-12-25; knowledge/leader-fundamentals-2026-12.md) ──
-    // Stocks whose sales grow fast without new shares, from the DERIVED data/themes/growth_list.json (scripts/growth_list.py): k 'lead' = RS 90+,
-    // where the next break of a prior day's high was the tested entry; k 'quiet' = the price hasn't led yet, a list to watch (its breaks did no
-    // better than other quiet stocks', so no price is shown).
+    // ── Sales growers (GROWTH-LIST, DILUTION-FLAG, 2026-12-26; knowledge/leader-fundamentals-2026-12.md) ──
+    // Stocks whose sales grow fast, from the DERIVED data/themes/growth_list.json (scripts/growth_list.py). items `k`: 'lead' = RS 90+ in a strong
+    // industry, the only place the break of tonight's high beat other stocks, so the only one with a price; 'quiet' = the price hasn't led yet, a
+    // list to watch; 'else' = RS 90+ in another industry (Lookup only). `issuers` = the same growth with the share count up 10%+.
     // GROWTH_TESTED = knowledge/leader_greens/fundamentals/card_numbers.json (scripts/leader_greens/fundamentals/growth_card_numbers.py; a test
-    // checks they are equal). Tested results on companies worth $1B+ on the day; every cut-off is ours; no size, no instruction.
+    // checks they are equal): every rule read on the day the report was filed, on companies worth $1B+ at the time. Cutoffs are ours; no size, no instruction.
     const GR_SCHEMA = 1, GR_LEAD_SHOWN = 6, GR_QUIET_SHOWN = 4, NS_TODAY_SHOWN = 6, GR_LIVE_SMALL = 30;
-    const GROWTH_TESTED = {"version":"2026-12-25","eras":["2011-17","2018-21","2022-26"],"quiet":{"x2":[4.62,1.8],"eras":[[3.23,0.7],[3.8,2.39],[5.97,2.37]],"no2":[3.29,0.92],"no10":[3.07,1.65],"fell":[7.46,3.14],"doublers":92,"n":11782,"trade":[0.24,0.31]},"lead":{"on":{"n":10165,"r":0.64,"pl":0.29,"win":20,"aw":7.5,"t3":0.41,"up":0.75,"dn":0.32,"eras":[0.92,0.35,0.64],"yrs":"12/16"},"off":{"n":46145,"r":0.41,"pl":0.07,"win":19,"aw":6.9,"t3":0.34,"up":0.43,"dn":0.29,"eras":[0.51,0.32,0.39],"yrs":"12/16"},"gap":[0.29,0.02,0.59],"ahead":"11/16"},"strong":{"on":{"n":2282,"r":1.38,"pl":0.92,"win":20,"aw":11.0,"t3":0.51,"up":1.52,"dn":0.6,"eras":[0.58,0.17,2.31],"yrs":"9/16"},"off":{"n":11541,"r":0.53,"pl":0.19,"win":19,"aw":7.4,"t3":0.34,"up":0.56,"dn":0.37,"eras":[0.61,0.1,0.79],"yrs":"12/16"},"gap":[0.63,-0.2,1.64]},"basket":[[7.8,20.76,11.88],[12.55,12.74,4.4],[15.96,26.42,11.44]],"dilution":{"fell":{"all":[17.52,6.02,6.52,"13/15"],"lo":[21.83,7.57,8.59,"13/15"],"mid":[10.67,4.09,4.11,"11/15"],"hi":[13.77,4.69,5.32,"10/15"],"lead":[21.08,10.06,6.51,"12/15"]},"year":{"all":-6.67,"lo":-8.14,"mid":-4.46,"hi":-3.33,"lead":-9.81},"eras":[4.3,10.49,4.98],"x2":[10.18,5.09],"on":{"n":4335,"r":0.05,"pl":-0.17,"win":19,"aw":4.5,"t3":-0.05,"up":0.1,"dn":-0.17,"eras":[0.16,0.33,-0.15],"yrs":"4/16"},"gap":[-0.35,-0.57,-0.15],"ahead":"5/16","steps":[["0-5%",0.72],["5-10%",0.57],["10-20%",0.04],["20-50%",-0.01],["50%+",0.16]],"listed":-0.1}};
+    const GROWTH_TESTED = {"version":"2026-12-26","eras":["2011-17","2018-21","2022-26"],"quiet":{"x2":{"r":[4.57,1.79],"gap":[2.03,1.05,3.13],"yrs":"14/15","eras":[[4.35,0.65],[2.7,2.41],[6.14,2.41]],"no10":[2.9,1.63]},"fell":{"r":[13.78,8.01],"gap":[1.41,-0.2,3.04],"yrs":"14/15"}},"lead":{"n":2450,"r":[1.45,0.57],"pl":[0.98,0.22],"win":21,"aw":10.8,"no3":[0.62,0.35],"eras":[[0.57,0.73],[0.25,0.06],[2.34,0.78]],"gap":[0.64,-0.1,1.52],"yrs":"10/16"},"under":[0.41,0.48],"over":[0.07,0.35],"issuer":{"fell":{"all":{"r":[27.51,12.39],"gap":[5.15,2.99,7.29],"yrs":"14/15"},"lo":{"r":[34.29,14.92],"gap":[7.74,4.51,11.03],"yrs":"13/15"},"mid":{"r":[14.8,9.15],"gap":[1.6,-0.48,3.81],"yrs":"9/15"},"hi":{"r":[20.3,10.47],"gap":[4.42,1.45,7.55],"yrs":"12/15"},"lead":{"r":[33.78,18.85],"gap":[6.1,1.32,10.93],"yrs":"12/15"},"early":{"r":[39.91,19.48],"gap":[10.83,3.96,18.38],"yrs":"8/14"}},"x2":{"all":[10.26,5.16],"lo":[8.93,5.6],"mid":[5.81,2.99],"hi":[9.16,4.64],"lead":[18.99,13.47],"early":[19.72,17.88]},"trade":{"n":2844,"r":[0.17,0.5],"pl":[-0.14,0.15],"win":20,"aw":5.2,"no3":[0.02,0.41],"eras":[[0.04,0.53],[0.53,0.36],[0.01,0.54]],"gap":[-0.29,-0.57,0.0],"yrs":"6/16"},"steps":[["under 0%",0.7],["0-5%",0.47],["5-10%",0.61],["10-20%",0.07],["20-50%",0.34],["50%+",0.14]]}};
     let _grAll = false, _growthListLoading = null;
     function loadGrowthList() {
       if (state.growthList !== null) return Promise.resolve();
@@ -18910,66 +18910,86 @@
     }
     function growthData(d) { return d && d.schema >= GR_SCHEMA && Array.isArray(d.items) ? d : null; }
     function growthItemFor(ticker) { const d = growthData(state.growthList); return d && ticker ? d.items.find(r => _leKey(r.t) === _leKey(ticker)) || null : null; }
+    function newSharesFor(ticker) { const d = growthData(state.growthList); return (d && d.issuers && ticker && d.issuers[_leKey(ticker)]) || null; }
     function _grPct(v, d = 0) { return v == null ? '—' : (v < 0 ? '−' : '+') + Math.abs(v).toFixed(d) + '%'; }
+    function _grP(v) { return `${v.toFixed(v < 10 ? 1 : 0)}%`; }
+    function _grOf(y) { return y.replace('/', ' of '); }
+    function _grEra(i) { return GROWTH_TESTED.eras[i].replace('-', '–'); }
+    function _grBehind(y) { const [a, b] = y.split('/').map(Number); return `${b - a} of ${b}`; }
     function _grSales(r) { return `sales ${_grPct(r.g1)}, then ${_grPct(r.g0)}`; }
     // Pure: one stock on Today's list; a price only where the entry was tested ('lead').
     function growthRowHtml(r) {
       return `<button class="gr-name block w-full text-left rounded-lg active:bg-slate-700 border border-slate-600 bg-slate-900/40 px-2 py-1.5 min-h-[44px]" data-sym="${escapeHtml(r.t)}">
           <div class="flex items-baseline justify-between gap-2 text-xs"><b class="text-slate-100">${escapeHtml(r.t)}</b>${r.k === 'lead' && r.h != null ? `<span class="gr-over text-slate-100">over ${_rlPx(r.h)}</span>` : ''}</div>
-          <div class="text-[0.65rem] text-slate-400 leading-snug mt-0.5">${_grSales(r)} · RS ${r.rs}${r.first ? ' · first profit' : ''}${r.ind ? ` · ${escapeHtml(r.ind)}` : ''}${r.k === 'lead' && r.s ? ' (strong)' : ''}</div></button>`;
+          <div class="text-[0.65rem] text-slate-400 leading-snug mt-0.5">${_grSales(r)} · RS ${r.rs}${r.first ? ' · first profit' : ''}${r.ind ? ` · ${escapeHtml(r.ind)}` : ''}</div></button>`;
     }
     // Pure: what the tests found, in plain words; one text for Today and the stock's card.
     function growthLeadTestedHtml() {
-      const L = GROWTH_TESTED.lead, a = L.on, b = L.off, S = GROWTH_TESTED.strong;
+      const L = GROWTH_TESTED.lead;
       return `<div class="gr-lead-tested text-[0.65rem] text-slate-300 leading-snug space-y-1 mt-1">
-          <div>Next break of a prior day's high within 20 sessions, stop 0.1 ATR under that day's low, out on a close under the 50-day: <b>${_leR(a.r)} a trade</b> over ${_leN(a.n)}, other RS 90+ stocks ${_leR(b.r)}. ${a.win}% won, averaging ${_leR(a.aw)}. Ahead in ${L.ahead.replace('/', ' of ')} years.</div>
-          <div>In a strong industry ${_leR(S.on.r)}, other RS 90+ stocks there ${_leR(S.off.r)}.</div>
+          <div>Bought on the next break of a prior day's high within 20 sessions: <b>${_leR(L.r[0])} a trade</b> over ${_leN(L.n)}, other RS 90+ stocks in those industries ${_leR(L.r[1])}. Ahead in ${_grOf(L.yrs)} years. ${L.win}% won, averaging ${_leR(L.aw)}.</div>
+          <div>A few big winners made much of it: without each side's three best stocks ${_leR(L.no3[0])} vs ${_leR(L.no3[1])}. It could still be luck, so every one is logged live.</div>
         </div>`;
     }
     function growthQuietTestedHtml() {
-      const T = GROWTH_TESTED, q = T.quiet, era = i => T.eras[i].replace('-', '–');
-      return `<div class="gr-quiet-tested text-[0.65rem] text-slate-300 leading-snug space-y-1 mt-1">
-          <div><b>${q.x2[0].toFixed(1)}%</b> doubled within a year, other quiet stocks <b>${q.x2[1].toFixed(1)}%</b>. Ahead in every stretch: ${q.eras.map((e, i) => `${era(i)} ${e[0].toFixed(1)}% vs ${e[1].toFixed(1)}%`).join(', ')}.</div>
-          <div>Breaks bought while still quiet did no better than other quiet stocks' (${_leR(q.trade[0])} vs ${_leR(q.trade[1])}); at RS 90+ they did.</div>
-        </div>`;
+      const q = GROWTH_TESTED.quiet.x2;
+      return `<div class="gr-quiet-tested text-[0.65rem] text-slate-300 leading-snug mt-1"><b>${_grP(q.r[0])}</b> doubled within a year, other quiet stocks <b>${_grP(q.r[1])}</b>. Ahead in ${_grOf(q.yrs)} years: ${q.eras.map((e, i) => `${_grEra(i)} ${_grP(e[0])} vs ${_grP(e[1])}`).join(', ')}.</div>`;
     }
     function growthWeakHtml(k) {
-      const T = GROWTH_TESTED, q = T.quiet, L = T.lead, S = T.strong, e = i => T.eras[i].replace('-', '–');
-      const lead = `<div>RS 90+ by stretch: ${L.on.eras.map((v, i) => `${e(i)} ${_leR(v)} vs ${_leR(L.off.eras[i])}`).join(', ')}. With a prior-day-low stop ${_leR(L.on.pl)} vs ${_leR(L.off.pl)}. Without each side's three best stocks ${_leR(L.on.t3)} vs ${_leR(L.off.t3)}; in strong industries ${_leR(S.on.t3)} vs ${_leR(S.off.t3)}.</div>
-          <div>Against RS 90+ stocks flagged the same evening the lead was ${_leR(L.gap[0])}, likely between ${_leR(L.gap[1])} and ${_leR(L.gap[2])}. In strong industries ${_leR(S.gap[0])}, but anywhere from ${_leR(S.gap[1])} to ${_leR(S.gap[2])}, so that part could be luck.</div>`;
-      const quiet = `<div>Quiet growers also fell 40%+ within a year more often: ${q.fell[0].toFixed(1)}% vs ${q.fell[1].toFixed(1)}%.</div>`;
-      return `<div class="gr-weak text-[0.65rem] text-slate-400 leading-snug space-y-1 mt-1">${k === 'quiet' ? '' : lead}${k === 'lead' ? '' : quiet}
-          <div>Tested 2011–26 on companies worth $1B+ and trading $20M+ a day at the time; ones bought or delisted before late 2024 are missing. The cutoffs are ours: sales up 25%+ on the year in both of the last two quarters, share count up less than 10%. Sales bought in a takeover count too; the filings don't split them out.</div>
-        </div>`;
+      const T = GROWTH_TESTED, q = T.quiet, L = T.lead;
+      const lead = `<div>The trade: stop 0.1 ATR under the low of the day it broke out, known only at that day's close; out on a close under the 50-day. With the prior day's low as the stop ${_leR(L.pl[0])} vs ${_leR(L.pl[1])}. ${L.eras.map((e, i) => `${_grEra(i)} ${_leR(e[0])} vs ${_leR(e[1])}`).join(', ')}. Next to RS 90+ stocks there on the same evening ${_leR(L.gap[0])}, likely between ${_leR(L.gap[1])} and ${_leR(L.gap[2])}.</div>
+          <div>In other industries RS 90+ growers did no better than other RS 90+ stocks: ${_leR(T.under[0])} vs ${_leR(T.under[1])} where the trend is weaker, ${_leR(T.over[0])} vs ${_leR(T.over[1])} in the top 10%.</div>`;
+      const quiet = `<div>More quiet growers also fell 40%+ at some close within a year: ${_grP(q.fell.r[0])} vs ${_grP(q.fell.r[1])}. Without each side's ten most frequent names, doubles were ${_grP(q.x2.no10[0])} vs ${_grP(q.x2.no10[1])}.</div>`;
+      return `<div class="gr-weak text-[0.65rem] text-slate-400 leading-snug space-y-1 mt-1">${k === 'quiet' ? '' : lead}${k === 'lead' || k === 'else' ? '' : quiet}
+          <div>${_grBasis()} Sales bought in a takeover count too; the filings don't split them out.</div></div>`;
     }
+    function _grBasis() { return 'Tested 2011–26 on companies worth $1B+ and trading $20M+ a day at the time, each report used from the day it was filed; companies bought or delisted before late 2024 are missing. The cutoffs are ours: sales up 25%+ on the year in both of the last two quarters, share count up under 10%, or 10%+.'; }
     // Pure: the live record's lines.
     function growthLiveText(d) {
-      const n = d.names || {}, t = d.trades || {}, since = d.from ? _rlDay(d.from) : '', vs = v => v == null ? '—' : _leS(v, 1) + '%';
-      const trades = t.n ? `RS 90+ trades ${_leR(t.r)} on average over ${t.n}${t.open ? ` (${t.open} open)` : ''}${t.n < GR_LIVE_SMALL ? ', too few to judge' : ''}` : t.sig ? `${t.wait} RS 90+ stocks waiting for an entry` : 'no RS 90+ signal yet';
-      const names = n.n ? `${n.n} quiet stock${n.n === 1 ? '' : 's'} ${vs(n.avg)} on average, the middle liquid stock ${vs(n.mid)}, SPY ${vs(n.spy)}; ${n.doubled} doubled${n.gone ? `; ${n.gone} with no prices any more` : ''}` : 'quiet stocks logged, no change to show yet';
-      return `Live since ${since}: ${trades}. ${names[0].toUpperCase() + names.slice(1)}.`;
+      const n = d.names || {}, t = d.trades || {}, vs = v => v == null ? '—' : _leS(v, 1) + '%';
+      const trade = (s, who) => {
+        if (!s || !s.sig) return `${who}: no signal yet`;
+        const rest = [s.wait ? `${s.wait} waiting for an entry` : '', s.none ? `${s.none} never broke out` : '', s.lost ? `${s.lost} with no prices any more` : ''].filter(Boolean).join(', ');
+        return `${who}: ${s.n ? `${_leR(s.r)} a trade over ${s.n}${s.open ? ` (${s.open} open)` : ''}${s.n < GR_LIVE_SMALL ? ', too few to judge' : ''}` : 'no entry yet'}${rest ? `, ${rest}` : ''}`;
+      };
+      const names = n.n ? `${n.n} logged, ${vs(n.avg)} on average, the middle liquid stock ${vs(n.mid)}, SPY ${vs(n.spy)}, ${n.doubled} doubled${n.gone ? `, ${n.gone} with no prices any more` : ''}` : 'logged, no change to show yet';
+      return `<div>Live since ${d.from ? _rlDay(d.from) : '—'}. ${[trade(t.lead, 'Leading'), trade(t.else, 'RS 90+ in other industries'), trade(t.issuer, 'RS 90+ with new shares')].join('. ')}.</div><div>Quiet: ${names}.</div>`;
+    }
+    // Pure: how a stock with 10%+ new shares did on breakouts at RS 90+.
+    function newSharesTradeText() {
+      const t = GROWTH_TESTED.issuer.trade;
+      return `Bought at RS 90+ on the next break of a prior day's high, such stocks made <b>${_leR(t.r[0])} a trade</b> over ${_leN(t.n)}, other RS 90+ stocks ${_leR(t.r[1])}: fewer big winners, behind in ${_grBehind(t.yrs)} years`;
+    }
+    // Pure: the RS 90+ ones by name on Today's card.
+    function newSharesTodayHtml(d, showAll) {
+      const l = Object.entries(d.issuers || {}).filter(([, r]) => r.rs >= 90 && r.liq).sort((a, b) => b[1].rs - a[1].rs || (a[0] < b[0] ? -1 : 1));
+      if (!l.length) return '';
+      const shown = showAll ? l : l.slice(0, NS_TODAY_SHOWN), f = GROWTH_TESTED.issuer.fell.lead;
+      return `<div class="gr-ns"><div class="text-[0.7rem] font-semibold text-slate-200 mt-2">RS 90+ with 10%+ new shares: ${l.length} ${guideInfoBtn('new_shares')}</div>
+          <div class="text-[0.65rem] text-slate-300 leading-snug mt-1">The same sales growth, share count up 10%+. <b>${_grP(f.r[0])}</b> fell 40%+ at some close within a year, other RS 90+ stocks <b>${_grP(f.r[1])}</b>. ${newSharesTradeText()}.</div>
+          <div class="flex flex-wrap gap-1 mt-1">${shown.map(([t, r]) => `<button class="gr-name inline-flex items-center gap-1 text-[0.65rem] px-2 min-h-[44px] rounded-full border border-slate-600 bg-slate-900/40 text-slate-300" data-sym="${escapeHtml(t)}"><b class="text-slate-100">${escapeHtml(t)}</b> shares ${_grPct(r.sh)}</button>`).join('')}${l.length > shown.length ? `<span class="text-[0.65rem] text-slate-400 self-center">+${l.length - shown.length} more</span>` : ''}</div></div>`;
     }
     // Pure: Today's card. '' without the file.
     function growthTodayHtml(d, showAll, behind) {
       if (!d) return '';
-      const lead = d.items.filter(r => r.k === 'lead'), quiet = d.items.filter(r => r.k === 'quiet'), cut = (l, n) => showAll ? l : l.slice(0, n);
-      const more = lead.length > GR_LEAD_SHOWN || quiet.length > GR_QUIET_SHOWN;
-      const head = (t, n) => `<div class="text-[0.7rem] font-semibold text-slate-200 mt-2">${t}: ${n}</div>`;
+      const of = k => d.items.filter(r => r.k === k), lead = of('lead'), quiet = of('quiet'), other = of('else').length, cut = (l, n) => showAll ? l : l.slice(0, n);
+      const head = (t, n) => `<div class="text-[0.7rem] font-semibold text-slate-200 mt-2">${t}: ${n}</div>`, none = '<div class="text-[0.65rem] text-slate-500 mt-1">None tonight.</div>';
       return `<div class="today-growth rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 mb-3">
           <div class="flex items-center justify-between gap-2"><span class="text-xs font-semibold text-slate-200">❖ Sales growers ${guideInfoBtn('growth_list')}</span><span class="text-[0.6rem] text-slate-500 whitespace-nowrap">${_rlDay(d.date)} close</span></div>
           ${behind ? `<div class="gr-behind text-[0.65rem] text-amber-300 mt-1">Prices end ${_rlDay(d.date)}, behind the newest group data.</div>` : ''}
           <div class="text-[0.65rem] text-slate-400 mt-0.5 leading-snug">Sales up 25%+ on the year two quarters running, with few new shares.</div>
-          ${head('Leading, RS 90+', lead.length)}
-          ${growthLeadTestedHtml()}
-          ${lead.length ? `<div class="text-[0.65rem] text-slate-400 mt-1">"over" = tonight's high, the tested entry for the next session. Strong industries first.</div><div class="space-y-1 mt-0.5">${cut(lead, GR_LEAD_SHOWN).map(growthRowHtml).join('')}</div>` : '<div class="text-[0.65rem] text-slate-500 mt-1">None tonight.</div>'}
-          ${newSharesTodayHtml(d, showAll)}
           ${head('Still quiet, to watch', quiet.length)}
           ${growthQuietTestedHtml()}
-          ${quiet.length ? `<div class="space-y-1 mt-1">${cut(quiet, GR_QUIET_SHOWN).map(growthRowHtml).join('')}</div>` : '<div class="text-[0.65rem] text-slate-500 mt-1">None tonight.</div>'}
-          ${more ? `<button class="gr-more w-full text-[0.65rem] text-sky-400 min-h-[44px]" aria-expanded="${!!showAll}">${showAll ? 'Show fewer' : `Show all ${lead.length + quiet.length}, with the weak spots`}</button>` : ''}
+          ${quiet.length ? `<div class="space-y-1 mt-1">${cut(quiet, GR_QUIET_SHOWN).map(growthRowHtml).join('')}</div>` : none}
+          ${head('RS 90+ in a strong industry', lead.length)}
+          <div class="text-[0.65rem] text-slate-400 leading-snug">Strong = its 200-day trend ranks ahead of 70–90% of industries.${other ? ` ${other} more RS 90+ growers are in other industries, where they did no better than other RS 90+ stocks.` : ''}</div>
+          ${growthLeadTestedHtml()}
+          ${lead.length ? `<div class="text-[0.65rem] text-slate-400 mt-1">"over" = tonight's high, the tested entry for the next session.</div><div class="space-y-1 mt-0.5">${cut(lead, GR_LEAD_SHOWN).map(growthRowHtml).join('')}</div>` : none}
+          ${newSharesTodayHtml(d, showAll)}
+          <button class="gr-more w-full text-[0.65rem] text-sky-400 min-h-[44px]" aria-expanded="${!!showAll}">${showAll ? 'Show fewer' : 'Show all, with the weak spots'}</button>
           ${showAll ? growthWeakHtml() : ''}
-          <div class="gr-live text-[0.65rem] text-slate-300 leading-snug mt-1">${growthLiveText(d)}</div>
-          <div class="flex flex-wrap gap-x-4 text-[0.65rem]">${lead.length ? `<button class="gr-flip text-sky-400 min-h-[44px]" data-k="lead">▶ Flip ${lead.length} leading</button>` : ''}${quiet.length ? `<button class="gr-flip text-sky-400 min-h-[44px]" data-k="quiet">▶ Flip ${quiet.length} quiet</button>` : ''}<button class="text-slate-400 underline min-h-[44px]" onclick="openLab('leader-fundamentals')">How it was tested → Lab</button></div>
+          <div class="gr-live text-[0.65rem] text-slate-300 leading-snug mt-1 space-y-1">${growthLiveText(d)}</div>
+          <div class="flex flex-wrap gap-x-4 text-[0.65rem]">${quiet.length ? `<button class="gr-flip text-sky-400 min-h-[44px]" data-k="quiet">▶ Flip ${quiet.length} quiet</button>` : ''}${lead.length ? `<button class="gr-flip text-sky-400 min-h-[44px]" data-k="lead">▶ Flip ${lead.length} leading</button>` : ''}<button class="text-slate-400 underline min-h-[44px]" onclick="openLab('leader-fundamentals')">How it was tested → Lab</button></div>
         </div>`;
     }
     function growthDeck(d, k) {
@@ -18978,70 +18998,54 @@
     }
     // Pure: the card in the expanded Picks row and on Lookup. '' when the stock isn't on tonight's list.
     function growthCardHtml(ticker) {
-      const r = growthItemFor(ticker), d = growthData(state.growthList);
+      const r = growthItemFor(ticker), d = growthData(state.growthList), T = GROWTH_TESTED;
       if (!r) return '';
-      const lead = r.k === 'lead', trend = r.ind && r.rk != null ? ` ${escapeHtml(r.ind)}'s 200-day trend is ahead of ${Math.round(r.rk * 100)}% of industries${r.s ? ', a strong industry in the test (70–90%)' : ''}.` : '';
+      const lead = r.k === 'lead', other = r.k === 'else', rank = r.ind && r.rk != null ? ` ${escapeHtml(r.ind)}'s 200-day trend ranks ahead of ${Math.round(r.rk * 100)}% of industries${lead ? ', inside the tested 70–90%' : other ? ', outside the tested 70–90%' : ''}.` : '';
       return `<div class="gr-card mt-2 pt-2 border-t border-slate-700/50" data-k="${r.k}">
-          <div class="flex items-center justify-between gap-2 mb-1"><span class="font-semibold text-slate-200">❖ Sales grower, ${lead ? 'leading' : 'still quiet'} ${guideInfoBtn('growth_list')}</span>${r.on ? `<span class="text-[0.6rem] text-slate-400">logged ${_rlDay(r.on)}</span>` : ''}</div>
-          <div class="text-slate-300 leading-snug">Sales on the year ${_grPct(r.g1)}, then <b>${_grPct(r.g0)}</b> in the quarter to ${_rlDay(r.end)} (filed ${_rlDay(r.filed)}). Share count ${_grPct(r.sh, 1)} in the year.${r.first ? ' That quarter was its first profit after four losses.' : ''} RS ${r.rs}.${trend}</div>
+          <div class="flex items-center justify-between gap-2 mb-1"><span class="font-semibold text-slate-200">❖ Sales grower${r.k === 'quiet' ? ', still quiet' : ', RS 90+'} ${guideInfoBtn('growth_list')}</span>${r.on ? `<span class="text-[0.6rem] text-slate-400">logged ${_rlDay(r.on)}</span>` : ''}</div>
+          <div class="text-slate-300 leading-snug">Sales on the year ${_grPct(r.g1)}, then <b>${_grPct(r.g0)}</b> in the quarter to ${_rlDay(r.end)} (filed ${_rlDay(r.filed)}). Share count ${_grPct(r.sh, 1)} in the year.${r.first ? ' That quarter was its first profit after four losses.' : ''} RS ${r.rs}.${rank}</div>
           ${lead && r.h != null ? `<div class="gr-entry text-slate-300 leading-snug mt-1">Tested entry for the next session: a break of <b>${_rlPx(r.h)}</b>, tonight's high.</div>` : ''}
-          ${lead ? growthLeadTestedHtml() : growthQuietTestedHtml()}${growthWeakHtml(r.k)}
+          ${lead ? growthLeadTestedHtml() : other ? `<div class="gr-else text-[0.65rem] text-slate-300 leading-snug mt-1">Outside strong industries the sales growth added nothing to a break at RS 90+: ${_leR(T.under[0])} vs ${_leR(T.under[1])} for other RS 90+ stocks where the trend is weaker, ${_leR(T.over[0])} vs ${_leR(T.over[1])} in the top 10%.</div>` : growthQuietTestedHtml()}${other ? `<div class="text-[0.65rem] text-slate-400 leading-snug mt-1">${_grBasis()}</div>` : growthWeakHtml(r.k)}
           <div class="text-[0.6rem] text-slate-500 mt-1">Past results, not a forecast. Sales from SEC filings; prices ${_rlDay(d.date)} close.
             <button class="tap underline hover:text-slate-300" onclick="event.stopPropagation();openLab('leader-fundamentals')">Full study → Lab</button></div>
         </div>`;
     }
-    // ── New shares (DILUTION-FLAG, 2026-12-26): the same sales growth with the share count up 10%+ in the year. growth_list.json `diluted`
-    // {ticker: g0, g1, sh, end, filed, rs, liq}. A fact with its tested results on Lookup, in the open Picks row, as a Picks chip, and named
-    // on Today's Sales growers card; neutral colours. Not marked on the early-leaders card: on those names alone the test didn't hold.
-    function newSharesFor(ticker) { const d = growthData(state.growthList); return (d && d.diluted && ticker && d.diluted[_leKey(ticker)]) || null; }
+    // ── The same growth with 10%+ new shares: Lookup and open Picks row, a Picks chip; neutral colours ──
     function _nsBand(rs) { return rs == null ? 'all' : rs >= 90 ? 'lead' : rs >= 70 ? 'hi' : rs >= 40 ? 'mid' : 'lo'; }
     function _nsWho(k) { return { all: 'stocks', lo: 'stocks under RS 40', mid: 'RS 40–69 stocks', hi: 'RS 70–89 stocks', lead: 'RS 90+ stocks' }[k]; }
-    function newSharesTradeText() {
-      const D = GROWTH_TESTED.dilution, a = D.on, y = D.ahead.split('/').map(Number);
-      return `Bought at RS 90+ on the next break of a prior day's high, they made <b>${_leR(a.r)} a trade</b> over ${_leN(a.n)}, other RS 90+ stocks ${_leR(GROWTH_TESTED.lead.off.r)}, and were behind in ${y[1] - y[0]} of ${y[1]} years`;
-    }
     function newSharesCardHtml(ticker) {
       const r = newSharesFor(ticker);
       if (!r) return '';
-      const D = GROWTH_TESTED.dilution, k = _nsBand(r.rs), f = D.fell[k], who = _nsWho(k), pts = v => Math.abs(v).toFixed(1);
+      const D = GROWTH_TESTED.issuer, k = _nsBand(r.rs), f = D.fell[k], x = D.x2[k], who = _nsWho(k), t = D.trade, em = emergenceItemFor(ticker);
       return `<div class="ns-card mt-2 pt-2 border-t border-slate-700/50">
-          <div class="font-semibold text-slate-200 mb-1">◫ Sales growth with new shares ${guideInfoBtn('new_shares')}</div>
-          <div class="text-slate-300 leading-snug">Share count <b>${_grPct(r.sh, 1)}</b> in the year, while sales grew ${_grPct(r.g1)}, then ${_grPct(r.g0)} on the year (quarter to ${_rlDay(r.end)}, filed ${_rlDay(r.filed)}).</div>
+          <div class="font-semibold text-slate-200 mb-1">◫ Sales growth with 10%+ new shares ${guideInfoBtn('new_shares')}</div>
+          <div class="text-slate-300 leading-snug">Share count <b>${_grPct(r.sh, 1)}</b> in the year, while sales grew ${_grPct(r.g1)}, then ${_grPct(r.g0)} on the year (quarter to ${_rlDay(r.end)}, filed ${_rlDay(r.filed)}).${r.liq ? '' : ' It trades less than the tested stocks did ($20M+ a day).'}</div>
           <div class="ns-tested text-[0.65rem] text-slate-300 leading-snug space-y-1 mt-1.5">
-            <div>${f[0].toFixed(0)}% of ${who} like this fell 40%+ within a year, other ${who} ${f[1].toFixed(0)}%. Next to stocks of the same date, volatility and RS that is ${pts(f[2])} points more often, higher in ${f[3].replace('/', ' of ')} years, and a year later they were ${pts(D.year[k])} points behind.</div>
-            <div>${newSharesTradeText()}. Next to RS 90+ stocks flagged the same evening: ${_leR(D.gap[0])}, likely between ${_leR(D.gap[1])} and ${_leR(D.gap[2])}.</div>
-            <div>By new shares in the year: ${D.steps.map(([w, v]) => `${w.replace('-', '–')} ${_leR(v)}`).join(', ')}. A listing raises the count too; stocks listed over a year made ${_leR(D.listed)}.</div>
+            <div><b>${_grP(f.r[0])}</b> of ${who} like this fell 40%+ at some close within a year, other ${who} <b>${_grP(f.r[1])}</b>. Next to stocks of the same date, volatility and RS ${f.gap[0].toFixed(1)} points more, likely between ${f.gap[1].toFixed(1)} and ${f.gap[2].toFixed(1)}; higher in ${_grOf(f.yrs)} years. ${_grP(x[0])} doubled, other ${who} ${_grP(x[1])}.</div>
+            ${em && em.p >= 4 ? `<div>On early-leaders names (4+ points): ${_grP(D.fell.early.r[0])} vs ${_grP(D.fell.early.r[1])}, higher in ${_grOf(D.fell.early.yrs)} years.</div>` : ''}
+            <div>${newSharesTradeText()}. Next to RS 90+ stocks on the same evening ${_leR(t.gap[0])}, likely between ${_leR(t.gap[1])} and ${_leR(t.gap[2])}. ${t.eras.map((e, i) => `${_grEra(i)} ${_leR(e[0])} vs ${_leR(e[1])}`).join(', ')}.</div>
           </div>
-          <div class="text-[0.65rem] text-slate-400 leading-snug mt-1">They also double more often than other stocks: ${D.x2[0].toFixed(0)}% within a year vs ${D.x2[1].toFixed(0)}%. On early-leaders names alone it didn't hold (few cases). Shares issued in a takeover count too. Tested 2011–26 on companies worth $1B+ at the time; the cutoffs are ours: sales up 25%+ twice, share count up 10%+.</div>
+          <div class="text-[0.65rem] text-slate-400 leading-snug mt-1">RS 90+ growers by new shares in the year: ${D.steps.map(([w, v]) => `${w.replace('-', '–')} ${_leR(v)}`).join(', ')}. Shares issued in a takeover or at a listing count too. ${_grBasis()}</div>
           <div class="text-[0.6rem] text-slate-500 mt-1">Past results, not a forecast. <button class="tap underline hover:text-slate-300" onclick="event.stopPropagation();openLab('leader-fundamentals')">Full study → Lab</button></div>
         </div>`;
     }
-    // Pure: chip on Picks rows (neutral). '' without the flag.
+    // Pure: chip on Picks rows. '' without the flag.
     function newSharesChipHtml(ticker) {
       const r = newSharesFor(ticker);
       if (!r) return '';
-      const D = GROWTH_TESTED.dilution, tip = `Sales up 25%+ twice, share count ${_grPct(r.sh, 1)} in the year. RS 90+ breaks of such stocks made ${_leR(D.on.r)} a trade, other RS 90+ stocks ${_leR(GROWTH_TESTED.lead.off.r)}. Tap the row for the card.`;
+      const f = GROWTH_TESTED.issuer.fell[_nsBand(r.rs)], tip = `Sales up 25%+ twice, share count ${_grPct(r.sh, 1)} in the year. ${_grP(f.r[0])} of ${_nsWho(_nsBand(r.rs))} like this fell 40%+ at some close within a year, others ${_grP(f.r[1])}. Tap the row for the card.`;
       return `<span class="pick-ns-chip inline-flex items-center gap-1 text-[0.6rem] leading-none px-2 py-1 rounded-full border font-semibold ml-1 bg-slate-800 border-slate-600 text-slate-300" title="${escapeHtml(tip)}">◫ new shares ${_grPct(r.sh)}</span>`;
-    }
-    // Pure: the RS 90+ ones by name on Today's Sales growers card.
-    function newSharesTodayHtml(d, showAll) {
-      const l = Object.entries(d.diluted || {}).filter(([, r]) => r.rs >= 90 && r.liq).sort((a, b) => b[1].rs - a[1].rs || (a[0] < b[0] ? -1 : 1));
-      if (!l.length) return '';
-      const shown = showAll ? l : l.slice(0, NS_TODAY_SHOWN);
-      return `<div class="gr-ns"><div class="text-[0.7rem] font-semibold text-slate-200 mt-2">RS 90+, but paid for with new shares: ${l.length} ${guideInfoBtn('new_shares')}</div>
-          <div class="text-[0.65rem] text-slate-300 leading-snug mt-1">The same sales growth, share count up 10%+. ${newSharesTradeText()}.</div>
-          <div class="flex flex-wrap gap-1 mt-1">${shown.map(([t, r]) => `<button class="gr-name inline-flex items-center gap-1 text-[0.65rem] px-2 min-h-[44px] rounded-full border border-slate-600 bg-slate-900/40 text-slate-300" data-sym="${escapeHtml(t)}"><b class="text-slate-100">${escapeHtml(t)}</b> shares ${_grPct(r.sh)}</button>`).join('')}${l.length > shown.length ? `<span class="text-[0.65rem] text-slate-400 self-center">+${l.length - shown.length} more</span>` : ''}</div></div>`;
     }
     function renderTodayGrowth() {
       const el = document.getElementById('today-growth');
       if (!el) return;
-      if (state.growthList === null) { el.innerHTML = ''; loadGrowthList().then(() => { if (state.tab === 'today' && state.growthList !== null) renderTodayGrowth(); }); return; }
+      if (state.growthList === null) { el.innerHTML = ''; loadGrowthList().then(() => { if (state.tab === 'today' && state.growthList !== null) { renderTodayGrowth(); if (state.growthList) renderTodayEmergence(); } }); return; }
       const d = growthData(state.growthList), fr = d && radarFreshness({ dates: [d.date] }, state.latestSnapshotDate);
       el.innerHTML = growthTodayHtml(d, _grAll, !!(fr && fr.behind));
       el.querySelectorAll('.gr-name').forEach(x => x.addEventListener('click', () => window.__lookupSym(x.dataset.sym)));
       const more = el.querySelector('.gr-more');
       if (more) more.addEventListener('click', () => { _grAll = !_grAll; renderTodayGrowth(); });
-      el.querySelectorAll('.gr-flip').forEach(x => x.addEventListener('click', () => { chartFlipRegister('growth', growthDeck(d, x.dataset.k), x.dataset.k === 'lead' ? 'Sales growers, RS 90+' : 'Sales growers, still quiet'); window.__openChartFlip('growth', 0); }));
+      el.querySelectorAll('.gr-flip').forEach(x => x.addEventListener('click', () => { chartFlipRegister('growth', growthDeck(d, x.dataset.k), x.dataset.k === 'lead' ? 'Sales growers, RS 90+ in a strong industry' : 'Sales growers, still quiet'); window.__openChartFlip('growth', 0); }));
     }
 
     // ── 2. Ex-leader comebacks ──
