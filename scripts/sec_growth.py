@@ -15,7 +15,7 @@ Writes  data/themes/growth_facts.json    DERIVED: {ticker: [quarter end, filed, 
 SEC's data site answers without a contact address. www.sec.gov (the ticker list, --refresh-companies) wants one: SEC_CONTACT_EMAIL in the
 environment, never in the repo.
 
-  python3 scripts/sec_growth.py                       # nightly (theme_breadth.yml, before the radar)
+  python3 scripts/sec_growth.py                       # nightly (theme_breadth.yml, after the radar)
   python3 scripts/sec_growth.py --all                 # refetch every company (~15 min)
   python3 scripts/sec_growth.py --refresh-companies   # add new tickers to sec_companies.json (needs SEC_CONTACT_EMAIL)
 """

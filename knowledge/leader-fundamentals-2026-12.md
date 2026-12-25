@@ -142,16 +142,16 @@ Two fresh reviewers, before the dated test. **Rebuild from raw files**: baskets 
 
 | Finding | Result vs baseline | Floors and checks | Where it goes | Told the owner |
 |---|---|---|---|---|
-| Clean growth, quiet stocks (RS 40–89, no RS 90 in 63 sessions, 0–3 points) | doubled 4.6% vs 1.8%; any RS, same risk and RS +2.0 points | 3 of 3 eras; 13 of 15 years; noise 3%; 3.1 vs 1.7 without the top 10 names | **Today: "Growing before the crowd" list**, strong industries first, with the price that would trigger; Lookup and Picks chip. Sprint GROWTH-LIST | yes |
-| Clean growth + strong group break | +0.71R / +0.32R vs +0.35 / +0.04 | 2024–25 and a few tickers carry it; trails in 2011–17 | Same list: the trigger price and a live log, result shown with "since 2022". Sprint GROWTH-LIST | yes |
+| Clean growth, quiet stocks (RS 40–89, no RS 90 in 63 sessions, 0–3 points) | doubled 4.6% vs 1.8%; any RS, same risk and RS +2.0 points | 3 of 3 eras; 13 of 15 years; noise 3%; 3.1 vs 1.7 without the top 10 names | **In the app (2026-12-26): Today → Quiet growers**, strong industries first with tonight's high; a card on Lookup and in the open Picks row; live log | yes |
+| Clean growth + strong group break | +0.71R / +0.32R vs +0.35 / +0.04 | 2024–25 and a few tickers carry it; trails in 2011–17 | In the app: same card, the trigger price, the result by stretch and its own trade log | yes |
 | Growth paid for with new shares | 40%+ falls +6.5 points, 13 of 15 years | 3 of 3 eras | Red line on Lookup, Picks and the early-leaders card. Sprint DILUTION-FLAG | yes |
 | Early list sorted by industry rank 0.7–0.9 | +1.36 / +1.33R vs +0.88 / +0.47R | radar panel only, both eras | Order and a mark on the Today early-leaders card. Sprint EARLY-GROUP-SORT | yes |
 | Backlog faster than sales | +2.2 points, 126 sessions | thin coverage, radar panel | Lookup fact once retested. Sprint BACKLOG-LEAD | yes |
-| First profit after four losing quarters | big leader 9.8% vs 2.0% | 6 of 7 years, trades flat | A tag on the growth list. Sprint GROWTH-LIST | yes |
+| First profit after four losing quarters | big leader 9.8% vs 2.0% | 6 of 7 years, trades flat | In the app: a "first profit" tag on the same card | yes |
 | Leader-finding funds | doubled 11.1% vs 5.5% | 38 of 38 quarters, no R | Lab first. Sprint LEADER-FINDER | yes |
 | Acceleration, net new holders, insiders, big model | no lift | above | Lab, "tested, nothing to act on" | yes |
 
-A nightly growth list needs only data.sec.gov (sales, share counts, filing dates), which answered our session without a contact email; the 13F and insider files on www.sec.gov refused until one was given. Not tried yet from GitHub's runners.
+A nightly growth list needs only data.sec.gov (sales, share counts, filing dates), which answers without a contact email, from our session and from GitHub's runners (tried 2026-12-25); the 13F and insider files and the ticker list on www.sec.gov want one. The nightly port: `scripts/sec_growth.py` (its quarter rules gave the study's own sales growth on every one of 1,804 names) and `scripts/growth_list.py`; card numbers `card_numbers.py` → `card_numbers.json`.
 
 ## Rerun
 

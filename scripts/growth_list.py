@@ -52,7 +52,7 @@ STRONG = (0.7, 0.9)
 STALE_DAYS = 200           # a report older than this is not used
 YEAR = 252                 # sessions a name is followed; it can be logged again after that
 EDGE = "gr"
-eb.EDGES[EDGE] = dict(name="Growth list, strong industry", entry="over", look=20, stop="day01", exit="s50", study="leader-fundamentals-2026-12.md")
+TRADE = dict(name="Growth list, strong industry", entry="over", look=20, stop="day01", exit="s50", study="leader-fundamentals-2026-12.md")
 NAME_COLS = ["date", "ticker", "close", "rs", "points", "g0", "g1", "sh", "industry", "rank", "logged_at"]
 YEAR_COLS = ["date", "ticker", "ret", "high", "middle", "spy", "settled_at"]
 
@@ -136,6 +136,22 @@ def follow(logged: list[dict], done: set, C, H, spy, liquid) -> tuple[dict, list
             "ahead": round((d.ret > d.middle).mean() * 100), "doubled": int((d.high >= 1).sum()), "best": d.nlargest(1, "ret").ticker.iloc[0], "best_ret": round(d.ret.max() * 100)}, settled
 
 
+def trade_log(items: list[dict], signals: list[dict], results: list[dict], bars: dict, last: str, stamp: str | None) -> tuple[dict, list[dict], list[dict], list[dict]]:
+    """PURE. (scores, newest trades, signals to append, results to append) for the tested trade of the strong-industry names, run by
+    edge_board.py's engine with our edge added for the time of the call (its own list, and Today's Live edges, stay as they are)."""
+    eb.EDGES[EDGE] = TRADE
+    try:
+        book = eb.Book(bars, last)
+        settled = {(r["edge"], r["ticker"], r["date"]): r for r in results}
+        sig = eb.new_signals([(EDGE, r["t"], last, str(r["rk"])) for r in items if r["s"]], signals, settled, book, stamp, last)
+        signals = signals + sig
+        closed = eb.settle(signals, settled, book, stamp)
+        board, trades = eb.scoreboard(signals, settled | {(r["edge"], r["ticker"], r["date"]): r for r in closed}, book, {})
+        return {k: board[EDGE][k] for k in ("sig", "wait", "none", "open", "closed", "n", "r", "win")}, trades[:12], sig, closed
+    finally:
+        del eb.EDGES[EDGE]
+
+
 def main(argv=None) -> int:
     import theme_radar as tr
 
@@ -186,16 +202,7 @@ def main(argv=None) -> int:
     fresh = new_names(items, logged, cal, stamp) if stored != last else []
     logged += fresh
     path, year = follow(logged, {(r["date"], r["ticker"]) for r in eb.read_csv(YEAR_CSV)}, C, H, sp, liquid)
-    # the trade log: edge_board's own engine, on strong-industry names only
-    signals, results = eb.read_csv(SIGNALS_CSV), eb.read_csv(TRADES_CSV)
-    book = eb.Book({**bars, "SPY": spy}, last)
-    settled = {(r["edge"], r["ticker"], r["date"]): r for r in results}
-    cands = [(EDGE, r["t"], last, str(r["rk"])) for r in items if r["s"]]
-    sig = eb.new_signals(cands, signals, settled, book, stamp, last)
-    signals += sig
-    closed = eb.settle(signals, settled, book, stamp)
-    settled |= {(r["edge"], r["ticker"], r["date"]): r for r in closed}
-    board, trades = eb.scoreboard(signals, settled, book, {})
+    score, trades, sig, closed = trade_log(items, eb.read_csv(SIGNALS_CSV), eb.read_csv(TRADES_CSV), {**bars, "SPY": spy}, last, stamp)
     on = {}
     for r in logged:
         on[r["ticker"]] = max(on.get(r["ticker"], ""), r["date"])
@@ -203,7 +210,7 @@ def main(argv=None) -> int:
         r["on"] = on.get(r["t"])
     out = {"schema": SCHEMA, "date": last, "generated_at": stamp, "facts_at": facts_file.get("generated_at"), "from": min((r["date"] for r in logged), default=None),
            "n": {**n, "quiet": len(items), "strong": sum(r["s"] for r in items), "facts": sum(v[2] is not None for v in facts.values())},
-           "items": items, "names": path, "trades": {k: board[EDGE][k] for k in ("sig", "wait", "none", "open", "closed", "n", "r", "win")}, "newest": trades[:12]}
+           "items": items, "names": path, "trades": score, "newest": trades}
     print(f"growth list {last}: {len(items)} quiet growers ({out['n']['strong']} in a strong industry) of {n['growers']} growers; "
           f"{len(fresh)} new names, {len(sig)} new trade signals, {len(closed)} settled; live {path}, trades {out['trades']}")
     if a.dry_run:

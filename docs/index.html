@@ -224,6 +224,7 @@
       <div id="today-rested"></div>
       <div id="today-reclaim"></div>
       <div id="today-leader-health"></div>
+      <div id="today-growth"></div>
       <div id="today-emergence"></div>
       <div id="today-fallen"></div>
       <div id="today-radar-line"></div>
@@ -1219,6 +1220,7 @@
       rotFocus: null,           // ETF-CHARTS-2: ticker highlighted on the Rotation map (session-only)
       radarWaves: null,         // radar_waves.json for the Today line (null = not loaded, false = failed)
       edgeBoard: null,          // edge_board.json for Today's Live edges (null = not loaded, false = failed)
+      growthList: null,         // growth_list.json for Today's Quiet growers (null = not loaded, false = failed)
       radarKind: 'industry',    // 'industry' | 'theme' (session-only)
       radarSort: 'burst',       // 'burst' | 'surge' | 'bonde' | 'lead' | 'ret' | 'name' (saved, RADAR_PREFS_KEY)
       radarTrader: 'all',       // 'all' or a RADAR_TRADERS id (saved, RADAR_PREFS_KEY)
@@ -1826,6 +1828,9 @@
         { id: 'live_edges', label: 'Live edges', tabs: ['today'],
           oneLiner: "Every stock with a tested entry for the next session, in one list by edge: the price it hangs on, what that entry made in testing, and a tap to its card.",
           detail: ["A stock is listed while its tested entry can still come, or the evening it came. Distance is from the last close to that price, in ATR.", "Live record: each signal is logged the evening it's first seen and scored by its tested rules, one trade per stock and edge at a time.", "\"Usually\" = the middle 80% of past records just as long, started on every fifth evening since 2018 (early leaders 2020)."] },
+        { id: 'growth_list', label: 'Quiet growers', tabs: ['today', 'picks', 'lookup'],
+          oneLiner: "Stocks with sales up 25%+ on the year two quarters running and few new shares, whose price hasn't led yet: RS 40–89, no RS 90 in 63 sessions, under 4 early-leader points.",
+          detail: ["2011–26, companies worth $1B+ on the day: 4.6% doubled within a year vs 1.8% of other quiet stocks, ahead in all three stretches. The cutoffs are ours.", "Strong industry = 200-day trend ahead of 70–90% of industries: the next prior-day-high break made +0.71R a trade vs +0.35R for any stock there.", "Sales come from SEC filings, read each evening. Each stock is logged the evening it first shows. Lab → Sales growth."] },
         { id: 'early_emergence', label: 'Early-emergence list', tabs: ['today', 'picks', 'lookup'],
           oneLiner: "$20M+ a day, $5+, RS 40–89, no RS 90 in 63 sessions, 5–6 of 6 points: RS 70+, big daily moves, far off its low, RS line far under its high, RS rising, 3+ peers at RS 90.",
           detail: ["2020–26: 12% of names at 5+ became 2× model-book leaders vs 1.7%. The next prior-day-high break +0.99R a trade vs +0.29R; median −1R, winners +10.5R.", "4 points = the watch tier. Ahead in 4 of 7 years (behind 2021–23). Lab → Leader edges."] },
@@ -4771,6 +4776,7 @@
       renderTodayRested();
       renderTodayReclaim();
       renderTodayLeaderHealth();
+      renderTodayGrowth();
       renderTodayEmergence();
       renderTodayFallen();
       renderTodayRadarLine();
@@ -10840,7 +10846,7 @@
         ${row('52-week high', s.offHigh === null ? '—' : `$${s.high52.toFixed(2)} <span class="${s.offHigh >= 0 ? 'text-emerald-400' : 'text-slate-300'}">${s.offHigh >= 0 ? 'at the high' : `${Math.abs(s.offHigh).toFixed(Math.abs(s.offHigh) < 0.1 ? 2 : 1)}% below`}</span>`)}
         ${s.relVol === null ? '' : row('Volume', `${s.relVol.toFixed(1)}× its 50-day average`)}
         ${rmvpSetupRowsHtml(entry.bars, row)}
-        ${chartId === 'pc-setup' ? restedCardHtml(symbol) + (stackCardHtml(symbol) ? `<div class="text-[0.7rem]">${stackCardHtml(symbol)}</div>` : '') + leaderHealthCardHtml(symbol) + emergenceCardHtml(symbol) + fallenCardHtml(symbol) : ''}
+        ${chartId === 'pc-setup' ? restedCardHtml(symbol) + (stackCardHtml(symbol) ? `<div class="text-[0.7rem]">${stackCardHtml(symbol)}</div>` : '') + leaderHealthCardHtml(symbol) + growthCardHtml(symbol) + emergenceCardHtml(symbol) + fallenCardHtml(symbol) : ''}
         ${rets ? `<div class="text-[0.7rem] text-slate-300 pt-0.5">${rets}</div>` : ''}
         <div class="text-[0.6rem] text-slate-600">Numbers from Yahoo daily bars, so they can differ slightly from Finviz.</div>`);
     }
@@ -17615,6 +17621,7 @@
             ${restedCardHtml(ticker)}
             ${stackCardHtml(ticker)}
             ${leaderHealthCardHtml(ticker)}
+            ${growthCardHtml(ticker)}
             ${emergenceCardHtml(ticker)}
             ${fallenCardHtml(ticker)}
             ${topRsChecklistBlockHtml(r)}
@@ -18879,6 +18886,104 @@
       if (fb && b) fb.addEventListener('click', () => { chartFlipRegister('emergence', emergenceDeck(b), 'Early leaders'); window.__openChartFlip('emergence', 0); });
     }
 
+    // ── Growth watch list (GROWTH-LIST, 2026-12-25; knowledge/leader-fundamentals-2026-12.md) ──
+    // Quiet stocks whose sales grow fast without new shares, from the DERIVED data/themes/growth_list.json (scripts/growth_list.py).
+    // GROWTH_TESTED = knowledge/leader_greens/fundamentals/card_numbers.json (scripts/leader_greens/fundamentals/card_numbers.py; a test
+    // checks they are equal). Tested results on companies worth $1B+ on the day; every cut-off is ours; no size, no instruction.
+    const GROWTH_LIST_URL = `${RAW_BASE}/themes/growth_list.json`;
+    const GR_SCHEMA = 1, GR_SHOWN = 6, GR_LIVE_SMALL = 30;
+    const GROWTH_TESTED = {"version":"2026-12-25","eras":["2011-17","2018-21","2022-26"],"quiet":{"x2":[4.62,1.8],"eras":[[3.23,0.7],[3.8,2.39],[5.97,2.37]],"no2":[3.29,0.92],"no10":[3.07,1.65],"fell":[7.46,3.14],"doublers":92,"n":11782},"trade":{"on":{"n":8897,"r":0.71,"pl":0.32,"win":26,"aw":5.7,"t3":0.39,"up":0.81,"dn":0.32,"eras":[0.2,0.36,1.09],"yrs":"7/16"},"off":{"n":114655,"r":0.35,"pl":0.04,"win":25,"aw":4.5,"t3":0.31,"up":0.35,"dn":0.39,"eras":[0.46,0.27,0.33],"yrs":"12/16"}},"basket":[[7.8,20.76,11.88],[12.55,12.74,4.4],[15.96,26.42,11.44]],"dilution":{"fell":6.52,"eras":[4.3,10.49,4.98],"yrs":"13/15","year":-6.67,"x2":1.38}};
+    let _grAll = false, _growthListLoading = null;
+    function loadGrowthList() {
+      if (state.growthList !== null) return Promise.resolve();
+      if (_growthListLoading) return _growthListLoading;
+      _growthListLoading = (async () => {
+        try { const res = await fetchSide(GROWTH_LIST_URL); state.growthList = res.ok ? await res.json() : false; } catch { state.growthList = false; }
+      })().finally(() => { _growthListLoading = null; });
+      return _growthListLoading;
+    }
+    function growthData(d) { return d && d.schema >= GR_SCHEMA && Array.isArray(d.items) ? d : null; }
+    function growthItemFor(ticker) { const d = growthData(state.growthList); return d && ticker ? d.items.find(r => _leKey(r.t) === _leKey(ticker)) || null : null; }
+    function _grPct(v) { return v == null ? '—' : (v < 0 ? '−' : '+') + Math.abs(v).toFixed(0) + '%'; }
+    function _grSales(r) { return `sales ${_grPct(r.g1)}, then ${_grPct(r.g0)}`; }
+    // Pure: one stock on Today's list; the price is shown only where the entry was tested (a strong industry).
+    function growthRowHtml(r) {
+      return `<button class="gr-name block w-full text-left rounded-lg active:bg-slate-700 border border-slate-600 bg-slate-900/40 px-2 py-1.5 min-h-[44px]" data-sym="${escapeHtml(r.t)}">
+          <div class="flex items-baseline justify-between gap-2 text-xs"><b class="text-slate-100">${escapeHtml(r.t)}</b>${r.s && r.h != null ? `<span class="gr-over text-slate-100">over ${_rlPx(r.h)}</span>` : ''}</div>
+          <div class="text-[0.65rem] text-slate-400 leading-snug mt-0.5">${_grSales(r)} · RS ${r.rs}${r.first ? ' · first profit' : ''}${r.ind ? ` · ${escapeHtml(r.ind)}` : ''}</div></button>`;
+    }
+    // Pure: what the test found, in plain words. Same text on Today and on the stock's card.
+    function growthTestedHtml() {
+      const T = GROWTH_TESTED, q = T.quiet, a = T.trade.on, b = T.trade.off, era = i => T.eras[i].replace('-', '–');
+      return `<div class="gr-tested text-[0.65rem] text-slate-300 leading-snug space-y-1 mt-1.5">
+          <div><b>${q.x2[0].toFixed(1)}%</b> of quiet growers doubled within a year; other quiet stocks <b>${q.x2[1].toFixed(1)}%</b>. Ahead in every stretch: ${q.eras.map((e, i) => `${era(i)} ${e[0].toFixed(1)}% vs ${e[1].toFixed(1)}%`).join(', ')}.</div>
+          <div>In a strong industry, bought on the next break of a prior day's high within 20 sessions (stop 0.1 ATR under that day's low, out on a close under the 50-day): <b>${_leR(a.r)} a trade</b> over ${_leN(a.n)}, any stock in such an industry ${_leR(b.r)}. ${a.win}% won, averaging ${_leR(a.aw)}. By stretch ${a.eras.map(_leR).join(', ')}. With a prior-day-low stop ${_leR(a.pl)} vs ${_leR(b.pl)}.</div>
+        </div>`;
+    }
+    function growthWeakHtml() {
+      const T = GROWTH_TESTED, q = T.quiet, a = T.trade.on, [g, r, x] = T.basket;
+      return `<div class="gr-weak text-[0.65rem] text-slate-400 leading-snug space-y-1 mt-1">
+          <div>Falls of 40%+ within a year came more often too: ${q.fell[0].toFixed(1)}% vs ${q.fell[1].toFixed(1)}%. The trade was up in ${a.yrs.replace('/', ' of ')} years, most of it since 2022.</div>
+          <div>All of them held as one basket made ${g.map(v => v.toFixed(0) + '%').join(', ')} a year in the three stretches; other stocks ${r.map(v => v.toFixed(0) + '%').join(', ')}; QQQ ${x.map(v => v.toFixed(0) + '%').join(', ')}.</div>
+          <div>Tested 2011–26 on companies worth $1B+ and trading $20M+ a day at the time. The cutoffs are ours: sales up 25%+ on the year in both of the last two quarters, share count up less than 10%. Sales bought in a takeover count too; the filings don't split them out.</div>
+        </div>`;
+    }
+    // Pure: the live record's one line.
+    function growthLiveText(d) {
+      const n = d.names || {}, t = d.trades || {}, since = d.from ? _rlDay(d.from) : '';
+      const names = n.n ? `${n.n} stock${n.n === 1 ? '' : 's'} logged since ${since}: ${_leS(n.avg, 1)}% on average, the middle liquid stock ${_leS(n.mid, 1)}%, SPY ${_leS(n.spy, 1)}%; ${n.doubled} doubled` : `log starts ${since}`;
+      const trades = t.n ? `trades ${_leR(t.r)} on average over ${t.n}${t.open ? ` (${t.open} open)` : ''}` : t.sig ? `${t.sig} waiting for an entry` : 'no trade signal yet';
+      return `Live: ${names}. In strong industries: ${trades}${t.n && t.n < GR_LIVE_SMALL ? ', too few to judge' : ''}.`;
+    }
+    // Pure: Today's card. '' without the file.
+    function growthTodayHtml(d, showAll, behind) {
+      if (!d) return '';
+      const strong = d.items.filter(r => r.s), rest = d.items.filter(r => !r.s), shown = showAll ? strong : strong.slice(0, GR_SHOWN);
+      const more = strong.length > GR_SHOWN || rest.length;
+      return `<div class="today-growth rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 mb-3">
+          <div class="flex items-center justify-between gap-2"><span class="text-xs font-semibold text-slate-200">❖ Quiet growers: ${strong.length} in strong industries ${guideInfoBtn('growth_list')}</span><span class="text-[0.6rem] text-slate-500 whitespace-nowrap">${_rlDay(d.date)} close</span></div>
+          ${behind ? `<div class="gr-behind text-[0.65rem] text-amber-300 mt-1">Prices end ${_rlDay(d.date)}, behind the newest group data.</div>` : ''}
+          <div class="text-[0.65rem] text-slate-400 mt-0.5 leading-snug">Sales up 25%+ two quarters running, few new shares, and the price hasn't led yet. Doubled within a year ${(GROWTH_TESTED.quiet.x2[0] / GROWTH_TESTED.quiet.x2[1]).toFixed(1)}× as often as other quiet stocks.</div>
+          ${strong.length ? `<div class="text-[0.65rem] text-slate-400 mt-1.5">"over" = tonight's high, the tested entry for the next session</div><div class="space-y-1 mt-0.5">${shown.map(growthRowHtml).join('')}</div>` : '<div class="text-[0.65rem] text-slate-500 mt-1">None in a strong industry tonight.</div>'}
+          ${showAll && rest.length ? `<div class="text-[0.65rem] text-slate-400 mt-1.5">Not in a strong industry: same sales growth, no tested entry</div><div class="space-y-1 mt-0.5">${rest.map(growthRowHtml).join('')}</div>` : ''}
+          ${more ? `<button class="gr-more w-full text-[0.65rem] text-sky-400 min-h-[44px]" aria-expanded="${!!showAll}">${showAll ? 'Show fewer' : `Show all ${d.items.length}`}</button>` : ''}
+          ${growthTestedHtml()}
+          ${showAll ? growthWeakHtml() : ''}
+          <div class="gr-live text-[0.65rem] text-slate-300 leading-snug mt-1">${growthLiveText(d)}</div>
+          <div class="flex gap-4 text-[0.65rem]">${d.items.length ? `<button class="gr-flip text-sky-400 min-h-[44px]">▶ Flip ${strong.length || rest.length} chart${(strong.length || rest.length) === 1 ? '' : 's'}</button>` : ''}<button class="text-slate-400 underline min-h-[44px]" onclick="openLab('leader-fundamentals')">How it was tested → Lab</button></div>
+        </div>`;
+    }
+    function growthDeck(d) {
+      const strong = d.items.filter(r => r.s);
+      return (strong.length ? strong : d.items).map(r => ({ ticker: r.t, badge: `Sales ${_grPct(r.g0)}`, sub: `${_grSales(r)} · RS ${r.rs}${r.ind ? ` · ${r.ind}` : ''}`,
+        levels: r.s && r.h != null ? [{ p: r.h, label: "Tonight's high", cls: 'text-emerald-300' }] : [] }));
+    }
+    // Pure: the card in the expanded Picks row and on Lookup. '' when the stock isn't on tonight's list.
+    function growthCardHtml(ticker) {
+      const r = growthItemFor(ticker), d = growthData(state.growthList);
+      if (!r) return '';
+      return `<div class="gr-card mt-2 pt-2 border-t border-slate-700/50">
+          <div class="flex items-center justify-between gap-2 mb-1"><span class="font-semibold text-slate-200">❖ Quiet grower ${guideInfoBtn('growth_list')}</span>${r.on ? `<span class="text-[0.6rem] text-slate-400">logged ${_rlDay(r.on)}</span>` : ''}</div>
+          <div class="text-slate-300 leading-snug">Sales on the year ${_grPct(r.g1)}, then <b>${_grPct(r.g0)}</b> in the quarter to ${_rlDay(r.end)} (filed ${_rlDay(r.filed)}). Share count ${_grPct(r.sh)} in the year.${r.first ? ' That quarter was its first profit after four losses.' : ''} RS ${r.rs}, ${r.p} of 6 early-leader points.</div>
+          <div class="gr-entry text-slate-300 leading-snug mt-1">${r.s ? `${escapeHtml(r.ind || 'Its industry')} is a strong industry (200-day trend ahead of ${Math.round(r.rk * 100)}% of industries).${r.h != null ? ` Tested entry for the next session: a break of <b>${_rlPx(r.h)}</b>, tonight's high.` : ''}` : `${r.ind ? `${escapeHtml(r.ind)} isn't in the tested band of strong industries${r.rk != null ? ` (200-day trend ahead of ${Math.round(r.rk * 100)}%; the band is 70–90%)` : ''}` : 'No industry read'}, so there's no tested entry tonight.`}</div>
+          ${growthTestedHtml()}${growthWeakHtml()}
+          <div class="text-[0.6rem] text-slate-500 mt-1">Past results, not a forecast. Sales from SEC filings; prices ${_rlDay(d.date)} close.
+            <button class="tap underline hover:text-slate-300" onclick="event.stopPropagation();openLab('leader-fundamentals')">Full study → Lab</button></div>
+        </div>`;
+    }
+    function renderTodayGrowth() {
+      const el = document.getElementById('today-growth');
+      if (!el) return;
+      if (state.growthList === null) { el.innerHTML = ''; loadGrowthList().then(() => { if (state.tab === 'today' && state.growthList !== null) renderTodayGrowth(); }); return; }
+      const d = growthData(state.growthList), fr = d && radarFreshness({ dates: [d.date] }, state.latestSnapshotDate);
+      el.innerHTML = growthTodayHtml(d, _grAll, !!(fr && fr.behind));
+      el.querySelectorAll('.gr-name').forEach(x => x.addEventListener('click', () => window.__lookupSym(x.dataset.sym)));
+      const more = el.querySelector('.gr-more');
+      if (more) more.addEventListener('click', () => { _grAll = !_grAll; renderTodayGrowth(); });
+      const fb = el.querySelector('.gr-flip');
+      if (fb) fb.addEventListener('click', () => { chartFlipRegister('growth', growthDeck(d), 'Quiet growers'); window.__openChartFlip('growth', 0); });
+    }
+
     // ── 2. Ex-leader comebacks ──
     // Pure: the tested result for the 200-day reclaim (the card's trigger) and the RS-80 cross (stage 2), with the failed
     // noise test stated. dep = this name's fall in % (its depth bin is marked).
@@ -19726,7 +19831,7 @@
       if (!_msLoading && (state.participationData === null || (state.radarWaves === null && !state.radarData))) {
         _msLoading = true;
         Promise.all([state.participationData === null ? loadParticipation() : null,
-                     state.radarWaves === null && !state.radarData ? loadRadarWaves() : null])
+                     state.radarWaves === null && !state.radarData ? loadRadarWaves() : null, loadGrowthList()])
           .then(() => { _msLoading = false; refreshMarketStrip(tab); });
       }
       const series = computeTapeSeries(state.benchSpy || []);
@@ -19988,6 +20093,7 @@
       renderPicksBillboard();
       // THEME-RADAR-PICKS: the small radar_waves.json feeds the ⚡ wave chip; re-render once it lands.
       if (state.radarWaves === null && !(state.radarData && state.radarData.schema >= LEADERS_MIN_SCHEMA)) loadRadarWaves().then(() => { if (state.tab === 'picks') renderPicks(); });
+      if (state.growthList === null) loadGrowthList().then(() => { if (state.growthList && state.tab === 'picks') renderPicks(); });   // GROWTH-LIST: the card in an open row
 
       // Best-effort — so a row's quick-add button (renderPickRow) knows whether a ticker is
       // already watched instead of always showing "+ Watch". See ensureWatchlistLoaded().
@@ -28271,6 +28377,7 @@
       state.radarData = null;
       state.radarWaves = null;
       state.edgeBoard = null;
+      state.growthList = null;
       state.breadth = null;
       state.breadthLive = null;
       state.basketEtfs = null;

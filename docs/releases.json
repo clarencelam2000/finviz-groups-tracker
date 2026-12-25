@@ -1,6 +1,22 @@
 {
-  "current": "2026.12.25.3",
+  "current": "2026.12.26",
   "releases": [
+    {
+      "version": "2026.12.26",
+      "date": "2026-12-26",
+      "title": "Quiet growers: sales growth before the price leads",
+      "tag": "feature",
+      "tab": "today",
+      "go": "#today",
+      "why": "See stocks whose sales grow fast while the price is still quiet: they doubled within a year 2.6 times as often as other quiet stocks.",
+      "notes": [
+        "Today: stocks with sales up 25%+ two quarters running, few new shares and RS 40–89, strong industries first",
+        "Today: tonight's high beside each one in a strong industry; there the next prior-day-high break made +0.71R a trade vs +0.35R",
+        "Lookup, Picks: the stock's sales growth, share count and filing date, with where the test was weak",
+        "Today: each stock is logged the evening it first shows, set against the middle stock and SPY",
+        "Lab: the full study, 2011–26, on what each company looked like on the day"
+      ]
+    },
     {
       "version": "2026.12.25.3",
       "date": "2026-12-25",
