@@ -15,7 +15,7 @@ The early-leaders list pays as a one-year basket when it is bought after a marke
 
 In a washout, funds that must sell drop good and bad companies together. When QQQ is over its 200-day again, money tends to return first to the companies whose story got better during the fall. Those are the names already up the most from their lows with strong company in their industry, which is what the six points measure. In a calm market the same six points mostly find junk that is bouncing.
 
-It can be early. After the May 2008, Feb 2020 and Feb 2022 signals QQQ fell further first (41%, 18% and 26% at the worst inside 126 sessions), and in some washouts QQQ had never closed under its 200-day.
+It can be early. After the May 2008, Feb 2020 and Feb 2022 signals QQQ fell further first (41%, 18% and 26% at the worst inside 126 sessions), and in some washouts QQQ had not closed under its 200-day at all since the first washed-out close.
 
 ## Evals
 
