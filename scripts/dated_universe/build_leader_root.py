@@ -36,6 +36,7 @@ PEERS = {
                         ("np.nanmedian(r1a[:, jj], 1)", "np.nanmedian(np.where(was[:, jj], r1a[:, jj], np.nan), 1)")],
     # A group's next months = the median of what its members that evening went on to make, held. The index itself (the median daily move, compounded) drifts
     # down for good in jumpy industries, which reads as a trend that lasts.
+    "common.py": [('"liq", "RS", "s50"', '"liq", "uni", "RS", "s50"')],
     "edge3_groups.py": [("    fwd = {h: idx.shift(-h) / idx - 1 for h in (63, 126)}\n", "    fwd = {h: held(idx, D, h) for h in (63, 126)}\n"),
                         ("def group_level(idx, S, D, dates):\n", '''def held(idx, D, h):
     C, U = D["C"].to_numpy(float), D["uni"].to_numpy(bool)

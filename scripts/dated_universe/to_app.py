@@ -1,4 +1,4 @@
-"""to_app.py — put the dated figures into docs/index.html (DATED-UNIVERSE-RERUN; ours). Constants only; the sentences around them are written by hand.
+"""to_app.py — put the dated figures into docs/index.html (DATED-UNIVERSE-RERUN; ours). Constants only (the checklist's three come from checklist.py app); the sentences around them are written by hand.
 Reads knowledge/dated_universe/top_rs.json (the `dated` arm of app_numbers.py, run_lab.py's rested legs and linked entries); tests/test_dated_universe.py holds
 the app equal to it. Rerun: python3 scripts/dated_universe/to_app.py"""
 import json
@@ -17,7 +17,7 @@ KEYS = {   # app constant -> the fields it shows
                                 "under200": [d["pdh"]["under200"], d["uar"]["under200"]], "noPullback": [d["pdh"]["noPullback"], d["uar"]["noPullback"]],
                                 "behind": [d["pdh"]["behind"], d["uar"]["behind"]], "lost": sorted(set(d["pdh"]["lost"]) & set(d["uar"]["lost"])), "topN": d["topN"]},
     "LINKED_TESTED": lambda d: {**{k: {f: d[k][f] for f in ("r", "listR", "off", "n", "trim", "halves")} for k in ("pdh", "uar")}, "wide": {k: d[k]["wide"] for k in ("pdh", "uar")}, "behind": [d["pdh"]["behind"], d["uar"]["behind"]], "runs": d["runs"], **{k: d[k] for k in ("entries", "wideEntries", "trailed")}},
-    "TOP_RS_CHECKS_HISTORY": lambda d: d, "RECLAIM_HISTORY": lambda d: d, "IND_FIRST_HISTORY": lambda d: d, "OWN_MOVES_HISTORY": lambda d: d,
+    "RECLAIM_HISTORY": lambda d: d, "IND_FIRST_HISTORY": lambda d: d, "OWN_MOVES_HISTORY": lambda d: d,
     "STACK_GRID": lambda d: d, "STACK_ALL": lambda d: d, "STACK_DIP": lambda d: d, "STACK_BEST": lambda d: {k: {f: v[f] for f in ("old", "now", "sym", "without", "listWithout")} for k, v in d.items()}, "STACK_SHAPE": lambda d: d,
     "RESTED_HISTORY": lambda d: d, "RESTED_BO": lambda d: d,
 }
@@ -58,7 +58,7 @@ def cards():
     html = (ROOT / "docs" / "index.html").read_text()
     return {"LEADER_HEALTH_HISTORY": health_history(get("leader_greens/card_numbers.json"), constants(html, ["LEADER_HEALTH_HISTORY"])["LEADER_HEALTH_HISTORY"]), "LEADER_HEALTH_SCORE": lh_score_constant.compact(),
             "LEADER_HEALTH_STOP_WIDTH": stop_width_numbers.compact(), "LEADER_EDGES": get("leader_greens/edges/card_numbers.json"), "LEADER_COMEBACK": proofs["cb"], "FALLEN_RSL": proofs["fl"],
-            "TOP_RS_CHECKS_ACCOUNT": proofs["ck"], "POSITION_HEALTH": get("leader_greens/position_health.json")}
+            "POSITION_HEALTH": get("leader_greens/position_health.json")}
 
 
 def shown():

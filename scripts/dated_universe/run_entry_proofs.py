@@ -1,8 +1,8 @@
 """run_entry_proofs.py — the won-back, ex-leader-sort and checklist-account figures of scripts/entry_proofs on companies as they were (DATED-UNIVERSE-RERUN; ours).
 Copies scripts/entry_proofs into DST/ep with its paths pointed at DST, then runs its own steps unchanged. Two inputs are rebuilt here:
   hourly.npz   the saved hourly bars (2024-09 on), re-ordered to this panel's names; a name without hourly bars has no hourly fill
-  lab30f.pkl   the Top 30 U&R list with its checks, from build_lab.py's table on this panel (the study read the Lab's file)
-Rerun: python3 run_entry_proofs.py DST TRADES.pkl [HOURLY.npz of the study]   after build_leader_root.py + run_leaders.sh and build_lab.py. ~10 minutes, 6 GB."""
+  lab30f.pkl   the Top 30 U&R list with its checks, the trades checklist.py kept on this panel (the study read the Lab's file)
+Rerun: python3 run_entry_proofs.py DST TRADES.pkl [HOURLY.npz of the study]   after build_leader_root.py + run_leaders.sh and checklist.py. ~10 minutes, 6 GB."""
 import os
 import subprocess
 import sys
@@ -26,18 +26,9 @@ def py(d, *a, **k):
     return r.returncode
 
 
-def top30_list(T, dates, top30_now):
-    """The checklist's trades in the account's own columns. xpx is worked back from R, so costs aren't charged twice."""
-    N = T[T.now]
-    u = N[top30_now(N) & N.setup.str.startswith("uar_").to_numpy() & N.e9_up.to_numpy() & N.e21_up.to_numpy() & (N.stop_atr <= 1).to_numpy()]
-    u = u.sort_values("stop_atr").drop_duplicates(["sym", "date"])
-    k = dates.searchsorted(u.date)
-    slip = .04 * u.atr
-    risk = u.entry - u.stop + slip
-    R = u.r_s50
-    xi = k + u.hold_s50.to_numpy()
-    return pd.DataFrame({"k": k, "sym": u.sym.to_numpy(), "entry": u.entry.to_numpy(), "stop": u.stop.to_numpy(), "atr": u.atr.to_numpy(), "R": R.to_numpy(), "xi": xi, "xpx": (R * risk + u.entry + slip).to_numpy(),
-                         "why": np.where(xi >= len(dates) - 1, "open", "x"), "pts": u.checks.to_numpy(), "rs_prev": u.rs.to_numpy(), "dvol": u.dvol.to_numpy(), "year": u.year.to_numpy()}).dropna(subset=["R"])
+def top30_list(T):
+    """The checklist's trades (checklist.py kept them) in the account's own columns."""
+    return pd.DataFrame({"k": T.j, "sym": T.sym, "entry": T.entry, "stop": T.stop, "atr": T.atr, "R": T.r, "xi": T.xi, "xpx": T.xpx, "why": np.where(T.why == 3, "open", "x"), "pts": T.pts, "rs_prev": T.rs, "dvol": T.dv, "year": T.year})
 
 
 def main(dst, trades, hourly=HOURLY):
@@ -67,17 +58,9 @@ def main(dst, trades, hourly=HOURLY):
     B2[np.ix_(m, to - to[0])], N2[np.ix_(m, to - to[0])] = B[src[m]], NB[src[m]]
     np.savez(d / "work" / "hourly.npz", B=B2, NB=N2, d0=to[0])
     del B, B2
-    from analyze_rank_volume import app_list
-    F = {n: pd.read_parquet(dst / "panel" / f"{k}.parquet") for k, n in (("c", "close"), ("h", "high"), ("l", "low"), ("v", "volume"))}
-    import theme_radar as tr
-    uni = pd.read_parquet(dst / "panel" / "uni.parquet").drop(columns=["SPY", "QQQ"])
-    F = {k: v.drop(columns=["SPY", "QQQ"]) for k, v in F.items()}
-    s = tr.rs_score
-    tr.rs_score = lambda C: s(C).where(uni.reindex(index=C.index, columns=C.columns))
-    L = app_list(F, 30).fillna(False).to_numpy(bool)
-    ci = F["close"].columns
     T = pd.read_pickle(trades)
-    X = top30_list(T, dates, lambda N: L[dates.searchsorted(N.date) - 1, ci.get_indexer(N.sym)])
+    X = top30_list(T)
+    X["k"], X["xi"] = dates.searchsorted(T.date), X.xi - X.k + dates.searchsorted(T.date)
     ix = {t: i for i, t in enumerate(tick)}
     X["j"] = X.sym.map(ix)
     X["rk1"] = X.groupby("k").rs_prev.rank(ascending=False, method="first")

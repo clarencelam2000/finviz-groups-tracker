@@ -110,14 +110,6 @@ def main(arm, window, out):
                 "under200": r2(d[S50][on(d, pul() & ~above(200))].mean()), "noPullback": r2(d[S50][on(d, above(200) & ~pul())].mean())}
     J["QQQ_PB_TESTED"] = {**o, "topN": [[n, *(v for s in ("pdh", "uar_pdl") for v in (r2(sub[(n, s)][S50][on(sub[(n, s)], f)].mean()), r2(sub[(n, s)][S50].mean())))] for n in lists],
                           "topNclear": [[n, noise(sub[(n, "pdh")], f)[1], noise(sub[(n, "uar_pdl")], f)[1]] for n in lists]}
-    # the checklist
-    t = N[at(N, lists[30])]
-    u = t[t.setup.str.startswith("uar_") & t.e9_up & t.e21_up & (t.stop_atr <= 1)].sort_values("stop_atr").drop_duplicates(["sym", "date"])
-    hi, lo = u[u.checks >= 5], u[u.checks < 5]
-    ya, yb = hi.groupby("year")[S50].mean(), lo.groupby("year")[S50].mean()
-    w = hi[S50] > 0
-    J["TOP_RS_CHECKS_HISTORY"] = {"hi": {"n": len(hi), "r": r2(hi[S50].mean()), "win": pct(w), "avgWin": r1(hi[S50][w].mean()), "avgLoss": r1(-hi[S50][~w].mean()), "r22": r2(hi[hi.year >= SPLIT][S50].mean()), "noBest3": r2(np.sort(hi[S50].to_numpy())[:-3].mean())},
-                                  "lo": {"n": len(lo), "r": r2(lo[S50].mean()), "r22": r2(lo[lo.year >= SPLIT][S50].mean())}, "yearsBetter": int((ya > yb).sum()), "years": len(ya), "losingYears": ", ".join(map(str, ya[ya < 0].index))}
     # the leaders sign
     D, _ = se.build(Path("/nonexistent"), app)
     D = se.cell(D).assign(year=lambda d: d.date.dt.year)
