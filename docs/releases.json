@@ -8,11 +8,10 @@
       "tag": "feature",
       "tab": "positions",
       "go": "#positions",
-      "why": "When a stock you hold is a leader 15% off its peak, see its health tonight, the close before, and what stocks at that level did next.",
+      "why": "When a stock you hold is a leader that dropped 15%, see its health tonight, the close before, and how often leaders like it made new highs.",
       "notes": [
-        "Positions: leader health, −2 to +3, on a held leader in a 15% pullback, re-read every close, with the score a close before",
-        "Positions: how often stocks at that level made a new high and how they did against SPY over the next 63 sessions",
-        "Positions: what a one-close drop or rise to that level led to; it told less than the level"
+        "Positions: leader health, −2 to +3, on a held leader after a 15% drop, re-read every close, with the score the close before",
+        "Positions: how often leaders at that score and the same distance from their peak made a new high within 120 sessions"
       ]
     },
     {

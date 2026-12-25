@@ -38,37 +38,44 @@ def _js(fn, *args):
 
 
 def _line(**it):
-    h = _js("posHealthHtml", {"sc": 2, "sp": 3, "dep": -16.4, **it}, "ABC")
+    h = _js("posHealthHtml", {"sc": 2, "sp": 3, "dep": -12.4, "bd": "2026-12-01", **it}, "ABC")
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", h)), h
+
+
+def _pct(x):
+    return f"{int(x * 100 + 0.5)}%"
 
 
 def test_numbers_are_the_studys():
     assert _js("POSITION_HEALTH") == STUDY
 
 
-def test_a_drop_shows_both_scores_and_what_followed():
+def test_the_line_compares_leaders_at_the_same_distance():
     t, h = _line()
-    v = STUDY["lv"]["2"]
-    assert "Leader health +2 , was +3 the close before" in t
-    assert f"{round(v['nh'] * 100)}% made a new high within 120 sessions" in t and f"the average beat SPY by {v['x']} points, the typical one trailed SPY by {-v['md']} points" in t
-    assert f"Right after a one-close drop to +2: {round(v['dn']['nh'] * 100)}%, and the average beat SPY by {v['dn']['x']} points" in t
+    i = STUDY["bands"].index([10, 15])
+    c = STUDY["cells"][i]
+    assert "Leader health +2 , was +3 the close before" in t and "Since its 15% drop on Dec 1, now 12% under its peak." in t
+    assert f"leaders 10–15% under their peak at +2 made a new high within 120 sessions {_pct(c['2'])} of the time; at −2 {_pct(c['-2'])}, all scores {_pct(STUDY['all'][i])}." in t
+    assert "Against SPY the scores differed little outside 2020 and 2025." in t
     assert not re.search(r"\b(sell|skip|avoid|hold off|size|reduce|exit now|wait)\b", t, re.I) and not re.search(r"-(emerald|green|rose|red)-\d", h) and "—" not in t
 
 
-def test_no_change_a_rise_an_old_file_and_no_pullback():
-    assert "same as the close before" in _line(sp=2)[0] and "Right after" not in _line(sp=2)[0]
-    assert "Right after a one-close rise to +2" in _line(sp=1)[0]
+def test_no_change_an_old_file_a_thin_cell_and_no_pullback():
+    assert "same as the close before" in _line(sp=2)[0]
     assert "close before" not in _line(sp=None)[0]
-    assert _js("posHealthHtml", None, "ABC") == "" and _js("posHealthHtml", {"dep": -16}, "ABC") == ""
+    assert "within 5% of their peak" in _line(dep=-0.4)[0] and "30%+ under" in _line(dep=-44)[0]
+    assert "-2" not in STUDY["cells"][0] and "too few leaders within 5% of their peak at −2 to read; at all scores" in _line(sc=-2, dep=-1)[0]
+    for it in (None, {"dep": -16}, {"sc": 2}):
+        assert _js("posHealthHtml", it, "ABC") == ""
     src = INDEX.read_text()
     assert src.index("${posFactsHtml(p.ticker)}") < src.index("posHealthHtml(b.items[_lhKey(p.ticker)]")
 
 
-def test_every_level_renders():
+def test_every_level_and_distance_renders():
     for s in range(-2, 4):
-        for p in range(-2, 4):
-            t = _line(sc=s, sp=p)[0]
-            assert "undefined" not in t and "NaN" not in t
+        for d in (0, 4.96, 7, 12, 17, 25, 60):
+            t = _line(sc=s, dep=-d)[0]
+            assert "undefined" not in t and "NaN" not in t and "Leader health" in t
 
 
 def test_the_radar_item_carries_the_score_a_close_before():

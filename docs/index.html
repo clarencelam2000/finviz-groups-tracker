@@ -18380,23 +18380,24 @@
     ];
     function _lhSc(x) { return x == null ? '—' : (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x); }
     function _lhLv(moment, x) { return LEADER_HEALTH_SCORE[moment].lv[String(x)] || null; }
-    // POSITIONS-HEALTH (2026-12-25): the leader-health score on a held stock, only while it is in a leader's 15% pullback, where
-    // the level sorts what comes next for a holder. In an ordinary open trade it barely moves and its daily change says nothing, so
-    // the card shows no score there. POSITION_HEALTH = knowledge/leader_greens/position_health.json (scripts/leader_greens/position_health.py;
-    // a test checks they're equal): per level n, nh = new high within 120 sessions, x / md = mean / median of the next 63
-    // sessions minus SPY in points, and dn / eq / up = the same after a drop, no change or a rise since the last close.
-    const POSITION_HEALTH = {"version":"2026-12-25","first":2018,"last":2026,"fwd":63,"nh":120,"all":{"n":384052,"names":1453,"nh":0.42,"x":2.3,"md":-1.6},"lv":{"-2":{"n":114610,"names":1336,"nh":0.18,"x":0.9,"md":-1.5,"dn":{"n":10249,"names":1334,"nh":0.28,"x":1.2,"md":-1.5},"eq":{"n":104361,"names":1317,"nh":0.18,"x":0.9,"md":-1.5}},"-1":{"n":69180,"names":1413,"nh":0.33,"x":1.2,"md":-1.8,"dn":{"n":9365,"names":1360,"nh":0.42,"x":2.0,"md":-1.7},"eq":{"n":51795,"names":1396,"nh":0.32,"x":1.1,"md":-1.8},"up":{"n":8020,"names":1289,"nh":0.29,"x":0.8,"md":-1.5}},"0":{"n":54414,"names":1411,"nh":0.49,"x":1.4,"md":-1.8,"dn":{"n":8429,"names":1266,"nh":0.52,"x":3.1,"md":-1.0},"eq":{"n":37577,"names":1367,"nh":0.5,"x":1.1,"md":-1.9},"up":{"n":8408,"names":1323,"nh":0.45,"x":1.2,"md":-2.1}},"1":{"n":62711,"names":1333,"nh":0.56,"x":3.7,"md":-1.2,"dn":{"n":8251,"names":1141,"nh":0.59,"x":5.0,"md":-0.7},"eq":{"n":46548,"names":1280,"nh":0.55,"x":3.8,"md":-1.4},"up":{"n":7912,"names":1241,"nh":0.58,"x":2.2,"md":-0.9}},"2":{"n":62500,"names":1225,"nh":0.66,"x":3.9,"md":-2.3,"dn":{"n":3097,"names":602,"nh":0.69,"x":6.3,"md":-0.5},"eq":{"n":50412,"names":1173,"nh":0.66,"x":3.7,"md":-2.7},"up":{"n":8991,"names":1188,"nh":0.66,"x":4.5,"md":-0.7}},"3":{"n":20637,"names":642,"nh":0.76,"x":5.9,"md":-1.1,"eq":{"n":16976,"names":597,"nh":0.76,"x":6.1,"md":-1.1},"up":{"n":3661,"names":631,"nh":0.74,"x":5.2,"md":-0.8}}},"years":[8,9]};
-    function posHealthPts(v) { return `${Math.abs(v).toFixed(1)} point${Math.abs(v) === 1 ? '' : 's'}`; }
-    // Pure: radar item (or null) → the line under the facts on a Positions card. sp = the score at the close before (radar item).
+    // POSITIONS-HEALTH (2026-12-25): the leader-health score on a held stock, only from a leader's 15% drop until a new high or 126
+    // sessions (the radar's list), where it sorts which ones got back to a new high. In an ordinary open trade it has little to
+    // sort, so no score there. POSITION_HEALTH = knowledge/leader_greens/position_health.json (scripts/leader_greens/position_health.py;
+    // a test checks they're equal): share with a new high within `nh` sessions, by distance under the old peak (`bands`, %) and
+    // score (`cells`), and for all scores (`all`). Same distance on purpose: a stock nearer its peak gets there more often anyway.
+    const POSITION_HEALTH = {"version":"2026-12-25","first":2018,"last":2026,"nh":120,"bands":[[0,5],[5,10],[10,15],[15,20],[20,30],[30,100]],"all":[0.88,0.74,0.6,0.49,0.34,0.17],"cells":[{"0":0.76,"1":0.91,"2":0.89,"3":0.9},{"-1":0.57,"0":0.64,"1":0.76,"2":0.78,"3":0.81},{"-2":0.43,"-1":0.48,"0":0.54,"1":0.64,"2":0.69,"3":0.75},{"-2":0.31,"-1":0.41,"0":0.5,"1":0.58,"2":0.64,"3":0.69},{"-2":0.22,"-1":0.32,"0":0.43,"1":0.5,"2":0.51,"3":0.53},{"-2":0.12,"-1":0.19,"0":0.25,"1":0.28,"2":0.3,"3":0.45}]};
+    // Pure: radar item (or undefined) → the line under the facts on a Positions card. sp = the score at the close before.
     function posHealthHtml(it, sym) {
-      const v = it && typeof it.sc === 'number' ? POSITION_HEALTH.lv[String(it.sc)] : null;
-      if (!v) return '';
-      const moved = typeof it.sp === 'number' && it.sp !== it.sc, k = moved ? (it.sp > it.sc ? 'dn' : 'up') : null, ch = k && v[k] ? v[k] : null;
-      const vs = x => `${x >= 0 ? 'beat' : 'trailed'} SPY by ${posHealthPts(x)}`;
+      if (!it || typeof it.sc !== 'number' || typeof it.dep !== 'number') return '';
+      const P = POSITION_HEALTH, dep = Math.max(0, -it.dep), i = P.bands.findIndex(([lo, hi]) => dep >= lo && dep < hi);
+      if (i < 0) return '';
+      const [lo, hi] = P.bands[i], C = P.cells[i], own = C[String(it.sc)], low = Object.keys(C).map(Number).sort((a, b) => a - b)[0];
+      const was = typeof it.sp !== 'number' ? '' : it.sp === it.sc ? ', same as the close before' : `, was ${_lhSc(it.sp)} the close before`;
+      const where = hi >= 100 ? `${lo}%+ under` : lo === 0 ? `within ${hi}% of` : `${lo}–${hi}% under`;
+      const res = own == null ? `too few leaders ${where} their peak at ${_lhSc(it.sc)} to read; at all scores` : `leaders ${where} their peak at ${_lhSc(it.sc)} made a new high within ${P.nh} sessions <b class="text-slate-200">${_lhPct(own)}</b> of the time; ${low !== it.sc ? `at ${_lhSc(low)} ${_lhPct(C[String(low)])}, ` : ''}all scores`;
       return `<div class="pos-health text-[11px] leading-snug text-slate-300 mt-1.5" data-score="${it.sc}">
-          <button class="pos-health-open inline text-left py-1" onclick="event.stopPropagation();__lookupSym('${escapeHtml(sym)}')">↘ Leader health <b class="text-slate-100">${_lhSc(it.sc)}</b>${typeof it.sp === 'number' ? (moved ? `, was ${_lhSc(it.sp)} the close before` : ', same as the close before') : ''}</button>${guideInfoBtn('leader_health_score')}
-          <div class="text-slate-400">At ${_lhSc(it.sc)} in a 15% pullback, ${POSITION_HEALTH.first}–${String(POSITION_HEALTH.last).slice(2)}: ${_lhPct(v.nh)} made a new high within ${POSITION_HEALTH.nh} sessions (all levels ${_lhPct(POSITION_HEALTH.all.nh)}). Over the next ${POSITION_HEALTH.fwd} the average ${vs(v.x)}, the typical one ${vs(v.md)}.</div>
-          ${ch ? `<div class="text-slate-400">Right after a one-close ${k === 'dn' ? 'drop' : 'rise'} to ${_lhSc(it.sc)}: ${_lhPct(ch.nh)}, and the average ${vs(ch.x)}. The level told more than the change.</div>` : ''}
+          <button class="pos-health-open inline text-left py-1" onclick="event.stopPropagation();__lookupSym('${escapeHtml(sym)}')">↘ Leader health <b class="text-slate-100">${_lhSc(it.sc)}</b>${was}</button>${guideInfoBtn('leader_health_score')}
+          <div class="text-slate-400">Since its 15% drop on ${_rlDay(it.bd)}, now ${dep.toFixed(0)}% under its peak. ${P.first}–${String(P.last).slice(2)}: ${res} ${_lhPct(P.all[i])}. Against SPY the scores differed little outside 2020 and 2025.</div>
         </div>`;
     }
     // Pure: the five inputs tonight as ✓ / ✗ rows with their points (neutral colours).
