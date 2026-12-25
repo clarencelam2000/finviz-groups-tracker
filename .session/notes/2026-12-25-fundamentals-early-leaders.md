@@ -10,10 +10,11 @@
   (+2.5 points at 126 sessions on today's names → +0.3), so the doc leads with the dated numbers.
 - SEC: data.sec.gov answers without a contact, www.sec.gov needs one in SEC_CONTACT_EMAIL. Never commit it.
 - Big inputs are in the quant-3 channel folder `/mnt/project-files/fundamentals/`, not in this public repo.
-- GROWTH-LIST built (Today → Sales growers): `scripts/sec_growth.py` asks data.sec.gov nightly and re-reads only companies with a newer
-  quarter (no email needed; GitHub's runners reach it). `scripts/growth_list.py` makes the list and two append-only logs. First evening
-  Dec 24: 36 at RS 90+ (10 in strong industries), 31 quiet. The reviewer caught that the +0.71R trade isn't the quiet names' (+0.07R):
-  the break is shown only for RS 90+ growers (+0.64R vs +0.41R), where it held. Adding tickers: `--refresh-companies` by hand with your own SEC_CONTACT_EMAIL.
-- DILUTION-FLAG built: sales growth with 10%+ new shares. New finding while building it: RS 90+ breaks of such stocks made +0.05R vs +0.41R
-  (same evening −0.35R, −0.57 to −0.15). On early-leaders names alone it didn't hold, so that card has no mark.
-- Next: DILUTION-UNR (the split on U&R entries), then BACKLOG-LEAD.
+- GROWTH-LIST and DILUTION-FLAG built in one PR (Today → Sales growers, Lookup, Picks): `scripts/sec_growth.py` asks data.sec.gov nightly
+  and re-reads only companies with a newer quarter (no email needed; GitHub's runners reach it). `scripts/growth_list.py` makes the list
+  and the append-only logs. Adding tickers: `--refresh-companies` by hand with your own SEC_CONTACT_EMAIL.
+- Two reviews moved the numbers. First: the +0.71R trade isn't the quiet names'. Second: the RS 90+ lead sits only in strong industries,
+  the later 105-day read made new shares look worse (+0.05R) than the filing day does (+0.17R), and the diluted count flags companies that
+  only turned profitable. So `filed.py` reruns every rule on the filing day with the job's own reader and basic shares; the app shows that.
+- Lesson: before a number goes on a card, rerun it on exactly the names the card lists, read the way the app reads them.
+- Next: DILUTION-UNR (the new-shares split on U&R entries), then BACKLOG-LEAD.

@@ -252,7 +252,7 @@ STORES: list[Store] = [
     Store("edge_board", "live edges (Today) and their live record", READY_THEMES,
           lambda r: newest_json_date(r / "data/themes/edge_board.json", "date"),
           "data/themes/edge_board.json"),
-    Store("growth_list", "quiet growers (Today) and their live record", READY_THEMES,
+    Store("growth_list", "sales growers (Today) and their live record", READY_THEMES,
           lambda r: newest_json_date(r / "data/themes/growth_list.json", "date"),
           "data/themes/growth_list.json"),
     Store("basket_etfs", "closest ETFs per basket", READY_THEMES,

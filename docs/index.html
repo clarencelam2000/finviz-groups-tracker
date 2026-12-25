@@ -1830,7 +1830,7 @@
           oneLiner: "Every stock with a tested entry for the next session, in one list by edge: the price it hangs on, what that entry made in testing, and a tap to its card.",
           detail: ["A stock is listed while its tested entry can still come, or the evening it came. Distance is from the last close to that price, in ATR.", "Live record: each signal is logged the evening it's first seen and scored by its tested rules, one trade per stock and edge at a time.", "\"Usually\" = the middle 80% of past records just as long, started on every fifth evening since 2018 (early leaders 2020)."] },
         { id: 'growth_list', label: 'Sales growers', tabs: ['today', 'picks', 'lookup'],
-          oneLiner: "Stocks with sales up 25%+ on the year two quarters running and share count up under 10%: the quiet ones the price hasn't noticed, and the RS 90+ ones in strong industries.",
+          oneLiner: "Stocks with sales up 25%+ on the year two quarters running and share count up under 10%: quiet ones the price hasn't noticed, and RS 90+ ones in strong industries.",
           detail: ["Quiet (RS 40–89, no RS 90 in 63 sessions, under 4 early-leader points): 4.6% doubled within a year vs 1.8%, 2011–26, ahead in 14 of 15 years.", "RS 90+ in a strong industry (200-day trend ahead of 70–90%): the next prior-day-high break made +1.45R vs +0.57R. A few big winners; could be luck.", "Sales come from SEC filings, read each evening. The cutoffs are ours. Lab → Sales growth."] },
         { id: 'new_shares', label: 'Sales growth with new shares', tabs: ['today', 'picks', 'lookup'],
           oneLiner: "Sales up 25%+ on the year two quarters running, with the share count up 10%+ in the year.",
@@ -17646,7 +17646,7 @@
       // render on their own wrapping line under the row. Inside the fixed w-16 ticker column
       // they overflowed onto the extension number on phones (e.g. DEO "3-up +2.3 ATR" over
       // "4.7×"). The short Focus score and E badges stay beside the ticker.
-      const rowChipsHtml = `${restedChipHtml(ticker)}${leaderHealthChipHtml(ticker)}${emergenceChipHtml(ticker)}${newSharesChipHtml(ticker)}${fallenChipHtml(ticker)}${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${waveChip}${ttChip}${rslChip}${mom40ChipHtml(ticker)}${rsDvolChipHtml(r)}${topRsChipHtml(r)}${stackChipHtml(ticker)}${trendChipHtml(r)}${gapPickChipHtml(r)}${rmvpChipHtml(ticker, opts.rmvpFilter ? state.pickFilters : null, _pF(r.Price), _pF(r.ATR))}${runRankChipHtml(r)}${extChipHtml(ticker)}`;
+      const rowChipsHtml = `${restedChipHtml(ticker)}${leaderHealthChipHtml(ticker)}${newSharesChipHtml(ticker)}${emergenceChipHtml(ticker)}${fallenChipHtml(ticker)}${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${waveChip}${ttChip}${rslChip}${mom40ChipHtml(ticker)}${rsDvolChipHtml(r)}${topRsChipHtml(r)}${stackChipHtml(ticker)}${trendChipHtml(r)}${gapPickChipHtml(r)}${rmvpChipHtml(ticker, opts.rmvpFilter ? state.pickFilters : null, _pF(r.Price), _pF(r.ATR))}${runRankChipHtml(r)}${extChipHtml(ticker)}`;
       const rowBorderCls = 'border-b border-slate-700/40 last:border-0';
 
       const rowClick = opts.expandable ? `onclick="__togglePickRow('${key}','${expandKey}')" style="cursor:pointer"` : '';
@@ -18904,7 +18904,7 @@
       if (state.growthList !== null) return Promise.resolve();
       if (_growthListLoading) return _growthListLoading;
       _growthListLoading = (async () => {
-        try { const res = await fetchSide(GROWTH_LIST_URL); state.growthList = res.ok ? await res.json() : false; } catch { state.growthList = false; }
+        try { const res = await fetchSide(GROWTH_LIST_URL); state.growthList = (res.ok && await res.json()) || false; } catch { state.growthList = false; }
       })().finally(() => { _growthListLoading = null; });
       return _growthListLoading;
     }
@@ -19039,7 +19039,7 @@
     function renderTodayGrowth() {
       const el = document.getElementById('today-growth');
       if (!el) return;
-      if (state.growthList === null) { el.innerHTML = ''; loadGrowthList().then(() => { if (state.tab === 'today' && state.growthList !== null) { renderTodayGrowth(); if (state.growthList) renderTodayEmergence(); } }); return; }
+      if (state.growthList === null) { loadGrowthList().then(() => { if (state.tab === 'today' && state.growthList !== null) { renderTodayGrowth(); if (state.growthList) renderTodayEmergence(); } }); return; }
       const d = growthData(state.growthList), fr = d && radarFreshness({ dates: [d.date] }, state.latestSnapshotDate);
       el.innerHTML = growthTodayHtml(d, _grAll, !!(fr && fr.behind));
       el.querySelectorAll('.gr-name').forEach(x => x.addEventListener('click', () => window.__lookupSym(x.dataset.sym)));
