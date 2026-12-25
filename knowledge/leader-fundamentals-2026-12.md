@@ -161,7 +161,7 @@ Two fresh reviewers, before the dated test. **Rebuild from raw files**: baskets 
 | Leader-finding funds | doubled 11.1% vs 5.5% | 38 of 38 quarters, no R | Lab first. Sprint LEADER-FINDER | yes |
 | Acceleration, net new holders, insiders, big model | no lift | above | Lab, "tested, nothing to act on" | yes |
 
-A nightly growth list needs only data.sec.gov (sales, share counts, filing dates), which answers without a contact email, from our session and from GitHub's runners (tried 2026-12-25); the 13F and insider files and the ticker list on www.sec.gov want one. The nightly port: `scripts/sec_growth.py` (its quarter rules gave the study's own sales growth on every one of 1,804 names) and `scripts/growth_list.py`; card numbers `card_numbers.py` → `card_numbers.json`.
+A nightly growth list needs only data.sec.gov (sales, share counts, filing dates), which answers without a contact email, from our session and from GitHub's runners (tried 2026-12-25); the 13F and insider files and the ticker list on www.sec.gov want one. The nightly port: `scripts/sec_growth.py` (its quarter rules gave the study's own sales growth on every one of 1,804 names) and `scripts/growth_list.py`; card numbers `growth_card_numbers.py` → `card_numbers.json`.
 
 ## Rerun
 

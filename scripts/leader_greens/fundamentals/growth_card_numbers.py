@@ -1,7 +1,7 @@
-"""card_numbers.py - the study's numbers the app shows, in one file (GROWTH-LIST, 2026-12-25). Reads the committed tables, computes nothing new.
+"""growth_card_numbers.py - the study's numbers the app shows, in one file (GROWTH-LIST, 2026-12-25). Reads the committed tables, computes nothing new.
 
 Out: knowledge/leader_greens/fundamentals/card_numbers.json = GROWTH_TESTED in docs/index.html (a test checks they are equal).
-Rerun: python3 -I scripts/leader_greens/fundamentals/card_numbers.py       (after dated.py, once its tables are copied to knowledge/)
+Rerun: python3 -I scripts/leader_greens/fundamentals/growth_card_numbers.py       (after dated.py, once its tables are copied to knowledge/)
 """
 import json
 from pathlib import Path

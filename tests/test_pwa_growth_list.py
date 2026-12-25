@@ -67,9 +67,9 @@ def test_show_all_adds_the_rest_and_the_weak_spots():
 
 
 def test_tested_numbers_are_the_studys():
-    import card_numbers
+    import growth_card_numbers
     card = json.loads(CARD.read_text())
-    assert _js("GROWTH_TESTED") == card == json.loads(json.dumps(card_numbers.numbers()))
+    assert _js("GROWTH_TESTED") == card == json.loads(json.dumps(growth_card_numbers.numbers()))
     t = _text(_js("growthTodayHtml", LIST, False, False))
     for x in ("4.6%", "1.8%", "2011–17 3.2% vs 0.7%", "+0.64R a trade", "10,165", "stocks +0.41R", "20% won", "11 of 16 years", "+1.38R", "+0.53R", "+0.24R vs +0.31R"):
         assert x in t, x
