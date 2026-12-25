@@ -70,6 +70,10 @@ def test_the_page_stays_still_while_the_list_loads():
                 wait_app_ready(page)
                 page.wait_for_selector("#today-edges .today-edges-wait")
                 before = page.evaluate(top)
+                for _ in range(100):                # the request reaches this list through the event loop
+                    if held:
+                        break
+                    page.wait_for_timeout(50)
                 for r in list(held):
                     r.fulfill(status=status, body=json.dumps(BOARD), content_type="application/json")
                 return before

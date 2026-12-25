@@ -3595,7 +3595,7 @@
     async function loadMarketState() {
       if (state.marketState !== null) return;
       try {
-        const resp = await fetch(MARKET_STATE_URL, { cache: 'default' });
+        const resp = await fetchSide(MARKET_STATE_URL);
         state.marketState = resp.ok ? await resp.json() : false;
       } catch (e) {
         state.marketState = false;   // failed: show nothing, don't retry every render
@@ -19441,7 +19441,7 @@
       if (state.edgeBoard !== null) return Promise.resolve();
       if (_edgeBoardLoading) return _edgeBoardLoading;
       _edgeBoardLoading = (async () => {
-        try { const res = await fetchSide(EDGE_BOARD_URL); state.edgeBoard = res.ok ? await res.json() : false; } catch { state.edgeBoard = false; }
+        try { const res = await fetchSide(EDGE_BOARD_URL); state.edgeBoard = (res.ok && await res.json()) || false; } catch { state.edgeBoard = false; }
       })().finally(() => { _edgeBoardLoading = null; });
       return _edgeBoardLoading;
     }
@@ -19481,7 +19481,10 @@
       const b = ebData(state.edgeBoard);
       if (!b) { el.innerHTML = ''; el.style.minHeight = ''; return; }
       if (state.marketState === null) loadMarketState().then(() => { if (state.tab === 'today' && state.marketState !== null) renderTodayEdges(); });
-      el.innerHTML = edgeBoardHtml(b, _ebOpen, nyseNextSession(b.date), !!(state.latestSnapshotDate && b.date < state.latestSnapshotDate), restedQqqOn(state.marketState));
+      let html = '';
+      try { html = edgeBoardHtml(b, _ebOpen, nyseNextSession(b.date), !!(state.latestSnapshotDate && b.date < state.latestSnapshotDate), restedQqqOn(state.marketState)); } catch (e) { console.warn('Live edges:', e); }   // a malformed file shows nothing, and keeps no space
+      el.innerHTML = html;
+      if (!html) { el.style.minHeight = ''; return; }
       el.querySelectorAll('.eb-name, .eb-trade').forEach(x => x.addEventListener('click', () => openEdgeCard(x.dataset.sym, x.dataset.edge)));
       el.querySelectorAll('.eb-more').forEach(x => x.addEventListener('click', () => { _ebOpen[x.dataset.edge] = !_ebOpen[x.dataset.edge]; renderTodayEdges(); }));
       const det = el.querySelector('.eb-score');
