@@ -95,7 +95,11 @@ def main(arm, out):
 
 
 def entries(E, L):
-    raise SystemExit("entries.pkl: read its columns first")
+    """The study's app card (its row 145): top 10 by RS, 9 and 21EMA rising, a buy stop over the prior day's high, stop that day's low, 50-day exit; and the undercuts of the same names."""
+    import analyze_rested_leg_entries as rl
+    up10 = lambda d: d[(d.rank_rs <= 10) & (d.e9_up > 0) & (d.e21_up > 0)]  # noqa: E731
+    b, u = up10(rl.cell(E, "hi1_a1", "pdl", "s50", None)), up10(rl.cell(E, "uar", "dl", "s50", 1.0))
+    return b.assign(r=b.R, up=b.qqq_on > 0), u.assign(r=u.R)
 
 
 if __name__ == "__main__":

@@ -71,7 +71,7 @@ def _text(h):
 def test_groups_names_and_prices():
     h, t = _html(), _text(_html())
     assert "Live edges for Mon, Dec 28" in t and "11 stocks with a tested entry still ahead, 1 whose entry came last session" in t
-    assert re.findall(r'eb-group[^>]*data-edge="(\w+)"', h) == ["rl", "st_u", "lh3", "em", "st_b", "fl", "rc"], "best-tested first; take-offs aren't listed"
+    assert re.findall(r'eb-group[^>]*data-edge="(\w+)"', h) == ["st_u", "lh3", "em", "rl", "st_b", "fl", "rc"], "best-tested first; take-offs aren't listed"
     assert "TOP" not in t.split("Live record")[0]
     em = h.split('eb-group mt-2 pt-2 border-t border-slate-700/60" data-edge="em">')[1].split("eb-more")[0]
     assert re.findall(r'data-sym="(\w+)"', em) == ["EM7", "EM6", "EM5", "EM4", "EM3", "EM2"], "nearest first, six shown"
@@ -148,8 +148,8 @@ def test_the_too_high_caveat_is_gone_since_the_rerun():
 
 def test_deck_has_each_name_once_with_its_entry_line():
     d = _js("edgeDeck", BOARD)
-    assert [x["ticker"] for x in d][:2] == ["ONN", "BOX"] and len(d) == 12
-    assert d[1]["levels"] == [{"p": 9.9, "label": "Dip line", "cls": "text-slate-200"}]
+    assert [x["ticker"] for x in d][0] == "BOX" and len(d) == 12
+    assert d[0]["levels"] == [{"p": 9.9, "label": "Dip line", "cls": "text-slate-200"}]
 
 
 def test_todays_real_board_renders():

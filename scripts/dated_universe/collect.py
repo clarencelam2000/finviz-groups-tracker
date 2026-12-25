@@ -13,7 +13,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[2]
 DST = ROOT / "knowledge" / "dated_universe"
 PUBLISHED = "7b94faa"        # the last default-branch commit with the figures on today's names
-NAMES = ["QQQ_OB_TESTED", "QQQ_PB_TESTED", "LINKED_TESTED", "TOP_RS_CHECKS_HISTORY", "RECLAIM_HISTORY", "IND_FIRST_HISTORY", "OWN_MOVES_HISTORY", "STACK_GRID", "STACK_ALL", "STACK_DIP", "STACK_BEST", "STACK_SHAPE", "RESTED_HISTORY", "RESTED_BO"]
+NAMES = ["QQQ_OB_TESTED", "QQQ_PB_TESTED", "LINKED_TESTED", "RECLAIM_HISTORY", "IND_FIRST_HISTORY", "OWN_MOVES_HISTORY", "STACK_GRID", "STACK_ALL", "STACK_DIP", "STACK_BEST", "STACK_SHAPE", "RESTED_HISTORY", "RESTED_BO"]
 
 
 def constants(html, names):
@@ -57,7 +57,7 @@ def main(out):
     out = Path(out)
     DST.mkdir(exist_ok=True)
     html = subprocess.run(["git", "-C", str(ROOT), "show", f"{PUBLISHED}:docs/index.html"], capture_output=True, text=True, check=True).stdout
-    J = {"about": __doc__.split("\n")[0], "published": constants(html, NAMES)}
+    J = {"about": __doc__.split("\n")[0], "published": constants(html, [*NAMES, "TOP_RS_CHECKS_HISTORY"])}
     for k, d in (("today", "today_pub"), ("dated", "dated_pub"), ("early", "dated_early"), ("first", "dated_first"), ("liquid", "liquid_pub")):
         if (out / d / "app.json").exists():
             J[k] = arm(out / d)

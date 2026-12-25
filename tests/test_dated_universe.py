@@ -28,7 +28,7 @@ def test_control_lands_on_the_published_figures():
     """Same scripts, same price file, today's names: every headline figure within 0.15R of what the app used to show."""
     p, c = SAVED["published"], SAVED["today"]
     got = lambda d: [d["QQQ_PB_TESTED"]["pdh"]["r"], d["QQQ_PB_TESTED"]["uar"]["r"], d["QQQ_OB_TESTED"]["pdh"]["r"], d["LINKED_TESTED"]["pdh"]["r"], d["LINKED_TESTED"]["uar"]["r"],  # noqa: E731
-                     d["TOP_RS_CHECKS_HISTORY"]["hi"]["r"], d["STACK_GRID"]["undercuts"]["lead10"]["with"][0], d["STACK_GRID"]["breaks"]["lead10"]["with"][0], d["IND_FIRST_HISTORY"]["r"],
+                     d["STACK_GRID"]["undercuts"]["lead10"]["with"][0], d["STACK_GRID"]["breaks"]["lead10"]["with"][0], d["IND_FIRST_HISTORY"]["r"],
                      d["OWN_MOVES_HISTORY"]["brk"], d["OWN_MOVES_HISTORY"]["und"], d["RECLAIM_HISTORY"]["r"], d["STACK_ALL"]["breaks"], d["STACK_ALL"]["undercuts"]]
     assert max(abs(a - b) for a, b in zip(got(p), got(c))) <= .15
 

@@ -39,6 +39,7 @@ def main(dst, trades, hourly=HOURLY):
     for f in (ROOT / "scripts" / "entry_proofs").glob("*.py"):
         t = f.read_text().replace('str(REPO/"scripts"/"leader_greens")', f'"{dst}/code"').replace("REPO = Path(__file__).resolve().parents[2]", f'REPO = Path("{d}/repo")')
         (d / "code" / f.name).write_text(t)
+    (d / "code" / "pq.py").write_text("import pandas as pd\n_read = pd.read_parquet\n\n\ndef read(path, columns=None):      # pyarrow is here, so no polars\n    return _read(path, columns=columns)\n")
     (d / "repo" / "knowledge" / "entry_proofs").mkdir(parents=True, exist_ok=True)
     (d / "repo" / "scripts").mkdir(exist_ok=True)
     py(d, "build_base.py")
