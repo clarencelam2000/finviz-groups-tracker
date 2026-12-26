@@ -1,0 +1,55 @@
+"""TimesFM rounds 1-3 (knowledge/timesfm-2026-12.md): the committed small
+results parse, the headline dose shapes are as the doc states, and the
+scripts the doc names exist. Forecast caches are regenerated on a VM
+(scripts/timesfm/README.md), so this guards the saved evidence, not a rerun."""
+import csv
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+RES = ROOT / "knowledge" / "timesfm"
+
+
+def _load(name):
+    return json.loads((RES / name).read_text())
+
+
+def test_summary_jsons_parse_and_check_figures():
+    s1 = _load("summary_round1.json")
+    assert s1["n_rows"] == 18600 and s1["n_monthly_origins"] == 83
+    assert abs(s1["ic_all_monthly"]["tf_rs_fc20"]["mean_ic"] - 0.0256) < 1e-9
+    assert abs(s1["vol20_qlike"]["timesfm_width"] - 0.5515) < 1e-9
+    s2 = _load("summary_round2.json")  # salvaged: truncated tail removed
+    assert len(s2) >= 40
+    s3 = _load("summary_round3.json")
+    assert s3["market_features_count"] == 291
+    assert s3["setup_plain"]["leader_break_ur"]["n"] == 7224
+    assert abs(s3["setup_plain"]["leader_break_ur"]["r"] - 0.275) < 1e-9
+    assert s3["sizing"]["flat025"]["mar"] == 0.96
+    assert s3["sizing"]["pessimism_q10_steep1.0"]["mar"] == 1.36
+
+
+def test_headline_dose_shapes():
+    cons = _load("consistency_round2.json")
+    q10 = cons["event_q10->R"]["means"]  # scared-model: falls step by step
+    assert q10 == sorted(q10, reverse=True) and q10[0] > 0.7 > q10[-1]
+    width = cons["event_width->R"]["means"]  # fan width: climbs step by step
+    assert width == sorted(width) and width[-1] > 0.6 > width[0]
+    rows = list(csv.DictReader((RES / "dose_tables.csv").open()))
+    assert len(rows) >= 100
+
+
+def test_scripts_and_card_exist():
+    for rel in [
+        "scripts/timesfm/README.md",
+        "scripts/timesfm/round1/run_pilot_vm.py",
+        "scripts/timesfm/round2/run_round2_vm.py",
+        "scripts/timesfm/round3/run_round3_vm.py",
+        "scripts/timesfm/round3/analyze_round3.py",
+        "knowledge/timesfm/dose_curves.png",
+        "knowledge/timesfm/tonight_card_2026-12-18.csv",
+        "knowledge/timesfm/feature_defs_round3.json",
+    ]:
+        assert (ROOT / rel).exists(), rel
+    card = list(csv.DictReader((RES / "tonight_card_2026-12-18.csv").open()))
+    assert len(card) == 275

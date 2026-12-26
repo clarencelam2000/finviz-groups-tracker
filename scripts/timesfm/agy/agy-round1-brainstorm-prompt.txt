@@ -1,0 +1,13 @@
+You are brainstorming creative variations for a trading-research pilot with Google TimesFM 3.0 (zero-shot time-series foundation model, multivariate + covariates + quantiles) for a swing trader (Clarence). Round 1 tested: monthly origins, top-200 dollar volume, 256d context of log price and log(stock/SPY), 20d horizon ranking (IC +0.026, bottom quintile clearly worst, top flat; inside long-term leaders its top quintile = pulled-back leaders +0.74%/20d vs cohort -0.29%; corr60>=0.5 names IC +0.051); interval width vs ATR/EWMA (lost — but that was a category error: ATR is literally average true range, feeding price levels and asking the model to beat ATR at being ATR was a strawman); breadth200 forecast beat AR(1) slightly.
+
+HARD RULES FOR YOUR ANSWER (owner's rules 16/17/19, verbatim in substance):
+- Results are limited by our criteria, tests, evals and creativity; what we test are only heuristics of what appears on charts/alpha. Do not mark anything a false negative because of narrow criteria.
+- Do not be by-the-book statisticians. This is NOT a stats project. Do NOT propose kill gates, go/kill cutoffs, statistical vetoes, significance hurdles, or parking/shutting down the model. Ever.
+- Be optimistic. Start from "this might work". When a test is flat, propose the variations a trader would try (another entry, stop, exit, market filter, list, horizon) before calling anything dead, and say which were tried.
+- Pitch every idea: concept, logic of why it might make money (as hypothesis), how you'd read it (size in R vs plain list first, climbs in steps/holds across entries, both eras + most years, makes sense to a trader; shuffles/trims/t-stats are footnotes only).
+- Optimistic is not loose: no lookahead, real fills, losing years shown.
+- The post-release window (~60 sessions) is NOT a criterion. Do not propose it.
+
+ASK: Give me MORE ideas and angles, not verdicts. We have one cheap Colab T4 session (~10 min, model runs ~139 series/s, daily bars for 2,308 names 2016-2026 with OHLCV, industry membership map available, leader-break/U&R/green-flag study definitions in his repo). Prioritise trader logic. Cover: new input series/transforms, event-conditional origins, entries/managed-R reads, quantile-shape features, multivariate/covariate uses, context/horizon variations, regime/breadth uses, sizing uses that are NOT beating ATR at being ATR, and anything surprising. For each: what series, what origin, plain baseline beside it, what a good result looks like in R/list terms. Rank by (trader logic x cheapness). End with the 5 you'd run first in one session and why.
+
+IMPORTANT: Answer from this prompt only. Do not use any tools, commands, files or browsing.

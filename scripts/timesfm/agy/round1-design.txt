@@ -1,0 +1,62 @@
+### 1. Is this the right shortlist? (Disagree on A & C; sharpen B)
+
+The proposed shortlist underuses TimesFM 3.0’s main upgrade (multivariate + covariates) and tests the wrong universe for Clarence’s actual edge.
+
+* **A (Top-150 liquid cross-sectional 20d return) — Reframe, don't run as proposed.**
+  * *Wrong universe:* Top-150 by dollar volume is mega-cap/ETF-heavy, hyper-efficient, and low-dispersion. Clarence’s edges are in Top-20 RS leaders, 15% breaks, U&R setups, and group/theme trends. Failure in mega-caps won't rule out usefulness in leaders; success in mega-caps is suspect (see contamination below).
+  * *Wrong target & inputs:* Raw univariate `256d log-price` mixes market beta with stock alpha and wastes multivariate/covariate support. At 20d, SPY beta dominates unless you feed **log relative strength (`log(stock/SPY)`)** and pass **group RS + SPY + breadth** as covariates.
+  * *Better replacement:* Run cross-sectional ranking on **(a) industry-group / theme RS series** (higher SNR, directly comparable to his +0.053 / +0.215 IC benchmarks) and **(b) conditional leader continuation** (only names already in Top-20% 63d/126d RS or post-breakout). Test whether `q50` or downside `q10` separates continuing leaders from failed breaks (testing if zero-shot beats his AUC 0.54–0.62 leader-tops ceiling).
+* **B (Volatility / quantile calibration) — Keep as the #1 test, but fix the target and baseline.**
+  * *Why #1:* Foundation models have much better odds on volatility/scale persistence (high SNR) than mean equity returns (low SNR).
+  * *Fix the target:* For `<= 0.5 ATR` U&R stop sizing, **20d close-to-close vol** is the wrong metric. Evaluate **5d and 10d forward ATR** and **downside Max Adverse Excursion (`min(low_{t+1..t+h})/close_t - 1`) against `q10`** (asymmetric stop risk, not symmetric 20d std dev).
+  * *Fix the baseline:* Trailing 20d RV is too weak. Require it to beat **EWMA (λ=0.94)**, **14d ATR%**, and **HAR-RV (5d + 20d + 60d RV)**.
+* **C (SPY/QQQ + `% above 50d` continuation) — Drop.**
+  * Tiny effective sample size (~120 monthly origins, high autocorrelation, only **4** post-Aug-2026 origins), highest pretraining contamination risk, and `"no-change/drift"` is a strawman baseline for a bounded mean-reverting series like `% above 50d` (true baseline is AR(1)/mean-reversion). Clarence already uses breadth as a *state filter*, not a point forecast.
+* **Bottom timer inputs — Hard no.**
+  * Only ~6–10 real market bottoms in 10 years, prior crashes (2018/2020/2022) are almost certainly in pretraining, and Clarence already found random weights tie credit/VIX/breadth. Zero-shot can't fix $N \approx 8$.
+
+---
+
+### 2. Design flaws, leakage, and contamination
+
+1. **Pretraining contamination (the biggest risk):**
+   * TimesFM 3.0 released **Aug 2026**, meaning public Yahoo/FRED/equity/index histories up to ~late 2025 / mid-2026 are likely in pretraining—and **SPY, QQQ, and Top-150 mega-caps are the most likely series of all to be memorized**.
+   * Your dataset ends `2026-12-18`: that leaves only **~4 months (Sep–Dec 2026)** of guaranteed out-of-time data (**4 non-overlapping 20d origins**). Pre-Aug-2026 equity performance is therefore *contaminated by default* and cannot prove alpha on its own.
+   * *Mitigation:* Always split metrics into **pre-Aug-2026** vs **post-Aug-2026** (using weekly 5d-step overlapping origins in Sep–Dec 2026 with Newey-West SEs to get ~15 origins—still only 1 regime, good as a sanity check, not proof). Prioritize **custom industry-group RS composites** and **inverted/residualized RS** (less likely to match raw pretraining trajectories verbatim).
+2. **Survivorship bias in the 2308-symbol frozen universe:**
+   * Unless delisted/acquired/bankrupt names are explicitly present, selecting "top ~150 by trailing dollar volume" from survivors biases bottom-decile returns and tail coverage. Verify delisted coverage first; if absent, **do not trust long-short decile spreads**—rely on rank IC within liquid/RS cohorts and conditional vol/MAE calibration. Ensure dollar-volume ranking uses strictly trailing `t-20..t` data, not full-sample averages.
+3. **Pooled vs clustered standard errors:**
+   * Across 150 stocks on the same date, returns and q10-q90 breaches are heavily cross-sectionally correlated (a VIX spike breaks q10 for all 150 stocks at once). Compute **per-origin cross-sectional IC / coverage first**, then take mean and Newey-West/Fama-MacBeth `t-stat` across origins—never pool `150 × 120` rows as independent.
+4. **Raw momentum confounding in A:**
+   * Don't just compare TimesFM IC to 21/63/126d momentum IC side by side; compute **incremental (residualized) IC** controlling for 21/63/126d momentum. Otherwise you risk paying GPU compute to rediscover a noisy 63d moving average.
+5. **Input mechanics & licensing:**
+   * Feed regular trading-day index steps (no weekend/holiday gaps) and exclude `<256d` IPO histories rather than zero-padding (which breaks instance normalization).
+   * Flag the **non-commercial weights** constraint up front: fine for a research pilot, but confirm whether personal trading violates the license before investing follow-up work.
+
+---
+
+### 3. Concrete go / kill cutoffs (pre-register before running)
+
+| Test | Kill (Not Relevant) | Worth Follow-Up (Relevant) |
+|---|---|---|
+| **A (Revised): Group RS & Leader Continuation** | Mean cross-sectional IC `< +0.02`, OR Fama-MacBeth `t < 1.5`, OR **incremental IC** over 21/63/126d RS `< +0.015`, OR multivariate fails to beat univariate, OR post-Aug-2026 collapses while pre-Aug-2026 looks strong. | **Incremental IC `>= +0.025`** (`t >= 2.0`) on top of 21/63/126d RS, positive in `>= 60%` of calendar years AND non-negative in Sep–Dec 2026, AND top-quintile hit rate lifts inside his RS leader pool (not just shorting bottom decile). |
+| **B (Revised): 5d/10d ATR, Vol & q10 MAE Stop Sizing** | Fails to beat **HAR-RV / EWMA / 14d ATR** by `>= 2%` on QLIKE or q10 pinball loss, OR overall 80% coverage outside **74%–86%**, OR coverage drops `< 60%` during rising-vol transitions (averaging 80% by being 90% in calm + 50% in spikes = useless for stops). | Beats HAR-RV & 14d ATR by **`>= 5%` on QLIKE (vol/ATR) or q10 pinball loss (5d/10d MAE)**, keeps conditional 80% coverage within **75%–85%** in both low- and rising-VIX regimes, and improves stop-out rate / expectancy when plugged into his U&R or 15%-break entries. |
+
+*(Context: Clarence’s simple group 200d trend rank already achieves IC `+0.053` with zero GPU. Any 330M model that can't clear `+0.025` orthogonal IC or `>= 5%` vol/MAE improvement over HAR-RV isn't worth the operational friction.)*
+
+---
+
+### 4. A cheaper, sharper 1-session pilot
+
+1. **Pre-GPU CPU pass (0 GPU minutes):**
+   * Audit survivorship (delisted symbols?) on the frozen GitHub dataset.
+   * Compute exact baselines locally: 21/63/126d RS rank IC, HAR-RV, EWMA(0.94), and 14d ATR% (vol QLIKE + 5d/10d MAE pinball loss).
+   * Lock the exact origin dates and target table so Colab only runs inference and saves raw quantile predictions (`parquet`).
+2. **Step 1 on Colab T4 (~5 min): Contamination Canary (run first).**
+   * Take cross-sectionally centered `log(stock/SPY)` on 50 mega-caps vs 50 mid-caps + custom group composites, and run both **`+RS`** and **sign-flipped `-RS`** (`log(SPY/stock)`).
+   * A genuinely generalizing zero-shot model should show roughly symmetric skill on `+RS` and `-RS`. If `+RS` crushes `-RS` pre-Aug-2026 and decays in Sep–Dec 2026, you've caught pretraining memorization in 5 minutes and can discount pre-Aug return IC immediately.
+3. **Step 2 on Colab T4 (~15–20 min): Two focused experiments.**
+   * **Exp 1 (Stop-width / Vol — primary bet):** Run on **actual historical U&R / RS-leader entry dates** (if you have the event list from the 68 studies; otherwise monthly origins on Top-200 RS names). Score 5d/10d/20d `q10–q90` width and `q10` downside level against forward ATR and 5d/10d MAE vs HAR-RV / 14d ATR.
+   * **Exp 2 (Group RS + Leader Continuation — univariate vs multivariate ablation):** Run on custom industry-group RS series + Top-50 RS leaders at monthly origins (plus weekly origins Sep–Dec 2026). Run univariate `log-RS` vs multivariate `[stock_RS, group_RS, SPY, breadth]` back-to-back. Score incremental IC over trailing RS and 20d leader-failure AUC.
+
+If **neither** Exp 1 beats HAR-RV/14d ATR on 5d/10d MAE/vol **nor** Exp 2 clears `+0.025` incremental IC with clean canary behavior, close the book on TimesFM 3.0 in one session and move on.
