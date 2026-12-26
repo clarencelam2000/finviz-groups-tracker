@@ -178,6 +178,23 @@ cat /tmp/bars10y/bars10y.tar.gz.part-* | tar xz -C /tmp` → `/tmp/bars10y/<TICK
 | Entries / exits | Sell all at 7 ATR over the 50-day | +0.35R vs +0.25R | yes | Lab (entries-exits); exit rules are the owner's |
 | Entries / exits | First close back over the 9EMA after 1–10 closes under | +0.13R vs −0.01R since 2022 | yes | Lab (entries-exits) |
 
+## TimesFM 3.0 rounds 1–3 (`timesfm-2026-12.md`, 2026-12-27)
+
+| Study (doc) | Finding | Result vs baseline | Reruns from the repo | In the app |
+|---|---|---|---|---|
+| TimesFM (`timesfm-2026-12.md`) | Scared-model q10 dose at leader-break U&R (7,224) | +0.71R most-pessimistic fifth → −0.03R most-loved; plain +0.28R | partly (scripts + run order in `scripts/timesfm/`; forecast caches regenerated on a Colab VM, not committed) | Not shown: sprint TIMESFM-CARD |
+| TimesFM | Fan width dose at leader entries | 0.08 → 0.64R, monotonic; width/ATR flat, corr 0.744 with ATR% | partly (as above) | Not shown: TIMESFM-CARD |
+| TimesFM | ATR%-series expansion forecast | top fifth +0.69R vs plain +0.28R; monthly realised-ATR dose monotonic 7/7 years | partly (as above) | Not shown: TIMESFM-CARD |
+| TimesFM | Greens × forecast two modes | 4 greens + agrees +1.22R (220); 3 greens + disagrees +0.94R (491) | partly (as above) | Not shown: TIMESFM-CARD |
+| TimesFM | Sign flips by setup | washouts pay pessimism, shallow tags pay agreement | partly (3 setup definitions ours) | Not shown: TIMESFM-CARD |
+| TimesFM | Day-3 re-forecast triage | dose 0.86 → 0.12R | partly (as above) | Not shown: sprint TIMESFM-DAY3 |
+| TimesFM | Mid-trade width at +2R/+5R | remaining R −0.92 → +1.49R / −3.36 → +1.17R | partly (remaining-R approx) | Not shown: sprint TIMESFM-MIDTRADE |
+| TimesFM | 291-feature market bottom/top | bottom SPY60 dose 2.3 → 5.1%; top inverse 5.2 → 1.1% | partly (feature formulas committed; panel regenerated on VM) | Not shown: sprint TIMESFM-MARKET-GATE |
+| TimesFM | Counterfactual SPY elasticity | dose to +1.10R top fifth (1,500) | partly (as above) | Not shown: TIMESFM-CARD |
+| TimesFM | Sizing tiers account sim | pessimism-tiered MAR 1.26–1.36 vs flat 0.25% 0.96 | partly (concurrency approx) | Not shown: sprint TIMESFM-SIZING |
+| TimesFM | Monthly ranking, pulled-back leaders, group RS, breadth200 | IC +0.0256 (incr +0.0199); leader top fifth +0.74%/20d; group IC +0.039; breadth200 beats AR(1) | partly (as above) | Not shown: TIMESFM-MARKET-GATE |
+| TimesFM | Tonight-card prototype 2026-12-18 | 275 candidates ranked (example only) | partly (card committed; nightly run not built) | Not shown: sprint TIMESFM-DAILY-RUN |
+
 ## Studies outside `knowledge/` before this audit
 
 | Study | Was | Now |

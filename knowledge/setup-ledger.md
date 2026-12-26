@@ -314,6 +314,21 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 280 | Early-leaders list (row 263), industry 200-day trend rank 0.7–0.9, 2020–26, today's names | same | in the points | prior-day-low stop (0.1 ATR stop +1.36) | close < 50SMA | any | 1,587 | +1.33 (rest of the list +0.47) | | | | | | [fe] |
 | 281 | Early leaders (row 263's list) on $1B+ names as they were, 2003–26 | next prior-day-high break within 20 sessions | none | none (stop 0.1 ATR under the entry day's low) | close < 50SMA | any | 10,313 | +0.66 (rest +0.41; 2018–26 +0.80 vs +0.34) | 16 | 9.96 | −1.16 | 3.9% | −0.01 / +0.80 (2003–17 / 2018–26) | [eh] |
 | 282 | same | same | none | prior-day-low stop | close < 50SMA | any | 10,313 | +0.26 (rest +0.07; 2018–26 +0.33 vs +0.01) | 20 | 5.67 | −1.12 | 2.6% | −0.10 / +0.33 | [eh] |
+| 283 | Leader 15% break, first U&R entry within 40d, liquid $20M+/day (TimesFM port of leader greens) | U&R prior low, close-bought | rating was ≥ 90 in prior 126d | none (stop entry low − 0.1 ATR) | close < 50SMA | any | 7,224 | +0.28 | 34 | | | 3.3% (5R+) | | [tf] |
+| 284 | same, TimesFM q10 most-pessimistic fifth at entry | same | same | same | same | any | ~1,445 | +0.71 (dose 0.71/0.36/0.28/0.11/−0.03) | 26 | | | | strong 2020–22, flat 2023–26 | [tf] |
+| 285 | same, TimesFM q10 most-loved fifth | same | same | same | same | any | ~1,445 | −0.03 | 35 | | | | | [tf] |
+| 286 | same, widest forecast fan (q90−q10) fifth | same | same | same | same | any | 1,346 | +0.64 (dose 0.08→0.64 monotonic) | | | | 5.4% (5R+) | 5/8 years same sign | [tf] |
+| 287 | same, narrowest fan fifth | same | same | same | same | any | 1,346 | +0.08 | | | | 2.7% (5R+) | | [tf] |
+| 288 | same, top ATR%-expansion forecast fifth | same | same | same | same | any | ~1,445 | +0.69 | | | | | | [tf] |
+| 289 | same, 4 green flags + TimesFM top fifth | same | same | same | same | any | 220 | +1.22 | | | | | | [tf] |
+| 290 | same, 3 green flags + TimesFM bottom fifth | same | same | same | same | any | 491 | +0.94 | | | | | | [tf] |
+| 291 | same entries, day-3 re-forecast most-pessimistic fifth | same (read at day+3) | same | same | same | any | ~1,445 | +0.86 (dose 0.86/0.29/0.05/0.06/0.12) | | | | | | [tf] |
+| 292 | same, counterfactual SPY elasticity top fifth | same | same | same | same | any | 300 | +1.10 (of 1,500 subset) | | | | | | [tf] |
+| 293 | RS ≥ 80, 21EMA U&R (ours) | low < EMA21[t−1], close > EMA21 | rating ≥ 80 | none (stop entry low − 0.1 ATR) | close < 50SMA | any | 9,000 | +0.24 (TF agreement dose 0.02→0.39) | 20 | | | 5.3% (5R+) | | [tf] |
+| 294 | RS ≥ 80, 52-week breakout (ours) | close > 252d high | rating ≥ 80 | same | same | any | 9,000 | +0.21 (TF pessimism dose 0.46→0.09) | 20 | | | 5.9% (5R+) | | [tf] |
+| 295 | RS ≥ 80, 21EMA MA-tag (ours) | \|low−EMA21\| ≤ 0.25 ATR, close > EMA21 | rating ≥ 80 | same | same | any | 9,000 | +0.29 (TF agreement dose 0.33→0.56) | 14 | | | 6.0% (5R+) | | [tf] |
+| 296 | Rested-leg proxy (ours, not repo-exact) | close > EMA21 > SMA50, quiet 20d | rating ≥ 90 | same | same | any | 4,956 | +0.31 (TF pessimism dose 0.55→0.07) | 13 | | | 5.9% (5R+) | | [tf] |
+| 297 | Early leaders, monthly top 30 by rating rise | list entry (130d room) | rating 80–97 rising, peer ≥ 75 | same | same | any | 2,272 | +0.71 (ATR-fan width top fifth +1.72) | 16 | | | 8.1% (5R+) | | [tf] |
 
 Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-sources/tune.py`,
 `tune_results.csv`). [b] same doc § Round 2 (`knowledge/picks-sources/exits.py` + `cuts*.py`,
@@ -327,6 +342,7 @@ Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-s
 [ep] `knowledge/entry-proofs-2026-12.md` (rows 269–272; `scripts/entry_proofs/`). Stops known before the order; a day that touches both the entry and the stop counts as stopped; rows 269–270 sell under the 50SMA only once the stock has closed over it since the entry.
 [le] `knowledge/leader-edges-2026-12.md` (rows 263–268; `scripts/leader_greens/edges/`, tables `knowledge/leader_greens/edges/`). Honest entries only; 0.02 ATR slippage a side; stop 0.1 ATR under the entry day's low unless named.
 [eh] `knowledge/early-leaders-hold-2026-12.md` (rows 281–282; `scripts/early_leaders_hold/entries_wide.py`). Account results of the basket are in the doc, not here.
+[tf] `knowledge/timesfm-2026-12.md` (rows 283–297; `scripts/timesfm/`, tables `knowledge/timesfm/`). Entry close-bought, stop entry low − 0.1 ATR, 0.04 ATR round-trip slippage in R, max hold 120d; today's-names universe; TimesFM 3.0 reads at entry unless the row says day+3. Dose fifths are lenses, not adopted thresholds. Rows 283–287 may need renumbering against open PR #735 (also 283–287) depending on merge order.
 [fe] `knowledge/leader-fundamentals-2026-12.md` (rows 276–280; `scripts/leader_greens/fundamentals/`, tables `knowledge/leader_greens/fundamentals/`). 276–279 `dated.py`, 280 `early_list.py`. Sales known 105 days after the calendar quarter; 0.02 ATR slippage a side. Rows 269–275 are in open PRs.
 
 ## Definitions
@@ -450,6 +466,8 @@ Paths at the top of each script point at a scratch folder; change `OUT`/`CACHE`.
 research copies; the reusable pieces live in `scripts/analyze_picks_sources.py`,
 `scripts/analyze_radar_stages.py` (`setup_triggers`) and `scripts/analyze_r_expectancy.py`
 (`_manage_engine`, `ENGINE_*`).
+
+Rows 283–297 ([tf]): `scripts/timesfm/README.md` run order; check figure row 283: n 7,224, +0.28R.
 
 ## Backlog
 
