@@ -75,7 +75,6 @@ and that every dated study is listed. R = a trade under the study's exits, next 
 | Breakout that closes back under the entry: held to the stop | −0.14R | sold that close −0.34R | `big-volume-breakout-2026-12.md` | `analyze_big_volume.py` | No rule sells there; no result | BREAK-HOLD |
 | MACD-line divergence before a Top 20 pullback buy | −0.07R | +0.66R | `divergence-study-2026-12.md` | `analyze_divergence.py` | Divergence lines on charts | DIVERGENCE-RS-CARD |
 | Price-only dip-and-bounce rule for market bottoms | F1 0.74, 10 of 11 markers, found after the fact | credit/VIX timer F1 0.64, random weights the same | `bottom-timer-2026-12.md` | `bottom_timer` | Nothing; needs a holdout test first | BOTTOM-PRICE-RULE |
-
 | TimesFM scared-model/width/ATR-expansion/greens-mode reads at leader entries (dose-ranked card) | +0.71R / +0.64R / +0.69R / +1.22R top slices | plain leader list +0.28R (7,224) | `timesfm-2026-12.md` | `timesfm` | Nothing (no nightly compute path or licence route yet) | TIMESFM-CARD |
 | TimesFM day-3 re-forecast triage | +0.86R scared fifth | entry-day read +0.71R; plain +0.28R | `timesfm-2026-12.md` | `timesfm` | Nothing | TIMESFM-DAY3 |
 | TimesFM mid-trade fan width at +2R/+5R | remaining R to +1.49R / +1.17R | remaining-R mean −0.09R / −1.61R | `timesfm-2026-12.md` | `timesfm` | Nothing | TIMESFM-MIDTRADE |

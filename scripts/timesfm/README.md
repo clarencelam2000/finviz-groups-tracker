@@ -7,6 +7,10 @@ Big forecast/event caches are **not** in the repo (owner's frozen-data
 question on PR #718 is still open); the VM scripts below regenerate them.
 
 Model: TimesFM 3.0, checkpoint `google/timesfm-3.0-pytorch`.
+Versions: `timesfm[torch]` (and round-3 `yfinance`) were pip-installed
+unpinned on the VM and their exact versions were **not recorded**;
+logged environment is torch 2.14.1+cu130, Python 3.13, Colab T4.
+Pin and record versions on any rerun.
 **Licence: the 3.0 weights are non-commercial / non-production only**
 (2.5 is Apache-2.0). Research use here; any live place would need a
 licence check, distillation into native features, or a managed route
@@ -17,12 +21,17 @@ Google Cloud). Nothing here is wired into the app, scans or alerts.
 
 1. A `*_vm.py` script runs **on a Colab T4 VM only**: it fetches the public
    `research-data` bars10y cache on the VM (sha256 verified against
-   `SHA256SUMS`, joined file `ec189981…`), installs `timesfm[torch]` on the
+   `SHA256SUMS`, joined `bars10y.tar.gz` sha256
+   `ec1899815b86f5d5cc82d15ee8c449d50d30692cbdc25cd5e3c851319ff684e8`),
+   installs `timesfm[torch]` on the
    VM, runs inference, writes small CSV/JSON outputs under `/content/`.
    No credentials go on the VM; no big data passes through anywhere else.
 2. Outputs are downloaded, the session is stopped and verified gone
    (`colab ls` → no active sessions).
 3. A local `analyze*.py` reads the downloaded tables and writes the summary
+   (shuffle permutations use `np.random.default_rng(7)` in every round;
+   stop exits fill at the stop price even on a gap through it —
+   `exitp=stop` when the day's low ≤ stop, in the round-2/3 VM scripts).
    JSON. Local scripts take the data folder from `TIMESFM_DATA`
    (default: current directory).
 

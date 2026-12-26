@@ -851,6 +851,15 @@ Full plan: `planning/PLAN_sector_industry_hierarchy.md` — 22 features across 5
 
 > **D1 note — the elegant-babbage debt**: `claude/elegant-babbage-hlxnfy` is currently the default branch (no `main` exists). GitHub Actions cron only fires on the default branch, and the PWA hardcodes this branch name. D1 is the root fix; PWA-1 is the code follow-up. Until D1 is done, the cron data will keep landing on `elegant-babbage` — so don't change the `BRANCH` constant before D1 is complete.
 
+#### TimesFM follow-ups (2026-12-27)
+
+- **TIMESFM-CARD** (2026-12-27, `knowledge/timesfm-2026-12.md`): tonight's leader candidates ranked by TimesFM reads (pessimism/q10, fan width, ATR-expansion, greens mode, elasticity, per-setup sign) with dose ranks and tested R; needs the nightly compute + licence route (TIMESFM-DAILY-RUN) and repo-exact setup definitions first. Nothing on a trading screen until the owner says so.
+- **TIMESFM-DAY3** (2026-12-27, same doc): day-2/3 re-forecast triage ritual (+0.86R scared fifth); price-progress controls first.
+- **TIMESFM-MIDTRADE** (2026-12-27, same doc): mid-trade width dial at +2R/+5R (remaining R to +1.49R/+1.17R); exact remaining-R accounting first.
+- **TIMESFM-MARKET-GATE** (2026-12-27, same doc): 291-feature bottom/top scores and breadth200 forecast as a tonight-level sizing dial; feature-family stacks and luck separation first.
+- **TIMESFM-SIZING** (2026-12-27, same doc): dose-tiered sizing in a repo-exact account sim (approx MAR 1.26–1.36 vs flat 0.96).
+- **TIMESFM-DAILY-RUN** (2026-12-27, same doc): nightly compute path (CPU timing on GitHub Actions first) + licence route (distillation or BigQuery AI.FORECAST) + forward journal of card reads vs outcomes.
+
 ---
 
 ### 🟡 Ready
@@ -1116,10 +1125,3 @@ After 7d data arrives: consider adding `rank_day_delta_7d` to the delta schema (
   - ✅ 2026-12-23 (#675) **REPLAY-WICK**: practice buys inside the shown day's candle, Sell part, Positions fields survive a background redraw.
   - ✅ Done 2026-12-23 (#674) **REPLAY-ORDERS**: practice Buy / Sell at close, What's New Replay demo, app updates on resume.
   - ✅ Done 2026-12-23 (#673) **TRADE-WHATIF** (2026-12-23): in a trade replay, move the stop or skip a trim and compare the R with what was done.
-
-- **TIMESFM-CARD** (2026-12-27, `knowledge/timesfm-2026-12.md`): tonight's leader candidates ranked by TimesFM reads (pessimism/q10, fan width, ATR-expansion, greens mode, elasticity, per-setup sign) with dose ranks and tested R; needs the nightly compute + licence route (TIMESFM-DAILY-RUN) and repo-exact setup definitions first. Nothing on a trading screen until the owner says so.
-- **TIMESFM-DAY3** (2026-12-27, same doc): day-2/3 re-forecast triage ritual (+0.86R scared fifth); price-progress controls first.
-- **TIMESFM-MIDTRADE** (2026-12-27, same doc): mid-trade width dial at +2R/+5R (remaining R to +1.49R/+1.17R); exact remaining-R accounting first.
-- **TIMESFM-MARKET-GATE** (2026-12-27, same doc): 291-feature bottom/top scores and breadth200 forecast as a tonight-level sizing dial; feature-family stacks and luck separation first.
-- **TIMESFM-SIZING** (2026-12-27, same doc): dose-tiered sizing in a repo-exact account sim (approx MAR 1.26–1.36 vs flat 0.96).
-- **TIMESFM-DAILY-RUN** (2026-12-27, same doc): nightly compute path (CPU timing on GitHub Actions first) + licence route (distillation or BigQuery AI.FORECAST) + forward journal of card reads vs outcomes.

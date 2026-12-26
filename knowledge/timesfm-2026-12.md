@@ -58,7 +58,10 @@ Weak spot: strong 2020–22, flat 2023–26 — may be a high-vol-tape engine.
 
 Forget the forecast line, look at how wide the fan is (q90−q10). Dose
 perfectly monotonic: **0.08 / 0.10 / 0.21 / 0.39 / 0.64R**, shuffle share
-0.0%, 5 of 8 years same sign. Same setup, same stop — one name's future
+0.0% in round 2 (`consistency_round2.json`, `event_width->R`) and 0.5%
+in the round-3 rerun of the same dose (`summary_round3.json`,
+`width_vol_leader.width`, n=6,730 with a finite width read) — same
+dose, two permutation draws, both ≈ 0; 5 of 8 years same sign. Same setup, same stop — one name's future
 looks like a narrow corridor, another's like a wide-open field. The wide
 field pays more per trade because the stop caps the downside at 1R while
 dispersion gives the upside room. Round 1 threw this away by ranking only
@@ -348,8 +351,9 @@ labelled **ours**; repo-exact definitions are named where they exist.
 1. **bars10y** (all rounds): `research-data` branch of this repo,
    `bars10y/` parts part-00..02 + `SHA256SUMS`, fetched **on the Colab
    VM** from raw.githubusercontent.com, sha256 verified on-VM against
-   `SHA256SUMS` (joined tarball `ec189981…84e8`, matching the
-   findings-index § Data entry). Yahoo chart JSON per ticker, adjusted
+   `SHA256SUMS` (joined tarball sha256
+   `ec1899815b86f5d5cc82d15ee8c449d50d30692cbdc25cd5e3c851319ff684e8`,
+   matching the findings-index § Data entry). Yahoo chart JSON per ticker, adjusted
    close; high/low scaled by adj/close ratio; raw close × volume =
    dollar volume. 2,308 symbol files, 2016-12-19 → 2026-12-18; universe
    after alignment to SPY timestamps (≥400 bars, SPY/QQQ excluded from
@@ -369,7 +373,11 @@ labelled **ours**; repo-exact definitions are named where they exist.
 No credentials on any VM; small scripts up, small results down. Big
 forecast/event caches are not committed (frozen-data home is the
 owner's open question from PR #718; nothing was added to
-`research-data`).
+`research-data`); the uncommitted caches behind the greens × TF and
+RIOT/AXTI/RKLB tail examples live in the owner's local pilot folder
+(`timesfm-pilot/round2/events.csv.gz`, `round3/setups*.csv.gz` /
+`forecasts.csv.gz`), regenerable by the VM scripts in
+`scripts/timesfm/`.
 
 ### Derived series (exact)
 
@@ -397,7 +405,11 @@ Liquid = 20d mean dollar volume ≥ $20M. Entry = trigger-day close.
 Stop = entry low − 0.1·ATR14 (owner's stop). Slippage 0.04·ATR round
 trip charged in R. Exits: first low ≤ stop → stopped; else close <
 50SMA (`r_50sma`, max 120d), close < 21EMA (`r_21ema`), or 60d time
-(`r_60d`). R = (exit − entry − 0.04·ATR) / (entry − stop). No cap on
+(`r_60d`). Stop fill: exit price = the stop price itself whenever the
+day's low ≤ stop (`exitp=stop` in `run_round2_vm.py`/`run_round3_vm.py`)
+— a gap through the stop still fills at the stop, no open-price
+downgrade, so gap-through losses are understated by that much.
+R = (exit − entry − 0.04·ATR) / (entry − stop). No cap on
 winners; tail kept in every read.
 
 - **leader_break_ur**: RS rating max prior 126d ≥ 90, first close ≤
@@ -450,7 +462,13 @@ relvol128 reads (`run_tonight_vm.py`). 177,213 forecasts total.
 ### Model and reads
 
 TimesFM 3.0 checkpoint `google/timesfm-3.0-pytorch` (~330M, weights
-1.32GB downloaded on-VM; `timesfm[torch]` pip-installed on-VM),
+1.32GB downloaded on-VM; `timesfm[torch]` pip-installed on-VM —
+**package versions not recorded**: installs were unpinned
+(`pip install -q 'timesfm[torch]'`, round 3 also `yfinance`, same
+unpinned form), so a rerun gets whatever is current; what is logged
+is torch 2.14.1+cu130 and Python 3.13 on the Colab T4 image, and the
+`timesfm3` module/`ModelConfig` signature in the round-1 install
+probe. Pin versions on any rerun and record them here),
 `TimesFM3Evaluator`, per_core_batch_size=64, device=cuda, horizon=20
 (60 where named), return_quantiles=True, make_positive=False, symmetric
 averaging default. Reads saved per job: fc5/10/20 = q50 at step 5/10/20
@@ -461,7 +479,9 @@ minus base; early_max_q50 likewise.
 ### Analysis
 
 Dose = quintile means of outcome by read; shuffle share = fraction of
-200 permutations with |top−bottom spread| ≥ observed; monotonic flag;
+200 permutations with |top−bottom spread| ≥ observed (permutation
+RNG `np.random.default_rng(7)` in every round's analyze/consistency
+script); monotonic flag;
 tail5 share; eras/years beside every headline. Sizing sim as in
 finding 12. Bottom/top composites as in finding 9. Known bug: the
 group_topdown merge in `analyze_round3.py` failed on dtype; a corrected
@@ -573,7 +593,7 @@ Each finding has a sprint task so it is tracked, not buried (rule 17).
 | Finding | Result vs its baseline | Floors and checks: passed / failed / not run | Where it goes | Told the owner |
 |---|---|---|---|---|
 | Scared-model q10 dose at leader-break U&R | +0.71R most-pessimistic fifth vs −0.03R most-loved; plain +0.28R (7,224) | monotonic, shuffle 0.5%, 6/8 years; era weak spot 2023–26 flat | Lab only for now; sprint TIMESFM-CARD | 2026-12-27 |
-| Fan width dose at leader entries | 0.08 → 0.64R; plain +0.28R | monotonic, shuffle 0.0%, 5/8 years; width/ATR flat (partly vol) | Lab only; TIMESFM-CARD | 2026-12-27 |
+| Fan width dose at leader entries | 0.08 → 0.64R; plain +0.28R | monotonic, shuffle 0.0% (round 2) / 0.5% (round-3 rerun), 5/8 years; width/ATR flat (partly vol) | Lab only; TIMESFM-CARD | 2026-12-27 |
 | ATR%-series expansion forecast | top fifth +0.69R vs plain +0.28R; monthly dose vs realised ATR monotonic, 7/7 years | shuffle 0.0% monthly | Lab only; TIMESFM-CARD | 2026-12-27 |
 | Relvol awakening at entries; extension compression | +0.55R top fifth (7/8 years); extension dose 0.64 → 0.00R | sign flips by origin (relvol); spot-extension separation not run | Lab only; TIMESFM-CARD | 2026-12-27 |
 | Greens × forecast two modes | 4 greens + agrees +1.22R (220); 3 greens + disagrees +0.94R (491) | slice sizes small; channel selection not run | Lab only; TIMESFM-CARD | 2026-12-27 |
