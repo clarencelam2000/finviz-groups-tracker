@@ -1,0 +1,189 @@
+## The Lede: This Might Work — And It’s a Full-Trade Decision Engine, Not Just an Entry Filter
+
+Clarence, **this might work** — and the biggest headline from Round 3 isn’t just "avoid bad entries." Across **41,452 setup entries** (managed to a 50SMA exit), TimesFM is surfacing **where the fat right-tail winners live**, **when to size up without blowing up drawdown**, **who to cut loose by Day 3**, and **which +2R and +5R winners still have multi-R runway left in the tank**.
+
+Four headline alpha engines jump off the page — and notice how *wide* the fan is (not just a volatility/width story):
+1. **Counterfactual Market-Elasticity Tail (`1.10R` top quintile vs. `-0.005R` bottom, shuffle `0.0`)**: Ask TimesFM *"what happens to this stock’s RS if SPY rips vs. if SPY sells off?"* The names whose RS forecast springs hardest to an up-market carry the monster tail.
+2. **Setup-Aware Sign Flip**: On breakout/expansion setups (`leader_break_ur`, `breakout52`, `rested_leg_proxy`), the **scared model** pays (`0.46R–0.71R` in the most pessimistic quintile vs. `-0.03R–0.085R` in the most loved). On pullback/tag setups (`ema21_ur`, `ma_tag21`), the sign **flips** and the **confident model** pays (`0.39R` and `0.56R` in the top quintile).
+3. **Live-Trade Triage & Sit-On-Hands Engine**: By **Day 3**, re-forecast pessimism sharpens all the way to **`0.86R`** in the top-tail quintile (while 5R+ monsters almost never squat or bleed in week 1). Then at **+2R** and **+5R**, TimesFM separates trades that give back **`-0.92R` to `-3.36R`** from runners with **`+1.17R` to `+1.49R`** still ahead of them.
+4. **Compounding Without the Gut-Punch**: Simple quintile sizing tiers on `leader_break_ur` lift MAR from **`0.96` to `1.26–1.36`** while holding max drawdown near flat-0.25% (`-51%` to `-59%`) — matching the MAR of doubling risk (`1.38`) *without* eating flat-0.50%’s **`-77%`** drawdown.
+
+**Baseline Anchor (41,452 entries, 50SMA exit, no lenses):**
+`early_leader` **+0.714R** (n=2,272) · `rested_leg_proxy` **+0.306R** (n=4,956) · `ma_tag21` **+0.289R** (n=9,000) · `leader_break_ur` **+0.275R** (n=7,224) · `ema21_ur` **+0.240R** (n=9,000) · `breakout52` **+0.206R** (n=9,000).
+
+Everything below uses **dose curves and quintile dials only** — no mandatory cutoffs, no banning setups, just sharper conviction, faster decisions, and heavier weight on the fat tails.
+
+---
+
+## Round-3 Findings: Pitched One by One
+
+### 1. Counterfactual SPY Elasticity — *"Beta-With-Alpha Torque"*
+* **Numbers:** Up-scenario minus down-scenario RS forecast quintiles: **`-0.005R / +0.41R / +0.36R / +0.30R / +1.10R`** (shuffle control: **`0.0`**).
+* **Plain English & Example:** Imagine two breakouts on Tuesday morning — Stock A and Stock B look identical on the daily chart. You feed TimesFM two "what-if" tapes: *"Suppose SPY rallies next month"* vs. *"Suppose SPY drops."* Stock A’s relative strength barely budges either way; Stock B’s RS forecast explodes upward in the green-SPY scenario. Stock B is sitting in that **`1.10R`** top quintile — it’s a coiled spring wired directly into risk-on liquidity.
+* **Concept:** **Scenario-conditioned RS torque.** Instead of asking the model for one static prediction, we probe how sensitive a stock’s relative-strength path is to the tape’s direction.
+* **Why It Might Pay (Hypothesis):** Institutional risk-on flows don’t buy everything equally when an uptrend ignites — they pile into liquid growth/theme leaders with high upside capture. A stock whose learned RS structure lights up under a bullish SPY path is likely showing the exact accumulation/volatility-expansion fingerprint of a true bull-leg leader, whereas flat-elasticity names grind sideways even when the index runs.
+* **Alpha & How to Capture / Replicate:** **Tail-Capture Sizing & Priority Alpha.** Put an **Elasticity Quintile (Q1–Q5)** column right next to every setup on the morning watchlist. Don’t ban Q1; instead, when you have 8 triggers and 3 slots (or are choosing between 0.25R, 0.5R, and 0.75R), let Q5 names jump to the front of the line and earn top-tier size — especially when your Market Panel says tailwinds are rising.
+* **Weak Spot:** *The middle three quintiles are flat (`0.41 / 0.36 / 0.30`), so the big payoff is concentrated at the extremes (Q5 vs. Q1) and needs checking across calm vs. choppy index regimes.*
+* **Next Variation:** Run asymmetric counterfactuals — separate **upside torque** (`up − base`) from **downside resilience** (`base − down`) — to find stocks that rip when SPY rises *and* refuse to break when SPY dips.
+
+---
+
+### 2. Setup-Aware Scared-Model — *"Breakouts Reward Disbelief; Pullbacks Reward Flow"*
+* **Numbers:**
+  * Expansion/breakout setups reward **pessimism**: `leader_break_ur` q10 dose **`0.71 / 0.36 / 0.28 / 0.11 / -0.03R`**; `breakout52` fc dose bottom **`0.46R`** → top **`0.085R`**; `rested_leg_proxy` bottom **`0.55R`** → top **`0.065R`**.
+  * Pullback/tag setups flip sign and reward **optimism**: `ema21_ur` fc dose climbs **`0.02R → 0.39R`**; `ma_tag21` fc dose climbs **`0.33R → 0.56R`**.
+* **Plain English & Example:** A textbook 52-week breakout that makes a trend-extrapolating model nervous (*"this looks stretched / mean-reverting"*) is often the exact messy, fast-moving leader that institutions chase for months (`0.71R`). Meanwhile, on a quiet 21EMA pullback, you *don’t* want the model expecting the trend to break — you want it projecting continuation (`0.39R–0.56R`). Same dial, **opposite polarity depending on the play**.
+* **Concept:** **Setup-conditional model conviction.** Breakouts are regime-shift events that fool conservative time-series priors; pullbacks are continuation events where aligned forward drift confirms the trend is still intact.
+* **Why It Might Pay (Hypothesis):** On breakouts, a "loved" forecast often reflects smooth, crowded, already-extended linear drift that's ripe for a late-stage stall, whereas a "scared" forecast flags high-energy base exits or sharp prior shakes that haven't been priced into smooth consensus. On 21MA pullbacks, the opposite happens: a weak forecast detects genuine distribution/momentum decay rather than a healthy rest.
+* **Alpha & How to Capture / Replicate:** **Setup-Matched Conviction Alpha.** Never read raw TimesFM direction without tagging the setup family first. Display a unified **"Setup-Aligned Edge Quintile"** (automatically inverted for `leader`/`breakout52`/`rested` and straight-up for `ema21`/`ma_tag21`) so Clarence gets one clean 1-to-5 green-bar read at the trigger without doing mental sign-flips mid-session.
+* **Weak Spot:** *Opposite signs across setups mean a naive one-size-fits-all score cancels itself out, and setup-boundary cases (e.g., a breakout right off the 21EMA) could sit in the polarity handoff zone.*
+* **Next Variation:** Score each setup by **distance from 21EMA / base tightness** alongside forecast direction to map the exact smooth handoff curve where "scared is good" turns into "confident is good."
+
+---
+
+### 3. Early Path + Day-3 Re-Forecast Triage — *"Winners Announce Themselves Fast"*
+* **Numbers:**
+  * 5R+ winners vs. losers: **Green Day 1 (`88%` vs. `29%`)**, **Squat within 3 days (`8%` vs. `83%`)**, **5-day MAE (`-0.1R` vs. `-2.9R`)**, **Revisit entry after +1R (`38%` vs. `100%`)**.
+  * **Day-3 re-forecast pessimism dose:** **`0.86 / 0.29 / 0.05 / 0.06 / 0.12R`** — sharper separation than Day 0!
+* **Plain English & Example:** You buy a leader Tuesday. By Thursday close, it went green Day 1, never gave back the breakout bar, barely dipped (`-0.1R`), and when you re-run TimesFM on Day 3, the model is *still* scared of how fast it’s moving (`0.86R` bucket). That’s your green light to **stop fiddling, leave room, or add**. Contrast that with a name that squatted on Day 2, leaked red, and turned "model-complacent" by Day 3 (`0.05R–0.12R`): you don’t need a hard rule to ban it, you just know immediately where to trim heat if a fresher Q5 leader triggers.
+* **Concept:** **Post-entry feedback loop (tape reaction + Day-3 model update).** The first 72 hours of price behavior reveal far more than the entry bar alone, and re-running the forecast on Day 3 folds that real-world confirmation into a much steeper tail curve.
+* **Why It Might Pay (Hypothesis):** True institutional accumulation creates immediate supply absorption — buyers don't let the breakout squat or revisit entry once it clears +1R. When strong 3-day thrust still triggers model skepticism on Day 3, it signals an explosive breakout velocity that hasn't exhausted itself yet.
+* **Alpha & How to Capture / Replicate:** **Faster Capital-Recycling & Add-On Alpha.** Add a **Day-3 Check-In Card** to the post-close review: show 4 live lights (Green D1, No Squat D3, Tight MAE, Day-3 Re-Forecast Quintile). Use it to (1) **promote** Q1-pessimism + clean-path positions into "hands-off / pyramid candidates" and (2) **rotate capital faster** out of sluggish, squatty positions when fresh top-quintile setups need buying power.
+* **Weak Spot:** *The `0.86R` Day-3 tail drops sharply to `0.29R` in Q2 and flattens (`0.05–0.12R`) across Q3–Q5, so Day-3 re-forecasting is mostly a superstar-identifier rather than a smooth middle-tier sorter.*
+* **Next Variation:** Combine **Day-1/Day-3 price path score** + **Day-3 re-forecast quintile** into a "Pyramid / Hold / Rotate" heat map, and test a Day-3 add-on simulation on the `0.86R` + clean-path cohort.
+
+---
+
+### 4. Mid-Trade Runway at +2R and +5R — *"Knowing When to Sit on Your Hands"*
+* **Numbers:**
+  * At **+2R**: width dose for *remaining R* climbs monotonically **`-0.92R → +1.49R`** (a **2.41R spread**); **model-loved** at +2R averages **`-0.25R`** remaining vs. **most pessimistic `+1.36R`**.
+  * At **+5R**: width dose for *remaining R* climbs **`-3.36R → +1.17R`** (a **4.53R spread**).
+* **Plain English & Example:** Most swing traders leak a fortune *after* they’re already right — either selling a future 15R monster at +2R out of nerves, or watching a tired +5R winner round-trip 3R back to the 50SMA. Here, when a stock hits +2R or +5R, TimesFM looks at its current posture: if the fan is tight and the model is complacent/in love (`-0.25R` at +2R; `-3.36R` at +5R), the easy meat is often done and a 50SMA trail gives back chunks of open profit. If the fan is wide and the model is still skeptical (`+1.36R` to `+1.49R` remaining at +2R; `+1.17R` still left at +5R), **sit on your hands — the second leg is still ahead**.
+* **Concept:** **Dynamic remaining-R forecasting at profit milestones.** Re-evaluating open winners at +2R and +5R turns TimesFM from an entry tool into a **position-management co-pilot**.
+* **Why It Might Pay (Hypothesis):** At +2R/+5R, a low-width, model-loved trajectory often marks a maturing, slower-grinding swing nearing mean reversion to the 50SMA (where holding passively gives back open R). Wide uncertainty + model pessimism at +2R/+5R flags high-octane trend acceleration — stocks breaking into thin air where trailing tightly costs you the right tail.
+* **Alpha & How to Capture / Replicate:** **Winner-Retention & Giveback-Reduction Alpha.** Trigger an automatic **Milestone Readout** whenever an open trade crosses +2R or +5R. No hard sell rules — instead, use the quintile dial to tune your trailing style:
+  * **High-runway quintiles (wide / model-scared):** stay loose (50SMA / 21EMA trail, zero partial panic-selling).
+  * **Low-runway quintiles (tight / model-loved):** tighten the trail (e.g., 10EMA/21EMA or scale 1/3 into strength) so you don’t donate `-0.92R` to `-3.36R` waiting for the 50SMA.
+* **Weak Spot:** *At +5R, wide width can also correlate with high-beta volatility whipsaws, so remaining-R gains still come with wider intraday swings that test stomach discipline.*
+* **Next Variation:** Test **milestone-adaptive trailing exits** (e.g., 50SMA for high-runway quintiles vs. 10/21EMA or partial lock for low-runway quintiles) and check +1R / +3R checkpoints too.
+
+---
+
+### 5. Forecast Width — *"Part Volatility Costume, Part Genuine Fuel"*
+* **Numbers:**
+  * `leader_break_ur` width dose monotonic **`0.08R → 0.64R`**, but correlation with ATR% is **`0.744`**, `width/ATR` is flat, and within-ATR-bucket doses are mixed (**buckets 2–3 still climb**, buckets 1 and 4 are flat).
+  * Combined **ATR-width top quintiles** hit massive numbers: `early_leader` **`1.72R`**, `rested_leg_proxy` **`0.94R`**, `ma_tag21` **`0.66R`**.
+* **Plain English & Example:** Let’s be straight: a big chunk of a wide TimesFM cone is just the model noticing *"this stock moves 6% a day instead of 1.5%."* That’s the volatility costume (`0.744` corr with ATR%). **And yet** two real edges live here: (1) inside the middle-volatility sweet spot (ATR buckets 2 and 3 — the bread-and-butter liquid swing names), wider model uncertainty *still* climbs on its own; and (2) pairing ATR/width on `early_leader` (`1.72R`) and `rested_leg_proxy` (`0.94R`) points straight at the explosive high-ADR movers that actually deliver multi-R swings.
+* **Concept:** **Volatility-regime + model-uncertainty composite.** Width blends raw stock energy (ADR/ATR%) with structural path ambiguity in the middle-vol tiers.
+* **Why It Might Pay (Hypothesis):** High-ADR early leaders and rested movers have the kinetic energy to travel 5R–10R before the 50SMA catches up; in mid-ATR names, extra forecast width beyond ATR may reflect regime transitions (base breakout, earnings shift, narrative pivot) where historical patterns diverge and big repricing begins.
+* **Alpha & How to Capture / Replicate:** **Kinetic-Energy Targeting Alpha.** Treat width honestly as a **joint Energy + Uncertainty dial** rather than a magic hidden signal — especially powerful on `early_leader` (`1.72R`) and `rested_leg_proxy` (`0.94R`) where you *want* fast horses. Use ATR-bucket context alongside width so you know when you're getting pure volatility vs. mid-ATR structural uncertainty.
+* **Weak Spot:** *Because `width/ATR` is flat and ATR buckets 1 & 4 don’t climb, leaning on raw width alone risks simply tilting the whole book toward high-beta names.*
+* **Next Variation:** Separate **cone skew / asymmetry** (upper-tail width `q90 − q50` vs. lower-tail width `q50 − q10`) from raw symmetric width to see if *upside expansion* beats pure ATR% even inside buckets 1 and 4.
+
+---
+
+### 6. LOCO Feature Rows — *"`logRS` Is the Engine Block"*
+* **Numbers:** Full feature stack bottom quintile hits **`1.04R`**. Dropping `logRS` breaks the monotonic shape completely (**bottom collapses to `0.04R`**, second jumps to `1.04R`). Dropping any other row keeps the bottom quintile strong at **`0.74R–1.05R`**.
+* **Plain English & Example:** Think of the multi-row TimesFM input as a race car: you can swap tires or trim weight (`0.74R–1.05R` still hums), but pull out the **`logRS` row** (the stock’s relative strength curve against the market) and the engine stalls (`1.04R → 0.04R`). Everything else is helpful scaffolding; **relative strength trajectory is what TimesFM is actually reading to spot the 1R+ leaders**.
+* **Concept:** **Load-bearing relative-strength context.** Giving TimesFM the *ratio* of stock-to-market (`logRS`) lets the model separate true idiosyncratic institutional leadership from generic index drift.
+* **Why It Might Pay (Hypothesis):** Price alone confuses a stock rising 15% in a roaring index with a true leader grinding higher while the market chops. Feeding `logRS` directly exposes stealth accumulation and relative-strength breakouts — the exact DNA of swing leaders.
+* **Alpha & How to Capture / Replicate:** **Model-Architecture & Feature-Focus Alpha.** Replicate and double down on relative-strength inputs across every future workflow and live inference pipeline. Practically, never run a price-only stripped-down version of the scanner thinking it’s "close enough" — `logRS` is non-negotiable for the **`1.04R`** bottom-quintile tail.
+* **Weak Spot:** *Because `logRS` carries so much of the load, performance could shift if RS leadership styles rotate violently (e.g., sharp bear-market short-squeeze rallies where laggards spike).*
+* **Next Variation:** Test **richer RS rows** — `logRS` vs. **sector ETF**, `logRS` vs. **IWM/QQQ**, and **multi-horizon RS slope/curvature** — to see if sector-relative RS stacks on top of SPY-relative `logRS`.
+
+---
+
+### 7. Market Panel (291 Features) — *"The Tailwind & Volatility-Expansion Compass"*
+* **Numbers:**
+  * **Bottom score dose** vs. forward 60-day returns: `SPY60` monotonic **`2.3% → 5.1%`**, `QQQ60` monotonic **`3.0% → 6.6%`**.
+  * **Top score dose** inverse vs. `SPY60`: **`5.2% → 1.1%`**.
+  * **`leader_break_ur` R by market context:** VIX dose **`0.06R → 0.60R`**, VIX/VIX3M dose **`0.11R → 0.50R`**, `breadth50` **mid-dose peak `0.61R`**.
+  * Top market features include **IWM volume ratios**, **BTC/QQQ**, and **TQQQ 126-day return**.
+* **Plain English & Example:** Clarence knows that buying great breakouts in a tired, overheated tape feels like swimming upstream, while buying leaders right as fear peaks and breadth begins repairing (`breadth50` mid-zone **`0.61R`**, elevated VIX **`0.60R`**, elevated VIX/VIX3M **`0.50R`**) is where whole years get made. Notice the cool cross-asset tells rising to the top: **small-cap volume surge (`IWM` volume ratios)**, **speculative liquidity (`BTC/QQQ`)**, and **leveraged Nasdaq trend (`TQQQ ret126`)**. The market panel reads both *how much wind is at your back* (`QQQ60` `3.0% → 6.6%`) and *when leader setups pay 10x more* (`0.06R → 0.60R` across VIX).
+* **Concept:** **Macro liquidity + fear-to-recovery regime dial.** Individual leader breakouts pay most *not* when VIX is asleep at 12 and breadth is already maxed out, but when volatility is elevated/elevating into turning breadth and fresh small-cap/risk-on liquidity.
+* **Why It Might Pay (Hypothesis):** Low-VIX, late-stage extended markets offer compressed forward drift (`1.1%` SPY60 on high top-score) and crowded breakouts (`0.06R`). Elevated VIX / VIX-backwardation and mid-range `breadth50` mark post-shakeout thrust zones — weak hands are flushed, risk appetite (`BTC/QQQ`, `IWM` volume) is waking up, and leaders launch out of fresh bases with months of runway.
+* **Alpha & How to Capture / Replicate:** **Portfolio Heat & Gross-Exposure Alpha.** Put a **Weekly/Daily Regime Compass** at the top of Clarence’s dashboard showing: Bottom/Top Panel Quintile, VIX & VIX/VIX3M Quintile, `breadth50` Zone, and Risk-Appetite Pulse (`IWM vol`, `BTC/QQQ`, `TQQQ`). Never shut trading off in low quintiles — simply let the compass dial **gross exposure ceiling and per-trade R budget** (e.g., lean in aggressively when Bottom Score + mid-`breadth50` + elevated VIX align; keep tighter heat and faster profit-taking when Top Score spikes).
+* **Weak Spot:** *291 features over historical market cycles carry macro-regime overfitting risk, and VIX-high environments feel scariest right when the model says to press.*
+* **Next Variation:** Build a **compact 8–12 feature "Trader’s Regime Panel"** (VIX, VIX/VIX3M, `breadth50`, `IWM` vol ratio, `BTC/QQQ`, `TQQQ ret126`, plus `breadth200` TF) and test how it interacts directly with **Elasticity Q5** and **Leader Pessimism Q1**.
+
+---
+
+### 8. Market TimesFM on `breadth200` — *"Forecasting the Tape’s Participation Wave"*
+* **Numbers:** `breadth200` TimesFM forecast dose vs. forward `SPY20`: **`-0.7% → +2.2%`**; its **width dose** monotonic **`-0.2% → +2.5%`**.
+* **Plain English & Example:** Instead of only running TimesFM on individual stocks, we pointed it straight at the market’s lungs — `% of stocks above their 200-day moving average`. When TimesFM projects expanding 200-day breadth (or sees a wide inflection cone on breadth), the next 20 trading days on SPY swing from **`-0.7%` to `+2.2%`** (and **`-0.2%` to `+2.5%`** on width). That’s a clean ~3% 1-month swing-window tilt from a single, non-stock series.
+* **Concept:** **Zero-shot foundation-model forecasting of market internals.** Breadth has cyclical mean-reversion and thrust structure that TimesFM reads directly without needing 291 hand-crafted indicators.
+* **Why It Might Pay (Hypothesis):** `breadth200` captures broad institutional participation; inflection points where breadth is poised to widen (or sits at high-uncertainty regime turns) precede broad index tailwinds that lift swing breakout follow-through over the next 20 sessions.
+* **Alpha & How to Capture / Replicate:** **20-Day Swing-Window Timing Alpha.** Pair the 20-day `breadth200` TF readout (short-term swing weather) with the 60-day Market Panel (intermediate climate). When `breadth200` TF forecast + width are in top quintiles, widen your new-entry cadence and hold breakouts with higher confidence over the next month.
+* **Weak Spot:** *`breadth200` is a slow-moving structural series, so its inflection signals can lag violent 3-day V-bottoms or sudden macro headline air-pockets.*
+* **Next Variation:** Point Market TimesFM at faster internal series — **`breadth20` / `breadth50`**, **VIX/VIX3M term structure**, and **`BTC/QQQ`** — to see if fast-twitch internals sharpen 5–10 day entry windows.
+
+---
+
+### 9. Sizing Simulation (`leader_break_ur`) — *"Double-Risk MAR Without Double-Risk Drawdown"*
+* **Numbers (capped, approx):**
+  * **Flat 0.25% risk:** MAR **`0.96`**, maxDD **`-52%`**.
+  * **Pessimism-tiered:** MAR **`1.26–1.36`**, maxDD **`-51%` to `-59%`**.
+  * **Width-tiered:** MAR **`1.18–1.27`**.
+  * **Flat 0.50% risk:** MAR **`1.38`**, *but* maxDD blows out to **`-77%`**.
+* **Plain English & Example:** This is the proof-of-life slide for Clarence’s P&L. Normally, if you want to jump from a `0.96` MAR to a `1.36` MAR, you have to double your bet size and survive a soul-crushing **`-77%`** drawdown. By simply **tilting size along the TimesFM quintile dose curve** (smaller on Q4–Q5, bigger on Q1–Q2 — no trades banned!), you capture almost the exact same **`1.36` MAR** while keeping max drawdown right around **`-51%` to `-59%`**. You get paid like a 2x-risk trader while sleeping like a 1x-risk trader.
+* **Concept:** **Convex bet-sizing via continuous dose curves.** Letting your *best-odds* quintiles carry heavier R while keeping *lower-odds* quintiles light harvests the fat tail without multiplying bad-regime damage.
+* **Why It Might Pay (Hypothesis):** Right-tail swing returns follow a power law — a handful of 5R–15R leaders drive the equity curve. Concentrating size where the expected R is `0.71R` instead of `-0.03R` increases upside asymmetry per unit of portfolio drawdown.
+* **Alpha & How to Capture / Replicate:** **Risk-Adjusted Compounding Alpha.** Replace flat default risk (e.g., always 0.50% per trade) with a **3-tier or 5-tier Quintile Risk Ladder** (for example: Q1 = 1.5x base unit, Q2–Q3 = 1.0x, Q4–Q5 = 0.5x, inside existing portfolio caps). You still participate in every setup you like, stay in flow with the market, and let the math compound hardest on the tail-heavy names.
+* **Weak Spot:** *These are approximate, capped single-setup (`leader_break_ur`) sims — slippage, gap-through stops, and multi-setup concurrency need a live-style portfolio pass.*
+* **Next Variation:** Simulate a **multi-setup combined sizing ladder** stacking **Setup-Aligned Pessimism + Counterfactual Elasticity + Market Compass heat scaling** (plus Day-3 add-ons on the `0.86R` clean-path winners).
+
+---
+
+### 10. Trailing Group RS vs. Group Top-Down & Surprise Scanner — *"Where the Signal Lives Depends on the Door You Enter Through"*
+* **Numbers:**
+  * **Trailing group RS dose climbs to `0.70R` in the top quintile** (notably, the sign *through entries* differs from the raw *list level*).
+  * **Group top-down forecast dose:** flat.
+  * **Surprise scanner:** flat-ish.
+* **Plain English & Example:** First, celebrate the live edge sitting right in front of us: **buying setups inside the strongest trailing industry groups pays `0.70R` at the top quintile!** That confirms classic swing wisdom ("trade the leading themes") right inside our managed-R tape. Second, why were group top-down forecasts and the surprise scanner flat-ish, and why did group RS behave differently at *entries* vs. at the *broad list level*? Because **filtering through a setup entry already changes the conditioning** — a stock triggering a breakout inside a leading group is a very different animal than an average stock sitting in a sector basket. That’s not a dead end; it’s a clue that those two lenses are looking at the wrong granularity or horizon.
+* **Concept:** **Entry-conditioned theme leadership.** Proven trailing group RS works immediately at the entry door (`0.70R`), while group-forecast and surprise signals likely need entry-aligned framing (e.g., *relative* surprise vs. peers or *turning* group RS rather than raw top-down levels).
+* **Why It Might Pay (Hypothesis):** Institutional theme rotation creates multi-week liquidity tailwinds (`0.70R` for top trailing group RS); meanwhile, a "surprise" only matters when it breaks a stock *out of its group’s shadow* or coincides with an actionable technical trigger, not on random calm days.
+* **Alpha & How to Capture / Replicate:** **Theme-Tailwind Stacking Alpha.** Put **Trailing Group RS Quintile** (`0.70R` top) directly on Clarence’s setup card right beside stock `logRS` and Elasticity. When a Q5 trailing-group leader also hits top setup-aligned TimesFM conviction, treat it as an A+ theme-leader alignment. Keep the surprise scanner and group TF on the R&D bench with reframed triggers — never parked, just pointed through the right door.
+* **Weak Spot:** *The sign flip between list-level and entry-level group RS proves that group signals are sensitive to selection/conditioning and could misread late-stage crowded themes if used blindly.*
+* **Next Variation:** Reframe both "flat-ish" leads through the entry door: (a) **Group-Relative Surprise** (stock surprise *minus* its industry group’s surprise on breakout/pullback days) and (b) **Group RS Acceleration / Inflection** (20-day change in group RS, plus counterfactual SPY elasticity run at the *group ETF* level).
+
+---
+
+## Decision-Surface Blueprint for Clarence (Zero Cutoffs, Pure Speed & Conviction)
+
+How do we turn all 10 findings into **faster, better, more confident** trading without drowning Clarence in stats or forcing rigid binary filters? Five lightweight decision surfaces, all using **Q1–Q5 dose badges**:
+
+1. **Morning Macro Header (30 seconds before open):**
+   * *Displays:* Market Panel Bottom/Top Score (Q1–Q5), `breadth200` TF 20-day Outlook & Width (Q1–Q5), VIX / VIX3M & `breadth50` Zone, Risk-Appetite Trio (`IWM vol`, `BTC/QQQ`, `TQQQ`).
+   * *Decision:* Sets today’s **Portfolio Heat Dial** (e.g., cautious / normal / press-the-gas) before looking at a single ticker.
+2. **Pre-Market Trigger Queue (Priority & Sizing Ladder):**
+   * *Displays per candidate:* Setup Tag → **Setup-Aligned TimesFM Quintile** (auto-flipped for breakouts vs. pullbacks) · **SPY Elasticity Quintile (`1.10R` tail)** · **Trailing Group RS Quintile (`0.70R` tail)** · **ATR-Width Energy Badge**.
+   * *Decision:* Instantly ranks which 3 tickers deserve eyes at the open and maps straight to Clarence’s **Quintile Risk Ladder** (e.g., `0.5x / 1.0x / 1.5x` base unit).
+3. **Day-3 Triage Strip (Post-Close Review):**
+   * *Displays for every position aged 1–3 days:* Green D1? Squat? MAE vs. `-0.1R` benchmark? Revisit entry after +1R? + **Day-3 Re-Forecast Quintile (`0.86R` tail)**.
+   * *Decision:* Spots **pyramid / leave-alone leaders** immediately and flags **capital-recycling candidates** when fresh Q5 setups need room.
+4. **+2R & +5R Milestone Pop-Up ("Sit on Hands vs. Tighten Trail"):**
+   * *Displays when any open winner crosses +2R or +5R:* Current **Remaining-R Runway Quintile** (Width + Model Pessimism at milestone).
+   * *Decision:* Gives Clarence objective permission to **hold loose on 10R-capable monsters** (`+1.36R` to `+1.49R` left at +2R; `+1.17R` left at +5R) and **protect gains tighter** when a winner looks spent (`-0.25R` to `-3.36R` expected giveback).
+5. **Post-Trade Journal Tagging (Feedback Loop):**
+   * Logs Entry Quintile, Elasticity Quintile, Day-3 Triage Quintile, and Milestone Runway Quintile on every closed trade so Clarence can *see his own live P&L dose curve* build week by week.
+
+---
+
+## Next Wide-Fan Variations — Ranked by `Trader-Logic × Cheapness`
+
+Keeping the fan deliberately wide (counterfactuals, live-trade management, setup-conditioning, RS inputs, macro/group interactions — *not* collapsing everything into width/vol):
+
+| Rank | Variation | Why It’s High Trader-Logic | Why It’s Cheap | Alpha Target |
+| :--- | :--- | :--- | :--- | :--- |
+| **1** | **Asymmetric Counterfactual SPY Torque** (`Up − Base` vs. `Base − Down`) | Separates true bull-leg rockets (high upside torque + low downside break) from mere high-beta junk. | Already have counterfactual pipeline; just add a `base` path and split the delta. | Sharpen the **`1.10R`** Elasticity tail. |
+| **2** | **Combined Sizing + Day-3 Add-On Sim** (Setup-Aligned Score + Elasticity + Group RS + Day-3 `0.86R` pyramid) | Tests how Clarence actually trades: start tiered, add to clean Day-3 winners, scale heat with Market Compass. | Pure downstream simulation on existing Round-3 scored trades — zero new model inference! | Push MAR beyond **`1.36`** while keeping DD contained. |
+| **3** | **Milestone-Adaptive Exit Test at +2R / +5R** (50SMA trail for high-runway quintiles vs. tighter trail/partial for low-runway) | Directly attacks the biggest leak in swing trading: giving back `-0.92R` to `-3.36R` on tired winners while choking runners. | Uses existing mid-trade predictions + simple exit-rule replay on the 41,452 paths. | Capture the **`2.4R–4.5R`** mid-trade runway spread. |
+| **4** | **Day-1/Day-3 Early-Path + Day-3 Re-Forecast Composite** | Combines tape truth (88% green D1, 8% squat, `-0.1R` MAE) with Day-3 `0.86R` pessimism into one clean triage dial. | Already computed both components; trivial table/sim join. | Faster capital rotation + confident early holds. |
+| **5** | **Setup-Polarity Boundary Map** (Forecast sign vs. distance to 21EMA / base tightness / breakout type) | Explains the exact sign flip between breakouts and 21MA tags so no setup ever gets read upside-down. | Feature-slice analysis on existing 41,452 scored setups. | Eliminate sign-flip blind spots across all 6 setups. |
+| **6** | **Richer `logRS` Stack** (Add `logRS` vs. **Sector ETF** & **IWM/QQQ** alongside SPY) | Since `logRS` is the `1.04R` load-bearing engine block, testing stock-vs-group RS is the highest-leverage model-input upgrade. | Small targeted LOCO/addition run on top setups using existing RS data. | Upgrade the core fuel behind every setup dose curve. |
+| **7** | **Fast-Twitch Market TimesFM** (Run TF on `breadth50`, `VIX/VIX3M`, `BTC/QQQ`, `IWM vol ratio`) | If slow `breadth200` TF already delivers `-0.7% → +2.2%` on SPY20, faster internals could nail 5–10 day breakout windows. | Single-series inference — takes minutes, tiny compute footprint. | Sharper short-term swing timing & heat dialing. |
+| **8** | **Compact 10-Feature Trader Regime Panel × Stock Signals** | Tests whether high-Elasticity / top-Pessimism leaders pay exponentially more inside mid-`breadth50` + elevated-VIX windows. | Simple 2D quintile cross-tabs on existing outputs. | Synergy alpha (when to press size hardest). |
+| **9** | **Cone Asymmetry / Upside Skew (`q90 − q50` vs. `q50 − q10`)** | Tests whether *upside-skewed* cones break free of the `0.744` ATR% costume inside ATR buckets 1 and 4. | Computed directly from existing quantile outputs — zero new inference. | Pure structural uncertainty alpha beyond raw vol. |
+| **10** | **Entry-Conditioned Group-Relative Surprise & Group-ETF Elasticity** | Reframes the two "flat-ish" signals through the exact door that already worked (`0.70R` trailing group RS + `1.10R` counterfactual elasticity). | Moderate — small group-level TF run + residualizing surprise against group peers. | Unlock dormant alpha in surprise & group top-down without parking them. |
+
+**Bottom line for Clarence:** Round 3 gave us real, tradable alpha at **every stage of the trade lifecycle** — market weather, entry selection, sizing, Day-3 triage, and +2R/+5R holding. Ranks **#1–#5** above can be turned around almost immediately on existing outputs to test the full end-to-end decision surface and portfolio compounding impact. Which two or three do you want to fire first?

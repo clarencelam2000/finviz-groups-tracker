@@ -1,0 +1,23 @@
+{
+ "n_rows": 18600,
+ "n_origins": 93,
+ "n_monthly": 83,
+ "n_weekly_post": 10,
+ "n_series": 41850,
+ "universe": 2192,
+ "elapsed_s": 357.0,
+ "inference_s": 306.8,
+ "log": [
+  "files 2308",
+  "SPY bars 2514 2016-12-19 2026-12-18",
+  "universe arrays (2192, 2514)",
+  "origins monthly 83 weekly_post 10 2020-01-02 2026-11-09",
+  "rows 18600 series 41850 prep_s 25.4",
+  "model loaded s 49.1",
+  "smoke shapes (12,) (12, 9)",
+  "inference series 41850 s 300.9 series_per_s 139.1"
+ ],
+ "first_origin": "2020-01-02",
+ "last_monthly": "2026-11-09",
+ "data_end": "2026-12-18"
+}

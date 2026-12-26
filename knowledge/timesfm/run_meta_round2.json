@@ -1,0 +1,28 @@
+{
+ "n_events": 7224,
+ "n_monthly_rows": 8200,
+ "n_monthly_origins": 41,
+ "n_group_rows": 11016,
+ "n_jobs": 99907,
+ "elapsed_s": 783.5,
+ "log": [
+  "industries 144 mapped tickers 2084",
+  "universe (2192, 2514) 2016-12-19 2026-12-18",
+  "industry series 136",
+  "leader-break events with U&R entry 7224",
+  "event jobs 39800 elapsed 30.1",
+  "monthly rows 8200 origins 41 total jobs 88891",
+  "group rows 11016 TOTAL jobs 99907 prep s 31.2",
+  "+ pip install -q 'timesfm[torch]' 2>&1 | tail -2 rc 0",
+  "",
+  "",
+  "model loaded 68.0",
+  "batch h 20 n 14930 s 42.9",
+  "batch h 20 n 29860 s 129.5",
+  "batch h 20 n 24464 s 177.8",
+  "batch h 20 n 8200 s 105.3",
+  "batch h 20 n 14253 s 190.6",
+  "batch h 60 n 8200 s 59.9",
+  "inference done 776.5"
+ ]
+}
