@@ -987,17 +987,21 @@ labelled estimate, not a read.**
 
 ## Where each finding goes
 
-| Finding | Capture in process | Sprint / register | Evidence frozen | Next variation |
+Nothing in round 3 was wired to a trading screen; each finding below was carried into round 4
+or a sprint task so it is tracked, not buried. Raw evidence for every row is frozen on
+`research-data` `timesfm/round3/` (round-4 freeze: `timesfm/round4/`).
+
+| Finding | Result vs its baseline | Floors and checks: passed / failed / not run | Where it goes | Told the owner |
 |---|---|---|---|---|
-| Sign flips by setup (fc) + q10 everywhere | Card sorts by setup, fc-sign labelled, q10 shown; size by dose rank in cap | TIMESFM-CARD; ledger 283–297 | research-data `timesfm/round3/` + this doc | Repo-exact habitats (round 4 done); sign-by-depth |
-| Day-2/3 triage | Re-forecast ritual on open entries; add/hold scared, cut loved | TIMESFM-DAY3; ledger 291 | as above | Price-progress controls (round 4 done); add sizing |
-| Mid-trade width +2R/+5R | Winner dial: wide let run/add, narrow trim/tighten | TIMESFM-MIDTRADE | as above | Exact remaining R (round 4 done); MA-test touches |
-| Market gate/bottom/top 291 | Tonight gate dial for size; basket timing | TIMESFM-MARKET-GATE | as above + feature_defs | Family stacks, canary (round 4: 322 features) |
-| Counterfactual elasticity | Elasticity rank on card; scenario expected tape | TIMESFM-CARD; ledger 292 | as above | Scenario shapes (round 4: chop-drift) |
-| Width vs vol / ATR-fan | Width read inside ATR context; ATR-fan on early/rested/tag | TIMESFM-CARD; ledger 297 | as above | Beta residualisation (round 4 done) |
-| LOCO logRS load-bearing | Keep logRS row always; seasoning optional | doc only | as above | Channel pairs; non-first variates |
-| Sizing tiers | Dose-ranked risk in 0.5% cap, trailing ranks live | TIMESFM-SIZING | as above | Exact account sim (round 4 done) |
-| Tonight card prototype | Forward-journal once nightly compute exists | TIMESFM-DAILY-RUN | card frozen; 275 rows | CPU timing (round 4: ~1–2 min/night extrapolated) |
+| Sign flips by setup, fc read (Finding 1) | leader q10 0.71→−0.03R vs plain +0.275R; ema21 fc 0.02→0.39R; ma_tag fc 0.33→0.56R | leader monotonic + shuffle 0.0 passed; q10 flip failed on ma_tag, corrected; definitions ours, stated | sprint TIMESFM-CARD; ledger 283–297 | 2026-12-27 pitch + deep dive |
+| Day-2/3 triage (Finding 2) | day-3 Q1 +0.86R vs entry q10 +0.71R | shuffle 0.0 passed; price-progress separation not run in round 3 (round 4 passed) | sprint TIMESFM-DAY3; ledger 291 | 2026-12-27 pitch + deep dive |
+| Mid-trade width +2R/+5R (Finding 3) | remaining R −0.92→+1.49R / −3.36→+1.17R vs means −0.09/−1.61R | shuffle 0.0 passed; remaining-R approx, exact in round 4 | sprint TIMESFM-MIDTRADE | 2026-12-27 pitch + deep dive |
+| Market gate/bottom/top, 291 features (Finding 4) | bottom SPY60 2.3→5.1%; VIX through entries 0.06→0.60R | index doses monotonic passed; composite through entries failed, stated; overlap flatters shuffle | sprint TIMESFM-MARKET-GATE | 2026-12-27 pitch + deep dive |
+| Counterfactual elasticity (Finding 5) | top quintile +1.10R vs plain +0.275R | shuffle 0.0 passed; one scenario shape, subset n=1,500 stated | sprint TIMESFM-CARD; ledger 292 | 2026-12-27 pitch + deep dive |
+| Width vs vol / ATR-fan (Finding 6) | width corr 0.744 ATR%; early ATR-fan top 1.72R vs plain +0.714R | width/ATR flat failed as pure information, reported; beta separation round 4 | sprint TIMESFM-CARD; ledger 297 | 2026-12-27 pitch + deep dive |
+| LOCO logRS load-bearing (Finding 7) | full-stack Q1 1.04R; drop logRS Q1 0.04R | subset n=1,600, shuffle 16–47% stated; round-4 stacks tempered | doc only, channel pairs open | 2026-12-27 pitch + deep dive |
+| Sizing tiers (Finding 8) | tiered MAR 1.26–1.36 vs flat 0.96 | full-sample ranks failed disclosure, corrected; round-4 trailing-rank MAR 1.31 vs 1.05 | sprint TIMESFM-SIZING | 2026-12-27 pitch + deep dive |
+| Surprise / group / tonight card (Finding 9) | surprise flat; group fc flat, trailing RS top 0.70R; card 275 names | group merge bug preserved + corrected; card example only | sprint TIMESFM-DAILY-RUN | 2026-12-27 pitch + deep dive |
 
 ## The menu as it stood, and what actually happened in round 4
 
