@@ -210,6 +210,13 @@ cat /tmp/bars10y/bars10y.tar.gz.part-* | tar xz -C /tmp` → `/tmp/bars10y/<TICK
 | TimesFM round 4 | Finding leaders early: width doublers, group width | early4 width double-rate 11.9% → 27.4% pre-RS90; group width beats slope-rank | partly | Not shown: TIMESFM-CARD |
 | TimesFM round 4 | Embeddings twins, sizing, tonight card, CPU | twins spread 0.65R (416); leader width-tier MAR 1.31 vs flat 1.05; 300-name card; CPU ~1–2 min/night extrapolated | partly (card + summary committed) | Not shown: TIMESFM-DAILY-RUN |
 
+### Round 1 deep dive (`timesfm-round1-2026-12.md`, 2026-12-27)
+
+| Study | Finding | Headline | Rerunnable? | Shown / sprint |
+|---|---|---|---|---|
+| TimesFM round 1 | Monthly RS ranking: veto bucket + pulled-back leaders | IC +0.0256 (incr +0.0199); dose −1.373 → −0.440%; leader favourite fifth +0.737%/20d vs cohort −0.294% | yes (raw tables frozen on `research-data` `timesfm/round1/`, sha256 manifest; scripts `scripts/timesfm/round1/`) | Not shown: TIMESFM-CARD |
+| TimesFM round 1 | Corr60 habitat + breadth200 + canary | corr60>=0.5 IC +0.0511 stable halves; breadth200 MAE 7.43 vs AR(1) 7.78; canary +0.0356/+0.0398 symmetric | yes (as above) | Not shown: TIMESFM-MARKET-GATE |
+
 ## Studies outside `knowledge/` before this audit
 
 | Study | Was | Now |

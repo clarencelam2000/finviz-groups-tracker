@@ -261,13 +261,15 @@ Method: every number in the original README was checked against `summary.json`, 
 
 ## Where each finding goes
 
-- **Veto bucket (Finding 1)** → candidate-list demotion/skip dial; tested through entries in rounds 2–4 (Q1 veto was AGY's stage-1 design and the entry programme's ancestor).
-- **Pulled-back leader favourite fifth (Finding 2)** → rank leader candidates by forecast inside the habitat; became scared-model convexity (+0.71R, round 2) and the greens-dependent sign flip (round 4). Distillation into native pullback-shape features remains the licence-clean capture path.
-- **Corr60 habitat (Finding 3)** → habitat-weighted trust in every TimesFM read; ancestor of rounds 3–4 habitat mapping (setup-specific signs, width separation).
-- **Width ordering (Finding 4)** → sorting/sizing/protection dial conditional on entries, never an ATR replacement; mid-trade width at +2R/+5R is round 4's headline.
-- **Breadth200 (Finding 5)** → regime input logged against AR(1); ancestor of the 322-feature market gate and leader canary (round 4).
-- **Canary discipline (Finding 6)** → symmetric-averaging-off checks whenever contamination is the question; summary-JSON tautology flagged for every future reader.
-- **Post-release slice (Finding 7)** → reported as data in every round; gate permanently dropped.
+| Finding | Goes to | Status |
+|---|---|---|
+| Veto bucket (Finding 1) | Candidate-list demotion/skip dial; tested through entries in rounds 2–4 (Q1 veto was AGY's stage-1 design and the entry programme's ancestor) | Not shown: TIMESFM-CARD |
+| Pulled-back leader favourite fifth (Finding 2) | Rank leader candidates by forecast inside the habitat; became scared-model convexity (+0.71R, round 2) and the greens-dependent sign flip (round 4); distillation into native pullback-shape features is the licence-clean capture | Not shown: TIMESFM-CARD |
+| Corr60 habitat (Finding 3) | Habitat-weighted trust in every TimesFM read; ancestor of rounds 3–4 habitat mapping | Not shown: TIMESFM-CARD |
+| Width ordering (Finding 4) | Sorting/sizing/protection dial conditional on entries, never an ATR replacement; mid-trade width at +2R/+5R is round 4's headline | Not shown: TIMESFM-MIDTRADE |
+| Breadth200 (Finding 5) | Regime input logged against AR(1); ancestor of the 322-feature market gate and leader canary (round 4) | Not shown: TIMESFM-MARKET-GATE |
+| Canary discipline (Finding 6) | Symmetric-averaging-off checks whenever contamination is the question; summary-JSON tautology flagged for every future reader | Doc only |
+| Post-release slice (Finding 7) | Reported as data in every round; gate permanently dropped | Doc only |
 
 ## The menu as it stood, and what actually happened next
 
