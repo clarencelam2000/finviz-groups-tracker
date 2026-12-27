@@ -8,7 +8,7 @@ Outputs /content/: setups4.csv.gz forecasts4.csv.gz market_daily4.csv.gz
 early_pool.csv.gz groups4.csv.gz surprise4.csv.gz tonight4.csv meta4.json
 feature_defs4.json embeddings4.csv.gz (if probe works) probe4.json
 """
-import os, glob, json, time, subprocess, urllib.request, hashlib, math
+import os, glob, json, time, subprocess, urllib.request
 import numpy as np, pandas as pd
 t0=time.time(); LOG=[]
 def log(*a):
@@ -56,7 +56,7 @@ for f in files:
     except Exception: continue
     idx=np.array([pos.get(int(t),-1) for t in ts]); m=idx>=0
     if m.sum()<400: continue
-    def arr(v):
+    def arr(v, idx=idx, m=m):
         a=np.full(T,np.nan); a[idx[m]]=v[m]; return a
     tickers.append(tk);C.append(arr(adj));O.append(arr(op));H.append(arr(hi));L.append(arr(lo))
     DV.append(arr(raw*vol));VOL.append(arr(vol));RAW.append(arr(raw))
@@ -436,7 +436,7 @@ for j,i in rested_labels:
                 add_setup("rested_pdh",j,i,ee,entry_px=float(fill),stop=float(L[j,ee-1]-0.1*atr14[j,ee])); break
 # 1d early-leader 6 points repo-exact inputs; weekly scan, cooldown 20/ticker; entries pdh/close/urc
 def early_points(j,i):
-    pts=0; parts={}
+    parts={}
     parts["p_rs70"]=float(rs_rating[j,i]>=70); parts["p_vol"]=float(vol63[j,i]>=0.0249)
     parts["p_offlow"]=float(C[j,i]>=1.609*lo52[j,i])
     rsline=C[j,i]/spy_c[i]; rsline_hi=np.nanmax(C[j,i-251:i+1]/spy_c[i-251:i+1])
@@ -856,7 +856,7 @@ try:
             j=ticker_to_j[r["ticker"]]; oi=date_to_i[r["entry_date"]]
             ctx=logRS[j,oi-127:oi+1]
             if not np.all(np.isfinite(ctx)): continue
-            def dte(t):
+            def dte(t, r=r):
                 fut=[(d-dates[t]).days for d in earn_dates[r["ticker"]] if d>=dates[t]]
                 return min(fut) if fut else 90
             past=np.array([min(dte(t),90)/90.0 for t in range(oi-127,oi+1)])

@@ -1,5 +1,5 @@
 """Local CPU nightly-batch timing: TimesFM3 CPU, synthetic-but-shaped series + tonight-like batch."""
-import time, json, numpy as np, os
+import time, json, numpy as np
 rng=np.random.default_rng(3)
 def series(n,ctx):
     x=np.cumsum(rng.normal(0,0.02,(n,ctx)),axis=1).astype(np.float32)

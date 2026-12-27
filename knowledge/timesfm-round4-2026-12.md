@@ -415,6 +415,25 @@ Another quant or agent should be able to rebuild round 4 from this section plus 
 
 ---
 
+## Where each finding goes
+
+Nothing in this study is on a trading screen: the reads need a nightly
+compute path and the licence question answered first (owner's call).
+Each finding has a sprint task so it is tracked, not buried (rule 17).
+
+| Finding | Result vs its baseline | Floors and checks: passed / failed / not run | Where it goes | Told the owner |
+|---|---|---|---|---|
+| Mid-trade width dial +5R/+2R | remaining R −3.76 → +0.22R monotonic (891) vs plain −2.47R | shuffle 0.0 passed; path-by-quintile not run | sprint TIMESFM-MIDTRADE | 2026-12-27 deep dive + chat pitch |
+| Entry pessimism, greens sign flip | 3g 1.03 → 0.24R; 4g −0.29 → +0.60R vs plain leader15 +0.13R | tail5 doses passed; quintile era stability not run | sprint TIMESFM-CARD | 2026-12-27 deep dive + chat pitch |
+| Day-2/3 triage inside progress buckets | best day-3 bucket q10 5.17 → 1.63R, tail5 22% → 2.3% | residual hold-minus-cut passed; per-name examples not extracted | sprint TIMESFM-DAY3 | 2026-12-27 deep dive + chat pitch |
+| Exits 120d/chandelier vs 50SMA, 21EMA leak | 120d beats 50SMA 20/21; 21EMA worst 19/21 | R/trade passed; R/month not run (days-held gap) | doc only, exit decision owner's | 2026-12-27 deep dive + chat pitch |
+| 322-feature market gate + canary | bottom SPY60 2.4 → 4.9% monotonic; washout-on early +1.22R vs off +0.41R | shuffle 0.0 passed; gate-by-era not run | sprint TIMESFM-MARKET-GATE | 2026-12-27 deep dive + chat pitch |
+| Chop-drift counterfactual | leader −0.16 → 0.65R monotonic (1,094); plain elasticity faded | shuffle 0.007 passed; early n=342 small | sprint TIMESFM-CARD | 2026-12-27 deep dive + chat pitch |
+| Width separation | early residualised +0.83/+0.73R; breakout residualised −0.32R | linear residualisation passed; interactions not run | sprint TIMESFM-CARD | 2026-12-27 deep dive + chat pitch |
+| Channels logRS alone vs stacks | logRS128 fc spread −0.90R beats stacks; stacks add width | one cohort passed; other horizons not run | doc only, nightly read design | 2026-12-27 deep dive + chat pitch |
+| Finding leaders early, group width | width double-rate 11.9% → 27.4% pre-RS90; group width beats slope-rank | shuffle 0.0 passed; fundamentals not run (SEC open) | sprint TIMESFM-CARD | 2026-12-27 deep dive + chat pitch |
+| Embeddings twins, sizing, tonight, CPU | twins spread 0.65R (416); width-tier MAR 1.31 vs flat 1.05; CPU ~1–2 min/night extrapolated | surprise flat reported; hourly/earnings smoke-test n | sprint TIMESFM-DAILY-RUN | 2026-12-27 deep dive + chat pitch |
+
 ## Appendix — full dose and harness tables
 
 ### Appendix table A — plain setup baselines (50SMA exit)

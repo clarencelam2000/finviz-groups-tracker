@@ -11,3 +11,10 @@ Blockers: none. Merge order vs open PRs touching the same registers
 (#735 ledger rows 283–287 especially) may need renumbering.
 Next: owner reads the pitch; TIMESFM-DAILY-RUN (compute + licence route)
 before anything reaches a trading screen.
+
+Round 4 added 2026-12-27: `knowledge/timesfm-round4-2026-12.md` deep dive
+(~14,700 words, beyond-R families + gaps, audit corrections),
+`scripts/timesfm/round4/`, small results `knowledge/timesfm/*_round4*`,
+findings/alpha rows, setup-ledger 298–305, sprint round-4 note.
+Headline: mid-trade width +5R remaining R −3.76 → +0.22R monotonic.
+Nothing wired; merge owner's.
