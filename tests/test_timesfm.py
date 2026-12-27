@@ -90,3 +90,14 @@ def test_round1_deep_dive_and_manifest():
     assert "85c7bee2a91ad2ff92958f9e8dba6eb7c3ce75ee3f4caed0d0432704a69540a5" in text
     manifest = (RES / "sha256_round1.txt").read_text()
     assert manifest.count("\n") >= 23
+
+
+def test_round2_deep_dive_and_manifest():
+    doc = ROOT / "knowledge" / "timesfm-round2-2026-12.md"
+    assert doc.exists()
+    text = doc.read_text()
+    assert len(text.split()) >= 15000  # >=10x the 1,167-word chat pitch
+    assert "d06b8da5ffec7257d7c0f701cf9ed5a8e10ef83a20d659a6ed3d3795caf8f64b" in text
+    assert "+0.828R" in text  # corrected 3-greens slice, was +0.94R
+    manifest = (RES / "sha256_round2.txt").read_text()
+    assert manifest.count("\n") >= 28

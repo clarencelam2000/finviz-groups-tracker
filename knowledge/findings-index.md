@@ -185,7 +185,7 @@ cat /tmp/bars10y/bars10y.tar.gz.part-* | tar xz -C /tmp` → `/tmp/bars10y/<TICK
 | TimesFM (`timesfm-2026-12.md`) | Scared-model q10 dose at leader-break U&R (7,224) | +0.71R most-pessimistic fifth → −0.03R most-loved; plain +0.28R | partly (scripts + run order in `scripts/timesfm/`; forecast caches regenerated on a Colab VM, not committed) | Not shown: sprint TIMESFM-CARD |
 | TimesFM | Fan width dose at leader entries | 0.08 → 0.64R, monotonic; width/ATR flat, corr 0.744 with ATR% | partly (as above) | Not shown: TIMESFM-CARD |
 | TimesFM | ATR%-series expansion forecast | top fifth +0.69R vs plain +0.28R; monthly realised-ATR dose monotonic 7/7 years | partly (as above) | Not shown: TIMESFM-CARD |
-| TimesFM | Greens × forecast two modes | 4 greens + agrees +1.22R (220); 3 greens + disagrees +0.94R (491) | partly (as above) | Not shown: TIMESFM-CARD |
+| TimesFM | Greens × forecast two modes | 4 greens + agrees +1.22R (220); 3 greens + disagrees +0.83R (491; corrected 2026-12-27 audit, was +0.94R conflated with feature-stack slice) | partly (as above) | Not shown: TIMESFM-CARD |
 | TimesFM | Sign flips by setup | washouts pay pessimism, shallow tags pay agreement | partly (3 setup definitions ours) | Not shown: TIMESFM-CARD |
 | TimesFM | Day-3 re-forecast triage | dose 0.86 → 0.12R | partly (as above) | Not shown: sprint TIMESFM-DAY3 |
 | TimesFM | Mid-trade width at +2R/+5R | remaining R −0.92 → +1.49R / −3.36 → +1.17R | partly (remaining-R approx) | Not shown: sprint TIMESFM-MIDTRADE |
@@ -216,6 +216,13 @@ cat /tmp/bars10y/bars10y.tar.gz.part-* | tar xz -C /tmp` → `/tmp/bars10y/<TICK
 |---|---|---|---|---|
 | TimesFM round 1 | Monthly RS ranking: veto bucket + pulled-back leaders | IC +0.0256 (incr +0.0199); dose −1.373 → −0.440%; leader favourite fifth +0.737%/20d vs cohort −0.294% | yes (raw tables frozen on `research-data` `timesfm/round1/`, sha256 manifest; scripts `scripts/timesfm/round1/`) | Not shown: TIMESFM-CARD |
 | TimesFM round 1 | Corr60 habitat + breadth200 + canary | corr60>=0.5 IC +0.0511 stable halves; breadth200 MAE 7.43 vs AR(1) 7.78; canary +0.0356/+0.0398 symmetric | yes (as above) | Not shown: TIMESFM-MARKET-GATE |
+
+### Round 2 deep dive (`timesfm-round2-2026-12.md`, 2026-12-27)
+
+| Study | Finding | Headline | Rerunnable? | Shown / sprint |
+|---|---|---|---|---|
+| TimesFM round 2 | Scared-model q10 + fan width + ATR ignition at leader entries | q10 0.71 → −0.03R; width 0.08 → 0.64R (width/ATR flat, partly vol costume); ATR-expansion top +0.69R, monthly 7/7 years | yes (raw tables frozen on `research-data` `timesfm/round2/`, sha256 manifest; scripts `scripts/timesfm/round2/`) | Not shown: TIMESFM-CARD |
+| TimesFM round 2 | Greens × forecast modes + group rotation | 4g+loved +1.22R (220); 3g+hated +0.83R (491, corrected); group IC +0.039 vs trailing −0.059 | yes (as above) | Not shown: TIMESFM-CARD |
 
 ## Studies outside `knowledge/` before this audit
 

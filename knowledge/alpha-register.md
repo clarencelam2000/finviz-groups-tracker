@@ -86,6 +86,7 @@ and that every dated study is listed. R = a trade under the study's exits, next 
 | TimesFM round-4 early width doubler list + group width | double-rate 11.9% → 27.4% pre-RS90 | pool double-rate 17.4% at 4pts | `timesfm-round4-2026-12.md` | `timesfm` | Nothing | TIMESFM-CARD |
 | 322-feature market gate bottom/top/canary | bottom SPY60 2.4 → 4.9%; washout-on early +1.22R | switch-off +0.41R | `timesfm-round4-2026-12.md` | `timesfm` | Nothing | TIMESFM-MARKET-GATE |
 | TimesFM round-1 pulled-back leaders + veto bucket + corr60 habitat | leader favourite fifth +0.737%/20d; corr60>=0.5 IC +0.0511; Q1 veto −1.373% | leader cohort −0.294%; rs63-sorted leaders −1.036% | `timesfm-round1-2026-12.md` | `timesfm` | Nothing (raw tables frozen on research-data `timesfm/round1/`) | TIMESFM-CARD |
+| TimesFM round-2 scared-model/width/ignition/greens-mode dial (deep dive) | q10 +0.71R / width +0.64R / ATR +0.69R / 4g+loved +1.22R; 3g+hated +0.83R corrected | plain leader list +0.28R (7,224; forecasts 6,730) | `timesfm-round2-2026-12.md` | `timesfm` | Nothing (raw tables frozen on research-data `timesfm/round2/`) | TIMESFM-CARD |
 
 ## Tested, nothing here to act on
 

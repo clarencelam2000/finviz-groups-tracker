@@ -321,7 +321,7 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 287 | same, narrowest fan fifth | same | same | same | same | any | 1,346 | +0.08 | | | | 2.7% (5R+) | | [tf] |
 | 288 | same, top ATR%-expansion forecast fifth | same | same | same | same | any | ~1,445 | +0.69 | | | | | | [tf] |
 | 289 | same, 4 green flags + TimesFM top fifth | same | same | same | same | any | 220 | +1.22 | | | | | | [tf] |
-| 290 | same, 3 green flags + TimesFM bottom fifth | same | same | same | same | any | 491 | +0.94 | | | | | | [tf] |
+| 290 | same, 3 green flags + TimesFM bottom fifth | same | same | same | same | any | 491 | +0.83 (corrected 2026-12-27; was +0.94, feature-stack slice) | | | | | | [tf] |
 | 291 | same entries, day-3 re-forecast most-pessimistic fifth | same (read at day+3) | same | same | same | any | ~1,445 | +0.86 (dose 0.86/0.29/0.05/0.06/0.12) | | | | | | [tf] |
 | 292 | same, counterfactual SPY elasticity top fifth | same | same | same | same | any | 300 | +1.10 (of 1,500 subset) | | | | | | [tf] |
 | 293 | RS ≥ 80, 21EMA U&R (ours) | low < EMA21[t−1], close > EMA21 | rating ≥ 80 | none (stop entry low − 0.1 ATR) | close < 50SMA | any | 9,000 | +0.24 (TF agreement dose 0.02→0.39) | 20 | | | 5.3% (5R+) | | [tf] |
