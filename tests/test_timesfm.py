@@ -1,4 +1,4 @@
-"""TimesFM rounds 1-3 (knowledge/timesfm-2026-12.md): the committed small
+"""TimesFM rounds 1-4 (knowledge/timesfm-2026-12.md): the committed small
 results parse, the headline dose shapes are as the doc states, and the
 scripts the doc names exist. Forecast caches are regenerated on a VM
 (scripts/timesfm/README.md), so this guards the saved evidence, not a rerun."""
@@ -53,3 +53,30 @@ def test_scripts_and_card_exist():
         assert (ROOT / rel).exists(), rel
     card = list(csv.DictReader((RES / "tonight_card_2026-12-18.csv").open()))
     assert len(card) == 275
+
+
+def test_round4_summary_and_doses():
+    s4 = _load("summary_round4.json")
+    assert s4["market_feature_count"] == 322
+    assert s4["tonight_n"] == 300
+    assert s4["setup_plain"]["leader15_e6pdh"]["n"] == 4377
+    assert s4["setup_plain"]["leader15_e6pdh"]["years_pos"] == 9
+    width5 = s4["midtrade"]["leader15_plus5"]["width_dose_remain"]
+    assert width5["dose"] == sorted(width5["dose"])  # monotonic climb
+    assert width5["shuffle_share"] == 0.0 and width5["n"] == 891
+    assert abs(width5["dose"][0] - -3.758) < 1e-9
+    assert abs(width5["dose"][-1] - 0.218) < 1e-9
+    rows = list(csv.DictReader((RES / "dose_tables_round4.csv").open()))
+    assert len(rows) == 106
+    card = list(csv.DictReader(
+        (RES / "tonight_card_round4_2026-12-18.csv").open()))
+    assert len(card) == 300 and card[0]["ticker"] == "AMN"
+    for rel in [
+        "knowledge/timesfm-round4-2026-12.md",
+        "scripts/timesfm/round4/run_round4_vm.py",
+        "scripts/timesfm/round4/analyze_round4.py",
+        "knowledge/timesfm/dose_curves_round4.png",
+        "knowledge/timesfm/example_stock_charts_round4.png",
+        "knowledge/timesfm/feature_defs_round4.json",
+    ]:
+        assert (ROOT / rel).exists(), rel

@@ -1,4 +1,4 @@
-# TimesFM rounds 1–3 — scripts and run order
+# TimesFM rounds 1–4 — scripts and run order
 
 Study doc: `knowledge/timesfm-2026-12.md` (findings, pitch, cold-replication
 methodology, check figures). Small results: `knowledge/timesfm/`
@@ -100,3 +100,22 @@ leader plain +0.275R, tonight candidates 275 on 2026-12-18.
 `agy/` holds the brainstorm/pitch prompts and outputs verbatim, per round.
 Models and quota are logged in the study doc § AGY use. Prompts carry the
 owner's rules 16/17/19 and the no-required-cutoffs instruction inside them.
+
+Round 4 (repo-exact setups, mid-trade, 322-feature gate, early emergence,
+embeddings; deep dive `knowledge/timesfm-round4-2026-12.md`):
+
+```
+colab new --gpu T4 -s timesfm4c
+colab upload -s timesfm4c scripts/timesfm/round4/run_round4_vm.py content/run_round4_vm.py
+colab exec -s timesfm4c -f run_round4_vm.py   # chain in round4/run4_chain.sh
+# download summary/forecasts/setups/market/early/groups/surprise/tonight outputs
+colab stop -s timesfm4c   # verify: colab ls -> no active sessions
+python3 scripts/timesfm/round4/analyze_round4.py
+python3 scripts/timesfm/round4/cpu_timing.py  # CPU nightly timing probe
+```
+
+Check figures: 57,364 setups, 190,673 forecasts, 322 market features,
+20,687 early-pool rows, 9,317 group rows, tonight 300; leader15 +5R width
+dose −3.758/−3.540/−3.363/−1.888/+0.218R. AGY prompts/outputs verbatim in
+`scripts/timesfm/agy/round4-*` (brainstorm Neon XHigh, pitch Neon High;
+quota after: 97% weekly / 99% 5-hour remaining).

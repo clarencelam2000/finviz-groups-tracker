@@ -329,6 +329,14 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 295 | RS ≥ 80, 21EMA MA-tag (ours) | \|low−EMA21\| ≤ 0.25 ATR, close > EMA21 | rating ≥ 80 | same | same | any | 9,000 | +0.29 (TF agreement dose 0.33→0.56) | 14 | | | 6.0% (5R+) | | [tf] |
 | 296 | Rested-leg proxy (ours, not repo-exact) | close > EMA21 > SMA50, quiet 20d | rating ≥ 90 | same | same | any | 4,956 | +0.31 (TF pessimism dose 0.55→0.07) | 13 | | | 5.9% (5R+) | | [tf] |
 | 297 | Early leaders, monthly top 30 by rating rise | list entry (130d room) | rating 80–97 rising, peer ≥ 75 | same | same | any | 2,272 | +0.71 (ATR-fan width top fifth +1.72) | 16 | | | 8.1% (5R+) | | [tf] |
+| 298 | Leader15 E6 PDH, repo-exact (TimesFM round 4) | prior-day-high break | leader greens list | none (stop entry low − 0.1 ATR) | close < 50SMA | any | 4,377 | +0.45 | 34 | 3.00 | −0.88 | 3.9% (5R+) | 9/9 years | [tf4] |
+| 299 | Leader15 E5 U&R, TF fc most-pessimistic fifth | U&R prior low | same | same | same | any | ~817 | +0.44 (dose 0.44/0.07/0.06/0.09/0.07; plain +0.13) | | | | 4.5% (5R+) | | [tf4] |
+| 300 | Leader15, 3 greens + TF fc most-pessimistic fifth | same | 3 green flags | same | same | any | ~267 | +1.03 (dose 1.03 → 0.24) | | | | 6.0% (5R+) | | [tf4] |
+| 301 | Leader15, 4 greens + TF fc most-loved fifth | same | 4 green flags | same | same | any | ~112 | +0.60 (dose −0.29 → 0.60) | | | | 3.5% (5R+) | | [tf4] |
+| 302 | Early4 PDH (TimesFM round 4) | prior-day-high break | early-leader 4pts | same | same | any | 3,552 | +0.92 | 19 | 9.54 | −1.05 | 8.8% (5R+) | halves 1.17/0.72 | [tf4] |
+| 303 | Early5 PDH, logATR-width widest fifth | same | early-leader 5pts | same | same | any | ~181 | +1.95 (dose −0.21 → 1.95 monotonic; plain +0.62) | | | | 8.3% (5R+) | | [tf4] |
+| 304 | Breakout52, TF q10 most-pessimistic fifth | close > 252d high | RS ≥ 80 | same | same | any | ~999 | +0.69 (plain +0.34) | | | | 7.7% (5R+) | | [tf4] |
+| 305 | MA-tag21, TF q10 most-pessimistic fifth | tag 21EMA, close above | RS ≥ 80 | same | same | any | ~1,000 | +0.97 (plain +0.33) | | | | | | [tf4] |
 
 Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-sources/tune.py`,
 `tune_results.csv`). [b] same doc § Round 2 (`knowledge/picks-sources/exits.py` + `cuts*.py`,
@@ -468,6 +476,7 @@ research copies; the reusable pieces live in `scripts/analyze_picks_sources.py`,
 (`_manage_engine`, `ENGINE_*`).
 
 Rows 283–297 ([tf]): `scripts/timesfm/README.md` run order; check figure row 283: n 7,224, +0.28R.
+Rows 298–305 ([tf4]): `knowledge/timesfm-round4-2026-12.md`; check figure row 298: n 4,377, +0.45R, 9/9 years. [tf4] definitions as [tf]; dose fifths are lenses, not adopted thresholds.
 
 ## Backlog
 

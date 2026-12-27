@@ -81,6 +81,10 @@ and that every dated study is listed. R = a trade under the study's exits, next 
 | 291-feature market bottom/top scores + breadth200 forecast | bottom dose SPY60 2.3 → 5.1% | any day; top score inverse | `timesfm-2026-12.md` | `timesfm` | Nothing | TIMESFM-MARKET-GATE |
 | Dose-tiered sizing (pessimism/width) in account sim | MAR 1.26–1.36 / 1.18–1.27 | flat 0.25% MAR 0.96; flat 0.5% 1.38 at −77% DD | `timesfm-2026-12.md` | `timesfm` | Nothing | TIMESFM-SIZING |
 | Tonight's-list TF card, forward-journalled | 275-candidate prototype 2026-12-18 | no forward record yet | `timesfm-2026-12.md` | `timesfm` | Nothing | TIMESFM-DAILY-RUN |
+| TimesFM round-4 mid-trade width dial at +5R/+2R | remaining R −3.76 → +0.22R monotonic (891) | plain remaining −2.47R at +5R | `timesfm-round4-2026-12.md` | `timesfm` | Nothing | TIMESFM-MIDTRADE |
+| TimesFM round-4 greens × pessimism rank + chop-drift | 3g 1.03R scared / 4g 0.60R loved; chop-drift top 0.65R | plain leader15 +0.13R | `timesfm-round4-2026-12.md` | `timesfm` | Nothing | TIMESFM-CARD |
+| TimesFM round-4 early width doubler list + group width | double-rate 11.9% → 27.4% pre-RS90 | pool double-rate 17.4% at 4pts | `timesfm-round4-2026-12.md` | `timesfm` | Nothing | TIMESFM-CARD |
+| 322-feature market gate bottom/top/canary | bottom SPY60 2.4 → 4.9%; washout-on early +1.22R | switch-off +0.41R | `timesfm-round4-2026-12.md` | `timesfm` | Nothing | TIMESFM-MARKET-GATE |
 
 ## Tested, nothing here to act on
 

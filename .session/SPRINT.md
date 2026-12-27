@@ -859,6 +859,7 @@ Full plan: `planning/PLAN_sector_industry_hierarchy.md` — 22 features across 5
 - **TIMESFM-MARKET-GATE** (2026-12-27, same doc): 291-feature bottom/top scores and breadth200 forecast as a tonight-level sizing dial; feature-family stacks and luck separation first.
 - **TIMESFM-SIZING** (2026-12-27, same doc): dose-tiered sizing in a repo-exact account sim (approx MAR 1.26–1.36 vs flat 0.96).
 - **TIMESFM-DAILY-RUN** (2026-12-27, same doc): nightly compute path (CPU timing on GitHub Actions first) + licence route (distillation or BigQuery AI.FORECAST) + forward journal of card reads vs outcomes.
+- **TIMESFM round 4** (2026-12-27, `knowledge/timesfm-round4-2026-12.md`): mid-trade width exact remaining-R done (+5R −3.76 → +0.22R monotonic); greens × pessimism sign flip; 322-feature gate + canary; chop-drift; early width doublers; embeddings twins alive; CPU nightly ~1–2 min extrapolated (VM-measured 275×ctx256 = 44.26s). Open: fundamentals via SEC, path-by-quintile, LoRA pilot decision, licence route. Nothing on a trading screen until the owner says so.
 
 ---
 

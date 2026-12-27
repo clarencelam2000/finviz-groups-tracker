@@ -1,0 +1,218 @@
+# TimesFM Round 4 Pitch — For Clarence
+
+## The Lede
+
+Across **57,364 setups**, **190,673 TimesFM forecasts**, and **322 market features**, Round 4 shows that TimesFM isn’t an academic black box — it’s a **1–2 minute nightly CPU co-pilot** that sharpens almost every decision on your swing desk: **which setups deserve priority or bigger size, when to hold or add on Day 2/3, when a +2R or +5R winner still has legs versus needs a trim, when the market wind is at your back, and which early-stage names are next to join the leader board.**
+
+Three ground rules for how to read every number below:
+1. **No hard cutoffs.** Every quintile spread is a **dose lens** — a dial for watchlist rank, conviction, add aggressiveness, and position sizing, never a gate that locks you out of trades.
+2. **Weak-tail is only one lens.** A quiet or narrow first-pass readout doesn’t end an idea, and we are not shelving anything.
+3. **Width must be unbundled, and signs can flip.** Forecast width isn’t assumed good until volatility, beta, and market correlation are separated out — and combining two good lenses is always a fresh hypothesis because context (like 3 green days vs. 4 green days, or leaders vs. early setups) can flip the sign.
+
+---
+
+## 0. Plain Baselines & Exits First (What Your Setups Already Earn Before TimesFM)
+
+All managed R figures below use a **50SMA exit** unless stated otherwise.
+
+* **In your process:** Before adding any model, you want to know what the raw setups pay and whether your exit is leaving big money on the table. Round 4 confirms your core early and leader PDH setups already carry strong positive expectancy — and that letting winners breathe past the 50SMA is one of the biggest levers in the entire book.
+* **Numbers vs. plain baseline:**
+  * **Plain setups (50SMA exit):** `leader15 E5 U&R` **+0.134R** (n=4,374); `leader15 E6 PDH` **+0.451R** (n=4,377); `leader10 E6` **+0.432R**; `leader20 E5` **-0.026R**; `early4 PDH` **+0.922R** (n=3,552); `early5 PDH` **+0.623R** (n=903); `early6 PDH` **+1.845R** (n=122); `rested open` **+1.287R** (n=465, median **-1.06**, tail-driven, max **367R**); `breakout52` **+0.336R**; `ema21_ur` **+0.248R**; `ma_tag21` **+0.328R**.
+  * **Exits vs. 50SMA baseline:** A **120d hold** beats the 50SMA almost everywhere — `leader15 E6` jumps from **0.451R** to **1.006R**, and `early5 PDH` jumps from **0.623R** to **1.405R**. A **chandelier-3ATR** exit beats the 50SMA for leaders (**0.803R** vs. **0.451R**), though not for `early5`.
+* **How to capture it:** Keep your core entries, and test splitting your exit into tranches (e.g., core trail with 50SMA/chandelier-3ATR on leaders, plus a runner slice aimed at longer 120d-style holds where early/leader trends compound).
+* **Weak spot:** Longer holds like 120d and tail-heavy setups like `rested open` (median -1.06, max 367R) demand stomach for giveback and open-profit swings, and chandelier-3ATR didn’t carry its leader lift over to `early5`.
+
+---
+
+## 1. Entry Pessimism Pays — Until the Tape Flips Sign (Wall of Worry, Greens & Volume)
+
+* **In your process:** When you’re ranking tonight’s entry list, you’d naturally assume a bullish model forecast is better. In several core setups, the opposite happens: **when TimesFM is most skeptical (pessimistic) right at your trigger, the stock climbs a wall of worry and pays best.** Equally important, this flips depending on how extended the short-term streak is — and plain volume on breaks echoes the same "less crowded is better" story.
+* **Numbers vs. plain baseline:**
+  * **Most-pessimistic forecast quintile vs. most-optimistic (and vs. plain baseline):**
+    * `leader10 E5`: **0.447R → -0.001R**
+    * `leader15 E5`: **0.435R → 0.071R** (vs. **+0.134R** plain)
+    * `breakout`: **0.563R → 0.212R** (vs. **+0.336R** plain)
+    * `ma_tag` (q10): **0.973R → 0.390R** (vs. **+0.328R** plain)
+  * **Sign flip by consecutive green days:** After **3 greens**, pessimism pays (**1.034R → 0.242R**); after **4 greens**, the sign flips and **forecast agreement** pays (**-0.290R → 0.596R**).
+  * **Volume context:** Plain heavy-volume breaks average **-0.004R** vs. light-volume breaks at **+0.183R**.
+* **How to capture it:** Add a nightly "TimesFM skepticism" column next to your green-day count and break volume. Use pessimism to bump attention and conviction on 3-green pullbacks/breaks and quiet-volume triggers, and treat 4-green setups as a separate regime where model agreement — not skepticism — is the tailwind.
+* **Weak spot:** Sign flips (like 3 greens vs. 4 greens) mean blindly stacking "pessimism" onto every entry without checking recent price stretch can point you backwards.
+
+---
+
+## 2. Where Entry Skepticism Bites Hardest (Depth Off High & Stop Tightness)
+
+* **In your process:** Not all pullbacks or tight consolidations are equal. TimesFM’s q10 pessimism lens gains torque the deeper a name sits off its high and when your initial stop is tight or mid-sized — right where swing traders get the best risk/reward math anyway.
+* **Numbers vs. plain baseline:**
+  * Across depth-off-high terciles, the **q10 pessimism spread** deepens monotonically: **-0.19R → -0.31R → -0.58R**.
+  * By stop structure, the pessimism tilt is strongest in **tight and mid stop-width** setups and weaker in **wide-stop** setups.
+* **How to capture it:** Pair your stop-width and distance-off-high read with the TimesFM q10 dose lens so you lean harder into pessimistic forecasts on tighter-stop, deeper-pullback entries rather than expecting the same separation on wide-stop chases.
+* **Weak spot:** In wide-stop setups, the pessimism spread flattens out, so it won’t do the heavy lifting when risk is already stretched wide.
+
+---
+
+## 3. Day 2 & Day 3 Feedback (Hold, Cut, or Add Inside Your Best Movers)
+
+* **In your process:** Your first two or three sessions after entry are where active swing trading is won — deciding whether a trade gets cut, held, or pyramided. Plain price progress is still king (winners act right immediately), **and on top of that, TimesFM pessimism still sorts the true runners inside your strongest Day 3 movers, flags the best Day 2 add candidates, and tells you when holding beats cutting.**
+* **Numbers vs. plain baseline:**
+  * **Plain progress dose (baseline reality check):** **-0.10R → 2.63R** dominates overall.
+  * **Inside the best-progress bucket on Day 3 (q10 pessimism):** **5.165R → 1.629R**.
+  * **Day 2 add-R dose:** **1.092R → -0.128R**.
+  * **Hold-minus-cut dose (residualised q10, monotonic):** **0.540R → -0.237R**.
+* **How to capture it:** Re-run TimesFM after the close on Day 2 and Day 3 for every open position. Let plain price action lead, then use the TimesFM q10 dose to rank which fast-starting names earn a Day 2 add or extra leash instead of an itchy early cut.
+* **Weak spot:** Because plain Day 2/3 price progress (**-0.10R → 2.63R**) is already the dominant force, TimesFM is a secondary refinement here rather than a replacement for reading the tape.
+
+---
+
+## 4. Mid-Trade Exact Remaining-R at +2R and +5R (Hold vs. Trim)
+
+* **In your process:** Once a trade is up **+2R** or **+5R**, the hardest question on the desk is: *is there still real meat left on the bone, or am I about to round-trip open profit?* Round 4 measured **exact remaining R from the touch point forward**, and TimesFM delivers some of the widest, cleanest spreads in the entire study.
+* **Numbers vs. plain baseline:**
+  * `leader15` at **+5R touch** (width dose, monotonic): **-3.758R → +0.218R** remaining (**3.976R spread**, shuffle **0.0**).
+  * `leader15` at **+2R** (width dose): **-1.014R → +0.687R** remaining.
+  * `rested` at **+2R** (forecast dose): **6.202R → -0.494R** remaining.
+  * `early PDH` at **+5R** (ATR-width top quintile): **+7.388R** remaining.
+* **How to capture it:** Trigger an automatic TimesFM check whenever an open leader, rested, or early PDH trade hits +2R or +5R. Use the dose reading to dial your partial-profit trim versus trail — keeping more shares on the wide-remaining-R readings and tightening or scaling out more aggressively when remaining-R turns deeply negative.
+* **Weak spot:** At +5R on `leader15`, even the top quintile’s remaining-R (+0.218R) is mostly about avoiding the -3.758R giveback rather than capturing a huge second leg, so the action differs sharply from `early PDH` (+7.388R remaining).
+
+---
+
+## 5. Forecast Width Unbundled (Separating Real Edge from Volatility & Beta)
+
+* **In your process:** A wide forecast band can simply mean "this stock is volatile or high-beta." You never want to mistake raw volatility or leverage for real alpha. Round 4 explicitly separated width from volatility and market correlation (`logATR% + corr60`) — and proved why unbundling matters.
+* **Numbers vs. plain baseline:**
+  * **Where raw width fools you (`breakout52`):** Raw width looks positive (**0.185R → 0.604R** vs. **+0.336R** plain), **but once residualised on `logATR% + corr60`, the spread flips to -0.317R.**
+  * **Where unbundled width is real (`early` setups):** Residualised width stays powerful in `early3` (**+0.825R spread**) and `early4` (**+0.731R spread** vs. **+0.922R** plain). `early5` **ATR-width** is clean and monotonic: **-0.205R → 1.951R** (vs. **+0.623R** plain).
+  * **Why beta must be tracked separately:** Plain beta often inverts — in `rested`, beta runs **3.784R → -0.505R** (vs. **+1.287R** plain).
+* **How to capture it:** Always display **vol-and-correlation-adjusted width** (or ATR-scaled width) alongside raw ATR% and beta on your watchlist. Lean on unbundled width for `early3/4/5` prioritization and sizing, and never apply raw breakout width as if it meant the same thing.
+* **Weak spot:** Width behaves differently across setup families — it survives unbundling on early setups while flipping sign on breakouts — so every new setup family needs its own vol/beta separation check.
+
+---
+
+## 6. Market Regime & Macro TimesFM (Reading the Wind Behind Your Setups)
+
+* **In your process:** Swing traders make most of their year in a few favorable windows and give it back when they press into topped-out tape. Both your plain market breadth/canary internals and **TimesFM run directly on market breadth and canary series** strongly sort forward 60-day SPY returns and the expectancy of your actual setups.
+* **Numbers vs. plain baseline:**
+  * **Plain market internals → SPY60 (all shuffle 0.0):**
+    * `bottom score` (monotonic): **2.4% → 4.9%**
+    * `top score` (inverse): **5.0% → 1.1%**
+    * `canary` (inverse): **5.2% → 2.1%**
+  * **Market regime flowing through your setups:**
+    * **VIX dose:** `early3` **0.504R → 1.529R** (monotonic); `early5` **-0.193R → 1.898R** (vs. **+0.623R** plain).
+    * `top_score` on `early5`: **1.316R → 0.169R**.
+    * **Washout-on** `early5/6`: **+1.215R** vs. washout-off **+0.408R**.
+  * **Market TimesFM (fc60 → SPY60):**
+    * `breadth200 fc60`: **0.6% → 7.4%**
+    * `canary family fc60`: **7.2% → -0.6%**
+* **How to capture it:** Put a compact macro strip at the top of your nightly sheet showing `bottom/top/canary`, `washout`, `VIX`, plus TimesFM `breadth200 fc60` and `canary family fc60`. Use it as a portfolio-exposure dial — leaning in hardest on early setups coming out of washouts/elevated VIX and positive `breadth200 fc60`, while toning down gross heat when top/canary scores flash hot.
+* **Weak spot:** High-VIX and washout regimes pay the biggest R precisely when the tape feels scariest, making execution discipline — not signal availability — the hardest bottleneck.
+
+---
+
+## 7. Counterfactual Stress-Testing ("What If the Chart Chops or V-Recovers?")
+
+* **In your process:** Instead of asking TimesFM only one question ("where does price go next?"), Round 4 poked each chart with synthetic "what-if" paths — asking how the model reacts if a stock chops sideways or snaps back in a V-recovery. That reveals hidden structural resilience in both leaders and early setups.
+* **Numbers vs. plain baseline:**
+  * `leader chop_drift` dose: **-0.160R → 0.650R**
+  * `early chop_drift` dose: **-0.358R → 2.263R**
+  * `v_recovery` elasticity top: **+2.213R**
+  * Plain elasticity was weak in this round’s lens.
+* **How to capture it:** Add `chop_drift` and `v_recovery` elasticity as secondary nightly stress-test columns on your leader and early shortlists to spot names whose forecast path stays resilient under simulated chop or snaps back hardest under a V-shaped test.
+* **Weak spot:** Plain elasticity came out weak this round, showing that counterfactual sensitivity depends heavily on picking the right perturbation shape rather than expecting any generic nudge to separate winners.
+
+---
+
+## 8. Input Channels (Pure Relative Strength Beats Kitchen-Sink Stacks)
+
+* **In your process:** You don’t need an over-engineered multi-indicator soup to feed TimesFM. Feeding **pure 128-day log relative strength (`logrs128`)** alone produced a stronger forecast spread than pairs, stacks, or all eight channels combined — keeping the pipeline simple, fast, and aligned with how you already hunt RS leaders.
+* **Numbers vs. plain baseline:**
+  * `logrs128` alone forecast spread: **-0.895R**, beating pairs, stacks, and `full8` (**-0.58R to -0.76R**).
+  * Forecast width spreads stay steady at **+0.30R to +0.62R** across channel stacks.
+  * The health-only channel was weak in this round’s test.
+* **How to capture it:** Make `logrs128` your default fast channel for nightly forecast scoring, while keeping multi-channel stacks available where you specifically want width lenses (such as early emergence).
+* **Weak spot:** The health-only channel was weak on its own here, and combining extra channels diluted the pure `logrs128` forecast spread instead of automatically adding to it.
+
+---
+
+## 9. Early Leader Emergence & Industry Group Rotation (Catching Next Quarter’s Leaders Early)
+
+* **In your process:** One of the highest-payoff edges in swing trading is spotting tomorrow’s 90+ RS leaders and potential doublers *before* everyone sees them — and steering into the right industry groups. Round 4 shows your points ladder already sorts emergence cleanly, and TimesFM adds distinct lenses on top (with important horizon sign flips to respect).
+* **Numbers vs. plain baseline:**
+  * **Plain early-pool ladder by points (baseline):**
+    * `cross90_63` (crossing 90 RS within 63d): **3 pts: 23%**, **4 pts: 32%**, **5 pts: 45.5%**, **6 pts: 54.9%**.
+    * `double252` (doubling within 252d): **3 pts: 8.3%**, **4 pts: 17.4%**, **5 pts: 26.2%**, **6 pts: 31.1%**.
+  * **TimesFM on early emergence:**
+    * `early4` stack width sorts `double252`: **11.9% → 27.4%** (vs. **17.4%** plain at 4 pts).
+    * **Goal/horizon sign flip:** `early4` forecast **pessimism** sorts near-term `cross90` (**43.4% → 24.2%** vs. **32%** plain), while forecast **optimism** sorts longer-horizon `fwd252`.
+    * **Implied RS crossing:** Top quintile hits `cross90` at **39.4%** vs. **25–27%** for the rest — **but inverts on `double252`**.
+  * **Industry group rotation (`fwd126`):** Group TimesFM width runs **-3.8% → -0.2%**, whereas plain `slope_rank` inverts (**+1.1% → -5.1%**).
+* **How to capture it:** Run a weekly/nightly "Next Leaders" scan scored by your points ladder plus `early4` stack width (for doubler potential) and forecast direction matched to your horizon (pessimism for 63-day RS breakouts, optimism for 252-day runways), while using group TimesFM width to avoid the trap of chasing inverted plain group slope ranks.
+* **Weak spot:** Signs flip sharply between 63-day RS emergence and 252-day doubling (both in forecast direction and implied RS crossing), so one blended score would mix opposing signals.
+
+---
+
+## 10. Position Sizing & Nightly CPU Speed (Turning Signals into Portfolio MAR Tonight)
+
+* **In your process:** An edge only matters if it improves real portfolio return-to-drawdown (MAR) and runs fast enough to fit your nightly workflow without babysitting GPUs. Round 4 proves both — **and gives a textbook warning that sizing tiers cannot be copy-pasted blindly across setup families.**
+* **Numbers vs. plain baseline:**
+  * **Sizing MAR vs. flat baseline:**
+    * `leader15` **width tiers**: MAR **1.305** vs. `flat0.5` **1.048**.
+    * `leader15` **pessimism tiers**: MAR **1.173–1.188** vs. `flat0.5` **1.048**.
+    * `early` **pessimism tiers** hurt: MAR **0.756 / 0.553** vs. flat **1.115**.
+  * **Compute speed (Colab CPU):** **275 `ctx256` forecasts in 44.26s** — extrapolating to roughly **1–2 minutes on plain CPU** for a full nightly batch.
+* **How to capture it:** Deploy a lightweight nightly CPU script (~1–2 min after the close) that scores your active watchlist and open positions. Use width and pessimism sizing tiers on `leader15` right away, while keeping `early` setups on flat sizing (or testing unbundled width / regime tiers on `early` instead of pessimism tiers).
+* **Weak spot:** Pessimism tiers that lift `leader15` MAR (**1.173–1.188** vs. **1.048**) actively drag `early` MAR (**0.756 / 0.553** vs. **1.115**), proving every sizing rule must stay setup-specific.
+
+---
+
+## 11. Chart Twins & Early-Stage Frontiers (Embeddings, Surprise Scanner, Hourly, Earnings, Fundamentals)
+
+* **In your process:** Fanning wide paid off with a brand-new visual-memory tool — **TimesFM chart-twin embeddings** that ask "how did historical charts with this exact hidden signature play out?" — alongside four frontiers that are either under-sampled, data-blocked, or need a sharper question rather than being written off.
+* **Numbers vs. plain baseline:**
+  * **Chart-twin embeddings:** **524 rows**, `PCA32` explains **0.831** of variance; chart-twins dose runs **-0.265R → 0.380R** (**0.645R spread**, shuffle **0.113**).
+  * **Under-measured / plumbing-limited frontiers (still open):**
+    * **Surprise scanner:** flat this round (**spread ~0**).
+    * **Hourly timeframe:** **n=106** (too small for firm conclusions).
+    * **Earnings covariate:** roughly flat at **n=122**.
+    * **Fundamentals:** **0 tickers** pulled from `yfinance` on the VM (pure plumbing gap — needs a proper SEC filing-date point-in-time source).
+* **How to capture it:** Scale up the embedding library beyond 524 rows so your nightly sheet can surface "top historical chart twins and their forward R," while re-aiming the surprise scanner, enlarging hourly and earnings samples, and wiring in point-in-time SEC filing-date fundamentals.
+* **Weak spot:** Embeddings are still on a modest 524-row pilot (shuffle 0.113), while hourly (n=106), earnings (n=122), surprise (~0), and fundamentals (0 tickers) haven’t yet had the data scale or clean plumbing needed to reveal what’s inside them.
+
+---
+
+## Next Menu (Pick Your Priority)
+
+1. **Ship the 1–2 Minute Nightly CPU Dashboard (Core Watchlist + Open Trades)**
+   * **For:** Immediately puts the strongest proven lenses (`logrs128` pessimism + green-day state, unbundled early width, Day 2/3 progress + q10, +2R/+5R remaining-R, macro breadth/canary strip) onto your desk every night with zero GPU cost.
+   * **Against:** Still displays multiple lenses side-by-side without a single unified score — requires your discretionary eye while sign-flip interactions are tested.
+   * **Alpha:** Turns live paper findings into daily workflow edge across entry ranking, Day 2/3 adds, mid-trade trims, and gross exposure.
+
+2. **Test Exit + Mid-Trade Management Playbooks (120d / Chandelier-3ATR + +2R/+5R Remaining-R)**
+   * **For:** Combines Round 4’s two biggest R-multipliers — longer exits (`leader15 E6` 1.006 vs. 0.451; `early5` 1.405 vs. 0.623) and exact +2R/+5R remaining-R (`leader15` 3.976R spread; `early PDH` +7.388R top quintile; `rested` 6.202→-0.494R).
+   * **Against:** Exit-plus-signal combinations are new hypotheses where interaction effects and drawdown profiles can shift.
+   * **Alpha:** Potentially the largest portfolio MAR jump on the board by keeping runners alive and trimming giveback before it happens.
+
+3. **Build Setup-Specific Sizing Matrix (Unbundled Width & Regime Tiers for `early`, Refined Tiers for `leader15`)**
+   * **For:** `leader15` width tiers already lift MAR from 1.048 to 1.305, while `early` setups clearly need width/VIX/washout tiers instead of pessimism tiers (which hurt at 0.756/0.553 vs. 1.115).
+   * **Against:** Sizing combinations can overfit if stacked carelessly; must separate vol/beta/leverage so you aren’t just levering high-ATR names.
+   * **Alpha:** Converts existing setup expectancy into higher risk-adjusted compounding without needing a single extra trade.
+
+4. **Deep-Dive Sign-Flip & Context Hypotheses (3 vs. 4 Greens, Depth-Off-High, Stop-Width, Day 2/3 Adds)**
+   * **For:** Directly targets the sharpest conditional edges found in Round 4 (3-green vs. 4-green flip, -0.19/-0.31/-0.58R depth-off-high ladder, tight/mid stop torque, Day 2 add 1.092→-0.128R, Day 3 best-progress 5.165→1.629R).
+   * **Against:** Slicing deeper into sub-regimes shrinks sample counts per bucket and demands careful out-of-sample discipline.
+   * **Alpha:** Prevents trading a flipped sign backwards and concentrates adds where follow-through is strongest.
+
+5. **Expand Counterfactual & Channel Probes (`chop_drift`, `v_recovery`, `logrs128` + Early Stack)**
+   * **For:** `early chop_drift` (-0.358→2.263R), `v_recovery` top (+2.213R), and pure `logrs128` (-0.895R spread) showed big signal from creative framing — and fresh perturbation shapes could unlock what plain elasticity and health-only missed.
+   * **Against:** Counterfactual runs multiply forecast count per setup, adding compute time if run broadly across the whole universe.
+   * **Alpha:** Uncovers non-obvious structural resilience and path-dependency alpha that standard price indicators don’t see.
+
+6. **Launch the Early-Emergence & Group-Rotation Radar (`cross90`, `double252`, Group Width)**
+   * **For:** Separates the two distinct jobs cleanly — near-term RS breakouts (`early4` pessimism 43.4%→24.2%, implied RS crossing 39.4%) vs. 252-day doublers (`early4` stack width 11.9%→27.4%, optimism on `fwd252`) — alongside group TF width (-3.8%→-0.2%) beating inverted plain slope rank.
+   * **Against:** Requires maintaining separate lenses for 63d vs. 252d goals because the signals invert between them.
+   * **Alpha:** Gets you into tomorrow’s market leaders and leading groups weeks before they show up on crowded RS screens.
+
+7. **Scale the Unfinished Frontiers (Embeddings Library, Hourly, Earnings, Surprise Re-Frame, Point-in-Time SEC Fundamentals)**
+   * **For:** Chart twins already show promise at 524 rows (0.645R spread), while hourly (n=106), earnings (n=122), surprise (~0), and fundamentals (0 tickers from yfinance) simply haven’t been given clean data or wider creative lenses yet.
+   * **Against:** Higher data-engineering lift (especially point-in-time SEC filing-date fundamentals and intraday history) before any live trading payoff.
+   * **Alpha:** Opens four untouched alpha buckets — visual chart-memory matching, intraday entry timing, earnings-drift context, and true fundamental-plus-technical alignment.

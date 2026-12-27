@@ -195,6 +195,21 @@ cat /tmp/bars10y/bars10y.tar.gz.part-* | tar xz -C /tmp` → `/tmp/bars10y/<TICK
 | TimesFM | Monthly ranking, pulled-back leaders, group RS, breadth200 | IC +0.0256 (incr +0.0199); leader top fifth +0.74%/20d; group IC +0.039; breadth200 beats AR(1) | partly (as above) | Not shown: TIMESFM-MARKET-GATE |
 | TimesFM | Tonight-card prototype 2026-12-18 | 275 candidates ranked (example only) | partly (card committed; nightly run not built) | Not shown: sprint TIMESFM-DAILY-RUN |
 
+### Round 4 (`timesfm-round4-2026-12.md`, 2026-12-27)
+
+| Study (doc) | Finding | Result vs baseline | Reruns from the repo | In the app |
+|---|---|---|---|---|
+| TimesFM round 4 | Mid-trade width at +5R/+2R, exact remaining R | +5R dose −3.76 → +0.22R monotonic (891, shuffle 0.0); +2R −1.01 → +0.69R (1,641) | partly (scripts + run order; caches VM-regenerated) | Not shown: TIMESFM-MIDTRADE |
+| TimesFM round 4 | Entry pessimism, greens sign flip | 3 greens fc 1.03 → 0.24R; 4 greens −0.29 → +0.60R; leader15 fc Q1 0.44R vs plain 0.13R | partly (as above) | Not shown: TIMESFM-CARD |
+| TimesFM round 4 | Day-2/3 triage inside progress buckets | best day-3 bucket q10 5.17 → 1.63R, tail5 22% → 2.3% | partly | Not shown: TIMESFM-DAY3 |
+| TimesFM round 4 | Exits: 120d/chandelier vs 50SMA, 21EMA leak | 120d beats 50SMA 20/21 setups; 21EMA worst 19/21 | partly | Not shown: doc only |
+| TimesFM round 4 | 322-feature market gate + canary, through setups | bottom SPY60 2.4 → 4.9% monotonic; VIX sorts early3 PDH 0.50 → 1.53R monotonic; washout-on early +1.22R vs off +0.41R | partly (feature defs committed; panel VM-regenerated) | Not shown: TIMESFM-MARKET-GATE |
+| TimesFM round 4 | Chop-drift counterfactual | leader dose −0.16 → 0.65R monotonic (1,094); plain elasticity faded, reported | partly | Not shown: TIMESFM-CARD |
+| TimesFM round 4 | Width separation | early residualised +0.83/+0.73R; breakout residualised −0.32R (costume) | partly | Not shown: TIMESFM-CARD |
+| TimesFM round 4 | Channels: logRS alone vs stacks | logRS128 fc spread −0.90R beats stacks; stacks add width only | partly | Not shown: doc only |
+| TimesFM round 4 | Finding leaders early: width doublers, group width | early4 width double-rate 11.9% → 27.4% pre-RS90; group width beats slope-rank | partly | Not shown: TIMESFM-CARD |
+| TimesFM round 4 | Embeddings twins, sizing, tonight card, CPU | twins spread 0.65R (416); leader width-tier MAR 1.31 vs flat 1.05; 300-name card; CPU ~1–2 min/night extrapolated | partly (card + summary committed) | Not shown: TIMESFM-DAILY-RUN |
+
 ## Studies outside `knowledge/` before this audit
 
 | Study | Was | Now |

@@ -763,3 +763,24 @@ Lede, unburied: **round 3 found decision alpha at every stage of a trade's life 
 ### PR-into-repo plan (Muse thoughts)
 
 Yes, do it — rule 18: nothing only in a chat folder. Plan: branch + PR to finviz-groups-tracker with knowledge/timesfm-2026-12.md (findings, pitch, methodology cold-replication), scripts/timesfm/ (round scripts adapted to repo conventions), results tables (small CSV/JSON only, no big caches — research-data decision still owner's), findings-index + alpha-register rows, setup-ledger rows, guard tests passing. Tonight card as research example, not live advice. Licence footnote prominent. Merge stays owner's. Split PRs if size demands: docs+results first, scripts second, app surfacing only on owner yes.
+
+---
+
+## Round 4 (2026-12-27) — deep dive in `timesfm-round4-2026-12.md`
+
+Round 4 (57,364 setups, 190,673 forecasts, 322 market features, 20,687
+early-pool rows) is documented at full deep-dive detail in
+[`timesfm-round4-2026-12.md`](timesfm-round4-2026-12.md) (~14,700 words:
+plain-English findings with names/dates/charts, beyond-R harness families
+and gaps, cold-replication methodology, AGY/quota/CU log, next-variations
+menu, full appendix tables). Headlines: mid-trade width at +5R sorts exact
+remaining R monotonically −3.76 → +0.22R (n=891, shuffle 0.0); entry
+pessimism sign flips by greens (3 greens 1.03 → 0.24R, 4 greens
+−0.29 → +0.60R); 322-feature market gate bottom/top/canary doses shuffle
+0.0; chop-drift counterfactual monotonic on leaders; width is information
+in early names (residualised spreads +0.83/+0.73R) and costume on
+breakouts (residualised −0.32R); early width sorts doublers before RS90
+(11.9% → 27.4%); embeddings chart-twins spread 0.65R; CPU nightly
+~1–2 min extrapolated. Small results in `knowledge/timesfm/*_round4*`,
+scripts in `scripts/timesfm/round4/`. Nothing wired live; licence
+footnote in the round-4 doc applies.
