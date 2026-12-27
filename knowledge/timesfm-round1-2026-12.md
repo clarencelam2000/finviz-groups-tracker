@@ -261,15 +261,17 @@ Method: every number in the original README was checked against `summary.json`, 
 
 ## Where each finding goes
 
-| Finding | Goes to | Status |
-|---|---|---|
-| Veto bucket (Finding 1) | Candidate-list demotion/skip dial; tested through entries in rounds 2–4 (Q1 veto was AGY's stage-1 design and the entry programme's ancestor) | Not shown: TIMESFM-CARD |
-| Pulled-back leader favourite fifth (Finding 2) | Rank leader candidates by forecast inside the habitat; became scared-model convexity (+0.71R, round 2) and the greens-dependent sign flip (round 4); distillation into native pullback-shape features is the licence-clean capture | Not shown: TIMESFM-CARD |
-| Corr60 habitat (Finding 3) | Habitat-weighted trust in every TimesFM read; ancestor of rounds 3–4 habitat mapping | Not shown: TIMESFM-CARD |
-| Width ordering (Finding 4) | Sorting/sizing/protection dial conditional on entries, never an ATR replacement; mid-trade width at +2R/+5R is round 4's headline | Not shown: TIMESFM-MIDTRADE |
-| Breadth200 (Finding 5) | Regime input logged against AR(1); ancestor of the 322-feature market gate and leader canary (round 4) | Not shown: TIMESFM-MARKET-GATE |
-| Canary discipline (Finding 6) | Symmetric-averaging-off checks whenever contamination is the question; summary-JSON tautology flagged for every future reader | Doc only |
-| Post-release slice (Finding 7) | Reported as data in every round; gate permanently dropped | Doc only |
+Nothing in round 1 was wired to a trading screen; each finding below was carried into rounds 2–4 or a sprint task so it is tracked, not buried.
+
+| Finding | Result vs its baseline | Floors and checks: passed / failed / not run | Where it goes | Told the owner |
+|---|---|---|---|---|
+| Veto bucket (Finding 1) | Q1 dose −1.373% vs universe −0.688%; IC +0.0256 vs rs63 −0.0201 | halves same sign passed; shuffle 0.065; entry-conditional not run in round 1 | sprint TIMESFM-CARD | 2026-12-27 deep dive |
+| Pulled-back leader favourite fifth (Finding 2) | +0.737%/20d vs cohort −0.294% and rs63-sorted −1.036% | anti-extension baselines passed; trim footnote passed; managed-R not run in round 1 | sprint TIMESFM-CARD | 2026-12-27 deep dive |
+| Corr60 habitat (Finding 3) | IC +0.0511 vs broad +0.0256 | halves stable passed; post-hoc cut, confirmation via later rounds | sprint TIMESFM-CARD | 2026-12-27 deep dive |
+| Width ordering (Finding 4) | width dose MAE10 −3.30 to −10.12% monotonic; QLIKE level worse than EWMA | rank corr 0.724 passed; level calibration failed as formulated (category error owned) | sprint TIMESFM-MIDTRADE | 2026-12-27 deep dive |
+| Breadth200 (Finding 5) | MAE 7.43 vs AR(1) 7.78 (71 origins); coverage 80.7% | AR(1) baseline passed; breadth50 failed vs AR(1), reported | sprint TIMESFM-MARKET-GATE | 2026-12-27 deep dive |
+| Sign-flip canary (Finding 6) | real +0.0356 vs flipped +0.0398 symmetric | canary passed; summary.json tautology caught in audit | doc only | 2026-12-27 deep dive |
+| Post-release slice (Finding 7) | IC −0.0719 over 13 overlapping origins | reported as data; gate dropped, never a veto | doc only | 2026-12-27 deep dive |
 
 ## The menu as it stood, and what actually happened next
 
