@@ -1,5 +1,7 @@
 # Rested leg: why the price rises but the R doesn't (RESTED-PRICE-VS-R, 2026-12-21)
 
+**Read with `dated-universe-rerun-2026-12.md` (2026-12-25).** The R figures here used today's stock list for past years. Rerun on companies as they were, most levels drop; the old and new figures stand side by side there, and the app shows the new ones.
+
 Owner ask (2026-12-21), on the 2024–2026 rested-leg examples pages: *"the median price appreciation after
 each signal is pretty positive, and the win rate is decent as well, but the R doesn't really reflect that …
 take a deeper look as to why … really look at the features."*

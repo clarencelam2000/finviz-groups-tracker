@@ -1,5 +1,7 @@
 # Market breadth study: DeanFi's advance-decline data, Nasdaq-100 washouts and overheat (2026-12-21)
 
+**Read with `dated-universe-rerun-2026-12.md` (2026-12-25).** The R figures here used today's stock list for past years. Rerun on companies as they were, most levels drop; the old and new figures stand side by side there, and the app shows the new ones.
+
 **Owner ask (2026-12-21):** take a deep look at https://github.com/DeanFinancials/deanfi-data/tree/main/advance-decline,
 every data set in it, every way we can use it. Starting idea, his: *"constituents of the QQQ under their 50
 moving average … if that is under like 20 or something, or under in the teens or under 10, that's commonly a

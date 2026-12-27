@@ -1,5 +1,7 @@
 # Leader green flags: resumes after a pullback, early emergence, groups, second waves, entries (LEADER-GREENS, 2026-12-24)
 
+**Read with `dated-universe-rerun-2026-12.md` (2026-12-25).** The R figures here used today's stock list for past years. Rerun on companies as they were, most levels drop; the old and new figures stand side by side there, and the app shows the new ones.
+
 The long-only flip of the leader-tops study (quant-2 channel, 2026-12-24: signs a top RS leader has topped). Research only:
 nothing here changes the app. Every definition, threshold, list size and tuning is **ours** unless marked **owner**.
 

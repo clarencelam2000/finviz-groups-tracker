@@ -1,5 +1,7 @@
 # Stacked edges on the Top 30 (STACKED-EDGES, 2026-12-24)
 
+**Read with `dated-universe-rerun-2026-12.md` (2026-12-25).** The R figures here used today's stock list for past years. Rerun on companies as they were, most levels drop; the old and new figures stand side by side there, and the app shows the new ones.
+
 **A Top 30 stock that is #1 by RS in its industry, top 10 on the list and moves with SPY made +3.10R a trade on undercuts (442) and +1.19R on prior-day-high breaks (804).
 The whole list made +0.34R and +0.14R.** Each read sorts trades on its own, and they add up. The app shows them as one map on Today.
 

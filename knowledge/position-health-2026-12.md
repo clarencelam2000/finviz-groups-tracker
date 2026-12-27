@@ -1,5 +1,7 @@
 # The leader-health score on a stock you hold (POSITIONS-HEALTH, 2026-12-25)
 
+**Read with `dated-universe-rerun-2026-12.md` (2026-12-25).** The R figures here used today's stock list for past years. Rerun on companies as they were, most levels drop; the old and new figures stand side by side there, and the app shows the new ones.
+
 **In one line:** after a held leader drops 15%, tonight's score sorts which ones get back to a new high, at any distance from the
 peak; it hardly sorts returns against SPY, and a one-day change in it means nothing. All choices are **ours**.
 

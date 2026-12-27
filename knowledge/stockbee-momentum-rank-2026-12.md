@@ -1,5 +1,7 @@
 # Stockbee momentum ranking vs Top 20 RS (STOCKBEE-MOMRANK, 2026-12-19)
 
+**Read with `dated-universe-rerun-2026-12.md` (2026-12-25).** The R figures here used today's stock list for past years. Rerun on companies as they were, most levels drop; the old and new figures stand side by side there, and the app shows the new ones.
+
 Research only. Nothing here goes into app copy as a verdict (root CLAUDE.md § The app shows facts).
 Code: `scripts/analyze_momentum_rank.py` (trade table + list results), `scripts/analyze_momentum_rank_cuts.py`
 (overlap, bins, years, months, stops, exits, flags), `scripts/analyze_momentum_rank_stack.py` (checks on the

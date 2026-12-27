@@ -1,6 +1,37 @@
 {
-  "current": "2026.12.25.4",
+  "current": "2026.12.26.1",
   "releases": [
+    {
+      "version": "2026.12.26.1",
+      "date": "2026-12-26",
+      "title": "Every tested edge, on companies as they were",
+      "tag": "fix",
+      "tab": "today",
+      "go": "#today",
+      "why": "The old results used today's stock list, which had already picked the winners. The edges that still stand out on the real list are the ones to lean on.",
+      "notes": [
+        "Today: early leaders made +0.72R a trade against +0.26R for the rest. It said +0.99R and +0.29R",
+        "Today: Billboard breaks made +0.41R after a QQQ pullback, −0.60R with QQQ overbought, list −0.01R. 2008–17 went the same way",
+        "Today: leader health +3 made +0.60R, not +1.09R, and +0.19R bought at the close. It still sorts who makes a new high: 69% at +3, 17% at −2",
+        "Today: quiet rested legs made +1.33R, not +6.47R, and 2020 made all of it. Live edges now lists the highest R first",
+        "Today: the RS Top 30 map's best box made +1.45R on undercuts, not +3.10R",
+        "Lab: Old and new figures lists all 23 edges, before and after"
+      ]
+    },
+    {
+      "version": "2026.12.26",
+      "date": "2026-12-26",
+      "title": "Checklist: results on companies as they were",
+      "tag": "fix",
+      "tab": "picks",
+      "go": "#picks",
+      "why": "The checklist was tested on today's stock list, which had already picked the winners. On the stocks you could have bought at the time, it made much less.",
+      "notes": [
+        "Picks: 5 or 6 of 6 checks made +0.41R a trade, 4 or fewer −0.08R. It said +1.44R and −0.06R",
+        "Picks: 0.5% risk on 5 or 6 checks and 0.1% on the rest made 0.7% a year; holding QQQ made 17.6%. It said 20.8%",
+        "Picks: the line adds how it did without 2020, the year that made most of it, and in 2008–17"
+      ]
+    },
     {
       "version": "2026.12.25.4",
       "date": "2026-12-25",

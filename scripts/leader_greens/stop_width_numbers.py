@@ -18,7 +18,7 @@ can't be recomputed from that file, each with its source:
   acct    same review § 1: the rule stop <= 0.7 ATR -> 0.5% risk, wider -> 0.1%, on the width known at the fill, against
           a flat account matched on average risk: +0.00 MAR (all years) / +0.02 (2022-26).
   lab     knowledge/leader_greens/next/sizing/signal_splits.csv (same branch), set lab30 (the Lab's Top 30 RS U&R rows,
-          bought at the close, stop known at entry): stop <= 0.5 ATR +0.33R (n 5,154) vs wider +0.62R (n 3,986).
+          bought at the close, stop known at entry): stop <= 0.5 ATR +0.01R (n 6,221) vs wider +0.21R (n 4,658) on companies as they were (2026-12-25; on today's names +0.33R vs +0.62R).
 The app's LEADER_HEALTH_STOP_WIDTH (docs/index.html, LEADER-HEALTH block) is compact() of the json;
 tests/test_pwa_leader_health.py checks they are equal.
 
@@ -43,7 +43,7 @@ REVIEW = {
                 "hi": [0.3, 0.5, 0.7, None],   # upper edges, inclusive (review_checks.bucket: pd.cut [0, .3, .5, .7, 99])
                 "src": "PR #722 review, sizing/review/review.md § 1 (brk_all)"},
     "acct": {"all": 0.00, "h2": 0.02, "src": "PR #722 review, sizing/review/review.md § 1"},
-    "lab": {"tight": 0.33, "tn": 5154, "wide": 0.62, "wn": 3986, "src": "PR #722, sizing/signal_splits.csv lab30"},
+    "lab": {"tight": 0.01, "tn": 6221, "wide": 0.21, "wn": 4658, "src": "companies as they were: scripts/dated_universe/checklist.py dated pub KEEP.pkl, (entry - stop) / atr"},
 }
 
 

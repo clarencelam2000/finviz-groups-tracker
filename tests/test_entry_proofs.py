@@ -41,6 +41,16 @@ console.log(JSON.stringify(api[fn](...args)));
 """
 
 
+def _R(v):
+    """A trade result as the app writes it."""
+    return f"{'−' if v < 0 else '+'}{abs(v):.2f}R"
+
+
+def _and(ys):
+    ys = [str(y) for y in ys]
+    return ", ".join(ys[:-1]) + (" and " if len(ys) > 1 else "") + ys[-1]
+
+
 def _js(fn, *args, **ctx):
     if shutil.which("node") is None:
         pytest.skip("node not installed")
@@ -114,16 +124,16 @@ def test_no_bar_tonight_means_no_share_no_high_and_no_atr():
 
 
 # ── the constants ──
-@pytest.mark.parametrize("const,key", [("LEADER_COMEBACK", "cb"), ("LH_FIVE_MIN", "m5"), ("FALLEN_RSL", "fl"), ("TOP_RS_CHECKS_ACCOUNT", "ck")])
+@pytest.mark.parametrize("const,key", [("LEADER_COMEBACK", "cb"), ("LH_FIVE_MIN", "m5"), ("FALLEN_RSL", "fl")])
 def test_constants_equal_the_study_numbers(const, key):
     assert json.loads(re.search(rf"const {const} = (\{{.*?\}});\n", SRC).group(1)) == N[key]
 
 
 def test_study_numbers_hold_the_published_figures():
     cb = N["cb"]
-    assert (cb["half"]["r"], cb["half"]["n"], cb["under"]["r"], cb["under"]["n"]) == (0.35, 6346, 0.21, 9864)
+    assert (cb["half"]["r"], cb["half"]["n"], cb["under"]["r"], cb["under"]["n"]) == (0.27, 7433, 0.1, 12091)      # companies as they were; 0.35 and 0.21 on today's names
     assert [b["r"] for b in cb["bands"]] == sorted(b["r"] for b in cb["bands"])      # the dose climbs
-    assert (N["fl"]["hi"]["n"], N["fl"]["lo"]["n"]) == (335, 736)
+    assert (N["fl"]["hi"]["n"], N["fl"]["lo"]["n"]) == (413, 910)
 
 
 # ── the app ──
@@ -138,9 +148,11 @@ def test_card_block_states_the_group_the_baseline_and_the_weak_spots():
     h = _js("leaderHealthWonHtml", _item())
     t = _text(h)
     assert 'data-in="1"' in h and 'data-band="2"' in h and "width:60.0%" in h
-    for x in ("Won back 60%", "half $80.00", "old high $100.00", "both, half back and RS 70+, +0.35R a trade (6,346)", "RS 70+ alone +0.21R", "half back alone +0.15R",
-              "neither +0.05R", "Top 30 by RS: +0.16R", "a break of $85.50 (tonight's high), stop 1 ATR ($3.20) under the fill", "lost in 2018, 2022 and 2026",
-              "+7.5% a year against +17.6%", "ahead on 42% of nights", "worse than under half in 2018, 2021, 2022 and 2026", "picked on these same years"):
+    c, ys = N["cb"], N["cb"]["years"]
+    pc = lambda v: f"{'−' if v < 0 else '+'}{abs(v):.1f}%"  # noqa: E731
+    for x in ("Won back 60%", "half $80.00", "old high $100.00", f"both, half back and RS 70+, {_R(c['half']['r'])} a trade ({c['half']['n']:,})", f"RS 70+ alone {_R(c['under']['r'])}", f"half back alone {_R(c['half_lo']['r'])}",
+              f"neither {_R(c['under_lo']['r'])}", f"Top 30 by RS: {_R(c['top30']['r'])}", "a break of $85.50 (tonight's high), stop 1 ATR ($3.20) under the fill", f"lost in {_and(y for y, a, _ in ys if a < 0)}",
+              f"{pc(c['acct']['half'][0])} a year against {pc(c['acct']['qqq'][0])}", f"ahead on {round(c['nights'][0] * 100)}% of nights", f"worse than under half in {_and(y for y, a, b in ys if a < b)}", "picked on these same years"):
         assert x in re.sub(r" ([,.;:)])", r"\1", t), x
     assert _js("leaderHealthWonHtml", _item(won=None)) == ""
 
@@ -148,10 +160,11 @@ def test_card_block_states_the_group_the_baseline_and_the_weak_spots():
 def test_card_block_outside_the_group():
     T = lambda **k: re.sub(r" ([,.;:)])", r"\1", _text(_js("leaderHealthWonHtml", _item(**k))))  # noqa: E731
     t = T(won=0.3)
-    assert "Under halfway (half is $80.00), RS 85: the tested entry made +0.21R a trade" in t and "Tested entry next session" not in t
-    assert "RS 60: the tested entry made +0.15R a trade" in T(rs=60) and "+0.05R a trade" in T(won=0.3, rs=60)
+    c = N["cb"]
+    assert f"Under halfway (half is $80.00), RS 85: the tested entry made {_R(c['under']['r'])} a trade" in t and "Tested entry next session" not in t
+    assert f"RS 60: the tested entry made {_R(c['half_lo']['r'])} a trade" in T(rs=60) and f"{_R(c['under_lo']['r'])} a trade" in T(won=0.3, rs=60)
     t = T(ses=12)
-    assert "Session 12 after the break" in t and "half back made +0.12R and under half +0.05R" in t
+    assert "Session 12 after the break" in t and f"half back made {_R(c['early'][0][0])} and under half {_R(c['early'][1][0])}" in t
     assert "Past session 120" in T(ses=120) and "Past session 120" not in T(ses=119)
 
 
@@ -170,7 +183,7 @@ def test_today_lists_the_group_first_with_tonights_high_and_the_deck_follows():
     h = _js("leaderHealthTodayHtml", b, False)
     t = _text(h)
     assert "no new high yet: 2" in t and h.index('data-sym="TOP"') < h.index('data-sym="LOW"') < h.index('data-sym="UND"')
-    assert "82% back · RS 85 · over $85.50" in t and "It lost in 2018, 2022 and 2026" in t and "RS 70+ but under half back +0.21R" in t
+    assert "82% back · RS 85 · over $85.50" in t and f"It lost in {_and(y for y, a, _ in N['cb']['years'] if a < 0)}" in t and f"RS 70+ but under half back {_R(N['cb']['under']['r'])}" in t
     deck = _js("leaderHealthDeck", b)
     assert [d["ticker"] for d in deck] == ["TOP", "LOW", "UND"] and f"Flip {len(deck)} charts" in t
     lv = {x["label"]: x["p"] for x in _js("leaderHealthChartLevels", b["items"]["TOP"])}
@@ -192,18 +205,22 @@ def test_ex_leaders_sort_by_the_rs_line_and_say_what_each_side_did():
     h = _js("fallenTodayHtml", b, False, None)
     t = _text(h)
     assert [m for m in re.findall(r'data-sym="(TOP|MID|NEW|OLD)"', h)] == ["TOP", "MID", "NEW", "OLD"]
-    assert "RS line 70% back" in t and "40% or more made +1.27R a trade (335), under it −0.21R (736), all +0.25R" in t
+    S = N["fl"]
+    assert "RS line 70% back" in t and f"40% or more made {_R(S['hi']['r'])} a trade ({S['hi']['n']}), under it {_R(S['lo']['r'])} ({S['lo']['n']}), all {_R(S['all'])}" in t
     assert [d["ticker"] for d in _js("fallenDeck", b)] == ["TOP", "MID", "NEW", "OLD"]
     c = _text(_js("fallenRslHtml", b["items"]["TOP"], True))
-    assert "70% of its own drop won back at the 200-day close" in c and "lost in 7 of 9 years" in c and "+0.46R against −0.21R" in c and "worse in 2021, 2022 and 2024" in c
+    assert "70% of its own drop won back at the 200-day close" in c and f"lost in {sum(y[3] < 0 for y in S['years'])} of 9 years" in c and f"{_R(S['x25'][0])} against {_R(S['x25'][1])}" in c and f"worse in {_and(y[0] for y in S['years'] if y[1] < y[3])}" in c
     armed = _js("fallenRslHtml", {**b["items"]["TOP"], "ma200": None}, False)    # not at the 200-day yet: neither side is marked
     assert 'data-side="na"' in armed and "hasn't come" in armed and armed.count("<b") == 1
     assert _js("fallenRslHtml", b["items"]["OLD"], True) == ""
 
 
 def test_checklist_line_adds_the_account():
-    t = _text(_js("topRsChecksTestedText"))
-    assert "20.8% a year with a worst drop of 50%, against 16.9% and 55%" in t and "81% of them" in t and "Holding QQQ made 17.6% with a worst drop of 36%" in t
+    """The account beside the count, on companies as they were (tests/test_dated_checklist.py holds the constant equal to its file)."""
+    A = json.loads(re.search(r"const TOP_RS_CHECKS_ACCOUNT = (\{.*?\});\n", SRC).group(1))
+    t, y = _text(_js("topRsChecksTestedText")), lambda v: f"{v:.1f}%".replace("-", "−")
+    assert f"made {y(A['cagr'][0])} a year with a worst drop of {-A['dd'][0]}%, against {y(A['cagr'][1])} and {-A['dd'][1]}% at 0.5% on every trade" in t
+    assert f"Holding QQQ made {y(A['cagr'][2])} with a worst drop of {-A['dd'][2]}%" in t and "20.8%" not in t
 
 
 def test_a_name_listed_on_rs_80_alone_reads_the_rs_line_from_its_own_peak():
