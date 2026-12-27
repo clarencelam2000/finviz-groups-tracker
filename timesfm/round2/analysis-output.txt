@@ -1,0 +1,617 @@
+EVENTS 7224 years 2018 2026
+r_50sma plain mean R 0.275 median -0.615 win 0.337 5R+ share 0.033 by era {'2020-22': 0.292, '2023-26': 0.257}
+r_21ema plain mean R 0.114 median -0.394 win 0.369 5R+ share 0.025 by era {'2020-22': 0.08, '2023-26': 0.149}
+r_60d plain mean R 0.438 median -1.058 win 0.144 5R+ share 0.086 by era {'2020-22': 0.302, '2023-26': 0.579}
+r_20d plain mean R 0.285 median -1.054 win 0.223 5R+ share 0.073 by era {'2020-22': 0.202, '2023-26': 0.371}
+
+greens dose r_50sma
+         mean  count  <lambda_0>
+greens                          
+0       0.010    653       0.398
+1       0.148   2363       0.356
+2       0.326   1667       0.329
+3       0.357   1915       0.311
+4       0.642    626       0.307
+
+event_ev_logrs256_break_fc5 [ev_logrs256_break_fc5 -> r_50sma] plain mean 0.275 n=7224
+     mean  median     n     win
+q                              
+0  0.4589 -1.0439  1344  0.2582
+1  0.3470 -0.7440  1344  0.3274
+2  0.3282 -0.6267  1343  0.3313
+3  0.1890 -0.3834  1344  0.3884
+4  0.0240 -0.3974  1343  0.3574
+
+event_ev_logrs256_break_fc10 [ev_logrs256_break_fc10 -> r_50sma] plain mean 0.275 n=7224
+     mean  median     n     win
+q                              
+0  0.4269 -1.0455  1344  0.2537
+1  0.3852 -0.6442  1344  0.3400
+2  0.4215 -0.5880  1343  0.3403
+3  0.0787 -0.4627  1344  0.3683
+4  0.0349 -0.3780  1343  0.3604
+
+event_ev_logrs256_break_fc20 [ev_logrs256_break_fc20 -> r_50sma] plain mean 0.275 n=7224
+     mean  median     n     win
+q                              
+0  0.4935 -1.0456  1344  0.2545
+1  0.3854 -0.6268  1344  0.3363
+2  0.3674 -0.6096  1343  0.3388
+3  0.0741 -0.4362  1344  0.3757
+4  0.0269 -0.4047  1343  0.3574
+
+event_ev_logrs256_break_q10_20 [ev_logrs256_break_q10_20 -> r_50sma] plain mean 0.275 n=7224
+     mean  median     n     win
+q                              
+0  0.6350 -1.0472  1344  0.2493
+1  0.5173 -0.7013  1344  0.3281
+2  0.1459 -0.4816  1343  0.3567
+3  0.0475 -0.4914  1344  0.3490
+4  0.0013 -0.3649  1343  0.3797
+
+event_ev_logrs256_break_early_min_q50 [ev_logrs256_break_early_min_q50 -> r_50sma] plain mean 0.275 n=7224
+     mean  median     n     win
+q                              
+0  0.4288 -1.0427  1344  0.2604
+1  0.3298 -0.7150  1344  0.3333
+2  0.3173 -0.4353  1343  0.3544
+3  0.1883 -0.4813  1344  0.3713
+4  0.0830 -0.4560  1343  0.3433
+
+event_ev_logrs256_entry_fc5 [ev_logrs256_entry_fc5 -> r_50sma] plain mean 0.275 n=7224
+     mean  median     n     win
+q                              
+0  0.4793 -1.0441  1346  0.2526
+1  0.2454 -0.7830  1346  0.3306
+2  0.4174 -0.6146  1346  0.3470
+3  0.1266 -0.4183  1346  0.3722
+4  0.1501 -0.3529  1346  0.3618
+
+event_ev_logrs256_entry_fc10 [ev_logrs256_entry_fc10 -> r_50sma] plain mean 0.275 n=7224
+     mean  median     n     win
+q                              
+0  0.5298 -1.0462  1346  0.2511
+1  0.2835 -0.6062  1346  0.3470
+2  0.3632 -0.5982  1346  0.3507
+3  0.0947 -0.4546  1346  0.3588
+4  0.1475 -0.3931  1346  0.3566
+
+event_ev_logrs256_entry_fc20 [ev_logrs256_entry_fc20 -> r_50sma] plain mean 0.275 n=7224
+     mean  median     n     win
+q                              
+0  0.5435 -1.0446  1346  0.2600
+1  0.3170 -0.6715  1346  0.3380
+2  0.2530 -0.5772  1346  0.3507
+3  0.1513 -0.4309  1346  0.3648
+4  0.1541 -0.4181  1346  0.3507
+
+event_ev_logrs256_entry_q10_20 [ev_logrs256_entry_q10_20 -> r_50sma] plain mean 0.275 n=7224
+     mean  median     n     win
+q                              
+0  0.7056 -1.0508  1346  0.2370
+1  0.3586 -0.7663  1346  0.3239
+2  0.2778 -0.4547  1346  0.3618
+3  0.1081 -0.4065  1346  0.3655
+4 -0.0312 -0.3433  1346  0.3759
+
+event_ev_logrs256_entry_early_min_q50 [ev_logrs256_entry_early_min_q50 -> r_50sma] plain mean 0.275 n=7224
+     mean  median     n     win
+q                              
+0  0.3232 -1.0455  1346  0.2504
+1  0.3707 -0.7658  1346  0.3262
+2  0.3533 -0.6397  1346  0.3536
+3  0.2595 -0.3649  1346  0.3782
+4  0.1122 -0.3702  1346  0.3559
+
+event_ev_logrs64_entry_fc5 [ev_logrs64_entry_fc5 -> r_50sma] plain mean 0.275 n=7224
+     mean  median     n     win
+q                              
+0  0.5508 -1.0420  1346  0.2511
+1  0.2481 -0.6982  1346  0.3418
+2  0.3465 -0.4165  1346  0.3782
+3  0.0168 -0.3485  1346  0.3841
+4  0.2566 -0.6508  1346  0.3091
+
+event_ev_logrs64_entry_fc10 [ev_logrs64_entry_fc10 -> r_50sma] plain mean 0.275 n=7224
+     mean  median     n     win
+q                              
+0  0.4730 -1.0438  1346  0.2474
+1  0.3401 -0.6508  1346  0.3440
+2  0.3393 -0.3957  1346  0.3856
+3 -0.0130 -0.3286  1346  0.3834
+4  0.2794 -0.7220  1346  0.3039
+
+event_ev_logrs64_entry_fc20 [ev_logrs64_entry_fc20 -> r_50sma] plain mean 0.275 n=7224
+     mean  median     n     win
+q                              
+0  0.6828 -1.0447  1346  0.2608
+1  0.4484 -0.7409  1346  0.3210
+2  0.0111 -0.3643  1346  0.3908
+3 -0.0715 -0.3142  1346  0.3886
+4  0.3481 -0.8746  1346  0.3031
+
+event_ev_logrs64_entry_q10_20 [ev_logrs64_entry_q10_20 -> r_50sma] plain mean 0.275 n=7224
+     mean  median     n     win
+q                              
+0  0.6701 -1.0400  1346  0.2853
+1  0.1965 -0.6255  1346  0.3351
+2  0.1995 -0.4652  1346  0.3536
+3  0.0214 -0.3953  1346  0.3767
+4  0.3314 -0.8648  1346  0.3135
+
+event_ev_logrs64_entry_early_min_q50 [ev_logrs64_entry_early_min_q50 -> r_50sma] plain mean 0.275 n=7224
+     mean  median     n     win
+q                              
+0  0.6298 -1.0426  1346  0.2429
+1  0.3992 -0.6902  1346  0.3440
+2  0.1377 -0.4376  1346  0.3848
+3  0.0011 -0.4266  1346  0.3603
+4  0.2510 -0.5427  1346  0.3321
+
+event_ev_logatr128_entry_fc5 [ev_logatr128_entry_fc5 -> r_50sma] plain mean 0.275 n=7224
+     mean  median     n     win
+q                              
+0  0.1918 -0.7566  1346  0.3284
+1  0.4451 -0.5836  1346  0.3462
+2  0.1150 -0.7119  1346  0.3158
+3  0.4350 -0.6284  1346  0.3351
+4  0.2318 -0.5929  1346  0.3388
+
+event_ev_logatr128_entry_fc10 [ev_logatr128_entry_fc10 -> r_50sma] plain mean 0.275 n=7224
+     mean  median     n     win
+q                              
+0  0.0433 -0.6376  1346  0.3321
+1  0.2448 -0.5549  1346  0.3470
+2  0.4069 -0.6078  1346  0.3418
+3  0.2802 -0.6329  1346  0.3314
+4  0.4436 -0.8619  1346  0.3120
+
+event_ev_logatr128_entry_fc20 [ev_logatr128_entry_fc20 -> r_50sma] plain mean 0.275 n=7224
+     mean  median     n     win
+q                              
+0 -0.0331 -0.5168  1346  0.3291
+1  0.3572 -0.5040  1346  0.3626
+2  0.0786 -0.6433  1346  0.3306
+3  0.3251 -0.7692  1346  0.3232
+4  0.6910 -1.0264  1346  0.3187
+
+event_ev_logatr128_entry_q10_20 [ev_logatr128_entry_q10_20 -> r_50sma] plain mean 0.275 n=7224
+     mean  median     n     win
+q                              
+0  0.0208 -0.5807  1346  0.3187
+1  0.2591 -0.4272  1346  0.3759
+2  0.2754 -0.6440  1346  0.3306
+3  0.3927 -0.6680  1346  0.3366
+4  0.4708 -1.0286  1346  0.3024
+
+event_ev_logatr128_entry_early_min_q50 [ev_logatr128_entry_early_min_q50 -> r_50sma] plain mean 0.275 n=7224
+     mean  median     n     win
+q                              
+0  0.2322 -0.7188  1346  0.3306
+1  0.5366 -0.5871  1346  0.3440
+2  0.1248 -0.6555  1346  0.3262
+3  0.2580 -0.7247  1346  0.3180
+4  0.2672 -0.5586  1346  0.3455
+
+event_ev_relvol128_entry_fc5 [ev_relvol128_entry_fc5 -> r_50sma] plain mean 0.275 n=7224
+     mean  median     n     win
+q                              
+0  0.0287 -0.3206  1346  0.3722
+1  0.1562 -0.5214  1346  0.3432
+2  0.4545 -0.8655  1346  0.3105
+3  0.3099 -1.0333  1346  0.3284
+4  0.4696 -1.0433  1346  0.3098
+
+event_ev_relvol128_entry_fc10 [ev_relvol128_entry_fc10 -> r_50sma] plain mean 0.275 n=7224
+     mean  median     n     win
+q                              
+0 -0.0438 -0.3383  1346  0.3648
+1  0.3140 -0.4984  1346  0.3574
+2  0.2871 -0.8085  1346  0.3083
+3  0.3407 -1.0344  1346  0.3210
+4  0.5209 -1.0432  1346  0.3128
+
+event_ev_relvol128_entry_fc20 [ev_relvol128_entry_fc20 -> r_50sma] plain mean 0.275 n=7224
+     mean  median     n     win
+q                              
+0  0.1791 -0.3301  1346  0.3640
+1  0.2167 -0.5114  1346  0.3492
+2  0.1455 -0.7528  1346  0.3135
+3  0.3246 -1.0254  1346  0.3314
+4  0.5529 -1.0439  1346  0.3061
+
+event_ev_relvol128_entry_q10_20 [ev_relvol128_entry_q10_20 -> r_50sma] plain mean 0.275 n=7224
+     mean  median     n     win
+q                              
+0  0.2053 -0.4072  1346  0.3492
+1  0.2487 -0.5607  1346  0.3499
+2  0.2781 -0.6675  1346  0.3232
+3  0.3839 -1.0326  1346  0.3091
+4  0.3028 -1.0328  1346  0.3328
+
+event_ev_relvol128_entry_early_min_q50 [ev_relvol128_entry_early_min_q50 -> r_50sma] plain mean 0.275 n=7224
+     mean  median     n     win
+q                              
+0  0.0240 -0.3206  1346  0.3730
+1  0.1584 -0.5171  1346  0.3418
+2  0.4251 -0.8583  1346  0.3128
+3  0.3161 -1.0361  1346  0.3098
+4  0.4952 -1.0396  1346  0.3269
+
+event_ev_mv4_128_entry_fc5 [ev_mv4_128_entry_fc5 -> r_50sma] plain mean 0.275 n=7224
+     mean  median     n     win
+q                              
+0  0.4281 -1.0356  1233  0.2790
+1  0.3294 -0.5442  1232  0.3636
+2  0.1146 -0.6617  1233  0.3341
+3  0.1098 -0.4459  1232  0.3580
+4  0.3365 -0.4035  1232  0.3620
+
+event_ev_mv4_128_entry_fc10 [ev_mv4_128_entry_fc10 -> r_50sma] plain mean 0.275 n=7224
+     mean  median     n     win
+q                              
+0  0.4048 -1.0363  1233  0.2725
+1  0.3914 -0.5423  1232  0.3628
+2  0.1017 -0.6622  1233  0.3317
+3  0.0593 -0.4119  1232  0.3653
+4  0.3613 -0.4145  1232  0.3644
+
+event_ev_mv4_128_entry_fc20 [ev_mv4_128_entry_fc20 -> r_50sma] plain mean 0.275 n=7224
+     mean  median     n     win
+q                              
+0  0.4505 -1.0361  1233  0.2717
+1  0.2650 -0.5471  1232  0.3563
+2  0.1134 -0.6349  1233  0.3423
+3  0.1041 -0.3508  1232  0.3636
+4  0.3855 -0.4516  1232  0.3628
+
+event_ev_mv4_128_entry_q10_20 [ev_mv4_128_entry_q10_20 -> r_50sma] plain mean 0.275 n=7224
+     mean  median     n     win
+q                              
+0  0.4224 -1.0417  1233  0.2587
+1  0.2403 -0.5833  1232  0.3360
+2  0.3023 -0.4173  1233  0.3763
+3  0.0814 -0.4687  1232  0.3490
+4  0.2719 -0.3840  1232  0.3766
+
+event_ev_mv4_128_entry_early_min_q50 [ev_mv4_128_entry_early_min_q50 -> r_50sma] plain mean 0.275 n=7224
+     mean  median     n     win
+q                              
+0  0.4205 -1.0361  1233  0.2717
+1  0.2729 -0.5486  1232  0.3596
+2  0.2418 -0.5821  1233  0.3447
+3  0.1280 -0.4728  1232  0.3604
+4  0.2551 -0.3966  1232  0.3604
+
+event_ev_logrs256_entry_skew [ev_logrs256_entry_skew -> r_50sma] plain mean 0.275 n=7224
+     mean  median     n     win
+q                              
+0  0.2764 -0.4355  1346  0.3603
+1  0.4812 -0.4789  1346  0.3596
+2  0.0649 -0.6696  1346  0.3314
+3  0.3337 -1.0223  1346  0.3016
+4  0.2625 -1.0298  1346  0.3113
+
+event_ev_logrs256_entry_width [ev_logrs256_entry_width -> r_50sma] plain mean 0.275 n=7224
+     mean  median     n     win
+q                              
+0  0.0770 -0.4451  1346  0.3670
+1  0.1029 -0.3627  1346  0.3796
+2  0.2119 -0.4658  1346  0.3477
+3  0.3872 -0.7153  1346  0.3217
+4  0.6398 -1.0462  1346  0.2481
+
+event_ev_logrs64_entry_skew [ev_logrs64_entry_skew -> r_50sma] plain mean 0.275 n=7224
+     mean  median     n     win
+q                              
+0  0.1838 -0.3223  1346  0.3796
+1  0.1596 -0.4181  1346  0.3722
+2  0.4198 -0.6164  1346  0.3418
+3  0.2146 -1.0304  1346  0.2853
+4  0.4411 -1.0360  1346  0.2853
+
+event_ev_logrs64_entry_width [ev_logrs64_entry_width -> r_50sma] plain mean 0.275 n=7224
+     mean  median     n     win
+q                              
+0  0.1137 -0.4303  1346  0.3648
+1  0.1624 -0.5553  1346  0.3455
+2  0.1724 -0.4974  1346  0.3514
+3  0.5235 -0.6359  1346  0.3187
+4  0.4468 -1.0410  1346  0.2838
+
+event_ev_mv4_128_entry_skew [ev_mv4_128_entry_skew -> r_50sma] plain mean 0.275 n=7224
+     mean  median     n     win
+q                              
+0  0.2045 -0.3142  1233  0.3933
+1  0.0086 -0.4495  1232  0.3482
+2  0.2761 -0.5200  1233  0.3463
+3  0.4356 -1.0227  1232  0.3109
+4  0.3936 -1.0307  1232  0.2979
+
+event_ev_mv4_128_entry_width [ev_mv4_128_entry_width -> r_50sma] plain mean 0.275 n=7224
+     mean  median     n     win
+q                              
+0  0.1091 -0.4810  1233  0.3625
+1  0.0473 -0.3267  1232  0.3758
+2  0.1604 -0.4626  1233  0.3487
+3  0.5178 -0.5917  1232  0.3531
+4  0.4841 -1.0400  1232  0.2565
+era 2020-22 plain R 0.314 quintile R [0.912, 0.347, 0.404, -0.089, 0.025]
+era 2023-26 plain R 0.257 quintile R [0.25, 0.287, 0.111, 0.368, 0.265]
+      plain     q1     q5       n
+year                             
+2019  0.400  1.048 -0.055   451.0
+2020  0.947  1.903  0.712   970.0
+2021  0.124  0.455 -0.157   842.0
+2022 -0.224 -0.355 -0.345   915.0
+2023  0.304  0.106  0.302   856.0
+2024  0.189  0.349  0.113   830.0
+2025  0.488  0.400  0.880  1020.0
+2026 -0.004  0.032 -0.040   846.0
+r_21ema quintile means [0.225, 0.231, 0.06, 0.06, 0.038] plain 0.123
+r_60d quintile means [0.709, 0.622, 0.344, 0.393, 0.327] plain 0.479
+r_20d quintile means [0.405, 0.498, 0.244, 0.246, 0.173] plain 0.313
+fwd_excess60 quintile means [-0.023, -0.003, -0.016, -0.009, -0.007] plain -0.012
+greens x TF quintile (r_50sma mean / n)
+           mean  count
+greens q              
+0      0  0.277     47
+       1  0.102     91
+       2  0.079    162
+       3 -0.126    163
+       4 -0.062    119
+1      0  0.256    293
+       1  0.164    567
+       2  0.256    598
+       3 -0.012    473
+       4 -0.129    211
+2      0  0.625    388
+       1  0.423    302
+       2  0.257    268
+       3  0.391    297
+       4 -0.035    301
+3      0  0.828    491
+       1  0.585    318
+       2  0.110    237
+       3  0.262    303
+       4 -0.034    495
+4      0 -0.043    127
+       1  0.152     68
+       2  0.985     81
+       3  0.313    110
+       4  1.224    220
+sizing flat R per unit risk 0.284
+sizing down_q1_half R per unit risk 0.255
+sizing tiered_05_1_15 R per unit risk 0.245
+
+event_plain_rs21 [rs21 -> r_50sma] plain mean 0.275 n=7224
+     mean  median     n     win
+q                              
+0  0.1097 -0.1926  1445  0.4152
+1  0.1353 -0.2007  1445  0.4242
+2  0.0015 -0.4070  1445  0.3682
+3  0.2712 -1.0347  1445  0.2547
+4  0.8567 -1.0513  1444  0.2237
+
+event_plain_rs126 [rs126 -> r_50sma] plain mean 0.275 n=7224
+     mean  median     n     win
+q                              
+0  0.2041 -0.5897  1445  0.3391
+1  0.1972 -0.4320  1445  0.3792
+2  0.2953 -0.5191  1445  0.3453
+3  0.1934 -0.4423  1445  0.3619
+4  0.4842 -1.0404  1444  0.2604
+
+event_plain_greens [greens -> r_50sma] plain mean 0.275 n=7224
+     mean  median     n     win
+q                              
+0  0.1116 -0.3403  1445  0.3848
+1  0.1141 -0.5166  1445  0.3412
+2  0.3589 -0.6900  1445  0.3294
+3  0.1766 -0.7656  1445  0.3260
+4  0.6131 -1.0263  1444  0.3047
+
+event_plain_risk_atr [risk_atr -> r_50sma] plain mean 0.275 n=7224
+     mean  median     n     win
+q                              
+0  0.2786 -1.1137  1445  0.2907
+1  0.5370 -1.0722  1445  0.3405
+2  0.3529 -0.6167  1445  0.3460
+3  0.2050 -0.3943  1445  0.3592
+4  0.0003 -0.2900  1444  0.3497
+
+event_plain_g4_peer_rs [g4_peer_rs -> r_50sma] plain mean 0.275 n=7224
+     mean  median     n     win
+q                              
+0  0.0994 -0.5666  1332  0.3416
+1  0.0415 -0.5443  1331  0.3381
+2  0.2285 -0.5363  1331  0.3509
+3  0.6424 -0.4368  1331  0.3689
+4  0.2513 -0.9067  1331  0.3148
+
+MONTHLY rows 8200 origins 41
+
+monthly_mo_logrs64_fc20 [mo_logrs64_fc20 -> fwd_excess20] plain mean -0.294 n=8200
+   mean  median     n     win
+q                            
+0 -0.03    0.27  1640  0.5110
+1 -0.49   -0.31  1640  0.4756
+2 -0.22   -0.36  1640  0.4793
+3 -0.85   -0.82  1640  0.4500
+4  0.13   -0.23  1640  0.4884
+
+monthly_mo_logrs64_q10_20 [mo_logrs64_q10_20 -> fwd_excess20] plain mean -0.294 n=8200
+   mean  median     n     win
+q                            
+0 -0.29    0.09  1640  0.5030
+1 -0.07   -0.22  1640  0.4872
+2 -0.44   -0.21  1640  0.4854
+3 -0.59   -0.51  1640  0.4646
+4 -0.08   -0.55  1640  0.4640
+
+monthly_mo_logrs512_fc20 [mo_logrs512_fc20 -> fwd_excess20] plain mean -0.294 n=8200
+   mean  median     n     win
+q                            
+0 -0.64   -0.48  1640  0.4774
+1 -0.35   -0.39  1640  0.4720
+2 -0.29   -0.63  1640  0.4604
+3  0.04   -0.02  1640  0.4976
+4 -0.23   -0.09  1640  0.4970
+
+monthly_mo_logrs512_q10_20 [mo_logrs512_q10_20 -> fwd_excess20] plain mean -0.294 n=8200
+   mean  median     n     win
+q                            
+0 -0.33   -0.55  1640  0.4817
+1 -0.17   -0.17  1640  0.4896
+2 -0.18   -0.24  1640  0.4854
+3 -0.62   -0.52  1640  0.4622
+4 -0.17   -0.21  1640  0.4854
+
+monthly_mo_logrs256_h60_fc20 [mo_logrs256_h60_fc20 -> fwd_excess20] plain mean -0.294 n=8200
+   mean  median     n     win
+q                            
+0 -0.39   -0.33  1640  0.4805
+1 -0.84   -0.66  1640  0.4530
+2 -0.26   -0.17  1640  0.4866
+3 -0.18   -0.30  1640  0.4805
+4  0.20    0.09  1640  0.5037
+
+monthly_mo_logrs256_h60_q10_20 [mo_logrs256_h60_q10_20 -> fwd_excess20] plain mean -0.294 n=8200
+   mean  median     n     win
+q                            
+0 -0.64   -0.76  1640  0.4726
+1 -0.18   -0.21  1640  0.4878
+2 -0.10   -0.07  1640  0.4951
+3 -0.48   -0.36  1640  0.4689
+4 -0.07   -0.26  1640  0.4799
+
+monthly_mo_logrs256_h60_fc60 [mo_logrs256_h60_fc60 -> fwd_excess60] plain mean -1.659 n=8200
+   mean  median     n     win
+q                            
+0 -3.31   -2.33  1640  0.4384
+1 -1.77   -1.41  1640  0.4567
+2 -1.80   -1.20  1640  0.4549
+3 -1.07   -0.64  1640  0.4762
+4 -0.35   -0.02  1640  0.4994
+
+monthly_mo_logatr128_fc20 [mo_logatr128_fc20 -> fwd_excess20] plain mean -0.294 n=8200
+   mean  median     n     win
+q                            
+0 -0.13   -0.43  1640  0.4713
+1 -0.24   -0.45  1640  0.4720
+2 -0.23   -0.18  1640  0.4921
+3 -0.21   -0.04  1640  0.4951
+4 -0.65   -0.49  1640  0.4738
+
+monthly_mo_logatr128_q10_20 [mo_logatr128_q10_20 -> fwd_excess20] plain mean -0.294 n=8200
+   mean  median     n     win
+q                            
+0 -0.32   -0.68  1640  0.4604
+1 -0.31   -0.23  1640  0.4872
+2 -0.30   -0.54  1640  0.4756
+3 -0.19   -0.21  1640  0.4866
+4 -0.36   -0.07  1640  0.4945
+
+monthly_mo_relvol128_fc20 [mo_relvol128_fc20 -> fwd_excess20] plain mean -0.294 n=8200
+   mean  median     n     win
+q                            
+0  0.30    0.12  1640  0.5055
+1 -0.21   -0.18  1640  0.4866
+2 -0.55   -0.38  1640  0.4744
+3 -0.37   -0.34  1640  0.4787
+4 -0.64   -0.65  1640  0.4591
+
+monthly_mo_relvol128_q10_20 [mo_relvol128_q10_20 -> fwd_excess20] plain mean -0.294 n=8200
+   mean  median     n     win
+q                            
+0  0.34    0.11  1640  0.5061
+1 -0.47   -0.35  1640  0.4787
+2 -0.63   -0.40  1640  0.4713
+3 -0.30   -0.39  1640  0.4774
+4 -0.41   -0.40  1640  0.4707
+
+monthly_mo_mv4_128_fc20 [mo_mv4_128_fc20 -> fwd_excess20] plain mean -0.294 n=8200
+   mean  median     n     win
+q                            
+0  0.22   -0.01  1635  0.4997
+1 -0.55   -0.59  1622  0.4618
+2 -0.41   -0.36  1617  0.4799
+3 -0.44   -0.28  1622  0.4797
+4 -0.38   -0.29  1595  0.4828
+
+monthly_mo_mv4_128_q10_20 [mo_mv4_128_q10_20 -> fwd_excess20] plain mean -0.294 n=8200
+   mean  median     n     win
+q                            
+0 -0.81   -0.47  1635  0.4801
+1  0.12    0.07  1622  0.5037
+2 -0.38   -0.31  1617  0.4787
+3 -0.62   -0.68  1622  0.4550
+4  0.15   -0.16  1595  0.4865
+
+monthly_atr_fc_vs_fwd_atr_ratio [mo_logatr128_fc20 -> fwd_atr_ratio20] plain mean 1.119 n=8200
+     mean  median     n  win
+q                           
+0  0.9880  0.8696  1640  1.0
+1  1.0738  0.9697  1640  1.0
+2  1.1264  1.0212  1640  1.0
+3  1.1766  1.0924  1640  1.0
+4  1.2311  1.1405  1640  1.0
+corr logatr fc20 vs log fwd atr ratio 0.303
+
+monthly_relvol_fc_vs_fwd_relvol [mo_relvol128_fc20 -> fwd_relvol20] plain mean -0.065 n=8200
+     mean  median     n     win
+q                              
+0 -0.0019  0.0007  1640  0.5018
+1 -0.0358 -0.0366  1640  0.4213
+2 -0.0508 -0.0531  1640  0.3701
+3 -0.0852 -0.0856  1640  0.3274
+4 -0.1502 -0.1417  1640  0.2457
+corr relvol fc vs fwd relvol -0.302
+mo_logrs64_fc20 mean IC -0.0222 origins 41
+mo_logrs512_fc20 mean IC 0.0244 origins 41
+mo_mv4_128_fc20 mean IC -0.0064 origins 41
+mo h60 IC 0.0381
+
+GROUPS rows 11016 industries 136 origins 81
+
+group_grp_logrs256_fc20 [grp_logrs256_fc20 -> fwd_rs20] plain mean -0.492 n=11016
+   mean  median     n     win
+q                            
+0 -0.80   -0.65  2268  0.4621
+1 -0.94   -0.86  2187  0.4499
+2 -0.53   -0.64  2187  0.4609
+3 -0.23   -0.22  2187  0.4861
+4  0.06   -0.08  2187  0.4961
+grp_logrs256_fc20 group IC 0.0385
+
+group_trail_rs63 [trail_rs63 -> fwd_rs20] plain mean -0.492 n=11016
+   mean  median     n     win
+q                            
+0  0.22    0.09  2268  0.5053
+1 -0.11   -0.28  2187  0.4865
+2 -0.44   -0.49  2187  0.4664
+3 -0.88   -0.87  2187  0.4412
+4 -1.28   -1.03  2187  0.4540
+trail_rs63 group IC -0.0587
+
+group_trail_rs126 [trail_rs126 -> fwd_rs20] plain mean -0.492 n=11016
+   mean  median     n     win
+q                            
+0 -0.10   -0.14  2268  0.4921
+1 -0.17   -0.25  2187  0.4856
+2 -0.61   -0.60  2187  0.4627
+3 -0.74   -0.65  2187  0.4545
+4 -0.86   -0.86  2187  0.4591
+trail_rs126 group IC -0.031
+Traceback (most recent call last):
+  File "/home/hatch/workspace/finance/timesfm-pilot/round2/analyze_round2.py", line 95, in <module>
+    json.dump(out,open(P+"summary2.json","w"),indent=1,default=str)
+  File "/usr/lib/python3.12/json/__init__.py", line 179, in dump
+    for chunk in iterable:
+  File "/usr/lib/python3.12/json/encoder.py", line 432, in _iterencode
+    yield from _iterencode_dict(o, _current_indent_level)
+  File "/usr/lib/python3.12/json/encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "/usr/lib/python3.12/json/encoder.py", line 377, in _iterencode_dict
+    raise TypeError(f'keys must be str, int, float, bool or None, '
+TypeError: keys must be str, int, float, bool or None, not tuple

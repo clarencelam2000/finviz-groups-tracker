@@ -1,0 +1,13 @@
+{
+ "n_jobs": 44002,
+ "n_ev": 6730,
+ "n_mo": 8200,
+ "elapsed_s": 521.6,
+ "log": [
+  "features built 24.6",
+  "events 7224 monthly origins 41",
+  "jobs 44002",
+  "batch mv False n 29860 s 130.8",
+  "batch mv True n 14142 s 350.8"
+ ]
+}

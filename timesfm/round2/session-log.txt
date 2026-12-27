@@ -1,0 +1,20 @@
+2026-12-26 17:34:05 UTC balance before 599.80 CU, 0 assignments
+
+[colab] A new version of Colab CLI is available: 0.8.1 (current: 0.8.0)
+[colab] Run 'colab update' to update.
+[colab] To silence this check, set "enable_update_check": false in ~/.config/colab-cli/settings.json
+
+[colab] Creating session 'timesfm2'...
+[colab] Session READY.
+new rc=0
+
+[colab] A new version of Colab CLI is available: 0.8.1 (current: 0.8.0)
+[colab] Run 'colab update' to update.
+[colab] To silence this check, set "enable_update_check": false in ~/.config/colab-cli/settings.json
+
+[colab] Uploaded 'run_round2_vm.py' to 'content/run_round2_vm.py'
+upload rc=0
+Main job: 99,907 series (7,224 leader-break events, 8,200 monthly rows/41 origins, 11,016 group rows), elapsed 783.5s on VM. Local exec wrapper was killed by a service restart mid-run; kernel kept going, results recovered kernel-free via colab ls/download (poll discipline worked).
+Features job (same session): 44,002 series, elapsed 521.6s. Repo features as multivariate past-only rows.
+Downloads done, colab stop, sessions: none, balance 599.80 -> 599.28 CU (~0.52 CU), 0 assignments verified.
+Data fetched ON VM only (bars10y sha256 ec189981... verified, industry_members.json from public repo). Small scripts up, small results down. No credentials on VM.

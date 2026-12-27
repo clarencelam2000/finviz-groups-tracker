@@ -1,0 +1,167 @@
+*(Pitch handles below are working names to keep the ideas distinct; numbers are from your Round-2 results, and the "Why it might pay" lines are hypotheses to test further, not proven doctrine.)*
+
+---
+
+## (a) Finding Pitches
+
+### 1. Leader-Break U&R Events
+*Baseline: 7,224 events (first U&R-style close-bought entry after a leader's 15% break; stop = entry low − 0.1 ATR; exit = 50SMA close). Plain list: **+0.28R**, 34% win, 3.3% 5R+. Green-flag count dose: 0.01 / 0.15 / 0.33 / 0.36 / 0.64R.*
+
+**1. "Scared-Model Convexity" — Inverted Entry Forecast & q10 Floor**
+- **Why it might pay (hypothesis):** On a real shakeout/U&R bar, a recent 15%+ break still looks ugly to a time-series model, so TimesFM projects further downside (low median, very low `q10`). Because our stop is tight at `entry low − 0.1 ATR`, a low win rate is cheap while the names that survive the ugliest tape snap back the hardest — classic asymmetric tail payoff (lower hit rate, bigger R).
+- **Evals:** Median dose (log stock/SPY, 256d→20d) inverted: **+0.54R** (most pessimistic) / 0.32 / 0.25 / 0.15 / 0.15R, while win rate climbs the opposite way (26% → 35%). `q10` dose is perfectly monotonic: **+0.71R** / 0.36 / 0.28 / 0.11 / −0.03R (more than 2.5× the plain baseline at the pessimistic end). Shuffle share 0.5%, same-sign spread 6/8 years.
+- **Weak spot:** Strong in 2020–22, flat in 2023–26 (2/8 years opposite sign), so it may be a high-volatility-tape engine rather than an all-weather one.
+
+**2. "Uncertainty = Asymmetric Room" — Forecast Interval Width**
+- **Why it might pay (hypothesis):** Wide TimesFM fan = the model sees unsettled, high-dispersion tape. With a tight stop below the U&R low, our downside is capped at 1R while upside stays open; volatility/uncertainty works *for* a tight-stop swing entry, not against it.
+- **Evals:** Perfectly monotonic climbing dose: 0.08 / 0.10 / 0.21 / 0.39 / **+0.64R** (more than 2× plain list). Shuffle share 0.0%, 5/8 years same sign.
+- **Weak spot:** Only 5/8 years same sign, so three years did not cooperate.
+
+**3. "Volatility Ignition" — Forecasting the ATR% Series**
+- **Why it might pay (hypothesis):** Big swing winners don't just drift up — they *expand* range out of a break/reclaim. Letting TimesFM forecast ATR% directly asks "is range about to open up?" rather than guessing direction, and range expansion plus a tight stop is where 5R+ tails live.
+- **Evals:** At events, top quintile **+0.69R** vs +0.28R plain (one of the strongest single-lens lifts in the whole round). Monthly, predicted ATR% vs realized ATR ratio is perfectly monotonic (0.99 / 1.07 / 1.13 / 1.18 / 1.23), corr +0.30, **7/7 years**.
+- **Weak spot:** High ATR% expansion can cut both ways if entry timing or stop placement isn't tight; we only have the top-quintile R headline here, not the full year-by-year R spread at events.
+
+**4. "Volume Awakening vs. Quiet Base" — Relative-Volume Series Forecast**
+- **Why it might pay (hypothesis):** Context matters on a chart. *At* a U&R trigger day, rising forecasted relative volume signals institutional footprints stepping back in (accumulation off the break). *Monthly* across a broad universe, rising volume often means churn/distribution, whereas dry-up names are quietly tightening.
+- **Evals:** At events, dose climbs to **+0.55R** in the top quintile, **7/8 years** same sign (one of the steadiest year-to-year lifts). Monthly, it inverts vs forward excess (dry-up names outperform).
+- **Weak spot:** Sign flips completely between event-triggered and calendar-monthly use, so the read only works when paired with the right origin.
+
+**5. "Spring-Loaded Pullback" — Extension-vs-50SMA (in ATRs) Forecast**
+- **Why it might pay (hypothesis):** Forecasting where a stock's 50SMA extension is headed flags whether the bounce is still coiled near/below the 50SMA versus already stretched. When TimesFM projects low/compressed extension, you are buying closer to the launchpad with more room before getting overextended.
+- **Evals:** Perfectly monotonic inverted dose at events: **+0.64R** / 0.54 / 0.15 / 0.09 / 0.00R (clean separation between the two compressed quintiles and the stretched top three).
+- **Weak spot:** We haven't yet checked whether this is mostly echoing current extension (already visible on the chart) or adding genuine forward trajectory beyond spot extension.
+
+**6. "Two Distinct Modes of Leader Reclaim" — Green Flags × TF & Multivariate Stack**
+- **Why it might pay (hypothesis):** A 4-green leader is already structurally strong; when TimesFM *agrees* (top quintile), you may be catching clean continuation. A 3-green leader is slightly more bruised; when TimesFM is *pessimistic* (bottom quintile), you may be catching the violent snap-back shakeout. The multivariate feature stack (RS rating, corr60, extension, relvol, breadth, peer RS, VARS) keeps the inverted shape and preserves the width lift.
+- **Evals:** 4 greens + top TF quintile: **+1.22R** (n=220). 3 greens + bottom TF quintile: **+0.94R** (n=491). Multivariate feature stack keeps the inverted profile and hits **+0.54R** in the top width quintile.
+- **Weak spot:** Smaller cell counts on the 4-green interaction (n=220) and an opposite sign between 3 greens and 4 greens — worth checking by year so we know it's two real chart regimes and not a slice quirk.
+
+---
+
+### 2. Monthly Top-200 Universe
+
+**7. "Slow-Lens Trend Persistence" — 60d Horizon, 512d Context, & RS-Rating Forecast**
+- **Why it might pay (hypothesis):** On a calendar grid, short windows (64d context, short horizons) get whipsawed by 2–3 week mean reversion. Stretching TimesFM to a 512d lookback and 60d horizon lets it read the multi-quarter stage/trend structure, and forecasting the RS-rating series directly tracks leadership persistence instead of noisy raw returns.
+- **Evals:** 60d horizon dose climbs monotonically: −3.3% / −1.8% / −1.8% / −1.1% / **−0.35%** excess (IC +0.038). Context sweep flips sign in the right direction: 512d IC **+0.024** vs 64d **−0.022**. RS-rating series forecast dose also climbs.
+- **Weak spot:** Even the top quintile on the 60d lens is still −0.35% excess (stronger at avoiding laggards than finding positive alpha on a raw calendar rebalance).
+
+**8. "Floor-First Ranking" — Downside q10 > Median & Inverted Skew**
+- **Why it might pay (hypothesis):** In a top-200 leader list, avoiding air-pockets matters more than chasing lottery-ticket upside projections. Higher `q10` ("least bad floor") and lower right-skew (less erratic blow-off projection) keep you in steadier compounding leaders.
+- **Evals:** Round-1 re-read: `q10` IC **+0.034** vs median IC **+0.026**; forecast skew inverted.
+- **Weak spot:** Modest absolute IC on a monthly calendar grid — more likely a portfolio-tilt or watchlist-ordering lens than a standalone timing signal.
+
+---
+
+### 3. Industry Groups (136 Industries, Monthly)
+
+**9. "Anti-Whiplash Group Rotation" — Group RS Forecast vs. Trailing 63d Group RS**
+- **Why it might pay (hypothesis):** Trailing 63d group RS mean-reverts (chasing last quarter's hottest industry gets you rotated out of). TimesFM's group-RS forecast appears to read the *turn* or *durability* of the group curve rather than blindly extrapolating the last 63 days, putting you on the right side of sector rotation.
+- **Evals:** Group RS forecast climbs −0.80 / −0.94 / −0.53 / −0.23 / **+0.06%** (IC +0.039, shuffle **0.0%**, **6/7 years**), while trailing 63d group RS is perfectly *inverted* — opposite sign to trailing momentum.
+- **Weak spot:** Top quintile is only +0.06% excess on a raw monthly equal-weight rebalance, so the real money is likely in pairing it with leader entries inside top-ranked groups rather than trading the group ETF blindly.
+
+---
+
+### 4. Round-1 Re-Read Highlights
+
+**10. "Independent Leader Breakout" — Leader + Corr60 Slice**
+- **Why it might pay (hypothesis):** Leaders with lower/distinct correlation to the index (`corr60`) move on their own institutional accumulation rather than market beta, giving TimesFM a cleaner idiosyncratic trajectory to forecast.
+- **Evals:** Top TF quintile **+2.7% / 20d**, positive in **both eras** (unlike the raw event-entry median which cooled in 2023–26).
+- **Weak spot:** Measured as 20d return rather than managed R with real stops/exits, so we still need to see how it behaves under real swing execution.
+
+**11. "Tape-Health Forecast" — Breadth200 Series**
+- **Why it might pay (hypothesis):** Market breadth has genuine persistence and turning-point rhythm; forecasting breadth200 directly gives a forward-looking tape-health read rather than a purely backward-looking MA slope.
+- **Evals:** Beat AR(1) baseline on Round-1 re-read.
+- **Weak spot:** Beating AR(1) on a macro series doesn't automatically translate to trading R until we test it as a sizing/exposure or regime lens on actual setups.
+
+---
+
+## (b) General Usage Patterns for TimesFM
+
+1. **Feed chart-state series, not just price/return.** The cleanest, most consistent year-over-year signals came from forecasting *structural chart properties* — **ATR%** (7/7 yrs), **RelVol** (7/8 yrs at events), **Extension vs 50SMA**, **Group RS** (6/7 yrs), **RS Rating**, and **Breadth200**. Forecasting raw relative return at a short horizon is the hardest, noisiest ask.
+2. **Read the whole distribution — `q10` and `width` often beat the median.**
+   - **`width` (q90 − q10)** acts as a *convexity / range-expansion* meter: on tight-stop U&R entries, wider fans = bigger R.
+   - **`q10`** acts as a *fear / floor* meter: at U&R shakeout events, *low* `q10` captures maximum capitulation/snap-back (+0.71R); on calm monthly top-200 lists, *high* `q10` captures the sturdiest floor (+0.034 IC).
+   - **Never assume higher median = better.** On mean-reverting/shakeout entries, the median can invert while win rate and R move in opposite directions.
+3. **Match context & horizon to the swing timeframe.** Short context (64d) had negative IC (−0.022) because it chases short-term noise; stretching to **512d context** (+0.024) and **60d horizon** (+0.038) aligned the model with multi-month leadership trends.
+4. **Event origins and calendar origins are different games — expect sign flips.** The exact same series (RelVol, `q10`, return forecast) flips sign between a *U&R trigger bar* and a *month-end calendar snap*. Always evaluate a series on the exact origin where a trader actually makes the decision.
+5. **Pair TimesFM with chart-state interactions instead of flattening them.** The 3-green (bottom TF = +0.94R) vs. 4-green (top TF = +1.22R) split shows that TimesFM's sign can flip depending on setup maturity. Multivariate feature rows preserve the width/inversion structure, and crossing them with discrete chart states reveals regimes that a single global average blurs out.
+6. **Group/macro series can invert trailing momentum cleanly.** Industry group RS and Breadth200 show TimesFM can add non-trivial forward structure on aggregated series where single-stock noise averages out.
+
+---
+
+## (c) Next Creative Variations (Ranked by Trader Logic × Cheapness)
+
+*All variations are tested as dose lenses, continuous/quintile sizing tilts, or exit/entry comparisons — zero cutoffs, no lookahead, real fills, year-by-year + era splits shown.*
+
+### Tier 1 — Highest Trader Logic × Cheapest (Reuse Existing Caches / Fast Reruns)
+
+1. **ATR%-Forecast + Width × Managed-R Path & Tail Anatomy (Event Study)**
+   - *What:* Take the existing 7,224 leader-break events and inspect **5R+ hit rate, MFE/MAE, days-to-50SMA, and era split (2020–22 vs 2023–26)** across ATR%-forecast quintiles and Width quintiles.
+   - *Trader logic:* Both ATR% (+0.69R) and Width (+0.64R) say "expansion is coming." Check if they stay alive in 2023–26 where the return-forecast inversion flattened out — if volatility/width holds in both eras, that's a durable all-weather engine.
+   - *Cost:* Near-zero (already computed).
+
+2. **Residualized Extension & Residualized RelVol Forecasts (vs. Spot Value)**
+   - *What:* Subtract today's spot extension (and spot relvol) from TimesFM's forecasted extension (and relvol) — i.e., test **forecasted delta** (`TF_ext − spot_ext`, `TF_relvol − spot_relvol`) alongside raw forecast.
+   - *Trader logic:* Separates "this stock is currently coiled near the 50SMA" (which you already see on the chart) from "TimesFM expects it to stay coiled / ignite volume next."
+   - *Cost:* Near-zero (one arithmetic transform on existing event outputs).
+
+3. **Industry Group RS Forecast → Leader-Break Event Overlay (`ind_first` port)**
+   - *What:* Attach the monthly/weekly **Group RS forecast quintile** (and **Group RS forecast minus trailing 63d Group RS**) to every single-stock leader-break event as a lens and sizing tilt.
+   - *Trader logic:* A U&R leader reclaim inside an industry whose group RS is *about to turn up* (even if its trailing 63d looks tired) is classic `ind_first` rotation. Tests whether group-level alpha lifts single-stock managed R.
+   - *Cost:* Very cheap (join existing 136-industry forecasts to the 7,224 events).
+
+4. **3-Green vs. 4-Green Regime Split Check (`leader-greens` port)**
+   - *What:* Break down the `green flags × TF` grid (0–4+ greens × TF median, `q10`, `width`, `ATR%`) by **year and era (2020–22 vs 2023–26)** and inspect win rate vs. 5R+ tail in each cell.
+   - *Trader logic:* Tests the "two modes" hypothesis: 4-green = momentum continuation (likes bullish TF), 3-green = bruised snap-back (likes scared TF). Also checks if `width` and `ATR%` work in *both* 3-green and 4-green cells with the same sign.
+   - *Cost:* Very cheap (existing event table).
+
+### Tier 2 — High Trader Logic × Low-to-Moderate Cost (One New Forecast Pass or Trade-Sim Variant)
+
+5. **Forecast-Guided Sizing & Trail Exits (No Cutoffs — Pure Execution Mechanics)**
+   - *What:* Keep *every* one of the 7,224 trades, and compare baseline fixed-1R sizing / 50SMA exit against:
+     - **Sizing tilt:** Scale risk smoothly by ATR%-forecast or Width rank (e.g., 0.5R → 1.5R across quintiles, same average risk).
+     - **Dynamic trail / partial:** Hold a runner past the 50SMA (e.g., 20SMA or 10EMA trail after +2R) *proportional* to forecasted ATR% / Width; or tighten stop to breakeven faster when forecasted extension is already stretched.
+   - *Trader logic:* If TimesFM is best at forecasting *volatility expansion* (7/7 yrs on ATR%), the biggest payoff may be in **bet sizing and holding winners**, not entry selection.
+   - *Cost:* Cheap (pure sim on existing fills + existing forecasts).
+
+6. **`VARS` (Volatility-Adjusted Relative Strength) as Target Series + Feature Row**
+   - *What:* Forecast the **VARS series itself** (256d→20d and 512d→60d) at both leader-break events and monthly top-200, and inspect its `q10`, `median`, and `width`.
+   - *Trader logic:* Plain `log(stock/SPY)` mixes beta/volatility with true leadership; `VARS` normalizes for volatility. Forecasting `VARS` directly asks "will volatility-adjusted leadership accelerate?" — cleaner than raw RS.
+   - *Cost:* Moderate (one forecast pass over VARS series).
+
+7. **`corr60` + Leader-Break Event Port (Cross with Group RS & TF)**
+   - *What:* Port the Round-1 `leader + corr60` finding (which worked in *both* eras at +2.7%/20d) directly onto the 7,224 managed-R leader-break events — both as a slice lens and as a feature row alongside Group RS forecast.
+   - *Trader logic:* Low-correlation leaders that reclaim after a 15% break are less hostage to SPY chop; testing this on real stops/exits tells us if the both-eras edge survives into managed R.
+   - *Cost:* Low–moderate (mostly join/slice on existing events, plus one multivariate pass if adding corr60 as a covariate).
+
+8. **Washout / Breadth200 Regime Overlay (`washout/breadth` port)**
+   - *What:* Forecast `breadth200` (and net new highs/lows or % above 20/50SMA if in repo) at weekly/daily cadence; evaluate the 7,224 leader-break events across **forecasted breadth-delta quintiles** (is breadth projected to turn *up* out of a washout?).
+   - *Trader logic:* A leader U&R right as market breadth is forecasted to inflect upward is the classic post-washout follow-through window. Also tests whether the 2020–22 vs 2023–26 era gap on entry-forecast inversion is really just a breadth-volatility regime effect.
+   - *Cost:* Very cheap for the forecast (1 macro series!), low cost to join to all 7,224 events.
+
+### Tier 3 — Creative Swing-Trader Extensions (Moderate Cost, High Upside)
+
+9. **Early Leaders / Post-IPO & Fresh-Base Port (`early leaders` port)**
+   - *What:* Run TimesFM on **shorter-context (64d/128d) ATR% and RelVol** (not return) for younger/early-stage leaders that don't have 512d of history, plus test **512d context** on the 7,224 leader-break events (Round-2 only tested 256d at events, while 512d beat 64d monthly).
+   - *Trader logic:* Early leaders lack long price history, so forecasting their *range/volume ignition* may work where return forecasting fails; meanwhile, mature leaders at U&R events may respond differently when TimesFM sees 2 full years of stage context (512d).
+   - *Cost:* Moderate (two focused forecast passes).
+
+10. **Multi-Horizon Term Structure (`5d vs 20d vs 60d` Spread)**
+    - *What:* At each U&R event, run 5d, 20d, and 60d horizons on `log(stock/SPY)` (or `VARS`) and look at the **slope** (`TF_60d − TF_5d`): short-term scared + long-term constructive.
+    - *Trader logic:* Directly encodes what a swing trader wants on a pullback/U&R: short-term flush/fear (`5d` ugly) inside a longer-term uptrend (`60d` intact). Could unify the inverted short-term event signal with the positive 60d monthly signal.
+    - *Cost:* Moderate (adds 5d and 60d horizons at event origins).
+
+11. **Chart-Structure Feature Rows (Multivariate Upgrades)**
+    - *What:* Add compact, trader-meaningful rows to the multivariate stack:
+      - **Distance from 52w high** (drawdown/base depth)
+      - **Tightness / contraction ratio** (e.g., 5d ATR / 20d ATR or inside-bar/range-compression series)
+      - **Group-RS forecast** (or group ATR% / group breadth) as an exogenous macro/sector row
+      - **SPY / QQQ ATR% and Breadth200** so the stock model sees market volatility regime directly
+    - *Trader logic:* Gives TimesFM the exact peripheral vision a swing trader uses on a chart — base depth, tightness before ignition, sector wind, and market tape — without hand-coding rules.
+    - *Cost:* Moderate (one multivariate event pass).
+
+12. **Entry-Timing Micro-Variant (Close-Bought vs. Next-Day Open / ORH / Confirmation Bar)**
+    - *What:* On the top-width / top-ATR% / low-`q10` quintiles, compare **day-0 close fill** vs **next-day break of day-0 high** (with stop at day-0 low − 0.1 ATR).
+    - *Trader logic:* Low-`q10` entries had a 26% win rate on day-0 close buys — a huge R payoff but lots of instant stop-outs. Waiting for next-day confirmation might trade away a bit of entry price for a much cleaner hit rate (or prove that you *must* buy the ugly close to capture the tail).
+    - *Cost:* Cheap (execution sim only, zero new model runs).
