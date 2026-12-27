@@ -68,7 +68,8 @@ def test_today_card_and_picks_chip():
             text = page.inner_text("#today-leader-health")
             assert f"in a 15% pullback: {len(BLOCK['items'])}" in text and "By green flags" in text and "By health score" in text
             assert "Left the list in the last 5 sessions" in text and "Live record" in text
-            assert "+0.96R" in text and "How it was tested" in text
+            four = json.loads((ROOT / "knowledge" / "leader_greens" / "card_numbers.json").read_text())["by_greens"]["4"]["e5"]["r"]
+            assert f"+{four:.2f}R" in text and "How it was tested" in text
             page.click("[data-tab='picks']")
             page.wait_for_selector(".pick-lh-chip", timeout=10000)
             chips = page.locator(".pick-lh-chip")

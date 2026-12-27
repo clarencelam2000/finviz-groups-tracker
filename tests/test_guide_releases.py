@@ -244,22 +244,23 @@ def test_release_note_tab_prefixes_are_real_tabs():
 
 
 def _guide_entries():
-    """(id, oneLiner, detail list) for each GUIDE metric; detail is a JSON-style array."""
+    """(id, oneLiner, detail list) for each GUIDE metric, as the app builds them: lines with backtest figures read the cards' constants."""
     html = _index_html()
-    start = html.index("const GUIDE = {")
-    block = html[start:html.index("howto:", start)]
-    out = []
-    for mid, one, det in re.findall(
-            r"\{ id: '([^']+)',[^\n]*\n\s*oneLiner: (\"(?:[^\"\\]|\\.)*\"),\n\s*detail: (\[.*?\]) \},", block):
-        out.append((mid, json.loads(one), json.loads(det)))
-    return out
+    a = html.index("    const _gR = ")
+    src = html[a:html.index("\n    };\n", a) + 8]
+    for name in sorted(set(re.findall(r"\$\{(?:_g\w\()?([A-Z][A-Z_]+)\b", src))):
+        src += "\n" + re.search(rf"const {name} = \{{.*?\}};", html, re.S).group(0)
+    js = src + "\nconsole.log(JSON.stringify(GUIDE.metrics.map(m => [m.id, m.oneLiner, [].concat(m.detail)])))"
+    r = subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True)
+    return [tuple(x) for x in json.loads(r.stdout)]
 
 
 def test_guide_entries_stay_short():
     entries = _guide_entries()
     assert len(entries) == len(_guide_metric_ids()), (
-        "every GUIDE entry must use the generated layout: oneLiner \"...\" and detail [\"...\"] on their own lines")
+        "every GUIDE entry needs an id, a oneLiner and a detail list")
     for mid, one, det in entries:
+        assert not re.search(r"undefined|NaN|null", " ".join(det)), f"{mid}: a figure is missing"
         assert len(one) <= GUIDE_ONELINER_MAX, f"{mid}: oneLiner over {GUIDE_ONELINER_MAX} chars"
         assert 1 <= len(det) <= GUIDE_DETAIL_ITEMS_MAX, f"{mid}: 1–{GUIDE_DETAIL_ITEMS_MAX} detail bullets"
         assert sum(map(len, det)) <= GUIDE_DETAIL_CHARS_MAX, f"{mid}: detail over {GUIDE_DETAIL_CHARS_MAX} chars"

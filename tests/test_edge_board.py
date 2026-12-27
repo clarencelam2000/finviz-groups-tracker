@@ -233,7 +233,15 @@ def test_usual_range_is_read_from_past_records_of_the_same_length():
 
 def test_backtest_covers_every_edge_and_matches_the_studies():
     """Every-signal R of the replay against each study's own number (knowledge/edge-board-2026-12.md)."""
-    want = {"st_u": 1.28, "st_b": 0.62, "em": 0.99, "lhg": 0.80, "lh3": 1.09, "gs": -0.12, "fl": 0.32, "rc": 0.25}
+    know = ROOT / "knowledge"
+    side = {r["edge"]: r["new"][0] for r in json.loads((know / "dated_universe" / "side_by_side.json").read_text())}
+    grid = json.loads((know / "dated_universe" / "top_rs.json").read_text())["dated"]["STACK_GRID"]
+    def box(e):
+        v = [grid[e][p][k] for p, k in (("lead10", "with"), ("lead10", "mid"), ("lead", "with"))]
+        return sum(r * n for r, n in v) / sum(n for _, n in v)
+
+    want = {"st_u": box("undercuts"), "st_b": box("breaks"), "em": side["Early leaders, next break"], "lhg": side["3–4 green flags at the 15% break"], "lh3": side["Health score +3 in a 15% pullback"],
+            "gs": json.loads((know / "leader_greens" / "edges" / "card_numbers.json").read_text())["gs"]["to"]["top3"]["pdh"], "fl": side["Ex-leader back over its 200-day"], "rc": side["Off the list, coming back"]}
     assert set(BACKTEST["edges"]) == set(eb.EDGES) and BACKTEST["windows"] == list(eb.WINDOWS)
     for e, r in want.items():
         assert BACKTEST["edges"][e]["all"]["r"] == pytest.approx(r, abs=0.05), e

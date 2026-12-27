@@ -1,5 +1,7 @@
 # Live edges in one list, and their live record (EDGE-BOARD, 2026-12-25)
 
+**Read with `dated-universe-rerun-2026-12.md` (2026-12-25).** The R figures here used today's stock list for past years. Rerun on companies as they were, most levels drop; the old and new figures stand side by side there, and the app shows the new ones.
+
 **In one line:** every tested edge the radar finds now sits in one list on Today with the price its tested entry hangs on,
 and every signal is logged the evening it fires and scored by the same rules that were run over ten years.
 

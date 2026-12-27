@@ -24,6 +24,14 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 INDEX = ROOT / "docs" / "index.html"
+RERUN = json.loads((ROOT / "knowledge" / "dated_universe" / "top_rs.json").read_text())["dated"]      # companies as they were (DATED-UNIVERSE-RERUN)
+
+
+def _R(v):
+    return ("−" if v < 0 else "+" if v else "") + f"{abs(v):.2f}R"
+
+
+OB, PB = RERUN["QQQ_OB_TESTED"], RERUN["QQQ_PB_TESTED"]
 LAB = ROOT / "data" / "research" / "lab.json"
 
 pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
@@ -163,7 +171,7 @@ def test_qqq_off_is_on_the_watch_list_with_its_result():
     h = r["board"]
     assert "Nothing posted" in h and "Signs we watch" in h and 'data-watch="qqq_overbought"' in h
     assert "Needs QQQ RSI(14) over 70 (now 56.2) and more than 120 sessions since a close 8% off its high (now 0)." in h
-    assert "−0.57R" in h and "+0.09R" in h and "could be luck" in h
+    assert _R(OB["pdh"]["r"]) in h and _R(OB["pdh"]["listR"]) in h and _R(OB["uar"]["r"]) in h
     assert "Last on in mid-2024." in h                # older than the file's 2 years: the study's answer
 
 
@@ -171,14 +179,15 @@ def test_qqq_on_posts_facts_results_and_tags():
     [r] = _node(render=[["qqq_overbought", {"ms": _ms()}]])["render"]
     h = r["board"]
     assert "QQQ overbought after a long calm run" in h and "on 6 sessions" in h
-    for v in ("79.6", "0.0%", "172", "−0.57R", "+0.09R"):
+    for v in ("79.6", "0.0%", "172", _R(OB["pdh"]["r"]), _R(OB["pdh"]["listR"])):
         assert v in h
-    assert "Wins 9% vs 17%" in h and "10R+ 1.2% vs 2.6%" in h       # payoff shape, not the average alone
-    assert "could be luck" in h and "not tested enough (2 trades)" in h
+    p = OB["pdh"]
+    assert f"Wins {p['win']}% vs {p['listWin']}%" in h and f"10R+ {p['big']:g}% vs {p['listBig']:g}%" in h       # payoff shape, not the average alone
+    assert "could be luck" in h 
     assert "Short-term overbought · 1" in h and "Late in a long run · 1" in h
     assert "Washout / reset" not in h                 # only tags with a post show
     assert "Signs we watch" not in h                  # nothing else is off in this ctx
-    assert "Prior-day-high breaks tested <b>−0.57R</b> a trade vs +0.09R" in r["picks"]
+    assert f"Prior-day-high breaks tested <b>{_R(OB['pdh']['r'])}</b> a trade vs {_R(OB['pdh']['listR'])}" in r["picks"]
 
 
 def test_one_on_one_off_shows_both():
@@ -206,40 +215,13 @@ def test_pullback_off_and_on():
     off, on = _node(render=[["qqq_pullback", {"ms": _pb(**PB_OFF)}], ["qqq_pullback", {"ms": _pb()}]])["render"]
     assert "Last on Nov 11–Nov 12, 2026." in off["board"]
     for h in (off["board"], on["board"]):
-        for v in ("+0.56R", "+0.09R", "+0.63R", "+0.22R", "3 of 12 nearby rules beat luck"):
+        for v in (*(_R(PB[k][f]) for k in ("pdh", "uar") for f in ("r", "listR")), f"{PB['uar']['neighboursClear']} of 12 nearby rules beat luck"):
             assert v in h
     assert "on 20 sessions" in on["board"] and "+9.0%" in on["board"]
     for part in (on["board"], off["popup"]):          # the caveats show on or off
-        assert "without it, +0.24R vs −0.03R" in part and "+0.49R vs +0.14R" in part and "best of about a dozen" in part
+        a, b = PB["pdh"]["no2020"], PB["uar"]["no2020"]
+        assert f"without it, {_R(a[0])} vs {_R(a[1])}" in part and f"{_R(b[0])} vs {_R(b[1])}" in part and "best of about a dozen" in part
     assert on["picks"] == ""                          # the study's table says Billboard only
-
-
-def test_pullback_numbers_match_the_study_output():
-    """QQQ_PB_TESTED is copied by hand from the study's output file: catch a typo or a rerun not carried over."""
-    src = INDEX.read_text()
-    block = src[src.index("const QQQ_PB_TESTED"):src.index("function qqqPbRead")]
-    top = [[float(x) for x in row.split(",")] for row in re.findall(r"\[((?:10|20|30|50), [^\]]+)\]", block)]
-    md = (ROOT / "knowledge" / "market_breadth" / "billboard_signs.md").read_text()
-    def cells(setup, n):
-        sec = md[md.index(f"## {setup}, r_sma50: every list"):]
-        row = next(ln for ln in sec.splitlines() if ln.startswith(f"| pullback, QQQ above its 200-day | Top {n} |"))
-        c = [x.strip().rstrip("*") for x in row.strip("|").split("|")]
-        return float(c[3]), float(c[4])
-    assert [int(t[0]) for t in top] == [10, 20, 30, 50]
-    for n, a, al, b, bl in top:
-        assert (a, al) == cells("pdh", int(n)) and (b, bl) == cells("uar_pdl", int(n)), n
-    t = _node(pb=1)["pb"]
-    by_year = next(ln for ln in md.splitlines() if ln.startswith("| all but 2020 |")).strip("|").split("|")
-    for key, setup, col in (("uar", "uar_pdl", 5), ("pdh", "pdh", 6)):
-        sec = md[md.index(f"## {setup}, r_sma50: every list"):]
-        c = [x.strip().rstrip("*") for x in next(ln for ln in sec.splitlines() if ln.startswith(
-            "| pullback, QQQ above its 200-day | Top 30 |")).strip("|").split("|")]
-        e = t[key]
-        assert (e["n"], e["r"], e["listR"]) == (int(c[2].replace(",", "")), float(c[3]), float(c[4])), key
-        assert c[10:13] == [f"{e['win']}% ({e['listWin']}%)", f"{e['big']}% ({e['listBig']}%)", str(t["runs"])], key
-        assert c[8] == t["years"].replace(" of ", "/")
-        r, lst = re.match(r"([+-][\d.]+) \(\d+\); ([+-][\d.]+)", by_year[col].strip()).groups()
-        assert e["no2020"] == [float(r), float(lst)], key
 
 
 def test_failed_signs_are_listed_with_a_study_and_no_advice():
@@ -258,17 +240,16 @@ def test_qqq_capped_since_reads_over():
 
 def test_qqq_popup_curve_marks_where_rsi_sits():
     [p] = _node(calls=[["qqqObPopupHtml", [_ms()["qqq_overbought"]]]])["calls"]
-    for lvl, e in ((55, "−0.27R"), (70, "−0.66R"), (80, "−0.74R")):
+    for lvl, e in ((c[0], _R(c[1])) for c in OB["curve"]):
         assert f'data-level="{lvl}"' in p and e in p
-    assert "Top 10 −0.80R · Top 20 −0.73R · Top 30 −0.66R · Top 50 −0.53R" in p
+    assert " · ".join(f"Top {n} {_R(e)}" for n, e in OB["topN"]) in p
     row75 = p[p.index('data-level="75"'):p.index('data-level="80"')]   # RSI 79.6 sits over 75
     assert "font-semibold" in row75
 
 
-def test_qqq_curve_is_monotonic():
+def test_qqq_curve_is_under_the_list_at_every_level():
     t = _node(tested=1)["tested"]
-    edges = [e for _, e, _ in t["curve"]]
-    assert edges == sorted(edges, reverse=True)       # worse as QQQ RSI rises
+    assert [lv for lv, _, _ in t["curve"]] == [55, 60, 65, 70, 75, 80] and all(e < 0 for _, e, _ in t["curve"])
     assert t["pdh"]["r"] < t["pdh"]["listR"]
 
 

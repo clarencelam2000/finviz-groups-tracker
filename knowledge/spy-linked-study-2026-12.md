@@ -1,5 +1,7 @@
 # Stocks that move with SPY (SPY-LINKED, 2026-12-24)
 
+**Read with `dated-universe-rerun-2026-12.md` (2026-12-25).** The R figures here used today's stock list for past years. Rerun on companies as they were, most levels drop; the old and new figures stand side by side there, and the app shows the new ones.
+
 > **Update 2026-12-24:** linked stocks and #1 in industry are now surfaced for the Top 30 (`stacked-edges-study-2026-12.md`). "Lab, no mark" below was too strict: working agreement rule 17.
 
 Follow-up to `winners-losers-2026-12.md` and `big-volume-breakout-2026-12.md`, where correlation with SPY kept sorting trades. Here it is one fixed level, tried on
