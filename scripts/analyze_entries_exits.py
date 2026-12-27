@@ -44,6 +44,7 @@ Study: knowledge/entries-exits-study-2026-12.md. Main window from MAIN_FROM; the
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from multiprocessing import Pool
@@ -434,15 +435,29 @@ def build(cache: Path, out: Path, top: int = TOP_N, app_list: bool = False) -> N
              spy=ix["SPY"]["close"].to_numpy(), col={s: i for i, s in enumerate(cols)})
     todo = [s for i, s in enumerate(cols) if elig[:, i].any()]
     print(f"{len(cols)} symbols, {len(todo)} ever on the list", flush=True)
-    with Pool() as pool:
-        T = pd.DataFrame([r for part in pool.imap_unordered(work, todo, chunksize=4) for r in part])
+    adr_f = ((F["high"] - F["low"]) / C).rolling(20).mean() * 100
+    if os.environ.get("BUILD_SERIAL") == "1":   # small hosts: no fork, chunked frames (MCAP-FLOOR-DOSE)
+        import gc
+        del F, S, A, s50, pre, qqq
+        gc.collect()
+        parts = []
+        for a in range(0, len(todo), 200):
+            parts.append(pd.DataFrame([r for i in todo[a:a + 200] for r in work(i)]))
+            print(f"  {min(a + 200, len(todo))}/{len(todo)}", flush=True)
+        T = pd.concat(parts, ignore_index=True)
+        del parts
+        gc.collect()
+        qqq = ix["QQQ"].reindex(C.index).ffill()
+    else:
+        with Pool(int(os.environ.get("PROCS", 0)) or None) as pool:
+            T = pd.DataFrame([r for part in pool.imap_unordered(work, todo, chunksize=4) for r in part])
     i, p = T["sym"].map(G["col"]).to_numpy(), T["j"].to_numpy() - 1
 
     def at(df):
         return df.to_numpy()[p, i]
     T["date"], T["now"], T["recent"] = C.index[T["j"]], at(now), at(recent)
     T["rs"], T["dvol"] = at(tt["rs"]), at(dv)
-    T["adr"] = at(((F["high"] - F["low"]) / C).rolling(20).mean() * 100)
+    T["adr"] = at(adr_f)
     T["days20"] = at(on.astype(float).rolling(20, min_periods=1).sum())
     ind = {yahoo_symbol(t): g for g, v in load_baskets()["industry"].items() for t in v}
     T["industry"] = T["sym"].map(ind).fillna("")

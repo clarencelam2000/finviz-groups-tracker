@@ -6,6 +6,7 @@ Rerun (~3 min, 5 GB): python3 scripts/dated_universe/checklist.py dated|today pu
        then: python3 scripts/dated_universe/checklist.py app      writes the app's three constants
 Writes knowledge/dated_universe/checklist.json under the arm and window; `app` and `app_account` are what the app shows (tests/test_dated_checklist.py holds them equal)."""
 import json
+import os
 import re
 import sys
 import types
@@ -17,7 +18,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).parent))
 from patch import ROOT, install
 
-OUT = ROOT / "knowledge" / "dated_universe" / "checklist.json"
+OUT = Path(os.environ.get("CHECKLIST_OUT", ROOT / "knowledge" / "dated_universe" / "checklist.json"))
 PATHS, SPLIT = 150, 2022
 TO = {"pub": "2026-12-31", "early": "2017-12-31", "first": "2007-12-31"}        # the last entry; exits may run to the window's end
 FROM = {"pub": "2018-01-02", "early": "2008-01-02", "first": "2003-01-02"}

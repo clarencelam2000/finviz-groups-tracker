@@ -52,6 +52,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from multiprocessing import Pool
 from pathlib import Path
@@ -157,7 +158,16 @@ def build(cache: Path) -> None:
     cohort = aps.top_n_per_row(a["rs"], a["pre"], 100).fillna(False)
     for k in ("vol_dry3", "vdu_add", "contr5_20", "clv", "vol_dry", "tight5"):
         X[f"pct_{k}"] = X[k].where(cohort).rank(axis=1, pct=True)
-    # industry and theme reads
+    # industry and theme reads (RESTED_LEAN: skip on small hosts; trades unchanged, features unused by rested_numbers)
+    if os.environ.get("RESTED_LEAN") == "1":
+        X = {k: X[k] for k in ("rank_rs", "vdu_add", "leg40", "since_hi10", "spike40") if k in X}
+        mk = {}
+        for s in ("SPY", "QQQ"):
+            c = ohlc_from_chart(fetch_one(s, rng="10y", cache_dir=cache) or {})["close"].reindex(C.index).ffill()
+            mk[f"{s.lower()}_s200"] = (c > c.rolling(200).mean()).astype(float)
+        G.update(F=F, C=C, A=A, X=X, MK=mk, label=label, lab=label.to_numpy(), cols=list(C.columns),
+                 E9=e9, E10=a["E10"], E21=e21, S50=s50, rs20=g["Lf"]["rs20"])
+        return
     mem_ind: dict[str, list[str]] = {}
     for s, gname in a["mem_of"].items():
         mem_ind.setdefault(gname, []).append(s)

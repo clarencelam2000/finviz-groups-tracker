@@ -14,6 +14,8 @@ import numpy as np, pandas as pd
 warnings.simplefilter("ignore")
 EL = Path(os.environ.get("EL", "/tmp/el")); LG = Path(os.environ.get("LG_ROOT", "/mnt/project-files/leader-greens"))
 CUT = dict(rs=70.0, vol=2.4889, off=60.9194, rsl=-19.7211, rise=36.0, peers=3.0)
+MCAP = float(os.environ.get("MCAP_GATE", 1e9))   # dose curve (MCAP-FLOOR-DOSE)
+STRICT = os.environ.get("MCAP_STRICT") == "1"
 W, WT = (63, 126, 189, 252), (2, 1, 1, 1)
 
 
@@ -25,14 +27,18 @@ def roll(X, n, fn, minp=None):
 def load(panel):
     if panel == "wide":
         m = pd.read_pickle(EL / "wide_meta.pkl"); X = {k: np.load(EL / f"wide_{k}.npy") for k in "OHLCV"}
+        if os.environ.get("ALIAS_DEDUP") == "1":   # renamed companies once, as patch.py (MCAP-FLOOR-DOSE)
+            sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "dated_universe"))
+            from patch import one_column_each
+            X["SHR"] = np.load(EL / "wide_SHR.npy"); one_column_each(X, list(m["names"]), json.loads((Path(__file__).resolve().parents[2] / "knowledge/dated_universe/aliases.json").read_text())); shr0 = X.pop("SHR")
         C = pd.DataFrame(X["C"]).ffill(limit=5).to_numpy(np.float32)
         raw = pd.DataFrame(np.load(EL / "wide_RAW.npy")).ffill(limit=5).to_numpy(np.float32)
-        shr = np.load(EL / "wide_SHR.npy"); mcap = shr * C
+        shr = shr0 if os.environ.get("ALIAS_DEDUP") == "1" else np.load(EL / "wide_SHR.npy"); mcap = shr * C
         ind, dates, names = m["industry"], m["dates"], m["names"]
         bench = np.isin(names, ["SPY", "QQQ", "IWM"])
         dv = roll(C * np.nan_to_num(X["V"]), 50, "mean")
         # member that day: $1B+ by dated shares; where no share count exists (some ADRs), $20M+ a day stands in (ours)
-        uni = np.where(np.isfinite(mcap), mcap >= 1e9, dv >= 20e6) & np.isfinite(C) & ~bench
+        uni = (np.isfinite(mcap) & (mcap >= MCAP) if STRICT else np.where(np.isfinite(mcap), mcap >= MCAP, dv >= 20e6)) & np.isfinite(C) & ~bench
         return dict(C=C, V=np.nan_to_num(X["V"]), raw=raw, uni=uni, dv=dv, ind=ind, dates=dates, names=names, mcap=mcap)
     F = {k: pd.read_parquet(LG / f"panel/{k}.parquet") for k in "cv"}
     cov = F["c"].notna().sum(axis=1) / F["c"].notna().sum(axis=1).rolling(20, min_periods=1).median(); keep = cov > 0.8
