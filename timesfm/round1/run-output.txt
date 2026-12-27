@@ -1,0 +1,34 @@
+
+[colab] A new version of Colab CLI is available: 0.8.1 (current: 0.8.0)
+[colab] Run 'colab update' to update.
+[colab] To silence this check, set "enable_update_check": false in ~/.config/colab-cli/settings.json
+
+files 2308
+SPY bars 2514 2016-12-19 2026-12-18
+universe arrays (2192, 2514)
+origins monthly 83 weekly_post 10 2020-01-02 2026-11-09
+/tmp/ipykernel_1147/3294037621.py:65: RuntimeWarning: Mean of empty slice
+  dv20 = np.nanmean(DV[:, oi-19:oi+1], axis=1)
+/tmp/ipykernel_1147/3294037621.py:75: RuntimeWarning: Mean of empty slice
+  xm = x - np.nanmean(x, axis=1, keepdims=True); ym = y - np.nanmean(y)
+/tmp/ipykernel_1147/3294037621.py:79: RuntimeWarning: Mean of empty slice
+  atr14pct = np.nanmean(tr, axis=1) / C[:, oi]
+/usr/local/lib/python3.13/dist-packages/numpy/lib/_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+rows 18600 series 41850 prep_s 25.4
+/usr/local/lib/python3.13/dist-packages/huggingface_hub/utils/_auth.py:138: UserWarning: 
+Error while fetching `HF_TOKEN` secret value from your vault: 'Requesting secret HF_TOKEN timed out. Secrets can only be fetched when running from the Colab UI.'.
+  warnings.warn(f"\nError while fetching `HF_TOKEN` secret value from your vault: '{str(e)}'.")
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+WARNING:huggingface_hub.utils._http:Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+config.json:   0%|          | 0.00/1.27k [00:00<?, ?B/s]
+model.safetensors: reconstructing file:   0%|          |  0.00B / 1.32GB        
+model.safetensors: downloading bytes:           |  0.00B            
+model loaded s 49.1
+smoke shapes (12,) (12, 9)
+inference series 41850 s 300.9 series_per_s 139.1
+DONE 18600 rows elapsed 357.0
+       origin origin_kind ticker  dvol_rank      rs21      rs63     rs126    corr60  atr14pct       rv5      rv20      rv60  ewma_vol       close  fwd_ret5  fwd_excess5      mae5      mfe5   fwd_rv5  fwd_ret10  fwd_excess10     mae10     mfe10  fwd_rv10  fwd_ret20  fwd_excess20     mae20     mfe20  fwd_rv20  tf_q10_ret5  tf_q50_ret5  tf_q90_ret5  tf_q10_ret10  tf_q50_ret10  tf_q90_ret10  tf_q10_ret20  tf_q50_ret20  tf_q90_ret20  tf_fc_ret20  tf_rs_q10_20  tf_rs_q50_20  tf_rs_q90_20  tf_rs_q50_10  tf_rs_q50_5  tf_negrs_q50_20  logrs_level  tf_rs_fc20  tf_rs_fc10  tf_rs_fc5  tf_negrs_fc20
+0  2020-01-02     monthly   AAPL          0  0.081913  0.193897  0.298449  0.630994  0.015277  0.137943  0.143158  0.169685  0.185335   72.216682  0.030429     0.024964 -0.025304  0.033560  0.186740   0.048385      0.029933 -0.025304  0.057333  0.191364   0.030042      0.039754 -0.025304  0.091560  0.275203    -0.031826     0.006391     0.041587     -0.039157      0.014699      0.062631     -0.047124      0.033151      0.102755     0.033151     -1.441846     -1.382386     -1.322525     -1.394153    -1.400317         1.382386    -1.405376    0.022990    0.011223   0.005059      -0.022990
+1  2020-01-02     monthly   AMZN          1  0.016814 -0.022735 -0.114529  0.600697  0.013954  0.322686  0.196378  0.165965  0.213343   94.900497  0.001601    -0.003864 -0.020026  0.010437  0.151552  -0.010630     -0.029082 -0.022613  0.010437  0.139875   0.056692      0.066404 -0.043556  0.083092  0.290042    -0.054055    -0.010411     0.039501     -0.071525     -0.016489      0.048643     -0.092429     -0.022880      0.060257    -0.022880     -1.193572     -1.142242     -1.069572     -1.143041    -1.139376         1.142242    -1.132218   -0.010024   -0.010823  -0.007157       0.010024
+2  2020-01-02     monthly    DHR          2  0.017283 -0.000700 -0.025606  0.404085  0.015293  0.071992  0.129143  0.176639  0.153747  133.169403  0.016370     0.010905 -0.017278  0.024047  0.091982   0.040432      0.021980 -0.017278  0.046805  0.088512   0.036462      0.046174 -0.017278  0.090774  0.222639    -0.023278     0.002478     0.026478     -0.029005      0.009038      0.045313     -0.039700      0.019351      0.077386     0.019351     -0.858082     -0.799859     -0.772121     -0.797451    -0.795828         0.799859    -0.793425   -0.006434   -0.004026  -0.002402       0.006434

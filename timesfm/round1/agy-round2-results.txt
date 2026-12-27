@@ -1,0 +1,61 @@
+Bottom line up front: **by your own pre-registered rules, TimesFM 3.0 failed every primary gate.** Given the non-commercial license and your prior base rate (hand/green-flag features at AUC 0.76 beating CNN/tsfresh, with blends matched by seed controls), the default action should be **kill**, with at most **one cheap diagnostic + gated leader-entry test** if you want to check whether the leader-cohort anomaly is real or just a disguised pullback filter.
+
+---
+
+### (1) Verdict per use
+
+* **Vol / stop sizing — DEAD.** Unambiguous kill. QLIKE (`0.55`) is **15–45% worse** than trivial baselines (`EWMA 0.38`, `HAR 0.39`, `rv20 0.48`), q10 MAE pinball loses to `ATR14` and `rv20-Gaussian` at every horizon, and h20 coverage (`72.2%`) fails the `75–85%` gate. Monotonic width dose in MAE/MFE is just vol sorting. Never revisit.
+* **Aggregate regime — SPY/QQQ DEAD; Breadth = ONE 5-MIN BASELINE CHECK (likely DEAD).**
+  * SPY/QQQ matched no-change with badly under-calibrated coverage (`65–70%`) → dead.
+  * **Pushback on breadth:** benchmarking bounded, strongly mean-reverting series (`breadth50/200` in `[0, 100]`) against **no-change (random walk)** is an invalid baseline. A trivial 2-parameter expanding **AR(1)** (or shrinking 25% toward 50) beats no-change on bounded breadth by 5–15% MAE and ~60–65% directional hit for free. Check TF breadth against expanding AR(1) on the existing 83 origins; unless TF beats AR(1) cleanly, kill it too.
+* **Ranking feature — DEAD as a broad/standalone signal; ONE CONDITIONAL TEST at most (leader-entry / Q1-veto only).**
+  * It failed **3 of 4** pre-registered gates: incremental IC `+0.020` (`< +0.025`), `t = 1.29` (`< 2.0`, raw `t = 1.58`, only `48%` of origins positive), and post-Sep `-0.072` (`< 0`). It also halved from 2020–22 (`+0.035`) to 2023–26 (`+0.018`).
+  * Look at the quintiles (`-1.37 / -0.79 / -0.42 / -0.42 / -0.44%`): **Q3–Q5 are completely flat.** There is zero long-side separation in the broad universe — 100% of the IC is avoiding Q1 (`-1.37%`).
+  * The **only** reasons not to bury it on the spot are (a) the `rs126` leader cohort (`+0.74%` vs cohort `-0.29%` vs `rs63`-sorted `-1.04%`), which actually aligns with how you trade, and (b) `corr60 >= 0.5` (`+0.051, t = 2.75`, though treat this skeptically as a post-hoc subgroup split).
+
+---
+
+### (2) Does post-Sep `-0.072` kill ranking, or is it 1-regime noise?
+
+**By itself, it is 1-regime noise — but it still shouldn't be waved away.**
+* From `IC = +0.026`, `t = 1.58`, $N = 83$, the monthly IC standard deviation is $\sigma_{\text{IC}} \approx 0.15$.
+* Sep–Dec 2026's 13 weekly+monthly origins are heavily overlapping over only **~3–4 independent 20d windows** ($N_{\text{eff}} \approx 3\text{–}4$), giving $\text{SE} \approx 0.08$. Seeing `-0.072` when true IC is `+0.026` is only **~$-1.2\sigma$** — completely uninformative alone.
+* **What actually kills standalone ranking** is that the 83-month full sample *already* failed both primary gates (`+0.020`, `t = 1.29`, `<50%` origins positive, flat Q3–Q5, halving post-2022) **plus** Sep–Dec 2026 is the cleanest post-cutoff window (the symmetric canary sign-flip `+0.036 / +0.040` rules out ticker memorization, not regime decay). You don't override failed in-sample *and* failed OOS pre-registered gates.
+
+---
+
+### (3) Is TF mostly a mean-reversion / anti-momentum signal?
+
+**Careful — `combo TF+rs63 = +0.002` does *not* prove anti-momentum, though nonlinear pullback/anti-extension is still the leading hypothesis.**
+* **Algebra check on the combo:** $\text{IC}(X + Y) = \frac{\text{IC}(X) + \text{IC}(Y)}{\sqrt{2(1+\rho)}}$. Adding `+0.026` to `-0.020` yields `+0.006 / sqrt(2(1+ρ)) ≈ +0.003 to +0.005` *regardless* of whether `corr(TF, rs63)` is negative, zero, or positive. The combo died simply because you mixed a weak positive signal with a nearly equal negative one.
+* **Linear overlap is modest:** residualizing against `rs21/63/126` only shaves IC from `+0.026` to `+0.020`, so ~75% of TF's IC is *not* linear `rs21/63/126`.
+* **Why nonlinear mean-reversion / blow-off avoidance still fits best:**
+  1. Broad-universe quintiles are a pure left-tail veto (`-1.37%` Q1, flat Q3–Q5) — classic penalty on overextended/high-curvature spikes.
+  2. Inside `rs126` leaders, `rs63` top-quintile crashes (`-1.04%`) while TF top-quintile hits `+0.74%` — strongly suggestive of preferring *consolidating / pulled-back* leaders over extended 63d runners.
+  3. Sign-flip symmetry (`+0.036` vs `+0.040`) confirms TF is acting as a symmetric local-dynamics filter (damped mean-reversion / smoother), not memorizing names.
+* **Zero-compute check:** inspect `corr(TF, rs21/63/126)` and Q1's trailing `rs21/rs63` in your existing pilot outputs before theorizing further.
+
+---
+
+### (4) If one follow-up: exact design & kill rule
+
+**Do NOT do a forward live log** (at $\sigma_{\text{IC}} \approx 0.15$, it takes 2–4 years to reach power) and **do NOT do a breadth-only project** (almost certainly dies to AR(1)).
+
+The **only** follow-up worth running is a **2-stage leader-event test through your actual managed-R entries** — framed as a *feature-discovery / distillation check* given the non-commercial weights license:
+
+#### Stage 0 — Zero-GPU triage on existing pilot outputs (15 min)
+1. **Breadth vs AR(1):** compare TF `breadth200/50` MAE and dir-hit to expanding-window AR(1) on the same 83 origins.
+2. **Leader pullback baseline:** inside the `rs126` leader cohort, compare TF top-quintile (`+0.74%`) to simple **anti-extension baselines** (bottom-quintile `rs63`, bottom-quintile `rs21`, or distance from 20d/63d high).
+3. **Subgroup sanity:** check `corr60 >= 0.5` IC *after* residualizing `rs21/63/126`, split by `2020–22` vs `2023–26` vs `Sep–Dec 2026`.
+* **Stage 0 kill rule:** If AR(1) matches/beats TF breadth → kill breadth. If `-rs63`/`-rs21` captures within ~25 bps of TF's `+0.74%` in leaders (or `corr60 >= 0.5` collapses post-2022 / post-residualization) → **stop completely, kill TimesFM, and test the simple pullback feature instead.**
+
+#### Stage 1 — Only if Stage 0 survives: Leader-event cohort in managed R
+* **Universe:** your actual historical leader-entry events (same benchmark dataset as your AUC `0.76` green-flag model, avoiding survivorship mismatch).
+* **Two pre-registered tests only (no subgroup fishing):**
+  1. **Q1 veto:** drop entries in TF's bottom quintile (testing the only shape that worked in the pilot).
+  2. **Incremental score:** add TF forecast on top of your green-flag features, benchmarked against **both** (a) your seed-control blend ceiling and (b) adding simple `-rs63`/`-rs21` pullback features.
+* **Evaluation:** managed-R expectancy, profit factor, and monthly-clustered paired bootstrap $p$-value, reported separately for `2020–22`, `2023–25`, and `2026` (plus `Sep–Dec 2026`).
+* **Hard kill rule:** Kill permanently unless TF:
+  1. Beats **both** green-flag+seed-control **and** green-flag+pullback-baseline in managed-R expectancy at clustered $p < 0.05$;
+  2. Improves expectancy in **both** `2020–22` and `2023–26` without blowing up in `Sep–Dec 2026`.
+* Even on a pass, treat NC-licensed weights as a **distillation target** (identify the exact price shape TF is vetoing and replace it with clean native features) rather than a live dependency.

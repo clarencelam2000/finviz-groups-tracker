@@ -1,0 +1,10 @@
+
+[colab] A new version of Colab CLI is available: 0.8.1 (current: 0.8.0)
+[colab] Run 'colab update' to update.
+[colab] To silence this check, set "enable_update_check": false in ~/.config/colab-cli/settings.json
+
+pip rc 0 elapsed 2.5
+ 
+timesfm3 module /usr/local/lib/python3.13/dist-packages/timesfm3/__init__.py
+ModelConfig sig (checkpoint_path: 'str' = 'google/timesfm-3.0-pytorch', per_core_batch_size: 'int' = 4, input_patch_length: 'int' = 32, output_patch_length: 'int' = 64, quantiles: 'list[float]' = <factory>, median_quantile_index: 'int' = 4, use_stitching: 'bool' = True, use_linear_detrending: 'bool' = True, linear_detrending_threshold: 'float' = 0.5, use_iterative_cpm_revin: 'bool' = True, use_frozen_running_stats: 'bool' = False, use_variate_attention: 'bool' = True, value_clip: 'float' = 1e+20, input_transform: 'str' = 'identity', use_sdpa: 'bool' = True, device: 'str | None' = None, residual_block_config: 'configs.ResidualBlockConfig | None' = None, transformer_config: 'configs.StackedTransformersConfig | None' = None, cache_dir: 'str | None' = None, force_download: 'bool' = False, token: 'str | bool | None' = None, revision: 'str | None' = None, local_files_only: 'bool' = False) -> None
+predict_batch sig (self, contexts: 'list[np.ndarray]', horizon: 'int', past_only_covariates: 'list[np.ndarray | None] | None' = None, past_future_covariates: 'list[np.ndarray | None] | None' = None, ts_ids: 'list[str] | None' = None, return_quantiles: 'bool' = True, use_symmetric_averaging: 'bool' = True, make_positive: 'bool' = True, sort_quantiles: 'bool' = True, use_znorm: 'bool' = False, padding_mode: 'str' = 'none', univariate: 'bool' = False) -> 'Iterator[ForecastOutput]'

@@ -1,0 +1,10 @@
+
+[colab] A new version of Colab CLI is available: 0.8.1 (current: 0.8.0)
+[colab] Run 'colab update' to update.
+[colab] To silence this check, set "enable_update_check": false in ~/.config/colab-cli/settings.json
+
+breadth universe (2159, 2514)
+aggregate rows 332
+multivariate OK 70 (2, 20) (2, 20, 9)
+AGG DONE
+canary rows 4980

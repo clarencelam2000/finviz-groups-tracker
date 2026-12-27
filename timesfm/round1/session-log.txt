@@ -1,0 +1,9 @@
+2026-12-27 01:08:41 HKT colab new --gpu T4 -s timesfm (balance before 600.00 CU, 0 assignments)
+probe_vm.py: bars10y 3 parts fetched ON VM from raw.githubusercontent.com (public repo, no token),
+  sha256 all match SHA256SUMS incl joined ec189981...; T4 15GB, torch 2.14.1+cu130
+install_smoke_vm.py: timesfm[torch] already on Colab image (pip 2.5s), timesfm3 import OK
+run_pilot_vm.py: 18,600 rows, 41,850 series, inference 300.9s (139 series/s), weights 1.32GB from HF on-VM
+run_aggregate_vm.py: breadth/QQQ/SPY + multivariate ablation + sign-flip canary (symmetric averaging off)
+01:17:13 HKT downloads done (results.csv.gz 7.0MB, aggregate/canary/multivariate csv), colab stop,
+  sessions: none, usage: 599.91 CU, 0 assignments. Session ~8.5 min, ~0.09 CU (charges may lag).
+Only small scripts up, small results down. No credentials on VM.

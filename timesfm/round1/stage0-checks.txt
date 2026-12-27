@@ -1,0 +1,21 @@
+rankcorr TF vs rs21 -0.25
+rankcorr TF vs rs63 -0.055
+rankcorr TF vs rs126 0.104
+    rs21   rs63  rs126  corr60  atr14pct
+q                                       
+0  0.048  0.033 -0.011   0.415     0.042
+1  0.013  0.011  0.015   0.462     0.029
+2 -0.002  0.000 -0.002   0.472     0.027
+3 -0.017 -0.011 -0.008   0.477     0.031
+4 -0.036  0.021  0.130   0.463     0.045
+leader topQ tf_rs_fc20 desc (0.737, 52.9, 664)
+leader topQ rs63 asc (0.112, 51.2, 664)
+leader topQ rs21 asc (0.139, 48.3, 664)
+leader topQ rs63 desc (-1.036, 45.3, 664)
+leader topQ atr14pct asc (-0.387, 45.9, 664)
+leader cohort mean -0.294
+corr60>=.5 2020-22 IC 0.0461 origins 36
+corr60>=.5 2023-26 IC 0.055 origins 46
+corr60>=.5 postSep26 IC -0.091 origins 13
+breadth200 n 71 MAE tf 7.425 AR1 7.778 nochange 7.976 dir tf 0.62 dir AR1 0.563
+breadth50 n 71 MAE tf 15.198 AR1 13.306 nochange 16.96 dir tf 0.676 dir AR1 0.704

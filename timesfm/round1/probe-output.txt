@@ -1,0 +1,44 @@
+
+[colab] A new version of Colab CLI is available: 0.8.1 (current: 0.8.0)
+[colab] Run 'colab update' to update.
+[colab] To silence this check, set "enable_update_check": false in ~/.config/colab-cli/settings.json
+
+python 3.13.18 (main, Oct 26 2026, 15:28:15) [GCC 13.3.0]
++ nvidia-smi --query-gpu=name,memory.total --format=csv
+name, memory.total [MiB]
+Tesla T4, 15360 MiB
+  rc 0
+torch 2.14.1+cu130 cuda True
++ cd /content/bars10y && curl -sL -O https://raw.githubusercontent.com/clarencelam2000/finviz-groups-tracker/research-data/bars10y/SHA256SUMS && cat SHA256SUMS
+ec1899815b86f5d5cc82d15ee8c449d50d30692cbdc25cd5e3c851319ff684e8  bars10y.tar.gz (joined)
+6c18f3b537c3f6e1a482a71ac2fbf132029052559225d87f585ed8e819a63a5a  bars10y.tar.gz.part-00
+c9344cf2550ec5dfbe627b3c2117322bb86dd633dea2dced670839c09a43e7ea  bars10y.tar.gz.part-01
+545e58218f4eaf8bd57ad668236d77beee7ddd473f164c415302f7f2f95042f4  bars10y.tar.gz.part-02
+  rc 0
++ cd /content/bars10y && curl -sL -o bars10y.tar.gz.part-00 https://raw.githubusercontent.com/clarencelam2000/finviz-groups-tracker/research-data/bars10y/bars10y.tar.gz.part-00 && ls -l bars10y.tar.gz.part-00
+-rw-r--r-- 1 root root 47185920 Dec 26 17:08 bars10y.tar.gz.part-00
+  rc 0
++ cd /content/bars10y && curl -sL -o bars10y.tar.gz.part-01 https://raw.githubusercontent.com/clarencelam2000/finviz-groups-tracker/research-data/bars10y/bars10y.tar.gz.part-01 && ls -l bars10y.tar.gz.part-01
+-rw-r--r-- 1 root root 47185920 Dec 26 17:08 bars10y.tar.gz.part-01
+  rc 0
++ cd /content/bars10y && curl -sL -o bars10y.tar.gz.part-02 https://raw.githubusercontent.com/clarencelam2000/finviz-groups-tracker/research-data/bars10y/bars10y.tar.gz.part-02 && ls -l bars10y.tar.gz.part-02
+-rw-r--r-- 1 root root 35350509 Dec 26 17:08 bars10y.tar.gz.part-02
+  rc 0
++ cd /content/bars10y && sha256sum bars10y.tar.gz.part-* && cat bars10y.tar.gz.part-* > bars10y.tar.gz && ls -l bars10y.tar.gz && sha256sum bars10y.tar.gz
+6c18f3b537c3f6e1a482a71ac2fbf132029052559225d87f585ed8e819a63a5a  bars10y.tar.gz.part-00
+c9344cf2550ec5dfbe627b3c2117322bb86dd633dea2dced670839c09a43e7ea  bars10y.tar.gz.part-01
+545e58218f4eaf8bd57ad668236d77beee7ddd473f164c415302f7f2f95042f4  bars10y.tar.gz.part-02
+-rw-r--r-- 1 root root 129722349 Dec 26 17:08 bars10y.tar.gz
+ec1899815b86f5d5cc82d15ee8c449d50d30692cbdc25cd5e3c851319ff684e8  bars10y.tar.gz
+  rc 0
++ mkdir -p /content/bars && tar xzf /content/bars10y/bars10y.tar.gz -C /content/bars && ls /content/bars | head && ls /content/bars | wc -l && du -sh /content/bars
+bars10y
+bars_video
+2
+548M	/content/bars
+  rc 0
+json files 2313 ['/content/bars/bars10y/CSGP.json', '/content/bars/bars10y/VOD.json', '/content/bars/bars10y/BWIN.json', '/content/bars/bars10y/NWS.json', '/content/bars/bars10y/NGVC.json']
+SPY file /content/bars/bars10y/SPY.json
+<class 'dict'>
+keys ['chart'] {'chart': "{'result': [{'meta': {'currency': 'USD', 'symbol': 'SPY', 'exchangeName': 'PCX', 'isCMEFuture': False, 'fullExchangeName': 'NYSEArca', 'instrumentType': 'ETF', 'firstTradeDate': 728317800, 'regularMarketTime': 1797627600, 'hasPrePostMarketData': True, 'gmtoffset': -18000, 'timezone': 'EST', 'exchang"}
+elapsed 15.621005773544312
