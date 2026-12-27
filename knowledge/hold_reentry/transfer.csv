@@ -1,0 +1,9 @@
+list,picked_on,read_on,rank_corr,first,best10_med_q,hold_med_q,best10_mean,hold_mean,best10_dd,hold_dd
+early,2003-14,2015-26,-0.07,industry out of the top half / never,-5.36,-11.73,26.95,24.8,-28.61,-39.66
+early,2015-26,2003-14,-0.07,industry out of the top half / never,-2.04,-1.37,23.22,26.51,-22.37,-31.58
+washout,2003-14,2015-26,0.3,RS under 50 / 21 sessions later,-2.15,-0.43,52.3,56.63,-28.23,-35.07
+washout,2015-26,2003-14,0.3,industry out of the top half / never,-3.89,-1.5,20.12,23.78,-24.11,-28.52
+new,2003-14,2015-26,0.79,close under the 50-day / 252-day high,-6.1,-11.58,17.87,15.42,-27.5,-35.01
+new,2015-26,2003-14,0.79,QQQ under its 50-day / never,-1.49,-4.92,11.51,12.2,-16.59,-28.7
+second,2003-14,2015-26,0.89,RS under 70 / never,-1.81,-14.05,27.09,22.14,-19.36,-36.09
+second,2015-26,2003-14,0.89,industry out of the top half / never,-1.32,-6.76,15.28,12.5,-16.56,-30.4

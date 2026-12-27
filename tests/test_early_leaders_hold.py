@@ -9,7 +9,7 @@ import pandas as pd
 import pytest
 
 pytest.importorskip("numba")
-HERE, MODS = str(Path(__file__).resolve().parent.parent / "scripts" / "early_leaders_hold"), ("account", "episodes", "events")
+HERE, MODS = str(Path(__file__).resolve().parent.parent / "scripts" / "early_leaders_hold"), ("account", "episodes", "events", "reentry")
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -105,3 +105,67 @@ def test_washouts_split_after_half_a_year_off():
     gate = np.zeros(600, bool)
     gate[[10, 20, 120, 300, 301]] = True
     assert episodes(gate, 0) == [[10, 120], [300, 301]]
+
+
+# --- reentry.py (HOLD-REENTRY) ---
+
+def one(C, X, B, q=None, xk=0, xv=0.0, bk=0, H=20, cost=0.0, last=None):
+    from reentry import play
+    C = C.astype(np.float32)
+    return play(C, C, np.ones_like(C), np.ones(T) if q is None else q, np.full(N, T - 1) if last is None else last, np.array([10]), np.array([0]), X, B, xk, xv, bk, H, cost)[0]
+
+
+def test_a_campaign_sells_the_next_open_sits_in_qqq_and_buys_back():
+    C, X = flat()
+    B, q = np.zeros((T, N), bool), np.ones(T)
+    C[13:, 0] = 80.0                   # falls after the sale at 100, back to 88 after the buy-back at 80
+    C[17:, 0] = 88.0
+    X[11, 0] = True                    # seen at the close of 11, sold at the open of 12
+    B[14, 0] = True                    # seen at the close of 14, bought at the open of 15
+    q[13:] = 1.05                      # QQQ rises while the money is there
+    end, _, _, days, buys, _ = one(C, X, B, q)
+    assert end == pytest.approx(1.05 * 1.1 - 1, rel=1e-5)
+    assert buys == 2 and days == 17    # 20 sessions, out at the closes of 12, 13 and 14
+
+
+def test_an_exit_that_is_still_on_blocks_the_buy_back():
+    C, X = flat()
+    X[11:, 0] = True
+    assert one(C, X, np.ones((T, N), bool))[4] == 1
+
+
+def test_a_trailing_stop_counts_from_this_buys_high():
+    C, X = flat()
+    C[12:14, 0], C[14:, 0] = 130.0, 100.0      # 23% off the high: out at 20%, not at 30%
+    B = np.zeros((T, N), bool)
+    assert one(C, X, B, xk=1, xv=0.2, bk=-1)[3] < 20 and one(C, X, B, xk=1, xv=0.3, bk=-1)[3] == 20
+
+
+def test_the_account_holds_like_basket_and_a_stopped_name_returns_only_when_allowed():
+    from reentry import rotate
+    C, sig = flat()
+    sig[10, 0] = True
+    C[13:, 0], C[17:, 0] = 75.0, 90.0           # 25% under cost: sold at the next open (75), then over the price it was sold at
+    none, B = np.zeros((T, N), bool), np.ones((T, N), bool)
+    go = lambda b, back: rotate(C.astype(np.float32), C.astype(np.float32), sig, np.zeros((T, N), np.float32), np.full(N, T - 1), np.ones(T), np.ones(T), none, b, 5, T, 1, 30, .2, 0., back)  # noqa: E731
+    plain, *_ = run(C, sig, hold=30, stop=0.2)
+    assert go(B, 0)[0][-1] == pytest.approx(plain[-1], rel=1e-5) == pytest.approx(0.75, rel=1e-5)
+    log = go(B, 1)[3]
+    assert len(log) == 2 and log[1, 1] > log[0, 2] and log[0, 3] == pytest.approx(-0.25 / 0.75, rel=1e-4)
+
+
+def test_score_and_ranks():
+    from reentry import carry, choose, night_ic, score
+    R = np.array([[0.1, -0.05, -0.2, 100, 2, 1.3], [1.2, 0.9, -0.1, 200, 1, 2.4], [-0.6, -0.7, -0.6, 50, 3, 1.0]])
+    h = np.array([[0.0, -0.1, -0.3, 252, 1, 1.3], [1.5, 1.1, -0.1, 252, 1, 2.6], [0.4, 0.2, -0.4, 252, 1, 2.1]])
+    s = score(R, h, np.ones(3, bool))
+    assert s["med"] == pytest.approx(10) and s["beat_q"] == pytest.approx(100 / 3) and s["kept"] == pytest.approx(50)    # two names doubled, one of them still made 50%
+    g, a = np.repeat([0, 1], 30), np.tile(np.arange(30.0), 2)
+    assert night_ic(g, a, np.r_[a[:30], -a[:30]]) == pytest.approx([1, -1])
+    X = {"x": np.random.default_rng(0).random(700), "y": np.random.default_rng(1).random(700)}
+    X["twin of x"] = X["x"] * 2
+    z = np.random.default_rng(2).normal(0, .1, 130)
+    got = choose({"x": .1 + z, "twin of x": .09 + z, "y": -.05 + z}, X, np.ones(130, bool), k=2)
+    assert [n for n, _ in got] == ["x", "y"] and got[1][1] == -1
+    d = pd.DataFrame(dict(med_q=[1., 2, 3], mean=[1., 2, 3], dd=[-3., -2, -1]), index=list("abc"))
+    assert carry(d, d, 1) == (pytest.approx(1.0), ["c"])
