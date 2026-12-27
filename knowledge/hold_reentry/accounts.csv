@@ -17,9 +17,18 @@ early leaders after a washout,"same, up to two years",2015-26,23.174,17.95,-32.8
 early leaders after a washout,"hold two years, stop",all,15.243,15.562,-53.291,-53.404,0.626,0.692,-47.872,34.372,338,-0.694,8,
 early leaders after a washout,"hold two years, stop",2003-14,13.098,13.227,-53.291,-53.404,0.593,0.625,-47.872,34.372,338,-0.694,8,
 early leaders after a washout,"hold two years, stop",2015-26,17.435,17.95,-46.079,-35.119,0.657,0.756,-43.668,34.372,338,-0.694,8,
-early leaders after a washout,"industry exit, never back",all,18.824,15.562,-53.291,-53.404,0.792,0.692,-47.872,15.095,404,-0.604,5,
-early leaders after a washout,"industry exit, never back",2003-14,13.224,13.227,-53.291,-53.404,0.612,0.625,-47.872,15.095,404,-0.604,5,
-early leaders after a washout,"industry exit, never back",2015-26,24.715,17.95,-33.425,-35.119,0.961,0.756,-32.624,15.095,404,-0.604,5,
+early leaders after a washout,"industry exit, never back",all,18.824,15.562,-53.291,-53.404,0.792,0.692,-47.872,15.095,404,-0.604,5,18.763
+early leaders after a washout,"industry exit, never back",2003-14,13.224,13.227,-53.291,-53.404,0.612,0.625,-47.872,15.095,404,-0.604,5,13.224
+early leaders after a washout,"industry exit, never back",2015-26,24.715,17.95,-33.425,-35.119,0.961,0.756,-32.624,15.095,404,-0.604,5,24.585
+early leaders after a washout,"strong industry at the buy, hold a year",all,18.268,15.562,-53.291,-53.404,0.753,0.692,-47.872,22.325,405,-0.698,8,
+early leaders after a washout,"strong industry at the buy, hold a year",2003-14,13.478,13.227,-53.291,-53.404,0.615,0.625,-47.872,22.325,405,-0.698,8,
+early leaders after a washout,"strong industry at the buy, hold a year",2015-26,23.272,17.95,-33.425,-35.119,0.88,0.756,-32.624,22.325,405,-0.698,8,
+early leaders after a washout,"strong industry at the buy, sold for good when it leaves",all,18.824,15.562,-53.291,-53.404,0.792,0.692,-47.872,15.095,404,-0.604,5,18.763
+early leaders after a washout,"strong industry at the buy, sold for good when it leaves",2003-14,13.224,13.227,-53.291,-53.404,0.612,0.625,-47.872,15.095,404,-0.604,5,13.224
+early leaders after a washout,"strong industry at the buy, sold for good when it leaves",2015-26,24.715,17.95,-33.425,-35.119,0.961,0.756,-32.624,15.095,404,-0.604,5,24.585
+early leaders after a washout,"strong industry at the buy, exit and buy-back",all,19.435,15.562,-53.144,-53.404,0.808,0.692,-47.709,18.28,778,-0.601,10,
+early leaders after a washout,"strong industry at the buy, exit and buy-back",2003-14,13.502,13.227,-53.144,-53.404,0.621,0.625,-47.709,18.28,778,-0.601,10,
+early leaders after a washout,"strong industry at the buy, exit and buy-back",2015-26,25.694,17.95,-33.022,-35.119,0.982,0.756,-31.623,18.28,778,-0.601,10,
 "early leaders, any time","hold a year, stop",all,10.161,15.562,-58.134,-53.404,0.439,0.692,-51.92,60.932,1525,-1.187,89,11.224
 "early leaders, any time","hold a year, stop",2003-14,12.465,13.227,-58.134,-53.404,0.552,0.625,-51.92,60.932,1525,-1.187,89,12.414
 "early leaders, any time","hold a year, stop",2015-26,7.9,17.95,-51.926,-35.119,0.337,0.756,-38.677,60.932,1525,-1.187,89,10.076
@@ -38,9 +47,18 @@ early leaders after a washout,"industry exit, never back",2015-26,24.715,17.95,-
 "early leaders, any time","hold two years, stop",all,11.734,15.562,-59.864,-53.404,0.494,0.692,-53.561,76.165,1136,-1.192,74,
 "early leaders, any time","hold two years, stop",2003-14,12.346,13.227,-59.864,-53.404,0.538,0.625,-53.561,76.165,1136,-1.192,74,
 "early leaders, any time","hold two years, stop",2015-26,11.124,17.95,-37.829,-35.119,0.453,0.756,-26.932,76.165,1136,-1.192,74,
-"early leaders, any time","industry exit, never back",all,16.199,15.562,-55.349,-53.404,0.697,0.692,-49.722,19.497,1181,-0.897,29,
-"early leaders, any time","industry exit, never back",2003-14,12.831,13.227,-55.349,-53.404,0.593,0.625,-49.722,19.497,1181,-0.897,29,
-"early leaders, any time","industry exit, never back",2015-26,19.676,17.95,-31.901,-35.119,0.797,0.756,-25.842,19.497,1181,-0.897,29,
+"early leaders, any time","industry exit, never back",all,16.199,15.562,-55.349,-53.404,0.697,0.692,-49.722,19.497,1181,-0.897,29,15.254
+"early leaders, any time","industry exit, never back",2003-14,12.831,13.227,-55.349,-53.404,0.593,0.625,-49.722,19.497,1181,-0.897,29,12.839
+"early leaders, any time","industry exit, never back",2015-26,19.676,17.95,-31.901,-35.119,0.797,0.756,-25.842,19.497,1181,-0.897,29,17.726
+"early leaders, any time","strong industry at the buy, hold a year",all,15.628,15.562,-55.834,-53.404,0.636,0.692,-50.172,44.431,1042,-0.923,48,
+"early leaders, any time","strong industry at the buy, hold a year",2003-14,13.726,13.227,-55.834,-53.404,0.612,0.625,-50.172,44.431,1042,-0.923,48,
+"early leaders, any time","strong industry at the buy, hold a year",2015-26,17.566,17.95,-32.951,-35.119,0.661,0.756,-25.147,44.431,1042,-0.923,48,
+"early leaders, any time","strong industry at the buy, sold for good when it leaves",all,16.755,15.562,-55.648,-53.404,0.699,0.692,-49.899,28.313,978,-0.89,40,16.517
+"early leaders, any time","strong industry at the buy, sold for good when it leaves",2003-14,13.414,13.227,-55.648,-53.404,0.611,0.625,-49.899,28.313,978,-0.89,40,13.407
+"early leaders, any time","strong industry at the buy, sold for good when it leaves",2015-26,20.203,17.95,-33.093,-35.119,0.781,0.756,-24.96,28.313,978,-0.89,40,19.752
+"early leaders, any time","strong industry at the buy, exit and buy-back",all,14.766,15.562,-60.94,-53.404,0.609,0.692,-51.562,37.44,1868,-0.888,69,
+"early leaders, any time","strong industry at the buy, exit and buy-back",2003-14,11.461,13.227,-60.94,-53.404,0.517,0.625,-51.562,37.44,1868,-0.888,69,
+"early leaders, any time","strong industry at the buy, exit and buy-back",2015-26,18.177,17.95,-34.197,-35.119,0.696,0.756,-28.015,37.44,1868,-0.888,69,
 new RS 90 leaders,"hold a year, stop",all,11.367,15.562,-56.501,-53.404,0.48,0.692,-49.336,95.108,2198,-1.112,116,12.968
 new RS 90 leaders,"hold a year, stop",2003-14,14.464,13.227,-56.501,-53.404,0.637,0.625,-49.336,95.108,2198,-1.112,116,14.371
 new RS 90 leaders,"hold a year, stop",2015-26,8.347,17.95,-42.189,-35.119,0.35,0.756,-30.468,95.108,2198,-1.112,116,11.93
@@ -59,9 +77,18 @@ new RS 90 leaders,"same, up to two years",2015-26,13.843,17.95,-38.937,-35.119,0
 new RS 90 leaders,"hold two years, stop",all,11.202,15.562,-62.956,-53.404,0.475,0.692,-57.325,95.781,1369,-1.116,97,
 new RS 90 leaders,"hold two years, stop",2003-14,14.01,13.227,-62.956,-53.404,0.608,0.625,-57.325,95.781,1369,-1.116,97,
 new RS 90 leaders,"hold two years, stop",2015-26,8.457,17.95,-39.327,-35.119,0.356,0.756,-31.367,95.781,1369,-1.116,97,
-new RS 90 leaders,"industry exit, never back",all,16.12,15.562,-52.202,-53.404,0.675,0.692,-43.372,48.268,1842,-1.149,64,
-new RS 90 leaders,"industry exit, never back",2003-14,15.63,13.227,-52.202,-53.404,0.705,0.625,-43.372,48.268,1842,-1.149,64,
-new RS 90 leaders,"industry exit, never back",2015-26,16.613,17.95,-37.893,-35.119,0.651,0.756,-19.094,48.268,1842,-1.149,64,
+new RS 90 leaders,"industry exit, never back",all,16.12,15.562,-52.202,-53.404,0.675,0.692,-43.372,48.268,1842,-1.149,64,15.697
+new RS 90 leaders,"industry exit, never back",2003-14,15.63,13.227,-52.202,-53.404,0.705,0.625,-43.372,48.268,1842,-1.149,64,14.674
+new RS 90 leaders,"industry exit, never back",2015-26,16.613,17.95,-37.893,-35.119,0.651,0.756,-19.094,48.268,1842,-1.149,64,16.112
+new RS 90 leaders,"strong industry at the buy, hold a year",all,14.433,15.562,-54.425,-53.404,0.587,0.692,-47.522,92.233,1983,-1.176,86,
+new RS 90 leaders,"strong industry at the buy, hold a year",2003-14,14.676,13.227,-54.425,-53.404,0.637,0.625,-47.522,92.233,1983,-1.176,86,
+new RS 90 leaders,"strong industry at the buy, hold a year",2015-26,14.191,17.95,-37.614,-35.119,0.546,0.756,-24.635,92.233,1983,-1.176,86,
+new RS 90 leaders,"strong industry at the buy, sold for good when it leaves",all,13.899,15.562,-53.812,-53.404,0.586,0.692,-46.288,64.984,1908,-1.167,93,14.302
+new RS 90 leaders,"strong industry at the buy, sold for good when it leaves",2003-14,15.202,13.227,-53.812,-53.404,0.673,0.625,-46.288,64.984,1908,-1.167,93,14.965
+new RS 90 leaders,"strong industry at the buy, sold for good when it leaves",2015-26,12.607,17.95,-37.35,-35.119,0.509,0.756,-23.875,64.984,1908,-1.167,93,13.843
+new RS 90 leaders,"strong industry at the buy, exit and buy-back",all,15.763,15.562,-57.677,-53.404,0.617,0.692,-50.007,71.759,3171,-1.07,129,
+new RS 90 leaders,"strong industry at the buy, exit and buy-back",2003-14,13.383,13.227,-57.677,-53.404,0.589,0.625,-50.007,71.759,3171,-1.07,129,
+new RS 90 leaders,"strong industry at the buy, exit and buy-back",2015-26,18.197,17.95,-36.945,-35.119,0.645,0.756,-26.26,71.759,3171,-1.07,129,
 second-wave leaders,"hold a year, stop",all,9.189,15.562,-58.734,-53.404,0.415,0.692,-52.828,71.728,1640,-1.238,115,9.428
 second-wave leaders,"hold a year, stop",2003-14,8.601,13.227,-58.734,-53.404,0.418,0.625,-52.828,71.728,1640,-1.238,115,8.628
 second-wave leaders,"hold a year, stop",2015-26,9.783,17.95,-51.064,-35.119,0.414,0.756,-44.956,71.728,1640,-1.238,115,10.356
@@ -80,6 +107,15 @@ second-wave leaders,"same, up to two years",2015-26,13.529,17.95,-35.966,-35.119
 second-wave leaders,"hold two years, stop",all,9.507,15.562,-58.595,-53.404,0.425,0.692,-52.115,83.998,1104,-1.312,88,
 second-wave leaders,"hold two years, stop",2003-14,11.566,13.227,-58.595,-53.404,0.535,0.625,-52.115,83.998,1104,-1.312,88,
 second-wave leaders,"hold two years, stop",2015-26,7.482,17.95,-51.039,-35.119,0.326,0.756,-46.533,83.998,1104,-1.312,88,
-second-wave leaders,"industry exit, never back",all,14.723,15.562,-56.879,-53.404,0.656,0.692,-51.107,20.413,1364,-0.839,25,
-second-wave leaders,"industry exit, never back",2003-14,11.791,13.227,-56.879,-53.404,0.564,0.625,-51.107,20.413,1364,-0.839,25,
-second-wave leaders,"industry exit, never back",2015-26,17.74,17.95,-34.127,-35.119,0.744,0.756,-32.379,20.413,1364,-0.839,25,
+second-wave leaders,"industry exit, never back",all,14.723,15.562,-56.879,-53.404,0.656,0.692,-51.107,20.413,1364,-0.839,25,14.631
+second-wave leaders,"industry exit, never back",2003-14,11.791,13.227,-56.879,-53.404,0.564,0.625,-51.107,20.413,1364,-0.839,25,11.764
+second-wave leaders,"industry exit, never back",2015-26,17.74,17.95,-34.127,-35.119,0.744,0.756,-32.379,20.413,1364,-0.839,25,17.581
+second-wave leaders,"strong industry at the buy, hold a year",all,14.368,15.562,-51.544,-53.404,0.623,0.692,-45.866,38.055,822,-0.848,40,
+second-wave leaders,"strong industry at the buy, hold a year",2003-14,13.329,13.227,-51.544,-53.404,0.624,0.625,-45.866,38.055,822,-0.848,40,
+second-wave leaders,"strong industry at the buy, hold a year",2015-26,15.418,17.95,-35.86,-35.119,0.624,0.756,-30.085,38.055,822,-0.848,40,
+second-wave leaders,"strong industry at the buy, sold for good when it leaves",all,15.024,15.562,-52.225,-53.404,0.656,0.692,-46.587,23.479,826,-0.874,25,15.073
+second-wave leaders,"strong industry at the buy, sold for good when it leaves",2003-14,13.06,13.227,-52.225,-53.404,0.617,0.625,-46.587,23.479,826,-0.874,25,13.06
+second-wave leaders,"strong industry at the buy, sold for good when it leaves",2015-26,17.026,17.95,-34.048,-35.119,0.693,0.756,-30.238,23.479,826,-0.874,25,17.126
+second-wave leaders,"strong industry at the buy, exit and buy-back",all,15.282,15.562,-53.477,-53.404,0.651,0.692,-47.938,34.271,1722,-0.901,60,
+second-wave leaders,"strong industry at the buy, exit and buy-back",2003-14,12.429,13.227,-53.477,-53.404,0.586,0.625,-47.938,34.271,1722,-0.901,60,
+second-wave leaders,"strong industry at the buy, exit and buy-back",2015-26,18.214,17.95,-37.153,-35.119,0.712,0.756,-31.377,34.271,1722,-0.901,60,

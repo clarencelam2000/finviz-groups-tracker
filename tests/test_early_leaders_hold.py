@@ -154,6 +154,23 @@ def test_the_account_holds_like_basket_and_a_stopped_name_returns_only_when_allo
     assert len(log) == 2 and log[1, 1] > log[0, 2] and log[0, 3] == pytest.approx(-0.25 / 0.75, rel=1e-4)
 
 
+def test_schedules_and_the_same_days_placebo():
+    from reentry import blocks, follow, schedule
+    C, _ = flat()
+    g, q, last = np.ones((T, N), np.float32), np.ones(T), np.full(N, T - 1)
+    g[12:15, 0] = 0.2                           # weak at the closes of 12 to 14: out from the open of 13, back at the open of 16
+    q[14:] = 1.10
+    C[16:, 0] = 100.0
+    t0, jj = np.array([10]), np.array([0])
+    S = schedule(g, last, t0, jj, 20, .5, True)
+    assert list(np.where(~S[0])[0] + 11) == [13, 14, 15] and schedule(g, last, t0, jj, 20, .5, False)[0].sum() == 2
+    C = C.astype(np.float32)
+    assert follow(C, C, q, last, t0, jj, S, 20, 0.)[0, 0] == pytest.approx(0.10) and follow(C, C, q, last, t0, jj, np.ones_like(S), 20, 0.)[0, 0] == pytest.approx(0)
+    assert follow(C, C, q, last, t0, jj, S, 20, 0.)[0, 0] == pytest.approx(one(C, g < .5, g >= .5, q)[0])        # the two engines agree
+    lo, hi, up, n = blocks(np.repeat([2001, 2002, 2003], 5), np.repeat([1., 1., -1.], 5))
+    assert (up, n) == (2, 3) and lo < 0 < hi
+
+
 def test_score_and_ranks():
     from reentry import carry, choose, night_ic, score
     R = np.array([[0.1, -0.05, -0.2, 100, 2, 1.3], [1.2, 0.9, -0.1, 200, 1, 2.4], [-0.6, -0.7, -0.6, 50, 3, 1.0]])

@@ -8,7 +8,7 @@ LISTS  early      5-6 of the six early-leader points                     washout
 POLICY an exit and a re-entry, both read at a close and done at the next open. Out of the stock the money sits in QQQ, so being out is never free money or dead money.
 JUDGED (fixed before the grid was run) 1. the median campaign against QQQ over the same sessions, and against just holding; 2. how many campaigns beat QQQ; 3. the median worst fall;
        4. how many of the names that doubled are still caught. Two eras, 2003-14 and 2015-26: chosen on one, read on the other. Placebo: other industries' trend ranks, so as many days out, at the wrong times.
-Rerun, each about a minute (sweep 3): EL=<panel> OUT=<folder> python3 reentry.py grid | transfer | industry | sweep | pick | accounts | checks | now
+Rerun, each about a minute (sweep 3): EL=<panel> OUT=<folder> python3 reentry.py grid | transfer | industry | matched | sweep | pick | accounts | checks | now
        in that order, after build_wide_panel, patch_ended and `signals wide`; `checks` also needs the trades that scripts/dated_universe/checklist.py keeps (see checks()). Writes $OUT/reentry_*.csv; the small ones are kept in knowledge/hold_reentry/.
 """
 import json
@@ -572,13 +572,14 @@ def accounts():
     X, B = grs < .5, grs >= .5
     t0, rows = W.t("2003-01-02"), []
     rules = {"hold a year, stop": (none, none, 252, .2, 0), "hold a year, stop, buy back over the sale price": (none, W.C > W.ma(50), 252, .2, 1), "industry exit and buy-back, stop": (X, B, 252, .2, 0), "industry exit and buy-back, stop and return": (X, B, 252, .2, 1),
-             "same, up to two years": (X, B, 504, .2, 1), "hold two years, stop": (none, none, 504, .2, 0), "industry exit, never back": (X, none, 252, .2, 0)}
+             "same, up to two years": (X, B, 504, .2, 1), "hold two years, stop": (none, none, 504, .2, 0), "industry exit, never back": (X, none, 252, .2, 0),
+             "strong industry at the buy, hold a year": (none, none, 252, .2, 0), "strong industry at the buy, sold for good when it leaves": (X, none, 252, .2, 0), "strong industry at the buy, exit and buy-back": (X, B, 252, .2, 1)}
     eras = (("all", None, None), ("2003-14", None, SPLIT), ("2015-26", SPLIT, None))
     for ln, sg in S.items():
         for rn, (x, b, h, st, bk) in rules.items():
-            drawn = rn in ("hold a year, stop", "industry exit and buy-back, stop and return")
+            drawn = rn in ("hold a year, stop", "industry exit and buy-back, stop and return", "industry exit, never back", "strong industry at the buy, sold for good when it leaves")
             keys = [W.z] + [np.random.default_rng(k).random(W.C.shape).astype(np.float32) for k in range(5)]
-            run = [rotate(W.O, W.C, sg, key, W.last, W.g1, W.q, x, b, t0, W.T, 60, h, st, COST, bk) for key in (keys if drawn else keys[:1])]
+            run = [rotate(W.O, W.C, sg & B if rn.startswith("strong") else sg, key, W.last, W.g1, W.q, x, b, t0, W.T, 60, h, st, COST, bk) for key in (keys if drawn else keys[:1])]
             eq, ninv, gross, log = run[0]
             dr = [r[0] for r in run[1:]]
             for en, a, c in eras:
@@ -660,5 +661,91 @@ def now():
         print(k, len(js), "names in a year,", int(out.sum()), "with the industry out:", out.head(8).to_dict())
 
 
+@njit(cache=True)
+def follow(O, C, q, last, t0, jj, inn, H, cost):
+    """Each campaign on a given in/out schedule (campaigns x sessions, True = in the stock at that close), the money as in play(). -> value at the end, value against QQQ"""
+    n, cb = len(t0), 1 - cost / 1e4
+    R = np.zeros((n, 2))
+    for i in range(n):
+        j, e = jj[i], t0[i] + 1
+        v, ref, was = cb, O[e, j], True
+        for k in range(e + 1, e + H):
+            now = inn[i, k - e] and O[k, j] > 0 and last[j] + 5 >= k
+            if was and not now:
+                v, ref = v * O[k, j] / ref * cb, q[k - 1]
+            elif now and not was:
+                v, ref = v * q[k - 1] / ref * cb, O[k, j]
+            was = now
+        v = v * (C[e + H - 1, j] if was else q[e + H - 1]) / ref
+        R[i, 0], R[i, 1] = v - 1, v / (q[e + H - 1] / q[e - 1]) - 1
+    return R
+
+
+@njit(cache=True)
+def schedule(grs, last, t0, jj, H, x, back):
+    """In the stock or not at each close under "sell under x, buy back at x" (back=False: never)."""
+    S = np.ones((len(t0), H), np.bool_)
+    for i in range(len(t0)):
+        j, e, inn = jj[i], t0[i] + 1, True
+        for h in range(1, H):
+            g = grs[e + h - 1, j]
+            if inn and (g < x or e + h - 1 > last[j] + 5):
+                inn = False
+            elif not inn and back and g >= x and e + h - 1 <= last[j]:
+                inn = True
+            S[i, h] = inn
+    return S
+
+
+def blocks(year, gain, n=2000, seed=0):
+    """PURE. 95% range of the average gain when whole start years are redrawn, and how many years were ahead."""
+    g = [gain[year == y] for y in np.unique(year)]
+    tot, num, rng = np.array([x.sum() for x in g]), np.array([len(x) for x in g]), np.random.default_rng(seed)
+    ix = rng.integers(len(g), size=(n, len(g)))
+    return (*np.percentile(tot[ix].sum(1) / num[ix].sum(1), [2.5, 97.5]), int(sum(x.mean() > 0 for x in g)), len(g))
+
+
+def matched():
+    """The harder tests, asked for by the review: names split by whether the industry was in the top half on the first night; the rule against other campaigns' own in/out schedules (same list, era and start, so the same time out and trades);
+    and the range when whole years are redrawn."""
+    W, U, at, _ = ready()
+    grs, t, j = W.F("grs"), U.t.to_numpy(), U.j.to_numpy()
+    fol = lambda S, a, b: follow(W.O, W.C, W.q, W.last, a, b, S, H, COST)  # noqa: E731
+    S1, S0 = schedule(grs, W.last, t, j, H, .5, True), schedule(grs, W.last, t, j, H, .5, False)
+    hold, real, gone = fol(np.ones_like(S1), t, j), fol(S1, t, j), fol(S0, t, j)
+    strong, old, yr, rng, rows = grs[t, j] >= .5, t < W.t(SPLIT), W.dates.year.to_numpy()[t], np.random.default_rng(11), []
+    for ln, ix in at.items():
+        for start, zs in (("any", np.ones(len(t), bool)), ("strong", strong), ("weak", ~strong)):
+            for era, ze in (("all", np.ones(len(t), bool)), ("2003-14", old), ("2015-26", ~old)):
+                z = ix[(zs & ze)[ix]]
+                if len(z) < 60:
+                    continue
+                o = dict(list=ln, start=start, era=era, n=len(z), names=len(np.unique(j[z])), days=S1[z].sum(1).mean(), days_never=S0[z].sum(1).mean(), better=(real[z, 0] > hold[z, 0]).mean() * 100)
+                for nm, R in (("hold", hold), ("rule", real), ("never", gone)):
+                    o |= {f"{nm}_mean": R[z, 0].mean() * 100, f"{nm}_med_q": np.median(R[z, 1]) * 100, f"{nm}_mean_q": R[z, 1].mean() * 100}
+                lo, hi, up, ny = blocks(yr[z], real[z, 0] - hold[z, 0])
+                o |= dict(gain=o["rule_mean"] - o["hold_mean"], lo=lo * 100, hi=hi * 100, years=f"{up} of {ny}")
+                for nm, S, R in (("rule", S1, real), ("never", S0, gone)):
+                    P = np.array([(lambda r: (r[:, 0].mean(), np.median(r[:, 1])))(fol(S[rng.permutation(z)], t[z], j[z])) for _ in range(200)]) * 100
+                    o |= {f"{nm}_pl_mean": np.median(P[:, 0]), f"{nm}_pl_med_q": np.median(P[:, 1]), f"{nm}_beats_mean": int((R[z, 0].mean() * 100 > P[:, 0]).sum()), f"{nm}_beats_med": int((np.median(R[z, 1]) * 100 > P[:, 1]).sum())}
+                rows.append(o)
+    d = pd.DataFrame(rows)
+    d.round(2).to_csv(OUT / "reentry_matched.csv", index=False)
+    ys, out = np.unique(yr), []
+    for ln in ("early", "new", "second"):                   # held a year against QQQ: industry strong on the first night less weak, whole years redrawn
+        for era, ze in (("all", np.ones(len(t), bool)), ("2003-14", old), ("2015-26", ~old)):
+            z = at[ln][ze[at[ln]]]
+            f = np.array([[(yr[z] == y) & strong[z], (yr[z] == y) & ~strong[z]] for y in ys])
+            x, n = np.where(f, hold[z, 1], 0).sum(2), f.sum(2)
+            k = np.where(n.min(1) > 0)[0]
+            b = k[rng.integers(len(k), size=(2000, len(k)))]
+            g = x[b, 0].sum(1) / n[b, 0].sum(1) - x[b, 1].sum(1) / n[b, 1].sum(1)
+            a, w = hold[z, 1][strong[z]], hold[z, 1][~strong[z]]
+            out.append(dict(list=ln, era=era, strong=a.mean() * 100, weak=w.mean() * 100, strong_med=np.median(a) * 100, weak_med=np.median(w) * 100, lo=np.percentile(g, 2.5) * 100, hi=np.percentile(g, 97.5) * 100, years=f"{(x[k, 0] / n[k, 0] > x[k, 1] / n[k, 1]).sum()} of {len(k)}"))
+    pd.DataFrame(out).round(2).to_csv(OUT / "reentry_first_night.csv", index=False)
+    print(pd.DataFrame(out).round(1).to_string())
+    print(d.round(1).to_string())
+
+
 if __name__ == "__main__":
-    dict(accounts=accounts, checks=checks, now=now, transfer=transfer, grid=grid, industry=industry, sweep=sweep, pick=pick)[sys.argv[1]]()
+    dict(matched=matched, accounts=accounts, checks=checks, now=now, transfer=transfer, grid=grid, industry=industry, sweep=sweep, pick=pick)[sys.argv[1]]()
