@@ -1,6 +1,6 @@
 # Selling and buying back while you hold a leader (HOLD-REENTRY, 2026-12-27)
 
-**Let the stock's industry decide, first at the buy, then while you hold. Second-wave leaders bought while their industry was in the top half beat QQQ by 2.9% over the next year on average; bought in a weak industry they trailed by 6.5%. Selling when the industry drops out of the top half has added about 6 points a year since 2015, and nothing before. Buying the same stock back mostly doesn't pay, and buying back on its chart is worse than just holding.**
+**Let the stock's industry decide, first at the buy, then while you hold. Second-wave leaders bought while their industry was in the top half beat QQQ by 2.9% over the next year on average; bought in a weak industry they trailed by 6.5%. Selling when the industry drops out of the top half has added 2 to 9 points a year since 2015 depending on the list, and nothing before. Buying the same stock back mostly doesn't pay, and buying back on its chart is worse than just holding.**
 Every rule, cut and grid here is OURS (Claude's), not his.
 
 Asked by the owner on the "How to hold the early leaders" doc: *"What if we reenter? Allow reentries? Explore various exit and re-entry options? Have hundreds of features or combine with our other known performance boosters (maybe more regarding median path for position trading rather than R in swing trades, for example fitting this criteria might be the run it back second wave leaders, six point checklist, peers exhibiting strength, etc)"*
