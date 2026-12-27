@@ -23,7 +23,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "scripts")]
 EL = Path(os.environ.get("EL", "/tmp/el"))
 WINDOWS = {"pub": ("2016-12-21", "2026-12-18"), "early": ("2006-12-01", "2018-06-29"), "first": ("2001-01-02", "2008-06-30")}
-MCAP = 1e9
+MCAP = float(os.environ.get("MCAP_GATE", 1e9))   # dose curve (MCAP-FLOOR-DOSE): $1B/$2B/$5B/$10B dated gates
+STRICT = os.environ.get("MCAP_STRICT") == "1"    # strict: no $20M/day stand-in for a missing share count
 ALIASES = ROOT / "knowledge" / "dated_universe" / "aliases.json"
 LIQ_DV = 15e6           # the app's own $15M a day gate on the Top RS list
 BENCH = ("SPY", "QQQ", "IWM")
@@ -62,7 +63,7 @@ def panel(arm: str, window: str) -> dict:
     C = np.asarray(X["C"])
     dv = pd.DataFrame(C * np.nan_to_num(X["V"])).rolling(50, min_periods=20).mean().to_numpy()
     mcap = np.asarray(X["SHR"]) * C
-    uni = np.where(np.isfinite(mcap), mcap >= MCAP, dv >= 20e6) & np.isfinite(C)
+    uni = (np.isfinite(mcap) & (mcap >= MCAP) if STRICT else np.where(np.isfinite(mcap), mcap >= MCAP, dv >= 20e6)) & np.isfinite(C)
     base = tr.load_baskets()["industry"]
     finviz = {yahoo_symbol(t): g for g, v in base.items() for t in v}
     bench = np.isin(names, BENCH)
@@ -77,7 +78,8 @@ def panel(arm: str, window: str) -> dict:
     ind = yahoo_to_finviz(dict(zip(names, m["industry"])), finviz)
     j = np.where(keep)[0]
     cols, idx = [names[k] for k in j], dates[a:b]
-    F = {n: pd.DataFrame(np.asarray(X[k][:, j], dtype=np.float64), index=idx, columns=cols) for n, k in
+    dt = np.float32 if os.environ.get("PANEL_F32") == "1" else np.float64   # f32: half the RAM on small hosts (MCAP-FLOOR-DOSE)
+    F = {n: pd.DataFrame(np.asarray(X[k][:, j], dtype=dt), index=idx, columns=cols) for n, k in
          (("open", "O"), ("high", "H"), ("low", "L"), ("close", "C"), ("volume", "V"))}
     ix = {s: pd.DataFrame({n: np.asarray(X[k][:, names.index(s)], dtype=np.float64) for n, k in
                            (("open", "O"), ("high", "H"), ("low", "L"), ("close", "C"), ("volume", "V"))}, index=idx) for s in BENCH}

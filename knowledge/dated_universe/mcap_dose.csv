@@ -1,0 +1,53 @@
+gate,edge,r,n,win
+1b,checklist 5-6 of 6,0.43,3884,11.0
+1b,checklist 6 of 6,1.21,878,
+1b,QQQ pullback breaks,0.4,5478,
+1b,QQQ pullback undercuts,0.56,2176,
+1b,best box undercuts,1.45,403,
+1b,best box breaks,0.56,722,
+1b,"quiet rested, QQQ up",1.33,303,11.2
+1b,early leaders daylow stop,0.85,7998,17.0
+1b,early leaders prior-low stop,0.37,7997,20.7
+1b,reclaim off list,0.12,10531,
+1b,QQQ overbought breaks,-0.6,510,
+1b,moves on own breaks,-0.26,3303,
+1b,40% leaders linked breaks,0.37,4247,
+2b,checklist 5-6 of 6,0.46,3988,12.0
+2b,checklist 6 of 6,1.29,983,
+2b,QQQ pullback breaks,0.46,5555,
+2b,QQQ pullback undercuts,0.68,2199,
+2b,best box undercuts,1.66,475,
+2b,best box breaks,0.66,878,
+2b,"quiet rested, QQQ up",1.68,269,11.2
+2b,early leaders daylow stop,0.79,6091,16.7
+2b,early leaders prior-low stop,0.38,6091,20.7
+2b,reclaim off list,0.06,10607,
+2b,QQQ overbought breaks,-0.72,513,
+2b,moves on own breaks,-0.34,3240,
+2b,40% leaders linked breaks,0.39,4832,
+5b,checklist 5-6 of 6,0.59,3814,13.0
+5b,checklist 6 of 6,1.26,889,
+5b,QQQ pullback breaks,0.51,5909,
+5b,QQQ pullback undercuts,0.67,2225,
+5b,best box undercuts,1.61,681,
+5b,best box breaks,0.66,1298,
+5b,"quiet rested, QQQ up",2.38,193,14.0
+5b,early leaders daylow stop,0.61,2837,15.4
+5b,early leaders prior-low stop,0.18,2837,19.0
+5b,reclaim off list,0.05,10570,
+5b,QQQ overbought breaks,-0.43,535,
+5b,moves on own breaks,-0.42,2749,
+5b,40% leaders linked breaks,0.25,7692,
+10b,checklist 5-6 of 6,0.56,3337,13.0
+10b,checklist 6 of 6,1.32,737,
+10b,QQQ pullback breaks,0.66,5867,
+10b,QQQ pullback undercuts,0.89,2058,
+10b,best box undercuts,1.83,790,
+10b,best box breaks,0.86,1579,
+10b,"quiet rested, QQQ up",3.24,116,17.2
+10b,early leaders daylow stop,1.16,1373,16.0
+10b,early leaders prior-low stop,0.64,1373,18.5
+10b,reclaim off list,0.02,10053,
+10b,QQQ overbought breaks,-0.7,541,
+10b,moves on own breaks,-0.44,2526,
+10b,40% leaders linked breaks,0.36,9207,
