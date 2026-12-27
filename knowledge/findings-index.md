@@ -182,33 +182,33 @@ cat /tmp/bars10y/bars10y.tar.gz.part-* | tar xz -C /tmp` → `/tmp/bars10y/<TICK
 
 | Study (doc) | Finding | Result vs baseline | Reruns from the repo | In the app |
 |---|---|---|---|---|
-| TimesFM (`timesfm-2026-12.md`) | Scared-model q10 dose at leader-break U&R (7,224) | +0.71R most-pessimistic fifth → −0.03R most-loved; plain +0.28R | partly (scripts + run order in `scripts/timesfm/`; forecast caches regenerated on a Colab VM, not committed) | Not shown: sprint TIMESFM-CARD |
-| TimesFM | Fan width dose at leader entries | 0.08 → 0.64R, monotonic; width/ATR flat, corr 0.744 with ATR% | partly (as above) | Not shown: TIMESFM-CARD |
-| TimesFM | ATR%-series expansion forecast | top fifth +0.69R vs plain +0.28R; monthly realised-ATR dose monotonic 7/7 years | partly (as above) | Not shown: TIMESFM-CARD |
-| TimesFM | Greens × forecast two modes | 4 greens + agrees +1.22R (220); 3 greens + disagrees +0.83R (491; corrected 2026-12-27 audit, was +0.94R conflated with feature-stack slice) | partly (as above) | Not shown: TIMESFM-CARD |
-| TimesFM | Sign flips by setup | washouts pay pessimism, shallow tags pay agreement | partly (3 setup definitions ours) | Not shown: TIMESFM-CARD |
-| TimesFM | Day-3 re-forecast triage | dose 0.86 → 0.12R | partly (as above) | Not shown: sprint TIMESFM-DAY3 |
-| TimesFM | Mid-trade width at +2R/+5R | remaining R −0.92 → +1.49R / −3.36 → +1.17R | partly (remaining-R approx) | Not shown: sprint TIMESFM-MIDTRADE |
-| TimesFM | 291-feature market bottom/top | bottom SPY60 dose 2.3 → 5.1%; top inverse 5.2 → 1.1% | partly (feature formulas committed; panel regenerated on VM) | Not shown: sprint TIMESFM-MARKET-GATE |
-| TimesFM | Counterfactual SPY elasticity | dose to +1.10R top fifth (1,500) | partly (as above) | Not shown: TIMESFM-CARD |
-| TimesFM | Sizing tiers account sim | pessimism-tiered MAR 1.26–1.36 vs flat 0.25% 0.96 | partly (concurrency approx) | Not shown: sprint TIMESFM-SIZING |
-| TimesFM | Monthly ranking, pulled-back leaders, group RS, breadth200 | IC +0.0256 (incr +0.0199); leader top fifth +0.74%/20d; group IC +0.039; breadth200 beats AR(1) | partly (as above) | Not shown: TIMESFM-MARKET-GATE |
-| TimesFM | Tonight-card prototype 2026-12-18 | 275 candidates ranked (example only) | partly (card committed; nightly run not built) | Not shown: sprint TIMESFM-DAILY-RUN |
+| TimesFM (`timesfm-2026-12.md`) | Scared-model q10 dose at leader-break U&R (7,224) | +0.71R most-pessimistic fifth → −0.03R most-loved; plain +0.28R | yes (raw frozen on `research-data` `timesfm/round3/` + rounds 1–2; scripts `scripts/timesfm/`) | Not shown: sprint TIMESFM-CARD |
+| TimesFM | Fan width dose at leader entries | 0.08 → 0.64R, monotonic; width/ATR flat, corr 0.744 with ATR% | yes (as above) | Not shown: TIMESFM-CARD |
+| TimesFM | ATR%-series expansion forecast | top fifth +0.69R vs plain +0.28R; monthly realised-ATR dose monotonic 7/7 years | yes (as above) | Not shown: TIMESFM-CARD |
+| TimesFM | Greens × forecast two modes | 4 greens + agrees +1.22R (220); 3 greens + disagrees +0.83R (491; corrected 2026-12-27 audit, was +0.94R conflated with feature-stack slice) | yes (as above) | Not shown: TIMESFM-CARD |
+| TimesFM | Sign flips by setup | washouts pay pessimism, shallow tags pay agreement — fc20 read; q10 lean-scared everywhere (corrected 2026-12-27 deep-dive audit) | yes (raw frozen on `research-data` `timesfm/round3/`; 3 setup definitions ours) | Not shown: TIMESFM-CARD |
+| TimesFM | Day-3 re-forecast triage | dose 0.86 → 0.12R | yes (as above) | Not shown: sprint TIMESFM-DAY3 |
+| TimesFM | Mid-trade width at +2R/+5R | remaining R −0.92 → +1.49R / −3.36 → +1.17R | yes (raw frozen `timesfm/round3/`; remaining-R approx, exact in round 4) | Not shown: sprint TIMESFM-MIDTRADE |
+| TimesFM | 291-feature market bottom/top | bottom SPY60 dose 2.3 → 5.1%; top inverse 5.2 → 1.1% | yes (raw frozen on `research-data` `timesfm/round3/` + rounds 1–2; scripts `scripts/timesfm/`) | Not shown: sprint TIMESFM-MARKET-GATE |
+| TimesFM | Counterfactual SPY elasticity | dose to +1.10R top fifth (1,500) | yes (as above) | Not shown: TIMESFM-CARD |
+| TimesFM | Sizing tiers account sim | pessimism-tiered MAR 1.26–1.36 vs flat 0.25% 0.96 | yes (raw frozen on `research-data` `timesfm/round3/` + rounds 1–2; scripts `scripts/timesfm/`) | Not shown: sprint TIMESFM-SIZING |
+| TimesFM | Monthly ranking, pulled-back leaders, group RS, breadth200 | IC +0.0256 (incr +0.0199); leader top fifth +0.74%/20d; group IC +0.039; breadth200 beats AR(1) | yes (as above) | Not shown: TIMESFM-MARKET-GATE |
+| TimesFM | Tonight-card prototype 2026-12-18 | 275 candidates ranked (example only) | yes (raw frozen on `research-data` `timesfm/round3/` + rounds 1–2; scripts `scripts/timesfm/`) | Not shown: sprint TIMESFM-DAILY-RUN |
 
 ### Round 4 (`timesfm-round4-2026-12.md`, 2026-12-27)
 
 | Study (doc) | Finding | Result vs baseline | Reruns from the repo | In the app |
 |---|---|---|---|---|
-| TimesFM round 4 | Mid-trade width at +5R/+2R, exact remaining R | +5R dose −3.76 → +0.22R monotonic (891, shuffle 0.0); +2R −1.01 → +0.69R (1,641) | partly (scripts + run order; caches VM-regenerated) | Not shown: TIMESFM-MIDTRADE |
-| TimesFM round 4 | Entry pessimism, greens sign flip | 3 greens fc 1.03 → 0.24R; 4 greens −0.29 → +0.60R; leader15 fc Q1 0.44R vs plain 0.13R | partly (as above) | Not shown: TIMESFM-CARD |
-| TimesFM round 4 | Day-2/3 triage inside progress buckets | best day-3 bucket q10 5.17 → 1.63R, tail5 22% → 2.3% | partly | Not shown: TIMESFM-DAY3 |
-| TimesFM round 4 | Exits: 120d/chandelier vs 50SMA, 21EMA leak | 120d beats 50SMA 20/21 setups; 21EMA worst 19/21 | partly | Not shown: doc only |
-| TimesFM round 4 | 322-feature market gate + canary, through setups | bottom SPY60 2.4 → 4.9% monotonic; VIX sorts early3 PDH 0.50 → 1.53R monotonic; washout-on early +1.22R vs off +0.41R | partly (feature defs committed; panel VM-regenerated) | Not shown: TIMESFM-MARKET-GATE |
-| TimesFM round 4 | Chop-drift counterfactual | leader dose −0.16 → 0.65R monotonic (1,094); plain elasticity faded, reported | partly | Not shown: TIMESFM-CARD |
-| TimesFM round 4 | Width separation | early residualised +0.83/+0.73R; breakout residualised −0.32R (costume) | partly | Not shown: TIMESFM-CARD |
-| TimesFM round 4 | Channels: logRS alone vs stacks | logRS128 fc spread −0.90R beats stacks; stacks add width only | partly | Not shown: doc only |
-| TimesFM round 4 | Finding leaders early: width doublers, group width | early4 width double-rate 11.9% → 27.4% pre-RS90; group width beats slope-rank | partly | Not shown: TIMESFM-CARD |
-| TimesFM round 4 | Embeddings twins, sizing, tonight card, CPU | twins spread 0.65R (416); leader width-tier MAR 1.31 vs flat 1.05; 300-name card; CPU ~1–2 min/night extrapolated | partly (card + summary committed) | Not shown: TIMESFM-DAILY-RUN |
+| TimesFM round 4 | Mid-trade width at +5R/+2R, exact remaining R | +5R dose −3.76 → +0.22R monotonic (891, shuffle 0.0); +2R −1.01 → +0.69R (1,641) | yes (raw frozen on `research-data` `timesfm/round4/`; scripts `scripts/timesfm/round4/`) | Not shown: TIMESFM-MIDTRADE |
+| TimesFM round 4 | Entry pessimism, greens sign flip | 3 greens fc 1.03 → 0.24R; 4 greens −0.29 → +0.60R; leader15 fc Q1 0.44R vs plain 0.13R | yes (as above) | Not shown: TIMESFM-CARD |
+| TimesFM round 4 | Day-2/3 triage inside progress buckets | best day-3 bucket q10 5.17 → 1.63R, tail5 22% → 2.3% | yes (raw frozen `timesfm/round4/`) | Not shown: TIMESFM-DAY3 |
+| TimesFM round 4 | Exits: 120d/chandelier vs 50SMA, 21EMA leak | 120d beats 50SMA 20/21 setups; 21EMA worst 19/21 | yes (raw frozen `timesfm/round4/`) | Not shown: doc only |
+| TimesFM round 4 | 322-feature market gate + canary, through setups | bottom SPY60 2.4 → 4.9% monotonic; VIX sorts early3 PDH 0.50 → 1.53R monotonic; washout-on early +1.22R vs off +0.41R | yes (raw frozen `timesfm/round4/`) | Not shown: TIMESFM-MARKET-GATE |
+| TimesFM round 4 | Chop-drift counterfactual | leader dose −0.16 → 0.65R monotonic (1,094); plain elasticity faded, reported | yes (raw frozen `timesfm/round4/`) | Not shown: TIMESFM-CARD |
+| TimesFM round 4 | Width separation | early residualised +0.83/+0.73R; breakout residualised −0.32R (costume) | yes (raw frozen `timesfm/round4/`) | Not shown: TIMESFM-CARD |
+| TimesFM round 4 | Channels: logRS alone vs stacks | logRS128 fc spread −0.90R beats stacks; stacks add width only | yes (raw frozen `timesfm/round4/`) | Not shown: doc only |
+| TimesFM round 4 | Finding leaders early: width doublers, group width | early4 width double-rate 11.9% → 27.4% pre-RS90; group width beats slope-rank | yes (raw frozen `timesfm/round4/`) | Not shown: TIMESFM-CARD |
+| TimesFM round 4 | Embeddings twins, sizing, tonight card, CPU | twins spread 0.65R (416); leader width-tier MAR 1.31 vs flat 1.05; 300-name card; CPU ~1–2 min/night extrapolated | yes (raw frozen `timesfm/round4/`) | Not shown: TIMESFM-DAILY-RUN |
 
 ### Round 1 deep dive (`timesfm-round1-2026-12.md`, 2026-12-27)
 
@@ -223,6 +223,13 @@ cat /tmp/bars10y/bars10y.tar.gz.part-* | tar xz -C /tmp` → `/tmp/bars10y/<TICK
 |---|---|---|---|---|
 | TimesFM round 2 | Scared-model q10 + fan width + ATR ignition at leader entries | q10 0.71 → −0.03R; width 0.08 → 0.64R (width/ATR flat, partly vol costume); ATR-expansion top +0.69R, monthly 7/7 years | yes (raw tables frozen on `research-data` `timesfm/round2/`, sha256 manifest; scripts `scripts/timesfm/round2/`) | Not shown: TIMESFM-CARD |
 | TimesFM round 2 | Greens × forecast modes + group rotation | 4g+loved +1.22R (220); 3g+hated +0.83R (491, corrected); group IC +0.039 vs trailing −0.059 | yes (as above) | Not shown: TIMESFM-CARD |
+
+### Round 3 deep dive (`timesfm-round3-2026-12.md`, 2026-12-27) + round-4 raw freeze
+
+| Study | Finding | Headline | Rerunnable? | Shown / sprint |
+|---|---|---|---|---|
+| TimesFM round 3 | Decision alpha: sign flips (fc), day-3 triage, mid-trade width, elasticity, gate, sizing | leader q10 0.71 → −0.03R; day-3 0.86R; +2R width remaining −0.92 → +1.49R; elasticity top +1.10R; bottom SPY60 2.3 → 5.1%; tiered MAR 1.26–1.36 (full-sample ranks, corrected disclosure) | yes (raw tables frozen on `research-data` `timesfm/round3/`, 26 files 56,527,859 bytes, sha256 manifest; scripts `scripts/timesfm/round3/`) | Not shown: TIMESFM-CARD/DAY3/MIDTRADE/MARKET-GATE/SIZING |
+| TimesFM round 4 | Raw-results persistence freeze (audit completion, no new deep dive) | 47 files, 116,034,381 bytes frozen byte-exact incl. `ROUND4_DEEP_DIVE.md` | yes (`research-data` `timesfm/round4/`, sha256 manifest) | Not shown: as round-4 rows above |
 
 ## Studies outside `knowledge/` before this audit
 

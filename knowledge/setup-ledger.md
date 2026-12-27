@@ -315,19 +315,19 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 281 | Early leaders (row 263's list) on $1B+ names as they were, 2003–26 | next prior-day-high break within 20 sessions | none | none (stop 0.1 ATR under the entry day's low) | close < 50SMA | any | 10,313 | +0.66 (rest +0.41; 2018–26 +0.80 vs +0.34) | 16 | 9.96 | −1.16 | 3.9% | −0.01 / +0.80 (2003–17 / 2018–26) | [eh] |
 | 282 | same | same | none | prior-day-low stop | close < 50SMA | any | 10,313 | +0.26 (rest +0.07; 2018–26 +0.33 vs +0.01) | 20 | 5.67 | −1.12 | 2.6% | −0.10 / +0.33 | [eh] |
 | 283 | Leader 15% break, first U&R entry within 40d, liquid $20M+/day (TimesFM port of leader greens) | U&R prior low, close-bought | rating was ≥ 90 in prior 126d | none (stop entry low − 0.1 ATR) | close < 50SMA | any | 7,224 | +0.28 | 34 | | | 3.3% (5R+) | | [tf] |
-| 284 | same, TimesFM q10 most-pessimistic fifth at entry | same | same | same | same | any | ~1,445 | +0.71 (dose 0.71/0.36/0.28/0.11/−0.03) | 26 | | | | strong 2020–22, flat 2023–26 | [tf] |
-| 285 | same, TimesFM q10 most-loved fifth | same | same | same | same | any | ~1,445 | −0.03 | 35 | | | | | [tf] |
+| 284 | same, TimesFM q10 most-pessimistic fifth at entry | same | same | same | same | any | 1,346 | +0.71 (dose 0.71/0.36/0.28/0.11/−0.03; forecasts n=6,730) | 24 | | | | strong 2020–22, flat 2023–26 | [tf] |
+| 285 | same, TimesFM q10 most-loved fifth | same | same | same | same | any | 1,346 | −0.03 | 38 | | | | | [tf] |
 | 286 | same, widest forecast fan (q90−q10) fifth | same | same | same | same | any | 1,346 | +0.64 (dose 0.08→0.64 monotonic) | | | | 5.4% (5R+) | 5/8 years same sign | [tf] |
 | 287 | same, narrowest fan fifth | same | same | same | same | any | 1,346 | +0.08 | | | | 2.7% (5R+) | | [tf] |
-| 288 | same, top ATR%-expansion forecast fifth | same | same | same | same | any | ~1,445 | +0.69 | | | | | | [tf] |
+| 288 | same, top ATR%-expansion forecast fifth | same | same | same | same | any | 1,346 | +0.69 | | | | | | [tf] |
 | 289 | same, 4 green flags + TimesFM top fifth | same | same | same | same | any | 220 | +1.22 | | | | | | [tf] |
 | 290 | same, 3 green flags + TimesFM bottom fifth | same | same | same | same | any | 491 | +0.83 (corrected 2026-12-27; was +0.94, feature-stack slice) | | | | | | [tf] |
-| 291 | same entries, day-3 re-forecast most-pessimistic fifth | same (read at day+3) | same | same | same | any | ~1,445 | +0.86 (dose 0.86/0.29/0.05/0.06/0.12) | | | | | | [tf] |
+| 291 | same entries, day-3 re-forecast most-pessimistic fifth | same (read at day+3) | same | same | same | any | 1,443 | +0.86 (dose 0.86/0.29/0.05/0.06/0.12; day-3 n=7,211) | | | | | | [tf] |
 | 292 | same, counterfactual SPY elasticity top fifth | same | same | same | same | any | 300 | +1.10 (of 1,500 subset) | | | | | | [tf] |
-| 293 | RS ≥ 80, 21EMA U&R (ours) | low < EMA21[t−1], close > EMA21 | rating ≥ 80 | none (stop entry low − 0.1 ATR) | close < 50SMA | any | 9,000 | +0.24 (TF agreement dose 0.02→0.39) | 20 | | | 5.3% (5R+) | | [tf] |
-| 294 | RS ≥ 80, 52-week breakout (ours) | close > 252d high | rating ≥ 80 | same | same | any | 9,000 | +0.21 (TF pessimism dose 0.46→0.09) | 20 | | | 5.9% (5R+) | | [tf] |
-| 295 | RS ≥ 80, 21EMA MA-tag (ours) | \|low−EMA21\| ≤ 0.25 ATR, close > EMA21 | rating ≥ 80 | same | same | any | 9,000 | +0.29 (TF agreement dose 0.33→0.56) | 14 | | | 6.0% (5R+) | | [tf] |
-| 296 | Rested-leg proxy (ours, not repo-exact) | close > EMA21 > SMA50, quiet 20d | rating ≥ 90 | same | same | any | 4,956 | +0.31 (TF pessimism dose 0.55→0.07) | 13 | | | 5.9% (5R+) | | [tf] |
+| 293 | RS ≥ 80, 21EMA U&R (ours) | low < EMA21[t−1], close > EMA21 | rating ≥ 80 | none (stop entry low − 0.1 ATR) | close < 50SMA | any | 9,000 | +0.24 (TF fc agreement dose 0.02→0.39; q10 no sorting) | 20 | | | 5.3% (5R+) | | [tf] |
+| 294 | RS ≥ 80, 52-week breakout (ours) | close > 252d high | rating ≥ 80 | same | same | any | 9,000 | +0.21 (TF fc pessimism dose 0.46→0.09) | 20 | | | 5.9% (5R+) | | [tf] |
+| 295 | RS ≥ 80, 21EMA MA-tag (ours) | \|low−EMA21\| ≤ 0.25 ATR, close > EMA21 | rating ≥ 80 | same | same | any | 9,000 | +0.29 (TF fc agreement dose 0.33→0.56; q10 scared still best 0.61) | 14 | | | 6.0% (5R+) | | [tf] |
+| 296 | Rested-leg proxy (ours, not repo-exact) | close > EMA21 > SMA50, quiet 20d | rating ≥ 90 | same | same | any | 4,956 | +0.31 (TF fc pessimism dose 0.55→0.07) | 13 | | | 5.9% (5R+) | | [tf] |
 | 297 | Early leaders, monthly top 30 by rating rise | list entry (130d room) | rating 80–97 rising, peer ≥ 75 | same | same | any | 2,272 | +0.71 (ATR-fan width top fifth +1.72) | 16 | | | 8.1% (5R+) | | [tf] |
 | 298 | Leader15 E6 PDH, repo-exact (TimesFM round 4) | prior-day-high break | leader greens list | none (stop entry low − 0.1 ATR) | close < 50SMA | any | 4,377 | +0.45 | 34 | 3.00 | −0.88 | 3.9% (5R+) | 9/9 years | [tf4] |
 | 299 | Leader15 E5 U&R, TF fc most-pessimistic fifth | U&R prior low | same | same | same | any | ~817 | +0.44 (dose 0.44/0.07/0.06/0.09/0.07; plain +0.13) | | | | 4.5% (5R+) | | [tf4] |

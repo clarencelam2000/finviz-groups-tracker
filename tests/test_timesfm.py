@@ -101,3 +101,19 @@ def test_round2_deep_dive_and_manifest():
     assert "+0.828R" in text  # corrected 3-greens slice, was +0.94R
     manifest = (RES / "sha256_round2.txt").read_text()
     assert manifest.count("\n") >= 28
+
+
+def test_round3_deep_dive_and_manifests():
+    doc = ROOT / "knowledge" / "timesfm-round3-2026-12.md"
+    assert doc.exists()
+    text = doc.read_text()
+    assert len(text.split()) >= 15000  # super-detailed vs 3,077-word README
+    # setups_with_forecasts.csv.gz frozen on research-data timesfm/round3/
+    assert "9165f9a92853f9f3af977b222314a7bbcd710ca8b55eba93c74a42c6b92c120c" in text
+    assert "full-sample dose ranks" in text  # sizing correction disclosed
+    manifest3 = (RES / "sha256_round3.txt").read_text()
+    assert manifest3.count("\n") >= 27
+    manifest4 = (RES / "sha256_round4.txt").read_text()
+    assert manifest4.count("\n") >= 47
+    # setups_with_forecasts4.csv.gz frozen on research-data timesfm/round4/
+    assert "3308e2cfcbafa70ede96907015b5bca8f06574f859adbb2bd957db3c0b103069" in manifest4
