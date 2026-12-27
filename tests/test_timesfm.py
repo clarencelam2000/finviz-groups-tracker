@@ -80,3 +80,13 @@ def test_round4_summary_and_doses():
         "knowledge/timesfm/feature_defs_round4.json",
     ]:
         assert (ROOT / rel).exists(), rel
+
+
+def test_round1_deep_dive_and_manifest():
+    doc = ROOT / "knowledge" / "timesfm-round1-2026-12.md"
+    assert doc.exists()
+    text = doc.read_text()
+    assert len(text.split()) >= 10000  # >=10x the 1,005-word original
+    assert "85c7bee2a91ad2ff92958f9e8dba6eb7c3ce75ee3f4caed0d0432704a69540a5" in text
+    manifest = (RES / "sha256_round1.txt").read_text()
+    assert manifest.count("\n") >= 23
