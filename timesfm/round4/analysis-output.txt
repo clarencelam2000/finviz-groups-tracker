@@ -1,0 +1,376 @@
+/home/hatch/workspace/finance/timesfm-pilot/round4/analyze_round4.py:50: FutureWarning: The behavior of array concatenation with empty entries is deprecated. In a future version, this will no longer exclude empty items when determining the result dtype. To retain the old behavior, exclude the empty entries before the concat operation.
+  P=pd.DataFrame(piv); s=s.join(P,on="sid")
+{
+ "setup_plain": {
+  "breakout52": {
+   "n": 5000,
+   "mean": 0.336,
+   "median": -1.034,
+   "win": 0.203,
+   "tail5": 0.064,
+   "tail10": 0.028,
+   "avg_win": 5.625,
+   "avg_loss": -1.011,
+   "p10": -1.073,
+   "p90": 2.815,
+   "max": 119.53,
+   "halves": [
+    0.281,
+    0.366
+   ],
+   "years_pos": 6,
+   "years_n": 8
+  },
+  "early3.0_pdh": {
+   "n": 4000,
+   "mean": 0.779,
+   "median": -1.052,
+   "win": 0.194,
+   "tail5": 0.074,
+   "tail10": 0.043,
+   "avg_win": 8.27,
+   "avg_loss": -1.025,
+   "p10": -1.128,
+   "p90": 2.844,
+   "max": 210.17,
+   "halves": [
+    0.998,
+    0.585
+   ],
+   "years_pos": 6,
+   "years_n": 7
+  },
+  "early4.0_pdh": {
+   "n": 3552,
+   "mean": 0.922,
+   "median": -1.054,
+   "win": 0.186,
+   "tail5": 0.088,
+   "tail10": 0.051,
+   "avg_win": 9.544,
+   "avg_loss": -1.045,
+   "p10": -1.13,
+   "p90": 3.63,
+   "max": 174.53,
+   "halves": [
+    1.171,
+    0.715
+   ],
+   "years_pos": 5,
+   "years_n": 7
+  },
+  "early5.0_close": {
+   "n": 903,
+   "mean": 0.278,
+   "median": -1.063,
+   "win": 0.147,
+   "tail5": 0.058,
+   "tail10": 0.039,
+   "avg_win": 8.1,
+   "avg_loss": -1.073,
+   "p10": -1.189,
+   "p90": 1.259,
+   "max": 103.08,
+   "halves": [
+    0.218,
+    0.314
+   ],
+   "years_pos": 4,
+   "years_n": 7
+  },
+  "early5.0_pdh": {
+   "n": 903,
+   "mean": 0.623,
+   "median": -1.054,
+   "win": 0.158,
+   "tail5": 0.068,
+   "tail10": 0.04,
+   "avg_win": 9.492,
+   "avg_loss": -1.046,
+   "p10": -1.122,
+   "p90": 2.031,
+   "max": 111.48,
+   "halves": [
+    0.964,
+    0.419
+   ],
+   "years_pos": 5,
+   "years_n": 7
+  },
+  "early5.0_urc": {
+   "n": 901,
+   "mean": 0.552,
+   "median": -1.054,
+   "win": 0.168,
+   "tail5": 0.057,
+   "tail10": 0.026,
+   "avg_win": 8.32,
+   "avg_loss": -1.012,
+   "p10": -1.121,
+   "p90": 1.877,
+   "max": 122.29,
+   "halves": [
+    0.649,
+    0.495
+   ],
+   "years_pos": 4,
+   "years_n": 7
+  },
+  "early6.0_close": {
+   "n": 122,
+   "mean": 0.773,
+   "median": -1.052,
+   "win": 0.221,
+   "tail5": 0.074,
+   "tail10": 0.049,
+   "avg_win": 7.167,
+   "avg_loss": -1.044,
+   "p10": -1.147,
+   "p90": 3.079,
+   "max": 35.55,
+   "halves": [
+    0.406,
+    0.94
+   ],
+   "years_pos": 2,
+   "years_n": 2
+  },
+  "early6.0_pdh": {
+   "n": 122,
+   "mean": 1.845,
+   "median": -1.057,
+   "win": 0.164,
+   "tail5": 0.107,
+   "tail10": 0.074,
+   "avg_win": 16.627,
+   "avg_loss": -1.054,
+   "p10": -1.132,
+   "p90": 6.975,
+   "max": 72.06,
+   "halves": [
+    2.552,
+    1.524
+   ],
+   "years_pos": 1,
+   "years_n": 2
+  },
+  "early6.0_urc": {
+   "n": 122,
+   "mean": 0.233,
+   "median": -1.051,
+   "win": 0.164,
+   "tail5": 0.066,
+   "tail10": 0.033,
+   "avg_win": 6.55,
+   "avg_loss": -1.005,
+   "p10": -1.123,
+   "p90": 1.636,
+   "max": 38.63,
+   "halves": [
+    0.25,
+    0.226
+   ],
+   "years_pos": 0,
+   "years_n": 2
+  },
+  "ema21_ur": {
+   "n": 5000,
+   "mean": 0.248,
+   "median": -1.048,
+   "win": 0.199,
+   "tail5": 0.054,
+   "tail10": 0.029,
+   "avg_win": 5.291,
+   "avg_loss": -1.003,
+   "p10": -1.123,
+   "p90": 1.905,
+   "max": 182.9,
+   "halves": [
+    0.739,
+    0.005
+   ],
+   "years_pos": 6,
+   "years_n": 8
+  },
+  "leader10_e5ur": {
+   "n": 5096,
+   "mean": 0.145,
+   "median": -1.029,
+   "win": 0.309,
+   "tail5": 0.035,
+   "tail10": 0.018,
+   "avg_win": 2.5,
+   "avg_loss": -0.909,
+   "p10": -1.118,
+   "p90": 1.44,
+   "max": 89.33,
+   "halves": [
+    0.332,
+    0.03
+   ],
+   "years_pos": 5,
+   "years_n": 9
+  },
+  "leader10_e6pdh": {
+   "n": 5099,
+   "mean": 0.432,
+   "median": -1.04,
+   "win": 0.282,
+   "tail5": 0.045,
+   "tail10": 0.022,
+   "avg_win": 3.939,
+   "avg_loss": -0.945,
+   "p10": -1.114,
+   "p90": 1.854,
+   "max": 150.61,
+   "halves": [
+    0.681,
+    0.28
+   ],
+   "years_pos": 7,
+   "years_n": 9
+  },
+  "leader15_e5ur": {
+   "n": 4374,
+   "mean": 0.134,
+   "median": -0.432,
+   "win": 0.365,
+   "tail5": 0.021,
+   "tail10": 0.011,
+   "avg_win": 1.832,
+   "avg_loss": -0.84,
+   "p10": -1.114,
+   "p90": 1.28,
+   "max": 110.57,
+   "halves": [
+    0.215,
+    0.086
+   ],
+   "years_pos": 7,
+   "years_n": 9
+  },
+  "leader15_e6pdh": {
+   "n": 4377,
+   "mean": 0.451,
+   "median": -0.645,
+   "win": 0.344,
+   "tail5": 0.039,
+   "tail10": 0.019,
+   "avg_win": 2.996,
+   "avg_loss": -0.883,
+   "p10": -1.106,
+   "p90": 2.016,
+   "max": 169.85,
+   "halves": [
+    0.357,
+    0.507
+   ],
+   "years_pos": 9,
+   "years_n": 9
+  },
+  "leader20_e5ur": {
+   "n": 3667,
+   "mean": -0.026,
+   "median": -0.371,
+   "win": 0.373,
+   "tail5": 0.014,
+   "tail10": 0.005,
+   "avg_win": 1.296,
+   "avg_loss": -0.811,
+   "p10": -1.109,
+   "p90": 1.146,
+   "max": 53.91,
+   "halves": [
+    0.017,
+    -0.051
+   ],
+   "years_pos": 4,
+   "years_n": 9
+  },
+  "leader20_e6pdh": {
+   "n": 3669,
+   "mean": 0.256,
+   "median": -0.455,
+   "win": 0.372,
+   "tail5": 0.028,
+   "tail10": 0.01,
+   "avg_win": 2.135,
+   "avg_loss": -0.855,
+   "p10": -1.098,
+   "p90": 1.8,
+   "max": 123.63,
+   "halves": [
+    0.301,
+    0.231
+   ],
+   "years_pos": 8,
+   "years_n": 9
+  },
+  "ma_tag21": {
+   "n": 5000,
+   "mean": 0.328,
+   "median": -1.063,
+   "win": 0.144,
+   "tail5": 0.061,
+   "tail10": 0.034,
+   "avg_win": 8.672,
+   "avg_loss": -1.078,
+   "p10": -1.178,
+   "p90": 2.051,
+   "max": 165.96,
+   "halves": [
+    0.603,
+    0.182
+   ],
+   "years_pos": 5,
+   "years_n": 8
+  },
+  "pdh_rs90": {
+   "n": 4000,
+   "mean": 0.279,
+   "median": -1.045,
+   "win": 0.186,
+   "tail5": 0.05,
+   "tail10": 0.026,
+   "avg_win": 5.951,
+   "avg_loss": -1.017,
+   "p10": -1.15,
+   "p90": 1.624,
+   "max": 112.42,
+   "halves": [
+    0.179,
+    0.33
+   ],
+   "years_pos": 5,
+   "years_n": 8
+  },
+  "rested_open": {
+   "n": 465,
+   "mean": 1.287,
+   "median": -1.061,
+   "win": 0.183,
+   "tail5": 0.067,
+   "tail10": 0.043,
+   "avg_win": 12.231,
+   "avg_loss": -1.161,
+   "p10": -1.198,
+   "p90": 2.713,
+   "max": 366.59,
+   "halves": [
+    2.909,
+    0.254
+   ],
+   "years_pos": 3,
+   "years_n": 7
+  },
+  "rested_pdh": {
+   "n": 498,
+   "mean": 0.578,
+   "median": -1.036,
+   "win": 0.227,
+   "tail5": 0.068,
+   "tail10": 0.034,
+   "avg_win": 5.851,
+   "avg_loss": -
+keys ['setup_plain', 'setup_exits', 'setup_reads', 'harness', 'sign_by_depth', 'greens_x_tf', 'heavy_vol_break', 'day23', 'midtrade', 'width_separation', 'counterfactual', 'channels', 'bottom_score', 'top_score', 'canary_score', 'market_through', 'washout_early', 'market_tf', 'market_feature_count', 'market_features_top_spy60', 'early_pool_plain', 'early_emergence_tf', 'early_implied_cross', 'group_emergence', 'surprise', 'embeddings', 'hourly_earn_fund', 'sizing', 'tonight_top', 'tonight_n', 'examples']
+chart saved

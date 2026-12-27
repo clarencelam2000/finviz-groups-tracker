@@ -1,0 +1,162 @@
+{
+ "forecaster_attrs": [
+  "config",
+  "device",
+  "from_pretrained",
+  "global_context",
+  "model",
+  "predict",
+  "predict_batch"
+ ],
+ "inner_type": "TimesFM3Torch",
+ "inner_children": [
+  "pre_transformer_resblock",
+  "transformer_stack",
+  "output_head"
+ ],
+ "param_count": 330710976,
+ "param_shapes_top": [
+  [
+   "pre_transformer_resblock.hidden_layer.weight",
+   [
+    1280,
+    192
+   ]
+  ],
+  [
+   "pre_transformer_resblock.output_layer.weight",
+   [
+    1280,
+    1280
+   ]
+  ],
+  [
+   "pre_transformer_resblock.residual_layer.weight",
+   [
+    1280,
+    192
+   ]
+  ],
+  [
+   "transformer_stack.layers.0.pre_seq_attn_ln.weight",
+   [
+    1280
+   ]
+  ],
+  [
+   "transformer_stack.layers.0.post_seq_attn_ln.weight",
+   [
+    1280
+   ]
+  ],
+  [
+   "transformer_stack.layers.0.seq_attn.query_proj.weight",
+   [
+    1280,
+    1280
+   ]
+  ],
+  [
+   "transformer_stack.layers.0.seq_attn.key_proj.weight",
+   [
+    1280,
+    1280
+   ]
+  ],
+  [
+   "transformer_stack.layers.0.seq_attn.value_proj.weight",
+   [
+    1280,
+    1280
+   ]
+  ],
+  [
+   "transformer_stack.layers.0.seq_attn.out_proj.weight",
+   [
+    1280,
+    1280
+   ]
+  ],
+  [
+   "transformer_stack.layers.0.seq_attn.query_ln.weight",
+   [
+    80
+   ]
+  ],
+  [
+   "transformer_stack.layers.0.seq_attn.key_ln.weight",
+   [
+    80
+   ]
+  ],
+  [
+   "transformer_stack.layers.0.seq_attn.per_dim_scale.per_dim_scale",
+   [
+    80
+   ]
+  ],
+  [
+   "transformer_stack.layers.0.pre_var_attn_ln.weight",
+   [
+    1280
+   ]
+  ],
+  [
+   "transformer_stack.layers.0.post_var_attn_ln.weight",
+   [
+    1280
+   ]
+  ],
+  [
+   "transformer_stack.layers.0.var_attn.query_proj.weight",
+   [
+    1280,
+    1280
+   ]
+  ]
+ ],
+ "hook_candidates": [
+  "transformer_stack.layers.19.seq_attn.value_proj",
+  "transformer_stack.layers.19.seq_attn.out_proj",
+  "transformer_stack.layers.19.seq_attn.query_ln",
+  "transformer_stack.layers.19.seq_attn.key_ln",
+  "transformer_stack.layers.19.seq_attn.rotary_position_embedding",
+  "transformer_stack.layers.19.seq_attn.per_dim_scale",
+  "transformer_stack.layers.19.pre_var_attn_ln",
+  "transformer_stack.layers.19.post_var_attn_ln",
+  "transformer_stack.layers.19.var_attn",
+  "transformer_stack.layers.19.var_attn.query_proj",
+  "transformer_stack.layers.19.var_attn.key_proj",
+  "transformer_stack.layers.19.var_attn.value_proj",
+  "transformer_stack.layers.19.var_attn.out_proj",
+  "transformer_stack.layers.19.var_attn.query_ln",
+  "transformer_stack.layers.19.var_attn.key_ln",
+  "transformer_stack.layers.19.var_attn.per_dim_scale",
+  "transformer_stack.layers.19.pre_ff_ln",
+  "transformer_stack.layers.19.post_ff_ln",
+  "transformer_stack.layers.19.ff0",
+  "transformer_stack.layers.19.ff1"
+ ],
+ "emb_hook_used": [
+  "transformer_stack.layers.19.ff0",
+  "transformer_stack.layers.19.ff1",
+  "transformer_stack.layers.19.post_ff_ln"
+ ],
+ "emb_shape": [
+  524,
+  12800
+ ],
+ "emb_var_explained32": 0.8312135934829712,
+ "emb_log": "ok shape (524, 12800) var32 0.831",
+ "cf_log": [
+  "calm n=2548",
+  "up5 n=2548",
+  "down10 n=2548",
+  "meltup10 n=2548",
+  "grind_down n=2548",
+  "v_recovery n=2548",
+  "chop n=2548"
+ ],
+ "peft_available": true,
+ "torch_version": "2.14.1+cu130"
+}

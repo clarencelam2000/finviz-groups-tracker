@@ -1,0 +1,588 @@
+
+[colab] A new version of Colab CLI is available: 0.8.1 (current: 0.8.0)
+[colab] Run 'colab update' to update.
+[colab] To silence this check, set "enable_update_check": false in ~/.config/colab-cli/settings.json
+
++ mkdir -p /content/bars10y && cd /content/bars10y && curl -sL -O https://raw.githubusercontent.com/clarencelam2000/finviz-groups-tracker/research-data/bars10y/SH rc 0
+ec1899815b86f5d5cc82d15ee8c449d50d30692cbdc25cd5e3c851319ff684e8  bars10y.tar.gz (joined)
+6c18f3b537c3f6e1a482a71ac2fbf132029052559225d87f585ed8e819a63a5a  bars10y.tar.gz.part-00
+c9344cf2550ec5dfbe627b3c2117322bb86dd633dea2dced670839c09a43e7ea  bars10y.tar.gz.part-01
+545e58218f4eaf8bd57ad668236d77beee7ddd473f164c415302f7f2f95042f4  bars10y.tar.gz.part-02
+6c18f3b537c3f6e1a482a71ac2fbf132029052559225d87f585ed8e819a63a5a  bars10y.tar.gz.part-00
+c9344cf2550ec5dfbe627b3c2117322bb86dd633dea2dced670839c09a43e7ea  bars10y.tar.gz.part-01
+545e58218f4eaf8bd57ad668236d77beee7ddd473f164c415302f7f2f95042f4  bars10y.tar.gz.part-02
+ec1899815b86f5d5cc82d15ee8c449d50d30692cbdc25cd5e3c851319ff684e8  bars10y.tar.gz
+2308
+
+
+industries 144 mapped 2084
+universe (2192, 2514) 2016-12-19 2026-12-18
+/tmp/ipykernel_9036/328162769.py:92: RuntimeWarning: All-NaN slice encountered
+  med=np.nanmedian(rs_rating[ix],axis=0)
+/tmp/ipykernel_9036/328162769.py:118: RuntimeWarning: All-NaN slice encountered
+  med=np.nanmedian(rets[ix],axis=0); grp_idx[name]=np.nancumsum(np.nan_to_num(med))
+base arrays 34.9 groups 121
++ pip install -q yfinance 'timesfm[torch]' 2>&1 | tail -2 rc 0
+
+
+yf ^VIX finite 2514
+yf ^VIX3M finite 2514
+yf QQQ finite 2514
+yf TQQQ finite 2514
+yf HYG finite 2514
+yf LQD finite 2514
+yf TLT finite 2514
+yf IEF finite 2514
+yf UUP finite 2514
+yf GLD finite 2514
+yf IWM finite 2514
+yf DIA finite 2514
+yf ^TNX finite 2514
+yf ^IRX finite 2514
+yf SQQQ finite 2514
+yf SPXL finite 2514
+yf ^VIX9D finite 2514
+yf ^VVIX finite 2506
+yf ^SKEW finite 2461
+yf RSP finite 2514
+yf SMH finite 2514
+yf ARKK finite 2514
+yf FFTY finite 2514
+yf KRE finite 2514
+yf XLY finite 2514
+yf XLP finite 2514
+yf XLK finite 2514
+yf XLU finite 2514
+yf XBI finite 2514
+yf SOXL finite 2514
+yf CPER finite 2514
+yf BTC-USD finite 2514
+/usr/local/lib/python3.13/dist-packages/numpy/lib/_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+/usr/local/lib/python3.13/dist-packages/numpy/lib/_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:251: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  for kk,v in F.items(): mkt[kk]=v
+/tmp/ipykernel_9036/328162769.py:253: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  mkt[f"fwd_spy{h}"]=np.roll(np.log(spy_c),-h)-np.log(spy_c)
+/tmp/ipykernel_9036/328162769.py:254: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  mkt[f"fwd_qqq{h}"]=np.roll(np.log(qqq_c),-h)-np.log(qqq_c)
+/tmp/ipykernel_9036/328162769.py:253: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  mkt[f"fwd_spy{h}"]=np.roll(np.log(spy_c),-h)-np.log(spy_c)
+/tmp/ipykernel_9036/328162769.py:254: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  mkt[f"fwd_qqq{h}"]=np.roll(np.log(qqq_c),-h)-np.log(qqq_c)
+/tmp/ipykernel_9036/328162769.py:253: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  mkt[f"fwd_spy{h}"]=np.roll(np.log(spy_c),-h)-np.log(spy_c)
+/tmp/ipykernel_9036/328162769.py:254: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  mkt[f"fwd_qqq{h}"]=np.roll(np.log(qqq_c),-h)-np.log(qqq_c)
+/tmp/ipykernel_9036/328162769.py:253: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  mkt[f"fwd_spy{h}"]=np.roll(np.log(spy_c),-h)-np.log(spy_c)
+/tmp/ipykernel_9036/328162769.py:254: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  mkt[f"fwd_qqq{h}"]=np.roll(np.log(qqq_c),-h)-np.log(qqq_c)
+/tmp/ipykernel_9036/328162769.py:253: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  mkt[f"fwd_spy{h}"]=np.roll(np.log(spy_c),-h)-np.log(spy_c)
+/tmp/ipykernel_9036/328162769.py:254: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  mkt[f"fwd_qqq{h}"]=np.roll(np.log(qqq_c),-h)-np.log(qqq_c)
+market features 322
+leader depth 0.1 10195
+leader depth 0.15 8751
+leader depth 0.2 7336
+ema21_ur 5000
+breakout52 5000
+ma_tag21 5000
+pdh_rs90 4000
+rested labels 498
+early pool rows pts>=3 20687 pts>=5 1025 pts4 3552
+early pool saved 20687
+group rows 9317
+setup rows 57364 {'leader10_e6pdh': 5099, 'leader10_e5ur': 5096, 'ma_tag21': 5000, 'breakout52': 5000, 'ema21_ur': 5000, 'leader15_e6pdh': 4377, 'leader15_e5ur': 4374, 'early3.0_pdh': 4000, 'pdh_rs90': 4000, 'leader20_e6pdh': 3669, 'leader20_e5ur': 3667, 'early4.0_pdh': 3552, 'early5.0_pdh': 903, 'early5.0_close': 903, 'early5.0_urc': 901, 'rested_pdh': 498, 'rested_uar': 494, 'rested_open': 465, 'early6.0_close': 122, 'early6.0_pdh': 122, 'early6.0_urc': 122}
+entry jobs 72989
+after d23 jobs 91214
+after mid jobs 101460
+after channel jobs 115557
+after early emergence jobs 130015 sel 4974
+after group jobs 148649
+after market jobs 154041
+surprise rows 5850 jobs 171591
+tonight 300 total jobs 172487
+/usr/local/lib/python3.13/dist-packages/huggingface_hub/utils/_auth.py:138: UserWarning: 
+Error while fetching `HF_TOKEN` secret value from your vault: 'Requesting secret HF_TOKEN timed out. Secrets can only be fetched when running from the Colab UI.'.
+  warnings.warn(f"\nError while fetching `HF_TOKEN` secret value from your vault: '{str(e)}'.")
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+WARNING:huggingface_hub.utils._http:Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+config.json:   0%|          | 0.00/1.27k [00:00<?, ?B/s]
+model.safetensors: reconstructing file:   0%|          |  0.00B / 1.32GB        
+model.safetensors: downloading bytes:           |  0.00B            
+model loaded 204.4
+probe {"forecaster_attrs": ["config", "device", "from_pretrained", "global_context", "model", "predict", "predict_batch"], "inner_type": "TimesFM3Torch", "inner_children": ["pre_transformer_resblock", "transformer_stack", "output_head"], "param_count": 330710976, "param_shapes_top": [["pre_transformer_resblock.hidden_layer.weight", [1280, 192]], ["pre_transformer_resblock.output_layer.weight", [1280, 1280]], ["pre_transformer_resblock.residual_layer.weight", [1280, 192]], ["transformer_stack.layers.0.pre_seq_attn_ln.weight", [1280]], ["transformer_stack.layers.0.post_seq_attn_ln.weight", [1280]], ["transformer_stack.layers.0.seq_attn.query_proj.weight", [1280, 1280]], ["transformer_stack.layers.0.seq_attn.key_proj.weight", [1280, 1280]], ["transformer_stack.layers.0.seq_attn.value_proj.weight", [1280, 1280]], ["transformer_stack.layers.0.seq_attn.out_proj.weight", [1280, 1280]], ["transformer_stack.layers.0.seq_attn.query_ln.weight", [80]], ["transformer_stack.layers.0.seq_attn.key_ln.weight", [80]], ["transformer_stack.layers.0.seq_attn.per_dim_scale.per_dim_scale", [80]], ["transformer_stack.layers.0.pre_var_attn_ln.weight", [1280]], ["transformer_stack.layers.0.post_var_attn_ln.weight
+main h 20 mv False ctx 128 ch 1 n 67082 s 268.5
+main h 20 mv False ctx 256 ch 1 n 82415 s 556.0
+main h 20 mv True ctx 128 ch 2 n 8562 s 60.3
+main h 20 mv True ctx 128 ch 3 n 1011 s 10.4
+main h 20 mv True ctx 128 ch 4 n 5699 s 72.5
+main h 20 mv True ctx 128 ch 5 n 1323 s 21.4
+main h 20 mv True ctx 128 ch 8 n 1296 s 29.1
+main h 60 mv False ctx 256 ch 1 n 5099 s 34.6
+main forecasts 172487 elapsed 1274.5
+cf calm 2548
+cf up5 2548
+cf down10 2548
+cf meltup10 2548
+cf grind_down 2548
+cf v_recovery 2548
+cf chop 2548
+embeddings ok shape (524, 12800) var32 0.831
+hourly h 40 mv False ctx 256 ch 1 n 106 s 1.1
+hourly ok jobs 106 tickers 80
+earnings tickers with dates 120
+earnings earn_cov 122
+earnings earn_flat 122
+fund tickers 0
+fund no fund jobs
+cpu timing failed RuntimeError('skip vm cpu timing, measured prior run')
+DONE 57364 172487 190673 elapsed 1571.4
+exec_rc=0
