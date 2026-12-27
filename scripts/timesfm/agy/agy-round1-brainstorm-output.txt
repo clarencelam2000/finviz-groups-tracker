@@ -1,0 +1,159 @@
+Here are **14 creative variations** for TimesFM 3.0, ranked by **(trader logic × cheapness)**, followed by the **5 to run first in a single ~10-minute T4 session** (~80k series budget at ~139 series/s).
+
+Every idea below assumes **strict point-in-time inputs (no lookahead), real next-open / trigger-stop fills, managed-R accounting where applicable, and full year-by-year + two-era (2016–2020 vs 2021–2026) tables with losing years shown in full**. Shuffles, trims, and t-stats are footnotes only—the primary read is always **does it add R, climb in steps across buckets, hold across eras/years, and make sense on a chart?**
+
+---
+
+### Ranked Brainstorm (Trader Logic × Cheapness)
+
+#### 1. Event-Conditional Setup Triage on Clarence’s Actual Entries *(Event-Conditional Origins + Managed-R)*
+* **Concept & hypothesis:** Round 1 tested random month-ends across top-200 dollar volume—mixing leaders, bases, and broken downtrends. Traders don’t buy on calendar dates; they buy **setups**. Running TimesFM only on the exact bars where Clarence’s **leader-break, U&R, and green-flag** definitions fire asks a much sharper question: *given a valid chart setup, can TimesFM separate the ones with clean continuation geometry from the ones poised to stall or fail?* Round 1’s clearest clues—bottom quintile worst, pulled-back leaders winning—point straight at setup triage.
+* **Series / context / horizon:** `log(stock/SPY)` (and `log(price)` alongside it), 128d and 256d context → 20d horizon.
+* **Origin:** Every historical trigger bar of `leader-break`, `U&R`, and `green-flag` across the 2,308-name universe (2016–2026).
+* **Plain baseline:** Taking every setup on the plain list with identical entry (next open / trigger), stop (setup low or 1×ATR), and exit (e.g., 10/20 EMA trail or 2R partial + trail).
+* **What a good result looks like:** Dropping the bottom quintile (the "avoid" filter) lifts expectancy by +0.10R to +0.25R/trade, cuts max drawdown, and improves hit rate across both eras and most years (including reducing damage in choppy years like 2018/2022); top quintile climbs monotonically over middle/bottom.
+* **If flat, try next:** Swap exit (fixed 10d/20d vs 10 EMA trail vs 2R/3R target), tighten stop (setup low vs 0.75×ATR), split by setup family (U&R may respond far better than leader-breaks), or add a market-regime filter (`SPY > 50d` or breadth rising).
+
+#### 2. Quantile-Shape Features: Forecast Skew ("Convexity") & Downside-Floor Filter *(Quantile-Shape Features)*
+* **Concept & hypothesis:** Ranking by the median (`q50`) throws away TimesFM’s best gift. Swing traders get paid by **right-tail asymmetry** (small stop, big runner), not median drift. Two quantile features directly map to how a trader reads a chart:
+  1. **Upside-to-downside skew:** `(q90 - q50) / max(q50 - q10, eps)` (or implied R:R `(q90 - last) / max(last - q10, eps)`).
+  2. **Downside-floor veto:** `q10 - last` (flagging setups where the model sees a deep left-tail air pocket).
+* **Series / context / horizon:** Piggybacks at **zero extra inference cost** on Idea #1 (any price or RS run).
+* **Origin:** Setup trigger bars (and monthly top-200 for comparison to Round 1).
+* **Plain baseline:** Plain setup list + ranking by `q50` alone + simple 6m RS rank.
+* **What a good result looks like:** Top-skew quintile produces higher average win (larger R-multiples, more 3R+ runners) while bottom-`q10` veto trims full -1R stop-outs; step-climb across terciles/quintiles in both eras.
+* **If flat, try next:** Test `q75 - q50` vs `q90 - q50` (q90 can be noisy on thin names), evaluate on managed-R with a trailing stop (skew only pays off if you let winners run—fixed 20d exits clip the right tail!), or restrict to top-500 dollar volume.
+
+#### 3. Path-Shape Read: Early Follow-Through vs. Early Chop-Out *(Entries / Managed-R Reads)*
+* **Concept & hypothesis:** A stock that drops -5% on days 1–3 and rallies +15% by day 20 is a **-1R stop-out** for a swing trader, even though a 20d endpoint forecast calls it a winner. TimesFM outputs every step `t+1 … t+20`. Score setups by **Early Adverse Excursion** (`min(q25[1..5]) - last` or `min(q50[1..5]) - last`) and **Path Monotonicity** (`q50[5] > 0` and `q50[20] > q50[5]`).
+* **Series / context / horizon:** **Zero extra inference cost**—extracted directly from the 1..20d path of Idea #1.
+* **Origin:** Setup trigger bars (especially leader-breaks and green-flags where immediate follow-through matters).
+* **Plain baseline:** Plain setup list with the same stop and trail; compare against endpoint `q50[20]` ranking.
+* **What a good result looks like:** Lower day-1-to-day-5 stop-out rate, cleaner R-expectancy on tight stops (e.g., setup low or 1×ATR), and steady improvement across both eras and most calendar years.
+* **If flat, try next:** Flip the hypothesis for **U&R / pullback** origins (maybe a brief day 1–2 retest is normal and *high* `q50[5..15]` slope is what matters), or test tighter vs wider stops (0.5×ATR vs 1.5×ATR).
+
+#### 4. Conviction & Asymmetry R-Sizing *(Sizing Uses — NOT Beating ATR at Being ATR)*
+* **Concept & hypothesis:** Round 1’s ATR test asked TimesFM to predict true range—a category error. In real swing trading, **ATR/stop-distance sets share count for 1R**, while **conviction sets how many R you risk** (e.g., 0.5R / 1.0R / 1.5R). Use TimesFM’s bottom-quintile veto (0.5R or 0R) and top-skew/top-path tier (1.25R–1.5R) to allocate risk across the exact same trades and exact same ATR/setup stops.
+* **Series / context / horizon:** **Zero extra inference cost**—uses the quantile skew + downside-floor outputs from Ideas #1–#3.
+* **Origin:** Setup trigger bars, evaluated on a realistic portfolio book (capped max concurrent positions / gross heat).
+* **Plain baseline:** Flat 1.0R per trade on the plain setup list, and a simple RS-decile sizing rule (0.75R / 1.0R / 1.25R).
+* **What a good result looks like:** Higher total R and better R-per-unit-drawdown (Calmar/RoMaD) than flat 1R across both eras and most years, without blowing up in losing years (losing years should lose *less* or no more than flat 1R).
+* **If flat, try next:** Try asymmetric sizing that *only* sizes down the bottom quintile (0.5R on bottom, 1.0R on rest—leaning into Round 1’s worst-quintile signal), or scale size by combining stock skew × industry/breadth regime (Ideas #5–#6).
+
+#### 5. Industry-Group RS & Breadth Forecasting *(Multivariate / Regime / Top-Down)*
+* **Concept & hypothesis:** Round 1 found two big hints: `corr60 >= 0.5` names had nearly double the IC (+0.051), and `breadth200` beat AR(1). Both say the same thing: **TimesFM shines on smoother, group-level tide curves** where single-stock earnings noise averages out. Build equal- or dollar-vol-weighted industry composites from the 2,308-name industry map, forecast each industry’s `log(industry/SPY)` + `industry_%_above_50d` jointly, and use it as a top-down tailwind filter for Clarence’s stock setups.
+* **Series / context / horizon:** Multivariate `[log(industry/SPY), industry_breadth_50d]`, 128d context → 10d and 20d horizons. Very cheap (~50–100 industries × weekly origins ≈ 25k–50k series; or daily only on setup dates ≈ <5k series).
+* **Origin:** Weekly origins (to evaluate industry rotation directly) + setup trigger dates (to filter stock trades).
+* **Plain baseline:** Plain setup list; plus simple trailing 20d/60d industry RS rank.
+* **What a good result looks like:** Setups in TimesFM top-tercile industries beat bottom-tercile industries cleanly in R/trade, step-climbing across terciles in both eras, and beating simple trailing industry RS during sector rotation turns (when trailing RS is late).
+* **If flat, try next:** Test shorter horizon (5d/10d) for faster rotation, forecast `log(industry/SPY)` univariate vs multivariate with industry volume, or test only the bottom-tercile industry *veto* (avoiding rolling-over groups).
+
+#### 6. Multi-Breadth Market Regime Dial *(Regime / Breadth Uses)*
+* **Concept & hypothesis:** Round 1 already showed `breadth200` beat AR(1). Breadth series are dirt-cheap (<2,000 series total across 10 years = seconds on T4). Forecast a **joint market-internals panel**—`breadth200`, `breadth50`, `breadth20`, `net_52w_highs_lows`, and `SPY`—and turn the forecasted 5d–10d breadth trajectory + `q10` tail into a **progressive exposure dial** (e.g., max positions / risk per trade = 100% when forecasted breadth is rising & `q10` benign, 50% when flat/mixed, 25% when rolling over).
+* **Series / context / horizon:** Multivariate `[breadth200, breadth50, breadth20, net_new_highs, log(SPY)]`, 128d & 256d context → 5d, 10d, 20d horizons.
+* **Origin:** Daily or every-5-days across 2016–2026.
+* **Plain baseline:** Always-on 100% exposure, plus simple `SPY > 50d MA` and `breadth50 > breadth50_10d_ago` exposure dials.
+* **What a good result looks like:** Cuts drawdown in 2018, 2020 Q1, 2022, and 2023 Q3 while keeping 85%+ of bull-year R, beating the plain `SPY > 50d` dial on R-per-unit-drawdown in both eras.
+* **If flat, try next:** Forecast `breadth20` / `breadth50` alone (faster turn detection than `breadth200`), use the *spread* between forecasted `breadth20` and current `breadth20` (mean-reversion bounce detector at oversold extremes), or apply it to tighten stops rather than skip entries.
+
+#### 7. New Input Transforms: `log(stock/industry)` & ATR-Normalized Price Path ("R-Space Chart") *(New Input Series / Transforms)*
+* **Concept & hypothesis:** Raw `log(price)` forces TimesFM to compare a 60%-vol semiconductor with a 14%-vol staple on the same vertical scale, and `log(stock/SPY)` still mixes sector beta with stock alpha. Two trader-native transforms fix this:
+  1. **`log(stock / industry)`:** Pure within-group leadership (is this the #1 leader in its group?).
+  2. **ATR-normalized path:** `cumsum(daily_return / ATR_20_pct)` — price measured in **R-units**. Every stock’s chart now has the same visual geometry a trader sees when eyeballing a tight 3-ATR base vs a 12-ATR climax extension.
+* **Series / context / horizon:** Univariate `log(stock/industry)` and `ATR_norm_path`, 128d context → 10d & 20d horizons.
+* **Origin:** Setup trigger bars (same cheap footprint as Idea #1).
+* **Plain baseline:** Raw `log(price)` and `log(stock/SPY)` from Round 1 / Idea #1, plus plain setup list.
+* **What a good result looks like:** Cleaner bucket separation (especially in the top quintile, which was flat in Round 1) and stronger R-lift across both high-vol and low-vol names, holding in both eras.
+* **If flat, try next:** Try `cumsum(daily_log_ret / EWMA_vol_20)` or `close / 50d_EMA` (distance-from-MA series, which directly encodes extension vs pullback!).
+
+#### 8. Pullback-in-Leader Specialist *(Event-Conditional Origins — Leaning Into Round 1’s Live Lead)*
+* **Concept & hypothesis:** Round 1 handed us a direct clue: inside long-term leaders, TimesFM’s top quintile was **pulled-back leaders** (+0.74%/20d vs -0.29% cohort). Don’t dilute that edge across extended breakouts—build a dedicated origin set of **leaders pulling back** (top-20% 6m RS or `close > 200d MA` + 3–10d pullback to 10/20/50 EMA or U&R) and let TimesFM separate *healthy pullbacks that resume* from *leaders actually topping*.
+* **Series / context / horizon:** `log(stock/SPY)` and `log(stock/industry)`, 64d & 128d context → 10d & 20d horizons.
+* **Origin:** Every pullback-to-MA / U&R bar inside the leader universe (2016–2026).
+* **Plain baseline:** Plain pullback-in-leader list with setup-low stop and 10/20 EMA trail; compare vs simple RSI(2)/5d-return bounce rank.
+* **What a good result looks like:** Top quintile delivers meaningfully higher R/trade and win rate than the plain pullback list and than naive "most oversold" ranking, climbing smoothly across quintiles in both eras and most years.
+* **If flat, try next:** Restrict to pullbacks where `volume < 20d avg volume` (dry-up filter), test 5d horizon for bounce timing, or pair with the industry-RS tailwind (Idea #5).
+
+#### 9. Context & Horizon Sweep: Short Swing Windows (32d / 64d / 128d) & Multi-Horizon Alignment *(Context / Horizon Variations)*
+* **Concept & hypothesis:** Round 1 only tested `256d context → 20d horizon`. A 256d lookback anchors the model on last year’s trend and blurs a 4-week tight base or 6-week pullback. Swing traders read **multi-timeframe alignment**: e.g., a 64d context forecasting 5d/10d follow-through, paired with a 128d/256d context forecasting 20d trend. Even better: **pullback divergence** (short 5d forecast turning up *while* 20d/60d trend is positive).
+* **Series / context / horizon:** `log(stock/SPY)` (or ATR-normalized path) at `(64d → 5d, 10d)` and `(128d → 20d)`.
+* **Origin:** Setup trigger bars.
+* **Plain baseline:** `256d → 20d` (Round 1 setting) and plain setup list.
+* **What a good result looks like:** Shorter context (`64d` or `128d`) lifts top-quintile R on fast setups (leader-breaks / green-flags), or requiring 10d + 20d agreement beats either horizon alone across both eras.
+* **If flat, try next:** Try `32d → 5d` specifically for U&R / green-flag bursts, or `256d → 60d` specifically for long-term leader holding power.
+
+#### 10. Multivariate Chart Context: Price + Industry + Relative Volume + Close-in-Range *(Multivariate / Covariate Uses)*
+* **Concept & hypothesis:** Univariate price cannot tell the difference between a pullback on **drying-up volume with strong closes** (accumulation) and a pullback on **heavy volume with weak closes** (distribution). TimesFM 3.0’s multivariate input lets us hand it the four things a swing trader’s eye actually fuses on a daily chart: `[log(stock/SPY), log(industry/SPY), log(vol / vol_20d), (C - L)/(H - L)]`.
+* **Series / context / horizon:** 4-channel multivariate series, 64d & 128d context → 10d & 20d horizons.
+* **Origin:** Setup trigger bars.
+* **Plain baseline:** Univariate `log(stock/SPY)` on the same origins + plain setup list.
+* **What a good result looks like:** Multivariate top quintile beats univariate top quintile in managed-R and/or sharpens the bottom-quintile avoidance filter, holding across both eras.
+* **If flat, try next:** Simplify to 2 channels (`[log(stock/SPY), log(vol/vol_20d)]` or `[log(stock/SPY), log(industry/SPY)]`) to avoid channel dilution, or swap raw `close_in_range` for cumulative accumulation/distribution (`cumsum(CLV * rel_vol)`).
+
+#### 11. Winner-Management / Exit Assistant *(Event-Conditional Origins + Managed-R)*
+* **Concept & hypothesis:** Almost all research focuses on entries, yet swing traders make their year on **how they handle open winners** (when to hold for a monster vs. take partial / tighten stop). Run TimesFM *mid-trade* on every open winner when it first hits `+1R`, `+2R`, or Day 5. If TimesFM’s 10d–20d forecast still shows strong upward slope and right skew, widen the trail (e.g., 20 EMA); if the forecast rolls over or `q10` drops sharply, take a 50% partial or tighten stop to prior-day low.
+* **Series / context / horizon:** `log(stock/SPY)` or ATR-normalized path, 64d context → 10d & 20d horizons.
+* **Origin:** Checkpoint bars on open trades from Clarence’s baseline setup list (`+1R`, `+2R`, Day 5).
+* **Plain baseline:** Fixed exit rules on the exact same entries (fixed 10 EMA trail, fixed 20 EMA trail, fixed 2R/3R target).
+* **What a good result looks like:** Higher average R on winning trades (fewer premature shakeouts on big runners + less giveback on stalling trades), improving total R across both eras without adding extra trades.
+* **If flat, try next:** Test only at `+2R` (where giveback hurts most), or use `close / 10d_EMA` extension + TimesFM’s `q10` as a climax-trim trigger.
+
+#### 12. Surprising #1: Forecast-Surprise / Regime-Breakout Scanner *(Anything Surprising)*
+* **Concept & hypothesis:** Flip TimesFM backwards! Instead of asking what happens next, ask: **which stocks just broke ABOVE what TimesFM predicted 5 or 10 days ago?** Specifically, compute `surprise = (actual_close - prior_q50) / (prior_q90 - prior_q50)` (or flag names crossing above their own lagged `q75`/`q90` band). Trader logic: a stock breaking out above its own statistical expectation is exhibiting a **character change / institutional ignition** (like post-earnings drift or a true base breakout). Conversely, breaking below prior `q10` is a real character break to sell/avoid.
+* **Series / context / horizon:** `log(price)` or `log(stock/SPY)`, 128d context → 5d & 10d horizon run *5 or 10 trading days prior* to the trigger/scan date (zero lookahead).
+* **Origin:** Setup trigger bars (score how big a "surprise" the breakout bar is vs 5d-ago forecast) OR weekly scan across top-500 liquid names.
+* **Plain baseline:** Plain setup list; plus standard 5d/10d breakout-above-Bollinger-Band or ATR-multiple move.
+* **What a good result looks like:** High-surprise breakouts (`actual > lagged q75/q90`) show stronger continuation R over the next 10–20d than low-surprise breakouts, climbing in steps across both eras.
+* **If flat, try next:** Test the *inverse* on U&R setups (stock broke *below* lagged `q10` and immediately reclaimed = true shakeout/bear trap!), or require volume > 1.5× avg on the surprise bar.
+
+#### 13. Surprising #2: Volatility-Compression / Coil-Release Timing *(New Input Series + Anything Surprising)*
+* **Concept & hypothesis:** Instead of forecasting direction, feed TimesFM a **tightness/compression series**—`log(TR / ATR_50)` or `log(10d_range / 60d_range)`—and ask it to forecast *when* volatility is about to expand over the next 5–10 days. Pair that timing signal with Clarence’s directional setup rules (leader-break / green-flag).
+* **Series / context / horizon:** `log(TR / ATR_50)` (and optionally multivariate with `log(vol / vol_50d)`), 64d context → 5d & 10d horizons.
+* **Origin:** Tight-base / green-flag / leader-break candidate bars.
+* **Plain baseline:** Plain setup list + simple `10d_range / 60d_range` tightness rank (static VCP tightness).
+* **What a good result looks like:** Setups where TimesFM forecasts imminent range expansion (`forecasted vol_ratio` rising sharply from a tight base) deliver faster R-expansion and fewer dead-money chop-outs than setups with flat forecasted vol, across both eras.
+* **If flat, try next:** Pair with `close_in_range` > 0.6 on the trigger bar (so expansion is biased upward), or test on weekly bars for multi-month base breakouts.
+
+#### 14. Surprising #3: Counterfactual "What-If SPY" Resilience Stress Test *(Covariates + Anything Surprising)*
+* **Concept & hypothesis:** Every swing trader looks for stocks that **refuse to go down when the market drops, and explode when the market bounces**. TimesFM 3.0 supports future known covariates! Feed `SPY` daily return as a covariate, and at every setup origin run **two counterfactual futures**:
+  * **Scenario A (Bull tape):** SPY rises +2% over the next 10d.
+  * **Scenario B (Pullback tape):** SPY drops -3% over the next 10d.
+  Score each stock by **conditional resilience** (`q50_down` or `q25_down` under the -3% SPY tape) and **upside/downside capture ratio** (`q50_up / max(|q50_down|, eps)`).
+* **Series / context / horizon:** Target = `log(stock)`, covariate = `log(SPY)`, 128d context → 10d horizon (2 passes per origin).
+* **Origin:** Setup trigger bars (leader-break, U&R, green-flag).
+* **Plain baseline:** Plain setup list + simple historical downside-beta / up-day-vs-down-day RS ratio.
+* **What a good result looks like:** High-resilience / high-capture setups hold up dramatically better in choppy/down stretches (2018, 2022, 2023 Q3) while keeping full upside in bull years—beating plain list and static historical beta in managed-R across both eras.
+* **If flat, try next:** Use the stock’s **industry index** as the covariate instead of SPY (finds the stock that holds up even if its *sector* pulls back), or test wider stress scenarios (+4% / -5% over 20d).
+
+---
+
+### The 5 I’d Run First in One ~10-Minute Colab T4 Session
+
+At ~139 series/s, a 10-minute T4 session gives us **~80,000 series** of inference budget (leaving ~1–2 min for data prep and scoring). Here is the highest-leverage 5-run stack that fits cleanly inside one session and tests 8+ of the ideas above at once:
+
+1. **Run 1 — Event-Origin Setup Triage + Quantile Skew + Early-Path + R-Sizing Bundle** *(Ideas #1, #2, #3, #4, #7, #8)*
+   * **Budget:** ~15,000–20,000 series (~2.5 min).
+   * **What:** Run TimesFM on Clarence’s actual `leader-break`, `U&R`, `green-flag`, and `pulled-back-leader` origins using two transforms: `log(stock/SPY)` and `log(stock/industry)` (plus ATR-normalized path if origin count is ≤6k). From that **single forward pass**, score *all four* trader reads offline at zero extra GPU cost: (a) bottom-quintile veto, (b) quantile skew `(q90-q50)/(q50-q10)`, (c) days 1–5 early adverse excursion, and (d) 0.5R / 1.0R / 1.5R conviction sizing on real stops & trails.
+   * **Why first:** Directly answers whether TimesFM adds real R on the exact trades Clarence actually takes—and extracts 4 distinct trader angles from one pass.
+
+2. **Run 2 — Context & Horizon Sweep on the Same Setup Origins (`64d → 5d/10d` vs `128d → 20d`)** *(Idea #9)*
+   * **Budget:** ~15,000–20,000 series (~2.5 min).
+   * **What:** Re-run the exact same setup origins with shorter swing-appropriate context (`64d` and `128d`) and inspect `5d`, `10d`, and `20d` horizons + multi-horizon agreement.
+   * **Why second:** Round 1 only tried `256d → 20d`. If a 64d context unlocks tight bases and 5d–10d follow-through, we want to know immediately rather than misreading a 256d result as the model’s ceiling.
+
+3. **Run 3 — Multivariate Chart Context (`[log(stock/SPY), log(industry/SPY), rel_vol, close_in_range]`)** *(Idea #10)*
+   * **Budget:** ~10,000–15,000 series (~2 min).
+   * **What:** Same setup origins, upgrading from univariate price to the 4-channel chart representation a swing trader actually reads (RS, group RS, volume expansion/dry-up, candle close strength).
+   * **Why third:** Directly tests TimesFM 3.0’s headline multivariate capability on the exact information univariate price is blind to.
+
+4. **Run 4 — Industry-Group RS + Multi-Breadth Regime Dial** *(Ideas #5 & #6)*
+   * **Budget:** ~10,000–12,000 series (~1.5 min).
+   * **What:** Forecast the ~50–100 industry composites (`[log(industry/SPY), industry_breadth_50d]`) at weekly/event origins + the daily/weekly market-internals panel (`[breadth200, breadth50, breadth20, net_new_highs, SPY]`).
+   * **Why fourth:** Dirt-cheap, leans straight into Round 1’s two strongest structural clues (`breadth200 > AR(1)` and `corr60 >= 0.5`), and immediately gives us a top-down sector filter + exposure dial we can layer onto Runs 1–3 offline.
+
+5. **Run 5 — Counterfactual "What-If SPY" Resilience Stress Test** *(Idea #14)*
+   * **Budget:** ~10,000–12,000 series (~1.5 min, 2 covariate passes on ~5k–6k setup origins).
+   * **What:** Condition each setup on two counterfactual SPY paths (+2% vs -3% over 10d) and rank by downside resilience and upside/downside capture ratio.
+   * **Why fifth:** It’s the wildest, most genuinely *foundation-model-native* idea on the board—something no simple indicator can replicate cleanly—and at ~1.5 minutes it’s a cheap swing for a big, non-obvious edge in choppy markets.
+
+**Total T4 time:** ~60k–79k series ≈ **8–9.5 minutes** on one T4, yielding a complete, trader-readable R-and-list scorecard across entries, quantiles, paths, sizing, horizons, multivariate charts, sector/breadth regimes, and counterfactual stress tests in a single sitting.

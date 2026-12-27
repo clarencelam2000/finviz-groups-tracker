@@ -1,0 +1,16 @@
+TEXT ONLY, do not use any tools or commands.
+Pitch round-3 TimesFM findings for swing trader Clarence. Owner rules 16/17/19: not a stats project, don't be by-the-book statisticians, be optimistic, start "this might work", pitch every finding plain English with examples, concept, why it might pay (hypothesis labelled), alpha + how to capture/replicate in trading/process/decisions, weak spot one line, next variation. Don't bury lede, champion alpha, hidden alpha is no alpha. Big tails + decision focus (faster/better/more confident) central; weak-tail removal one lens among many. NEVER park/kill/ban, no blanket pessimistic statements, NEVER require cutoffs — dose curves, quintiles lenses only. Keep fan wide, not everything about width/vol; wide fan not proven generally.
+
+RESULTS (41,452 setup entries, managed R 50SMA exit, plain: leader_break_ur +0.275R n7224, ema21_ur +0.24 n9000, breakout52 +0.206 n9000, ma_tag21 +0.289 n9000, rested_leg_proxy +0.306 n4956, early_leader +0.714 n2272):
+- Scared-model travels unevenly: leader q10 dose 0.71/0.36/0.28/0.11/-0.03; breakout fc dose bottom 0.46 top 0.085; rested bottom 0.55 top 0.065; ema21_ur fc dose climbs 0.02->0.39 (sign flips by setup!); ma_tag fc climbs 0.33->0.56.
+- Width: leader monotonic 0.08->0.64 but corr with ATR% 0.744, width/ATR flat, within-ATR-bucket doses mixed (bucket2-3 still climb, 1 and 4 flat) — partly vol costume, partly information. Early-leader ATR-width top quintile 1.72R; rested ATR-width 0.94R top; ma_tag ATR-width 0.66R.
+- Early path: 5R+ winners green day1 88% vs losers 29%, squat3 8% vs 83%, MAE5 -0.1R vs -2.9R, revisit entry after +1R 38% vs 100%. Day-3 re-forecast pessimism dose 0.86/0.29/0.05/0.06/0.12 — triage gets sharper by day 3.
+- Mid-trade: at +2R, width dose for remaining R monotonic -0.92->+1.49; at +5R width dose -3.36->+1.17. Model-loved at +2R remaining -0.25 vs most pessimistic +1.36.
+- Market panel 291 features: bottom score dose vs SPY60 monotonic 2.3%->5.1%, QQQ60 3.0%->6.6%; top score inverse SPY60 5.2%->1.1%. Leader R by VIX dose 0.06->0.60, VIX/VIX3M 0.11->0.50, breadth50 mid dose peak 0.61. IWM volume ratios + BTC/QQQ + TQQQ ret126 among top market features.
+- Market TF: breadth200 forecast dose vs fwd SPY20 -0.7%->+2.2%, its width monotonic -0.2%->+2.5%.
+- Counterfactual SPY covariate: elasticity (up-scenario minus down-scenario forecast) dose -0.005/0.41/0.36/0.30/1.10R shuffle 0.0 — names whose RS forecast responds most to market scenario carry tail.
+- LOCO feature rows: full stack bottom quintile 1.04R; dropping logRS destroys shape (bottom 0.04, second 1.04) — logRS row is load-bearing; other drops keep bottom ~0.74-1.05.
+- Sizing sim (leader, caps, approx): flat0.25 MAR0.96 maxDD-52%; pessimism-tiered MAR1.26-1.36 maxDD-51/-59%; width-tiered MAR1.18-1.27. Flat0.5 MAR1.38 but maxDD-77%.
+- Surprise scanner flat-ish; group top-down fc dose flat, trailing group RS dose climbs to 0.70 top (through entries sign differs from list level).
+
+ASK: pitch findings one by one, name the alpha, capture/replicate steps, decision-surface ideas, and next wide-fan variations ranked trader-logic x cheapness. Excited, optimistic, honest weak spots.

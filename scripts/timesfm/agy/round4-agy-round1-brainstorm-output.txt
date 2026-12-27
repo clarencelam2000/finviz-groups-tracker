@@ -1,0 +1,421 @@
+# Round 4 Creative Brainstorm & Execution Blueprint — Google TimesFM 3.0 Swing-Trading Pilot
+
+## The Lede: Where the Real Round-4 Alpha Lives
+
+Rounds 2 and 3 proved TimesFM 3.0 isn't just a univariate smoother — it reads **relational structure** (`logRS` LOCO collapsed bottom dose `1.04 → 0.04R`), **setup-dependent coiled tension** (pessimism pays on breakout/rested, agreement pays on EMA21 U&R/MA tag), **conditional stress response** (SPY counterfactual elasticity hit `+1.10R`), **mid-trade continuation energy** (`+2R` and `+5R` remaining-R spreads), and **market turns** (291-feature panel monotonic `2.3 → 5.1%` fwd SPY60).
+
+Round 4 widens the fan across **all 11 approved blocks (Menus 1–10, 12; skipping 11)** plus a dedicated **Early-Leader Pre-RS90 Emergence Track**, organized around five high-upside trader breakthroughs:
+
+1. **Pre-RS90 Early-Leader Ignition**: Forecasting `RS` trajectory crossing 90, the 6-point accumulation curve, industry peer emergence, and filing-date-honest `FUND-EARLY` clean-growth rows to surface future leaders weeks before RS90.
+2. **Leader-Canary Market Timing**: Feeding *what leaders are doing right now* (leader squat/stop-out rate, `leader-tops` clusters, early-leader velocity) directly into TimesFM alongside index/breadth stacks — catching tape turns before SPY moves.
+3. **Exact Remaining-R & Adaptive Chandelier Exits**: Locking down exact mark-to-market accounting at `+1R/+2R/+3R/+5R` and Day 2/3 (strictly separated from price progress) to keep 10R monsters open while choking climax fades.
+4. **Scenario-Shape Stress Testing & Wing Separation**: Replacing a single width number with counterfactual **V-bottom snapback / chop resilience / crash convexity** (against both SPY and own industry) and separating genuine **upside-wing / ATR-series expansion** from spot vol, beta, and leverage.
+5. **Zero-Extra-Cost Embeddings & Chart-Twin Retrieval**: Tapping `.model` hidden states *during* our standard forward passes to build an explainable **"20 Closest Historical Chart Twins"** read on Clarence's Tonight Card — plus a quick PyTorch feasibility gate for a targeted rank-4 LoRA test.
+
+---
+
+## Global Ground Rules, Scorecard & Traps (Stated Once)
+
+### Evaluation Scorecard (Monotonicity Is ONE Judge Among Equals)
+Every block is judged on **dose curves, shapes, and distributions** (quintiles/deciles as lenses only — never hard cutoff requirements) across the full owner eval harness:
+1. **Managed R & Expectancy**: Mean R, median R, win rate, profit factor, average win/loss ratio under exact repo fills/stops/exits.
+2. **Big-Tail Capture**: **5R and 10R hit rates**, top-5% trade contribution, right-tail skewness (hidden alpha in tails often gets missed by mean-only checks).
+3. **Path Quality & Vol-Neutrality**: MFE/MAE ratio, **symmetric ATR-barrier races** (e.g., first to `+3 ATR` vs `-1.5 ATR`, `+5 ATR` vs `-2 ATR`), and **squat rate** (fails to hold Day-1/Day-2 breakout high).
+4. **Benchmark & Beta Hygiene**: Excess return vs SPY, QQQ, and own industry; **beta-adjusted excess R** (separates true alpha from leverage).
+5. **Operations & Portfolio Shape**: Signal count, monthly/sector concentration, concurrent slot usage, and **sizing-tier MAR / Sharpe / max-DD** curves.
+6. **Consistency Lenses**: Eras / calendar years / chronological halves, slice/shuffle stability, and monotonicity across deciles/quintiles.
+7. **Plain Baselines**: Always plotted side-by-side (and never asking TimesFM to beat ATR at being ATR — feed range/ATR series directly).
+8. **Interaction Discipline**: Combinations are *hypotheses that can flip sign* (as seen with 4-greens vs 3-greens and retracted skip-profile stacking) — always inspect **2D dose surfaces** before stacking.
+
+### Structural Traps to Enforce Everywhere (Once, Cleanly)
+- **Look-Ahead Hygiene**: All rolling indicators (`RS`, peer median RS, `ind_first`, `corr60`, `beta60`, industry group RS, leader-canary rates, market regime percentiles) must be strictly point-in-time at close of bar $t$. For fundamentals (`FUND-EARLY`), step-hold quarterly values strictly from **`filing_date + 1 trading day`** (never fiscal quarter-end; if any legacy row lacks filing date, apply a conservative +45 calendar-day lag and tag it). For embeddings probes, analog twins, market stacks, and LoRA: strict **expanding-window / walk-forward splits with a 63-day purge gap**.
+- **Fill & Accounting Honesty**: Respect repo entry mechanics (E5 U&R close fill vs PDH intraday trigger vs next-day open sensitivity), include gap-through-stop slippage (if open < stop, fill at open), and measure all mid-trade / Day-2–3 remaining-R strictly from the **causal decision close** $P(t^*)$ (plus next-open check) — never from an intraday high touch.
+- **Survivorship Framing**: `bars10y` (~2,192 names surviving to 2026) lifts absolute expectancy and mutes delisting left tails (most visible on 1-year washout/early-leader holds). Handle by emphasizing **within-pool relative dose lifts**, excess vs SPY/QQQ/industry, and ATR-barrier races alongside raw R.
+
+---
+
+## Stage 0: Free Local Re-Reads + CPU Timing Test ($0 GPU — Run Before T4)
+
+Before burning a single Colab minute, mine Round 1–3 local CSVs (`setups+forecasts`, `market_daily` 291 feats, `surprise`, `groups`, `monthly`) to sharpen Round-4 hypotheses immediately:
+
+1. **R1–R3 Exact Repo-Flag & Stop-Width Slicing**: Overlay repo `leader-greens` (0–4 flags), stop-width in ATRs, and pullback depth onto existing R2/R3 forecast CSVs to map preliminary sign-by-depth and green-interaction surfaces.
+2. **Width Residualization Audit**: Regress existing R2/R3 `width`, `upper_wing = q90 - q50`, `lower_wing = q50 - q10`, and `skew` on `[ATR%, vol63, beta60, log_price, stop_width_pct]` — check which wing actually drives the mid-ATR climb!
+3. **291-Feature Market Panel Through Every Setup & Washout Window**: Pipe existing R3 market bottom/top scores through `leader-greens`, `rested`, `early-leaders`, and the `early-leaders-hold` washout switch (1y basket), plotting full dose curves and sizing-tier MAR.
+4. **Surprise Scanner v2 Local Re-Score**: Re-score existing R3 surprise CSVs using **quantile-breach (`Actual > q90` normalized by width)**, **3d/5d persistent breach**, and **watch-list discovery rate** (how often top-25 surprise names precede a 5R setup or RS90 crossing within 30–60d).
+5. **Local CPU Daily-Run Timing Test**: Time TimesFM 3.0 locally on Clarence's CPU across batch sizes `N ∈ {1, 10, 50, 150}` tickers × context lengths `{60d, 256d, 512d}` × `{univariate, 4-channel multivariate, counterfactual xreg}`. Record wall-clock seconds and peak RAM — tells us immediately whether the **Tonight Card** runs locally in <60s or uses a quick cloud trigger.
+
+---
+
+## Deep-Dive Round-4 Menu (All 11 Approved Blocks + Early-Leader Track)
+
+---
+
+### Menu 1 — Repo-Exact Setups + Sign-by-Depth (+ Leader-Tops)
+
+- **Concept & Non-Obvious Angles**:
+  - Run all repo-exact setups under one unified frame: `leader-greens` (E5 U&R, 4 flags, stop `entry_low - 0.1 ATR`, 50SMA exit), `rested leg` (U&R +3.25R & PDH +1.21R), `early-leaders` (6-pt PDH +0.99R & U&R), `ema21_ur`, `ma_tag`, and **`leader-tops`** (heavy-vol break final-top).
+  - **Continuous Sign-by-Depth Geometry**: Rather than treating setup names as isolated buckets, map every entry onto continuous depth/extension coordinates: `(a) pullback depth from 20d/63d high in ATRs`, `(b) distance from 10/21/50/200 SMA in ATRs`, `(c) days since 20d high`, and `(d) stop-width in ATRs`. Plot **2D dose surfaces (Depth × TF q10/q50/skew)** to pinpoint *where* the sign smoothly flips from **coiled-spring pessimism** (sharp breakout/rested shakeouts where TF extrapolates recent red bars downward → contrarian fuel) to **orderly-trend agreement** (shallow EMA21/MA tag where TF confirms intact uptrend drift).
+  - **Stop-Width Conditioning**: Since repo stop-width dose is huge, test TF *inside* tight/medium/wide stop-width bands — does TF identify tight-stop gems that *don't* get shaken out (low squat rate), and wide-stop setups whose 5R/10R upside justifies the wider risk?
+  - **Flip the Lens on `leader-tops` (Exhaustion Detector)**: Run TF on heavy-vol break final-top events! Does TF show a signature **climax divergence** (e.g., hyper-optimistic `q50/q90` paired with collapsing relvol/RS forecast or blown-out right-tail asymmetry) *before* or *on* the top bar — giving Clarence an objective exit/trim warning on big winners?
+- **Why It Might Make Money**: Using the wrong sign of a good signal destroys alpha; aligning TF's sign with structural pullback depth turns one model into a unified grader across every setup in Clarence's playbook, while `leader-tops` protects open multi-R profits.
+- **Exact Series / Rows / Origins**: All deduplicated repo-exact setup origins (~18,000 ticker-dates, 2016–2026), context 60d and 256d (comparing against 512d where history permits), horizon 20d. Run univariate `log_close`, univariate `log(ATR%)`, and core multivariate `[log_close, logRS_vs_SPY, log_ATR%, relvol]`.
+- **Plain Baselines**: Exact repo setup plain R, stop-width dose curve alone, 5d/10d mean-reversion return, extension above 50SMA (`ATR` units), IBS (close-in-range).
+- **How to Capture in Trading / Process / Decisions**: Setup-aware TF grade on the Tonight Card (automatically flipping orientation by structural depth/setup family), sizing-tier multiplier (`0.5x → 1.0x → 1.5x` along the dose curve), and a `leader-tops` climax alert flag on held positions.
+- **What Good Looks Like**: Smooth, reproducible 2D sign-transition across eras/halves; lift over plain setup R and within stop-width slices (especially 5R/10R tail capture on `rested` & `leader-greens`, and sharp drop in 5d stop-out rate on weak tail); clear forward-drawdown separation on `leader-tops`.
+- **Cheapness & Weak Spot (1 line)**: Very cheap (shared base pass for Menus 1, 6, 8); weak spot is that subtle depth boundaries can drift slightly across high-vol vs low-vol regimes, so inspect continuous depth slopes rather than brittle boxes.
+
+---
+
+### Menu 2 — Day-2 / Day-3 Add / Cut vs Price-Progress Controls (+ Best-Trades Early Path)
+
+- **Concept & Non-Obvious Angles**:
+  - R3's Day-3 pessimism dose (`0.86 / 0.29 / 0.05 / 0.06 / 0.12R`) is huge — now prove how much is **pure TimesFM forward alpha** versus simply "stock hasn't popped yet."
+  - **Four Surgical Price-Progress Controls**:
+    1. *Full Path Residualization*: Regress Day-$k$ ($k \in \{2, 3\}$) TF scores (`q10`, `q50`, `skew`, `width`) on the complete Day 0→$k$ price-progress vector: `[open_R_now, ret_0_to_k / ATR, MFE_0_to_k, MAE_0_to_k, IBS_day_k, squat_flag, relvol_day_k, SPY_ret_0_to_k]` — test the **pure TF residual**!
+    2. *Matched Open-R Slices*: Split surviving Day-2/3 trades into 4 trader states — **Underwater** `[-0.8R, -0.2R]`, **Squatting/Coiled** `[-0.2R, +0.4R]`, **Confirming** `[+0.4R, +1.5R]`, **Blasting** `>+1.5R` — and plot exact remaining-R dose curves *within each slice*.
+    3. *TF Innovation Decomposition*: Compare **updated trajectory shift** `TF_q10_level(t+k, h) - TF_q10_level(t0, h+k)` against **realized surprise** `P(t+k) - TF_q50_level(t0, k)`. Separates mechanical anchor-shifting from genuine structural reassessment (driven by volume, range, and `logRS` changes over Days 1–3!).
+    4. *Best-Trades Early-Path Forensics*: Compare the Day 0→3 TF trajectory (`delta_q10`, `delta_width`, `delta_logRS_fcst`, and embedding shift `h_day3 - h_day0`) across three final fates: **10R/5R Monsters**, **Squats (0 to +0.5R)**, and **Fast Stop-Outs (-1R within 10d)** — pure loser anatomy & monster anatomy!
+  - **Three Concrete Day-2/3 Trading Actions**:
+    - *Early Trim / Tighten Stop*: On underwater/squatting trades with weak residualized TF, tighten stop to Day-$k$ low (or exit half/all) — cutting average loser from `-1.0R` toward `-0.6R` without clipping future 5R winners!
+    - *Day-2/3 Add / Pyramid*: On confirming or coiled-squat trades with top residualized TF, test adding `0.5x` risk with tightened stop.
+    - *Quick Re-Entry After Shakeout*: On trades stopped out on Day 1–2 that reclaim entry/PDH on Day 3, does TF separate genuine bear-trap shakeouts from broken setups?
+- **Why It Might Make Money**: Most swing-trading P&L leaks in the first 72 hours (holding obvious squats into full `-1R` stops, or failing to press early monsters). Even a `0.15R` average loss reduction across thousands of trades compounds dramatically into portfolio MAR.
+- **Exact Series / Rows / Origins**: ~10,000 open trades (from `leader-greens`, `rested`, `early-leaders`, `ema21_ur`) surviving to Day-2 close and Day-3 close (~20,000 origins), core multivariate `[log_close, logRS_vs_SPY, log_ATR%, relvol]`, horizon 20d.
+- **Plain Baselines**: Holding original stop untouched; mechanical Day-3 time/squat rule (cut if `open_R < 0` or `close < entry`); mechanical Day-3 pyramid (`open_R > +0.5R`).
+- **How to Capture in Trading / Process / Decisions**: Automated **"Day-2 / Day-3 Position Check"** panel on the Tonight Card flagging open trades into *Hold / Press-Add / Tighten-Watch* with exact remaining-R expectation.
+- **What Good Looks Like**: Residualized Day-2/3 TF maintains strong remaining-R separation *inside* the Underwater and Squatting buckets; early-tighten action shrinks average losing R while preserving ≥90% of 5R/10R monsters; Day-3 pyramid boosts total R and MAR without blowing up left-tail drawdown.
+- **Cheapness & Weak Spot (1 line)**: Very cheap (20k calls); weak spot is intraday gap-outs before Day-2/3 close — always report results *both* conditioned on survivors and blended across the full original entry cohort (including Day-1 stop-outs).
+
+---
+
+### Menu 3 — Exact Remaining-R Mid-Trade + Dynamic Chandelier Exits
+
+- **Concept & Non-Obvious Angles**:
+  - R3's mid-trade width spreads (`-0.92 → +1.49R` at `+2R`, `-3.36 → +1.17R` at `+5R`) are potential game-changers — Round 4 makes the accounting **100% bulletproof** and expands exit craft beyond width alone.
+  - **Exact Remaining-R Accounting**:
+    - Trigger bar $t^*$ = first **close** where mark-to-market open R $R_{\text{now}} = (C(t^*) - P_{\text{entry}}) / R_0$ crosses milestone $M \in \{+1R, +2R, +3R, +5R\}$ (plus a **Day-10 Dead-Money check** for trades stuck in `[0R, +1R]`).
+    - Compute **three exact causal targets** (testing both close-$t^*$ and next-open $t^*+1$ decision fills!):
+      1. `R_rem_R0 = R_final - R_now` (exact additional original-R earned by holding instead of banking at $t^*$).
+      2. `R_rem_live = (P_exit - C(t*)) / (C(t*) - active_stop)` (reward-to-risk *from here* on live capital at risk!).
+      3. `Giveback_R = MFE_after_t* - R_rem_R0` and `P(reach next milestone: +2R→+5R, +5R→+10R)`.
+  - **Beyond Width — 4 Mid-Trade Signals**:
+    1. *Residualized Upper-Wing vs Lower-Wing* (is the fan expanding *upward* for a parabolic leg, or *downward* for a violent reversal?).
+    2. *Horizon Curvature / Deceleration*: `curv = (q50(h=20) - q50(h=10)) - (q50(h=10) - C(t*))` — detects flattening momentum before the 50SMA catches up!
+    3. *ATR-Series & Relvol Climax*: Direct `log(ATR%)` forecast + `relvol` forecast at `+3R/+5R` — catches high-volume churning tops vs quiet bull-flag rests.
+    4. *`logRS` Continuation*: Does TF forecast RS still accelerating vs stalling against SPY?
+  - **TF-Adaptive Chandelier & Partial-Banking Mechanics**:
+    - Instead of binary hold/sell, map TF continuation score smoothly into a **dynamic Chandelier multiplier** $k \in [1.8, 4.0]$ ATR (or 10EMA / 21EMA / 50SMA trail switch): tight leash when TF flags climax/deceleration, wide 50SMA room when TF flags expanding upside skew!
+    - Test **TF-guided partial scale-out** (bank 1/3 or 1/2 at `+2R/+3R` on weak continuation deciles vs holding 100% on strong deciles) and **Day-10 dead-money capital recycling**.
+- **Why It Might Make Money**: Holding a `+5R` winner back down to `+1.5R` on a slow 50SMA exit is a swing trader's biggest emotional and P&L tax; conversely, choking a true `+15R` super-performer at `+3R` kills tail convexity. Knowing *which* winners have fuel left solves both sides of the exit dilemma.
+- **Exact Series / Rows / Origins**: ~12,000 exact close-marked milestone events (`+1R, +2R, +3R, +5R`, Day-10 stuck) across `leader-greens`, `rested`, `early-leaders`; core multivariate `[log_close, logRS_vs_SPY, log_ATR%, relvol]` + univariate `log(ATR%)` (~18,000 calls, horizons 10d/20d/40d).
+- **Plain Baselines**: Standard 50SMA exit; fixed 21EMA trail; fixed 3-ATR Chandelier; mechanical 50% scale-out at `+3R`; spot `ATR%` and trailing extension above 50SMA at $t^*$.
+- **How to Capture in Trading / Process / Decisions**: Nightly **"Open Winner Exit Dial"** showing each `+2R/+3R/+5R` position's exact continuation percentile, recommended trail tightness (50SMA vs 21EMA vs tight Chandelier), and partial-bank bias.
+- **What Good Looks Like**: Exact `R_rem_R0` and `R_rem_live` maintain large monotonic spreads after removing intraday-touch illusion and residualizing against spot ATR%/beta; adaptive Chandelier beats *both* fixed 50SMA and fixed Chandelier on total managed R, giveback reduction, and 10R retention.
+- **Cheapness & Weak Spot (1 line)**: Very cheap (18k calls); weak spot is smaller sample count at `+5R` (~600–1,200 trades), so verify consistency across chronological halves and `+2R/+3R` milestones where $N$ is thick.
+
+---
+
+### Menu 4 — Market Family Stacks + Leader-Canary + Washout / Early-Leader Basket (+ 100+ Ratios)
+
+- **Concept & Non-Obvious Angles**:
+  - Upgrade R3's 291-feature univariate market panel in three creative directions:
+  - **1. Leader-Canary Time Series (Trader-Native Market Breadth!)**: Leaders turn *before* indexes. Compute 5 point-in-time daily canary series from `bars10y` and feed them directly into TimesFM:
+    - *Canary A (Leader Divergence)*: Median & 10th-percentile 10d return of current RS90+ leaders minus SPY.
+    - *Canary B (Breakout Feedback Loop — "Is the Tape Paying?")*: Rolling 10d/20d **squat rate & 5d realized R** of recent `leader-greens` / breakout entries! (When fresh breakouts start squatting en masse, distribution is underway even if SPY is at highs!).
+    - *Canary C (`leader-tops` Cluster Intensity)*: Rolling 10d count of heavy-vol break final-tops across top-RS names.
+    - *Canary D (Early-Leader Emergence Velocity)*: Rolling 10d count of RS40–89 names jumping to 4+/6 early-leader points (catches thrust breadth out of washouts!).
+    - *Canary E (Active-Leader Stop-Width & ATR%)*: Median stop-width of live setups (measures tape choppiness vs clean low-risk traction).
+  - **2. Five Orthogonal Market-Family Multivariate Stacks** (covering the 100+ market ratios):
+    - *Family 1 — Leadership Ratios*: `[QQQ/SPY, IWM/SPY, RSP/SPY, HighBeta/LowVol, SMH/QQQ]`
+    - *Family 2 — Internal Breadth & Thrusts*: `[pct_above_200, pct_above_50, pct_above_20, net_new_highs_lows, 4pct_up_down_ratio]`
+    - *Family 3 — Vol & Risk-On*: `[VIX, VIX_term_ratio, SPY_rvol20, Credit_ratio (HYG/IEF if in panel), SPY_drawdown]`
+    - *Family 4 — Group Dispersion & Rotation*: `[top_decile_ind_RS, bottom_decile_ind_RS, pct_industries_200slope_pos, leader_breadth]`
+    - *Family 5 — The Leader-Canary Stack*: `[Canary A–E + SPY]`
+    - **Cross-Family Disagreement Signal**: Measure when *Canary + Breadth* forecast a bottom while *Index Price* still forecasts gloom (early risk-on thrust!), vs when *Index Price* forecasts calm while *Canary* forecasts rising squat rates (stealth top!).
+  - **3. Through the Early-Leader Washout Switch & All Setups**:
+    - Test bottom/top/canary scores directly on `early-leaders-hold` (`<=35% above 200 in last 126d + QQQ>200SMA`, 1y basket, top-40% group 200-slope): Can TF + Canary catch washout launches **weeks before `QQQ>200SMA`**, AND distinguish sustained 1y super-cycles (2019, 2020, 2023) from bear-market headfakes (2022)?
+    - Also pipe market & canary scores through all setups (`leader-greens`, `rested`, `early-leaders`) as a **continuous exposure / sizing-tier dial** (e.g., 0.5x → 1.5x risk per trade, never a rigid binary ban).
+- **Why It Might Make Money**: Trading aggressive size in a hostile tape creates 80% of swing-trader drawdowns; stepping on the gas right out of a washout bottom (when VIX is still elevated and `QQQ` hasn't even crossed 200SMA yet) captures the richest 5R/10R clusters of the decade.
+- **Exact Series / Rows / Origins**: Daily 2016–2026 (~2,500 trading days) × 5 multivariate family stacks (12.5k calls) + key individual canaries & top orthogonal ratios from the 100+ ratio library (12.5k calls) = ~25,000 calls, horizons 20d and 60d.
+- **Plain Baselines**: `QQQ > 200SMA`; raw `breadth200` washout switch; raw VIX level & VIX 20d change; trailing 20d breakout win-rate; AR(1) on breadth200.
+- **How to Capture in Trading / Process / Decisions**: Top-of-page **"Tape & Canary Gauge"** on the Tonight Card driving continuous portfolio heat / per-trade sizing tiers, plus an explicit **"Washout Launch Alert"** for the 1y early-leader basket.
+- **What Good Looks Like**: Monotonic fwd SPY20/SPY60 and *leader-entry R* dose curves across eras (especially 2018, 2020, 2022, 2024–25); sizing-tier MAR beating flat sizing (`>1.36 MAR` vs `.96` baseline); measurable lead-time days ahead of `QQQ>200SMA` on washout baskets with higher 1y excess return.
+- **Cheapness & Weak Spot (1 line)**: Very cheap (25k calls covers 10 full years daily!); weak spot is limited number of true market-wide washout bottoms (~4–6 major cycles in 10 years), so judge washout timing on *both* macro bottoms and intermediate 10–15% pullbacks.
+
+---
+
+### Menu 5 — Counterfactual Scenario Shapes × Greens × Setups (+ Industry Counterfactual)
+
+- **Concept & Non-Obvious Angles**:
+  - R3's SPY counterfactual elasticity hit `+1.10R` — one of TimesFM 3.0's most unique edge levers because no standard technical indicator can natively run conditional future-covariate stress tests.
+  - **Five Trader-Crafted Future Covariate Scenarios** (over a 20d horizon, fed as known future `xreg` paths):
+    1. **V-Bottom Shakeout**: SPY `-6%` over days 1–5, then `+8%` over days 6–20. Extracts two killer scores: **Shakeout Floor** (`q10` at Day 5) and **Snapback Torque** (`q50(Day 20) - q50(Day 5)`). True leaders absorb the hit and explode first!
+    2. **Grind-Up / Calm Drift**: SPY `+0.15%/day` steady (+3% in 20d). Tests organic trend continuation without market fireworks.
+    3. **Sideways Chop / Whipsaw**: SPY `+3% → -3% → +2% → -2%` (net 0%). Measures **Independent Alpha Drift** (`q50(Chop)`) and **Chop Squat Immunity** — crucial for weeding out pure beta passengers!
+    4. **Air-Pocket Crash**: SPY `-10%` straight over 10d, flat days 11–20. Measures **Downside Damage** (`q50(Crash)` and `q10(Crash)`).
+    5. **Own-Industry Counterfactual** (on priority slice!): Swap SPY for the stock's **Industry Group Index** (`+8% breakout` vs `0% flat`)! Separates *true group alpha leaders* (rally even when group is flat, explode when group breaks out) from *laggard sympathy plays*.
+  - **Derived Convexity Metrics**:
+    - `Asymmetric Convexity = [q50(GrindUp) - q50(Chop)] / max(ε, q50(Chop) - q50(Crash))` (upside capture per unit downside damage).
+    - `Pure Idiosyncratic Drift = q50(Chop)` (expected move when SPY nets zero!).
+    - `V-Torque = Snapback / max(ε, |Shakeout_Dip|)`.
+  - **× Greens × Setups 2D Surfaces**: Cross all counterfactual metrics against `leader-greens` flag count (`0, 1, 2, 3, 4 greens`), `rested leg`, `early-leaders`, and `ema21_ur`. Does **4 greens + high V-Torque** isolate 10R monsters while **3 greens + high Crash Resilience** catches sneaky contrarian winners?
+- **Why It Might Make Money**: Swing traders don't want high beta (up +15% in bull, stopped out -1R on any 2% SPY wiggle) — they want **positive convexity** (holds tight in chop/dips, explodes on tailwinds). Counterfactual stress-testing measures that convexity directly *before* entry.
+- **Exact Series / Rows / Origins**: Priority stratified panel of ~5,000 setups across `leader-greens` (all green counts), `rested`, `early-leaders`, `ema21_ur` × 5 SPY scenarios (25,000 calls) + 2,000 setups × 2 industry scenarios (4,000 calls) = ~29,000 calls; past+future covariate = SPY (or industry) log-return path, target = stock `log_close` (plus `logRS` past covariate).
+- **Plain Baselines**: Rolling `beta60`, `upside_beta60`, `downside_beta60`, `upside/downside beta ratio`, `corr60`, and trailing 20d excess return on down-SPY days (all directly from `feature-library`!).
+- **How to Capture in Trading / Process / Decisions**: Print a 2-number **"Stress Profile"** on the Tonight Card (`Snapback / Chop-Drift`) — favor high-Chop-Drift names when the Tape Gauge is choppy, and high-V-Torque names when the Tape Gauge signals washout/bounce!
+- **What Good Looks Like**: Counterfactual `V-Torque`, `Asymmetric Convexity`, and `Chop-Drift` deliver monotonic managed-R and **beta-adjusted excess R** lifts *above* plain upside/downside beta, with distinct, repeatable sign/lift structures across 3-green vs 4-green setups.
+- **Cheapness & Weak Spot (1 line)**: Medium-cheap (29k calls via batched `xreg`); weak spot is covariate conditioning can lean heavily on recent 60d linear correlation — that's exactly why we benchmark head-to-head against plain `upside/downside_beta60` and `corr60`!
+
+---
+
+### Menu 6 — Beta / Leverage / Spot-Vol Width Separation
+
+- **Concept & Non-Obvious Angles**:
+  - R3 exposed the puzzle: `width` correlates `.744` with `ATR%` and `width/ATR` looked flat, YET *within* mid-ATR buckets width still climbed AND **ATR-fan width** topped early at `1.72R`! Let's crack *why*.
+  - **Four Clean Separation Lenses**:
+    1. **Wing Asymmetry Decomposition**: `width/ATR` can appear flat when `upper_wing/ATR = (q90 - q50)/ATR` (upside expansion potential) and `lower_wing/ATR = (q50 - q10)/ATR` (downside fear) have opposite or setup-dependent effects! Test `upper_wing/ATR`, `lower_wing/ATR`, and `skew = (upper - lower)/width` independently across every setup (recall R3 early-leader skew hit `1.88R`!).
+    2. **Orthogonal Multi-Factor Residualization**: Regress `width`, `upper_wing`, and `lower_wing` on `[ATR%, vol20, vol63, beta60, beta60*VIX, log_price, stop_width_pct, industry_dummy]` (fit strictly cross-sectionally or rolling past). Test the **pure orthogonal residuals**!
+    3. **Direct ATR / True-Range Series Forecasting** (honoring the rule: *never ask TF to beat ATR at being ATR — feed range/ATR itself!*): Feed `log(ATR%)` and `log(TR / ATR20)` directly. Extract:
+       - `ATR_expansion_fcst = q50(ATR_fwd) / ATR_now` (volatility coil release — expecting range to expand out of tightness!).
+       - `ATR_fan_width = (q90 - q10) of ATR_fwd` (volatility-of-volatility / regime transition energy — unpacking that R3 `1.72R` finding!).
+    4. **Vol-Neutral & Beta-Neutral Outcomes**: Judge *every* width/wing/ATR-expansion score on **ATR-barrier races** (`+3 ATR vs -1.5 ATR`, `+5 ATR vs -2 ATR`) and **beta-adjusted excess R** (`R_stock - beta60 * R_SPY`). Leverage cannot fake a win in an ATR-barrier race!
+- **Why It Might Make Money**: If wide fan is just "buy high-beta stocks in a bull market," you get crushed in drawdowns. If the real driver is **asymmetric upside wing expansion + coiled ATR-series release**, you capture explosive VCP breakouts *without* taking hidden beta leverage.
+- **Exact Series / Rows / Origins**: Uses the **exact same 18,000-origin Block 1 outputs** (univariate price + univariate `log(ATR%)` + core multivariate) — **0 additional T4 calls** beyond Block 1! (Optionally add 4,000 calls on `log(TR/ATR20)` in Block 7).
+- **Plain Baselines**: Spot `ATR%`, `beta60`, `vol_of_ATR20` (std of ATR%), Bollinger Band width percentile (VCP tightness), NR7/inside-day contraction ratio.
+- **How to Capture in Trading / Process / Decisions**: Replace raw "width" on Clarence's radar with **Beta-Clean Upside Wing (`upper_wing_resid`)** and **ATR-Coil Release (`ATR_expansion_fcst`)** — allowing confident sizing on *medium-vol* compounders, not just wild high-beta flyers.
+- **What Good Looks Like**: `upper_wing_resid`, `skew`, or `ATR_expansion_fcst` climbs monotonically inside *low-, mid-, and high-ATR* thirds, beats plain BB-width/vol-of-ATR, and wins cleanly in **ATR-barrier races** and **beta-adjusted excess R**.
+- **Cheapness & Weak Spot (1 line)**: Essentially free (piggybacks on Block 1 + local R2/R3 CSVs); weak spot is that real multi-bagger leaders *naturally* have higher volatility than utilities, so over-controlling for ATR% could throw away genuine leader-character — always inspect *both* raw and beta/vol-neutral lenses side-by-side!
+
+---
+
+### Menu 7 — Channel Pairs + Green-Component / Leader-Health Rows + Feature-Library LOCO
+
+- **Concept & Non-Obvious Angles**:
+  - R3's LOCO proved `logRS` is massively load-bearing (`1.04 → 0.04R` bottom). What *other* trader-meaningful daily rows unlock TimesFM's cross-channel attention? Keep stacks compact (3–6 channels) so cross-attention stays sharp.
+  - **Five High-Conviction Channel Stacks to Pit Head-to-Head**:
+    1. **Stack A — Dual-RS Hierarchy (`[log_close, logRS_vs_SPY, logRS_vs_Industry]`)**: Separates stock-leading-its-group (`ind_first` dynamic!) from merely riding a hot sector.
+    2. **Stack B — Continuous 4-Greens / Leader-Health Rows (`[log_close, dist_200SMA, ret_6m_rolling, vol_vs_50d, peer_median_RS]`)**: Feeds the *entire 60d–256d trajectory* of Clarence's 4 `leader-greens` flags instead of checking them as static binary snapshots on entry day! Lets TimesFM see whether `peer_median_RS` is surging into entry and `vol_vs_50d` is drying up smoothly.
+    3. **Stack C — Institutional Accumulation / Price-Volume Flow (`[log_close, log_ATR%, CLV * log_relvol, up_down_vol_20d]`)**: Teaches TimesFM pocket-pivot accumulation (high close-location-value on rising volume, quiet red days) vs churning distribution.
+    4. **Stack D — Feature-Library Structural Decoupling (`[log_close, logRS_vs_SPY, corr60, beta60, ind_first_score]`)**: Detects when a stock's `corr60` to SPY drops while `ind_first` climbs — classic institutional accumulation decoupling from index noise!
+    5. **Stack E — Joint 3-Level Market/Group/Stock Triad (`[stock_cum_logret, industry_cum_logret, SPY_cum_logret]`)**: Lets TimesFM simultaneously forecast the stock, its industry, and SPY in one joint pass, directly outputting forecasted excess return `(stock_q50 - industry_q50)`!
+  - **Surgical LOCO on the Winner**: Drop each channel one-by-one on the top-performing stack to discover the *next* `logRS`-level load-bearing feature!
+- **Why It Might Make Money**: Binary rules (`>10% above 200SMA`, `peer RS >= 75`) throw away *velocity and acceleration* — whether a stock just crept above 75 vs rocketed from 45→80 in 3 weeks. Multivariate TimesFM reads the co-evolution of price, volume, RS, and group health together.
+- **Exact Series / Rows / Origins**: Balanced 4,000-setup benchmark panel (stratified across `leader-greens`, `rested`, `early-leaders`, `ema21_ur`, and all 10 years) × 5 stacks (20,000 calls) + 4-channel LOCO on 1,500 setups of the winner (6,000 calls) = ~26,000 calls, context 60d/256d, horizon 20d.
+- **Plain Baselines**: Univariate price-only TF; `log_close + logRS` (R3 benchmark); static point-in-time repo `leader-greens` count + `feature-library` tabular ranks (`corr60`, `ind_first`, `beta60`).
+- **How to Capture in Trading / Process / Decisions**: Promote the winning 4–5 channel stack to become the **standard engine** behind Clarence's Tonight Card and Day-2/3 checks (zero extra complexity once chosen!).
+- **What Good Looks Like**: One or more stacks beat both univariate TF and R3's `[price, logRS]` on managed R, 5R/10R tails, and excess vs industry, with a clear LOCO drop proving the new channel(s) are genuinely load-bearing.
+- **Cheapness & Weak Spot (1 line)**: Cheap (26k calls on stratified panel); weak spot is channel-scale sensitivity (e.g., `corr60` in `[-1, 1]` vs `peer_median_RS` in `[0, 100]` vs `log_close`), so standardize/z-score or log-scale channels cleanly within each causal lookback window before stacking.
+
+---
+
+### Menu 8 — Embeddings Probe (via `.model` Internal Representations)
+
+- **Concept & Non-Obvious Angles**:
+  - The 9-quantile forecast compresses a rich high-dimensional transformer representation into 9 numbers along a price axis. Tapping `.model`'s internal penultimate hidden state *during* Block 1 & Block 2 forward passes gives us **TimesFM's raw visual/structural perception of the chart** for almost zero extra GPU cost!
+  - **What to Extract** (via PyTorch `register_forward_hook` on the final transformer block / LayerNorm before output projection):
+    1. `h_last` (last patch embedding: current breakout/pullback posture).
+    2. `h_mean60` (mean over recent patches: base structure & volatility character).
+    3. `h_shift = h_last - h_prev` (change-of-character vector between the newest patch and prior patch!).
+    4. `h_day3_delta = h_last(Day3) - h_last(Day0)` (early-trade structural evolution!).
+  - **Three Overfit-Resistant Tests (Zero Overfitting Theatre!)**:
+    1. **k-NN Historical Chart Twins (0 Learned Parameters!)**: For each new setup at date $t$, compute cosine similarity against strictly earlier historical setups ($t' \le t - 63\text{d}$, different ticker) in `h_last` space. Pull the **Top-20 Nearest Chart Twins** and score the setup by the twins' realized mean R, 5R hit rate, and squat rate! *Bonus*: Clarence can literally inspect the 5 closest historical twin charts on his Tonight Card!
+    2. **5R-Monster vs Fast-Stopout Prototype Cosine (0 Learned Parameters!)**: Compute expanding-window centroids of strictly past `>=5R` winners ($\mu_{5R}$) and `-1R` fast stop-outs ($\mu_{\text{stop}}$); score new setups by `cos(h, μ_5R) - cos(h, μ_stop)`.
+    3. **Walk-Forward Regularized Linear Probes**: Expanding-window Ridge / Logistic regression on top `k ∈ {8, 16, 32}` PCA components (PCA + scaler fit strictly on training window $\le Y-1$, evaluated on year $Y$) predicting: (a) forward R, (b) `P(>=5R tail)`, (c) `P(5d stop-out)` (loser anatomy!), and (d) `P(cross RS90 in 63d)` (early-leader emergence!). Always test **incremental lift *on top of* TF quantiles + plain repo features**.
+    4. **Unsupervised Chart-Regime Discovery**: Fit k-means ($k=5\text{–}8$) on prior-window embeddings to see if TimesFM spontaneously clusters setups into distinct chart archetypes (e.g., tight VCP, deep shakeout, climactic wedge, sloppy chop) with dramatically different R profiles and TF sign flips!
+- **Why It Might Make Money**: Two stocks can have identical `q10/q50/q90` forecasts while having totally different chart histories (tight 6-week dry-up vs violent erratic whip). Hidden states preserve that full structural signature — and k-NN Chart Twins give traders rare intuitive trust.
+- **Exact Series / Rows / Origins**: Captured **for free** inside Block 1 (18,000 setup origins) and Block 2 (Day-3 trajectories) + Block 4 early-leader pool (~20,000 origins). Saved as compact `float16` `.npy` arrays (~50–150 MB).
+- **Plain Baselines**: Standard TimesFM 9-quantile outputs; Euclidean k-NN / Ridge on plain tabular repo features (`feature-library` + `leader-greens` + OHLCV momentum/vol features).
+- **How to Capture in Trading / Process / Decisions**: **"20 Closest TF Chart Twins"** readout (`Twin Avg R`, `Twin 5R%`, `Twin Squat%`, plus top-3 twin ticker+dates for visual check) + `Monster-vs-Stopout` cosine percentile on the Tonight Card.
+- **What Good Looks Like**: Parameter-free k-NN Chart Twins and Monster-Prototype cosine produce monotonic out-of-sample R and 5R-tail dose curves across chronological years/halves, adding positive incremental lift when combined with TF quantiles + plain features.
+- **Cheapness & Weak Spot (1 line)**: Practically free on GPU (~0 extra forecasts, <3 min CPU probe); weak spot is that if TimesFM's compiled wrapper hides internal PyTorch modules, we run a 60-second inspection cell first and fall back gracefully to multi-horizon quantile curves (`h=1,3,5,10,20,40` trajectory shapes) as a "forecast-shape embedding"!
+
+---
+
+### Menu 9 — LoRA Sketch (Feasibility, Exact Requirements & Optional Cheap Pilot)
+
+- **Concept & Non-Obvious Angles**:
+  - Zero-shot TimesFM 3.0 was trained on broad time series (weather, retail, energy, finance). A **tiny, surgical LoRA** adapts its top attention layers to **equity swing-trading physics** (overnight gaps, fat right tails, volatility clustering, RS persistence) *without* erasing its general temporal priors.
+  - **Feasibility Check (60-Second Gate on T4)**:
+    - Verify (1) `.model` is a standard differentiable PyTorch `nn.Module`, (2) FP16 + gradient checkpointing fits T4's 16 GB VRAM (note: T4 lacks native BF16, so FP16 with GradScaler or frozen FP16 backbone + FP32 LoRA weights is required), and (3) forward/backward pass throughput >20 windows/sec.
+    - *If compiled/JAX-only or non-differentiable*: skip debugging rabbitholes — Menu 8's frozen-embedding probes already capture ~80% of representation value with zero engineering drag!
+  - **Exactly What a Clean LoRA Pilot Needs**:
+    1. **Architecture**: Freeze the entire backbone; attach **rank-4 (or rank-8) LoRA adapters** (`alpha=8, dropout=0.1`) ONLY to `Q, V` (or `Q, K, V, O`) projections of the **last 4 transformer layers** (~0.4–1.2M trainable params — tiny, fast, hard to overfit!).
+    2. **Loss Function (Two Distinct Options — Option A Preferred First)**:
+       - *Option A (Finance-Domain Quantile Adaptation)*: Train with native **pinball quantile loss** on **ATR-normalized forward returns** `[r(t+5)/ATR, r(t+10)/ATR, r(t+20)/ATR]` + forward `logRS` trajectory across ~40k–60k broad liquid stock-date windows (stride=10d, 2016–2021). Preserves TimesFM's full 9-quantile probabilistic output!
+       - *Option B (Multi-Task Trader Head + Rank-4 LoRA)*: Lightweight linear head predicting `[winsorized_R, P(>=5R), P(5d_stopout), P(cross_RS90_63d)]` on pre-2022 setups (~4k–5k rows). Higher risk of overfitting on small $N$ unless heavily regularized, so Option A is cleaner first!
+    3. **Strict Leakage Hygiene**: Train strictly on **2016–2021** (purge 63 trading days), tune LR/epochs on **2022** (bear/chop stress year!), evaluate strictly untouched on **2023–2026** (or 2-fold walk-forward if fast). Never random-split dates!
+    4. **Exact Compute Cost on T4**: ~50k windows × 2 epochs, batch size 64, top-4 layers LoRA ≈ **~12–20 minutes on a single T4** (~3,000 eval forecasts afterward). Only run at the **end** of the T4 session if the 60-second gate is green and core blocks are saved!
+- **Why It Might Make Money**: Financial return series have near-zero autocorrelation in raw levels but rich *regime, volatility, and RS-persistence* structure. Teaching TimesFM's top layers to care about ATR-scaled tails and RS trajectories could sharpen both quantile calibration and hidden-state chart representations.
+- **Exact Series / Rows / Origins**: Option A training: ~50,000 windows (2016–2021, stride=10d across top-800 liquid stocks), inputs `[log_close, logRS_vs_SPY, log_ATR%]`. Eval: all 2023–2026 repo setups (~3,000–5,000 setups).
+- **Plain Baselines**: Zero-shot TimesFM 3.0 on the exact same 2023–2026 test set; Menu 8 frozen-embedding Ridge/k-NN probe; plain tabular Ridge/LightGBM.
+- **How to Capture in Trading / Process / Decisions**: Drop-in `~5 MB` LoRA adapter weights loaded onto TimesFM 3.0 before running Clarence's nightly pipeline — identical Tonight Card workflow, sharper probabilities.
+- **What Good Looks Like**: Out-of-sample (2023–2026) quantile pinball improvement *and* wider managed-R / 5R-tail dose separation than both zero-shot TimesFM and Menu 8 frozen-embedding Ridge.
+- **Cheapness & Weak Spot (1 line)**: Moderate/conditional (only run if 60s PyTorch gate passes; ~15–20 min T4); weak spot is small effective macro-regime count in a single 2016–2021 train / 2023–2026 test split, so inspect whether LoRA beats zero-shot across *both* choppy 2023 and trending 2024–25 sub-eras.
+
+---
+
+### Menu 10 — Hourly Bars + Earnings Covariates (Cheap On-VM Designs)
+
+#### 10A. Hourly Bars (Targeted 2-Year `yfinance` Pull)
+- **Concept & Non-Obvious Angles**:
+  - Do NOT pull 2,192 tickers hourly. Pull ONLY the **~300–500 tickers that triggered repo setups in the last ~2 years** (max `yfinance` 730d window) plus `SPY/QQQ` (~3–5 min batched pull on-VM).
+  - **Angle 1 — Intraday Accumulation vs Distribution at Entry Close**: Feed the last **195–256 hourly bars** (~30–39 trading days, regular hours 09:30–16:00 ET) ending at entry close. Hourly TF sees *how* the daily candle was built (steady afternoon institutional bid vs morning blow-off fade that daily OHLC hides!).
+  - **Angle 2 — Day-1 Midday Squat Radar (Hour-2 Check, 11:30 ET)**: On PDH / U&R triggers, run hourly TF right after Hour 2 on Day 1! Can hourly TF predict **same-day squat vs strong close** and 5d follow-through *while the market is still open*?
+  - **Angle 3 — Multi-Timeframe Alignment (Daily TF × Hourly TF)**: Cross Daily TF grade with Hourly TF grade — test whether Daily-coiled + Hourly-turning-up beats either alone!
+- **Why It Might Make Money**: Many `-1R` breakouts look fine on daily bars but scream "rejection" in their hourly tape structure (heavy opening thrust followed by drifting lower highs). Catching squats at 11:30 ET or entry close saves painful full stops.
+- **Exact Series / Rows / Origins**: ~2,500 setups from last ~24 months × 2 origins (Entry close + Day-1 Hour-2) = **5,000 calls** (`[hourly_log_close, hourly_relvol_vs_same_hour_avg]`, horizon 20–35 hours ≈ 3–5 trading days). Note: normalizing hourly volume against *same-hour-of-day* average strips the U-shaped open/close volume curve!
+- **Plain Baselines**: Intraday close-in-range (IBS), VWAP distance at close/11:30 ET, afternoon-vs-morning return, daily TF alone on the exact same 2y cohort.
+- **How to Capture**: Optional **"Intraday Tape Check"** on top Tonight Card candidates and an 11:30 ET live check for newly triggered breakouts.
+- **What Good Looks Like**: Clear drop in same-day/Day-2 squat rate and lift in 5d–20d managed R *on top of* Daily TF inside the 2y cohort.
+- **Cheapness & Weak Spot (1 line)**: Very cheap (5k calls, ~4 min); weak spot is the 2-year `yfinance` cap covers only one macro era (~2024–2026) — treat as a high-signal modern-tape probe rather than a 10-year proof.
+
+#### 10B. Earnings Covariates (Event Calendar + PEAD Episodic Pivots)
+- **Concept & Non-Obvious Angles**:
+  - Combine `yfinance` earnings dates (or repo `FUND-EARLY` announcement dates) to construct **causal past + known-future calendar covariates** (`days_to_next_earnings`, `earnings_in_horizon_flag`, `days_since_last_earnings`, plus strictly *past* `last_earnings_gap_ATR` and `last_earnings_relvol`).
+  - **Angle 1 — Known-Future Earnings Catalyst `xreg`**: Feed `earnings_in_horizon` & `countdown` as future covariates into TimesFM. Does TF separate stocks coiling cleanly *into* a known catalyst (pre-earnings drift) vs dead setups facing binary gap risk?
+  - **Angle 2 — PEAD / Episodic Pivot Continuation**: Slice setups occurring **1–20 trading days after a positive earnings gap** (`gap >= +1.5 ATR`, `relvol >= 2.5x`)! Run TF with `[log_close, logRS, relvol, days_since_earnings]` — can TF distinguish true institutional PEAD multi-month runners from one-day retail gap-fades?
+  - **Angle 3 — Hold-Through vs Trim-Before Earnings (Mid-Trade Bridge!)**: For open winners with `+1R to +4R` entering an earnings window (`1–5d` before report), does TF + past-earnings-reaction predict post-earnings continuation vs gap-down giveback?
+- **Why It Might Make Money**: Earnings are the single biggest source of both 10R Episodic Pivots (Qullamaggie's core edge!) and overnight gap-through-stop disasters. Conditioning TimesFM on the earnings clock turns blind event risk into an explicit decision variable.
+- **Exact Series / Rows / Origins**: ~4,000 setups with clean verified earnings calendars (focusing on PEAD 1–20d post-earnings cohort + pre-earnings 1–15d cohort), **4,000 calls**, horizon 20d.
+- **Plain Baselines**: Raw `days_to_earnings` buckets, raw post-earnings gap size in ATRs, earnings-day close-in-range + volume surge, standard non-calendar TF.
+- **How to Capture**: **"Earnings Clock & PEAD Grade"** column on the Tonight Card (distinguishing fresh PEAD ignition from pre-earnings binary exposure).
+- **What Good Looks Like**: Strong separation on PEAD setups (higher 5R/10R rate, lower gap-fill failure) and tighter gap-through-stop tail loss on pre-earnings entries/holds.
+- **Cheapness & Weak Spot (1 line)**: Very cheap (4k calls, ~3 min); weak spot is BMO/AMC timestamp ambiguity in `yfinance` earnings dates — enforce a strict ±1 trading day buffer around report dates so post-report moves never leak into pre-report covariates!
+
+---
+
+### Menu 12 — Forecast-Surprise Scanner v2 (Watchlist Ignition & Hidden Strength)
+
+- **Concept & Non-Obvious Angles**:
+  - R3's raw surprise scanner was flat-ish because 1-day `Actual - q50` mixes single-bar noise, mean reversion, and high-ATR jitter. **Surprise Scanner v2** reframes surprise around **regime-breaking shocks and watchlist discovery** (test first **for free locally** on R3's surprise CSVs, then expand on T4 with cross-channel surprises):
+    1. **Quantile-Breach Tail Surprise (Ignition, Not Noise!)**: Score `(Actual_t+k - q90_t) / width_t`! Breaking *above* TimesFM's 90th percentile isn't drift — it's an **unpredicted regime shift / character change** (institutional surprise!).
+    2. **Multi-Day Persistent Surprise (3d / 5d Silent Accumulation)**: Count/sum consecutive closes above `q75` (or `q90`) over 5 trading days — filters out one-day short-covering spikes that instantly revert!
+    3. **Cross-Channel Surprises (RS, Volume-Calm, Vol-Crush — NOT Just Price!)**:
+       - *RS-Breach Surprise*: `logRS` surges above TimesFM's `q90(logRS)` **while price is still inside its base** → stealth early-leader radar!
+       - *Tight-Absorption Surprise*: `relvol` surprises above `q90(relvol)` while True Range surprises *below* `q50(TR)` → heavy institutional buying absorbed in a tight bar (classic pocket pivot!).
+       - *Vol-Crush Coil Surprise*: Realized 5d range drops below `q10(ATR)` → ultra-tight VCP forming before breakout!
+    4. **Conditional-SPY Surprise (Pure Idiosyncratic Shock!)**: Measure `Actual_5d - TF_q50(stock | realized_SPY_5d)` — especially potent on **down-SPY weeks** where a stock shocks higher against a falling tape ("ball held underwater"!).
+- **Why It Might Make Money**: Most scans wait for a stock to break a 52-week high or hit RS90 — by then everyone sees it. Surprise v2 spots **unexplained institutional demand** (RS shock, tight heavy-vol absorption, positive shock on down-SPY days) *days or weeks before* the standard breakout trigger!
+- **Exact Series / Rows / Origins**: Step 1: Free local re-score of R3 surprise CSVs. Step 2 (T4): ~10,000 stock-date origins across active liquid / RS40–95 watchlist pool (~100 names × ~100 weekly dates across eras) running `[log_close, logRS_vs_SPY, log_ATR%, relvol]` + 2,000 conditional-SPY surprise evals (~12,000 calls total).
+- **Plain Baselines**: Standard 5d price ROC, 5d RS jump, pocket-pivot screen, plain 5d excess return vs `beta60 * SPY`, 1-day `Actual - q50` (R3 v1).
+- **How to Capture in Trading / Process / Decisions**: Daily **"Top-20 Surprise Ignition Feed"** on Clarence's Tonight Card — NOT a blind market-order buy list, but a high-precision **focus-list feeder** for PDH/U&R setups and early-leader discovery!
+- **What Good Looks Like**: Top Surprise-v2 decile delivers BOTH strong forward 20d–60d excess return / ATR-barrier wins AND high **discovery lead-rate** (elevated hit rate of triggering a profitable repo setup or crossing RS90 within 30–60d).
+- **Cheapness & Weak Spot (1 line)**: Very cheap (free local first + 12k T4 calls); weak spot is one-day news/M&A spikes can dominate top-tail price surprises, so pair quantile-breach with *multi-day persistence* and *RS/absorption* surprise channels!
+
+---
+
+### SPECIAL TRACK — Early-Leader Emergence Before RS90 (Clarence's Priority!)
+
+Repo benchmarks give us rich fuel: `early-leaders` pool (`RS 40–89`, no RS90 in 63d; 6-pt PDH `+0.99R` vs `+0.29R`; R3 skew inverted top **`1.88R`**!) and `FUND-EARLY` clean growth (`sales +25% YoY × 2Q` + `shares < +10%`, doubling quiet RS40–89 emergence `4.6% vs 1.8%`, **median 66 days before RS90**!). Here are **four distinct TimesFM emergence engines**:
+
+#### EL-1: Direct RS-Rating Trajectory & Crossing-90 Forecast
+- **Concept**: Treat `RS_rating` itself as a forecastable time series! Transform `RS ∈ [1, 99]` via **`logit(RS / 100)`** (so moving from 75→90 isn't artificially squashed by the 0–100 ceiling), feed `[logit_RS, logRS_vs_SPY, RS_line_dist_from_252h, peer_RS90_count]` into TimesFM (horizons 20d, 40d, 63d). Extract:
+  - `P_cross_90(h)` (interpolated across TimesFM's 9 quantiles: probability forecasted `RS >= 90` within 40d/63d!).
+  - `RS_accel_fcst = q50(RS, +40d) - RS_now` and `RS_fan_skew`.
+- **Why It Might Make Money**: Catching a stock at RS 68–82 *just as its RS trajectory inflects toward 90* lets Clarence enter at clean base lows with tighter stops and capture the *entire* institutional re-rating leg instead of chasing extended RS95 breakouts.
+- **Plain Baselines**: Trailing 20d/63d RS slope; current RS level; `RS_line_dist_from_252h`; repo 6-point count.
+
+#### EL-2: 6-Points Trajectory Forecast + Unpacking the R3 `1.88R` Skew Edge
+- **Concept**: Compute the daily continuous **Early-Leader Points Score (0–6)** (and continuous versions of its 6 sub-components) over the prior 60–126 days. Forecast the **points trajectory directly** with TimesFM! A stock sitting at **3/6 or 4/6 points** whose TF forecast climbs to `5.5+/6` within 20d enters Clarence's watchlist *before* hitting 6/6 or RS90! Simultaneously, on the 6/6 PDH & U&R triggers, unpack *why* R3 TF skew hit `1.88R` (checking wing decomposition, `logRS`, and ATR-fan interaction across eras).
+- **Why It Might Make Money**: Transitions from 3→6 points mark the exact gestation window where volatility tightens, peer sponsorship builds, and the RS line approaches its 252-day high — forecasting that transition directly hands Clarence a multi-week head start.
+- **Plain Baselines**: Static current points count (0–6); 20d delta in points count; repo 6-point PDH `+0.99R`.
+
+#### EL-3: Group / Industry Emergence Forecast (Catching the Wave Before Peers Hit RS90)
+- **Concept**: R2 showed Group RS forecast IC `+0.039` climbed monotonically while trailing group RS inverted! Now forecast **industry-level leadership formation** across ~80–100 industries: feed `[ind_median_RS, ind_RS90_count, ind_pct_above_200SMA, ind_200SMA_slope, ind_logRS_vs_SPY]` into TimesFM (horizons 20d, 60d). Identify **Pre-Thrust Emerging Industries** — groups whose trailing rank is still middling, but whose TimesFM forecast predicts surging `ind_RS90_count` and `ind_median_RS` — and spotlight the top `ind_first` / RS40–89 candidates inside them!
+- **Why It Might Make Money**: Leading stocks almost always emerge in *packs* (AI semis, biotech cycles, power/grid). Forecasting group emergence turns the `>=3 peers RS90+` requirement from a backward-looking filter into a forward-looking radar!
+- **Plain Baselines**: Trailing `ind_median_RS`, trailing `ind_200SMA_slope` (top 40% from `early-leaders-hold`), trailing `peer_RS90_count`.
+
+#### EL-4: `FUND-EARLY` Clean-Growth Rows with Filing-Date Honesty (Fuel × Ignition!)
+- **Concept**: `FUND-EARLY` gives massive fundamental fuel (**median 66d before RS90**), but buying purely on a clean-growth filing risks sitting in 60 days of dead money. Combine fundamentals + TimesFM two ways:
+  1. **Step-Held Filing-Date-Honest Covariate Rows**: Feed daily step-held `[sales_yoy_pit, sales_yoy_accel_pit, share_count_yoy_pit, clean_growth_flag_pit, days_since_filing]` alongside `[log_close, logit_RS, logRS_vs_SPY]`. Strictly activate each quarterly update on **`filing_date + 1 trading day`**!
+  2. **2D Fuel × Ignition Dose Surface**: Cross `FUND-EARLY` clean-growth tier (0Q / 1Q / 2Q clean growth) × TimesFM `P_cross_90` / `RS_skew` / `price_skew` inside the quiet `RS 40–89` pool!
+- **Why It Might Make Money**: Clean hyper-growth without dilution tells you *who* has fundamental earnings power; TimesFM's RS/price ignition tells you *when* institutional accumulation has actually started — collapsing dead-money time and lifting both emergence hit rate and PDH/U&R expectancy!
+- **Plain Baselines**: `FUND-EARLY` clean-growth flag alone (4.6% emergence rate); `FUND-EARLY` + trailing 20d RS jump; TF without fundamental rows.
+
+- **Exact Series / Origins / Budget (All EL-1 to EL-4 Combined)**:
+  - ~20,000 weekly RS40–89 candidate origins (`RS >= 55` or `>=2` early points) + ~6,000 `FUND-EARLY` clean-growth RS40–89 origins (26,000 calls) + ~15,000 biweekly/washout industry-group stack origins (~80–100 industries) = **~41,000 calls**.
+- **How to Capture in Trading / Process / Decisions**: Dedicated **"Pre-RS90 Early-Leader Radar"** tab on Clarence's Tonight Card — Top 15–25 names ranked by `P_cross_90` + `Group Emergence` + `Clean-Growth Fuel`, flagged the moment they form a tight PDH or U&R entry!
+- **What Good Looks Like**:
+  - *Discovery metrics*: Top-decile `P_cross_90` / Fuel×Ignition triples or quadruples 63d RS90 emergence rate over pool base rate AND beats `FUND-EARLY` alone, delivering **median 20–50+ trading days of lead-time** before RS90!
+  - *Trade metrics*: PDH/U&R entries and 1y washout-basket holds ranked by EL-1–4 deliver strong monotonic lifts in managed R, 5R/10R tail rate, and excess return vs SPY/QQQ across eras.
+- **Cheapness & Weak Spot (1 line)**: High leverage for 41k calls; weak spot is `FUND-EARLY` filing-date hygiene and `bars10y` survivorship (strongest on 1y holds), so enforce `filing_date + 1d` strictly and judge emergence lift *relative to the RS40–89 pool* and vs SPY/industry.
+
+---
+
+## Operational Synthesis: Clarence's "Tonight Card" & Continuous Sizing Tiers
+
+Alpha only pays if it drives **faster, better, more confident daily decisions**. All Round-4 blocks map cleanly onto one 5-minute nightly dashboard (no brittle pass/fail cutoffs — continuous percentiles & sizing tiers):
+
+1. **Panel 1 — Tape & Leader-Canary Gauge** *(Menu 4)*: Market Family consensus + Leader-Canary squat/top trend + Washout Launch dial → sets **Portfolio Heat & Risk-Unit Tier** (e.g., `0.5x → 1.0x → 1.5x` continuous dose-mapped sizing).
+2. **Panel 2 — Tonight's Actionable Entries** *(Menus 1, 5, 6, 7, 8, 10)*: Repo setups (`leader-greens`, `rested`, `early-leaders`, `ema21_ur`, `ma_tag`) ranked with:
+   - *Setup-Aware TF Grade* (sign matched to pullback depth, powered by winning Menu-7 channel stack),
+   - *Beta-Clean Upside Wing & ATR-Coil Score* (Menu 6),
+   - *Stress Profile* (`V-Torque` & `Chop-Drift`, Menu 5),
+   - *20 Closest TF Chart Twins* (`Twin Avg R`, `Twin 5R%`, top-3 visual twin dates, Menu 8),
+   - *Earnings Clock / Intraday Tape Tag* (Menu 10),
+   - *Suggested Position Size Tier* (continuous dose curve → MAR lift).
+3. **Panel 3 — Open Position Manager** *(Menus 1-tops, 2, 3)*:
+   - *Day-2 / Day-3 Check*: Price-progress-adjusted TF residual → Hold / Add-Pyramid / Tighten-Watch.
+   - *Winner Exit Dial (`+2R/+3R/+5R`)*: Exact remaining-R percentile + `leader-tops` climax score → Dynamic Chandelier tightness & partial-bank bias.
+4. **Panel 4 — Pre-RS90 Early-Leader & Surprise-v2 Radar** *(Early-Leader Track + Menu 12)*: Top 20 pre-RS90 names with surging `P_cross_90`, emerging industry peer wave, `FUND-EARLY` clean-growth fuel, or persistent RS/absorption surprise — staged for upcoming PDH/U&R pivots!
+
+*(Note: Any multi-signal blend on the Tonight Card is tested explicitly as a 2D/3D interaction hypothesis — never assumed additive!)*
+
+---
+
+## Master Ranking: Trader-Logic × Cheapness
+
+| Rank | Block / Thread | Trader Impact | GPU Cost | Why It Ranks Here |
+|---:|---|---|---|---|
+| **1** | **Stage 0: Free Local Re-Reads + CPU Timing** | High | **0 calls** | Immediate answers on width residualization, market-through-setups, Surprise v2, exact flags, and Tonight Card CPU latency before spending 1 GPU second. |
+| **2** | **Menu 1 + 6 + 8 Core Pass** *(Repo-Exact Setups, Sign-by-Depth, Leader-Tops, ATR-Series/Wing Separation, Free Embeddings Hook)* | Massive | **54k calls** | Three major menus in ONE shared pass! Locks down exact repo setups, solves sign flips & beta/vol confounding, and captures 18k embeddings for free. |
+| **3** | **Early-Leader Track (EL-1 to EL-4)** *(RS Trajectory, 6-Pt Forecast, Group Emergence, FUND-EARLY Fuel×Ignition)* | Massive | **41k calls** | Owner's #1 special interest; uniquely combines TimesFM trajectories with `FUND-EARLY` 66d lead-time and group waves before RS90. |
+| **4** | **Menu 3: Exact Remaining-R Mid-Trade + Adaptive Chandelier** | Very High | **18k calls** | Tiny GPU cost to validate/monetize R3's gigantic `+2R/+5R` spread with bulletproof mark-to-market accounting and dynamic exits. |
+| **5** | **Menu 4: Market Family Stacks + Leader-Canary + Washout Switch** | Very High | **25k calls** | Only 25k calls covers 10 years daily! Leader-Canary is genuinely novel trader alpha; drives sizing-tier MAR and washout basket timing. |
+| **6** | **Menu 2: Day-2/3 Add/Cut vs Price-Progress Controls + Early Path** | Very High | **20k calls** | Cleanly isolates whether R3's huge Day-3 edge (`0.86R`) is true TF alpha vs price progress, and unlocks early loss-cutting / pyramiding. |
+| **7** | **Menu 5: Counterfactual Scenario Shapes × Greens × Setups** | High | **29k calls** | Unique TimesFM 3.0 capability (`V-Bottom`, `Chop`, `Crash`, `Industry` stress tests); directly targets convexity vs high-beta traps. |
+| **8** | **Menu 7: Channel Pairs + Leader-Health Rows + Surgical LOCO** | High | **26k calls** | Tests whether continuous 4-green rows, accumulation flow, or `feature-library` decoupling yield the next `logRS`-scale breakthrough. |
+| **9** | **Menu 10: Hourly Bars (2y) + Earnings / PEAD Covariates** | Med-High | **9k calls** | Dirt cheap (9k calls); unlocks Episodic Pivot / PEAD alpha and 11:30 ET intraday squat detection on live modern tape. |
+| **10** | **Menu 12: Forecast-Surprise Scanner v2** | Med-High | **12k calls** | Free local v2 test first, then tiny T4 expansion for cross-channel RS/absorption surprises as a pre-breakout watchlist feeder. |
+| **11** | **Menu 9: LoRA Pilot (60s Gate + Optional 15-Min Run)** | Exploratory | **~3k eval (+15m train)** | High ceiling if PyTorch backbone is cleanly hookable, zero wasted time if not — safely sequenced last after all core data is banked. |
+
+---
+
+## ONE-Session Colab T4 Plan + Free Local Re-Reads (Wide Fan, Fault-Tolerant)
+
+Total T4 forecast budget: **~215,000–237,000 forecast calls** (~2.0–2.5 hours wall-clock on a single T4, checkpointed to Drive after every block so even an early disconnect leaves a complete research haul).
+
+### Phase 0 — Local Machine (FREE, ~20–30 min CPU)
+- **Run**: Local CPU timing test (`N=1,10,50,150` × `60d/256d/512d`); R1–R3 CSV re-reads (width/wing residualization vs `ATR%/beta60`; 291-feat market scores through setups & washout basket; Surprise v2 quantile-breach re-score; exact repo-flag overlays).
+- **Teaches**: Instant sanity on Tonight Card CPU feasibility, which wing drove R3 width, whether existing market scores already supercharge the washout basket, and which Surprise v2 formula to carry onto T4.
+
+### Phase 1 — T4 Core Haul (Minutes 0–85 | **158,000 calls** — Checkpoint After Each Block!)
+1. **Block 1 — Exact Setups + ATR-Series + Embeddings Capture** *(Menus 1, 6, 8)*: **54,000 calls** (~18 min)
+   - *Teaches*: Exact repo setup baselines + continuous sign-by-depth map + `leader-tops` climax read + beta/vol-separated wings & ATR-coil expansion + 18k hidden-state embeddings for Chart Twins & probes.
+2. **Block 2 — Day-2/3 Re-Forecasts + Early-Path Embeddings** *(Menu 2)*: **20,000 calls** (~10 min)
+   - *Teaches*: True Day-2/3 TF alpha *residualized against full price progress*, loser/squat early warning, and Day-2/3 tighten/add rules.
+3. **Block 3 — Exact Remaining-R Mid-Trade & Chandelier Exits** *(Menu 3)*: **18,000 calls** (~8 min)
+   - *Teaches*: Exact close-marked `R_rem_R0` & `R_rem_live` at `+1R/+2R/+3R/+5R` and Day-10 stuck trades + whether TF-adaptive Chandelier beats 50SMA and fixed trails.
+4. **Block 4 — Early-Leader Emergence + Group Emergence + FUND-EARLY** *(Special Track)*: **41,000 calls** (~22 min)
+   - *Teaches*: Direct `P(cross RS90)` trajectory accuracy & lead-time days, 6-point accumulation forecasts, pre-thrust industry emergence, and `FUND-EARLY` filing-date-honest Fuel × TF Ignition surfaces.
+5. **Block 5 — Market Family Stacks + Leader-Canary + Washout** *(Menu 4)*: **25,000 calls** (~12 min)
+   - *Teaches*: Whether Leader-Canary series (breakout squat rate, `leader-tops` clusters, early-leader velocity) lead SPY/breadth turns, lift sizing-tier MAR, and time washout 1y baskets earlier than `QQQ>200SMA`.
+
+### Phase 2 — T4 Wide-Fan Expansion (Minutes 85–145 | **~76,000 calls**)
+6. **Block 6 — Counterfactual Scenario Shapes × Greens × Setups** *(Menu 5)*: **29,000 calls** (~18 min)
+   - *Teaches*: Whether V-bottom snapback, chop drift, crash floor, and own-industry counterfactuals beat plain `upside/downside_beta60` and explain 3-green vs 4-green interactions.
+7. **Block 7 — Channel Pairs + Leader-Health Rows + Surgical LOCO** *(Menu 7)*: **26,000 calls** (~15 min)
+   - *Teaches*: Which multivariate channel stack (continuous 4-greens, accumulation flow, dual-RS, decoupling `corr60/ind_first`, or stock/group/SPY triad) becomes the new load-bearing engine beyond `logRS`.
+8. **Block 8 — Hourly Bars (2y) + Earnings / PEAD Covariates** *(Menu 10)*: **9,000 calls** (~7 min)
+   - *Teaches*: Whether 11:30 ET / close hourly tape predicts intraday squats above daily TF, and whether known-future earnings calendars + PEAD gap conditioning boost Episodic Pivot capture.
+9. **Block 9 — Forecast-Surprise Scanner v2 (Cross-Channel)** *(Menu 12)*: **12,000 calls** (~7 min)
+   - *Teaches*: Whether persistent `q90` breaches in `logRS`, tight-volume absorption, and down-SPY conditional surprises feed a genuinely early watchlist ahead of standard scans.
+
+### Phase 3 — Post-Inference Probes & Conditional LoRA (Minutes 145–170 | **~3,000 eval calls**)
+10. **Block 10A — Embeddings Probes on Saved Hidden States** *(Menu 8)*: **0 forecast calls** (~3 min)
+    - *Teaches*: Out-of-sample walk-forward lift of 0-parameter **k-NN Chart Twins**, 5R-vs-stopout cosine prototypes, and Ridge/PCA probes on top of TF quantiles + plain features.
+11. **Block 10B — 60-Second LoRA Gate + Optional 15-Min Rank-4 Pilot** *(Menu 9)*: **~3,000 eval calls** (~15–20 min only if PyTorch gate is green)
+    - *Teaches*: Whether adapting TimesFM's top 4 attention layers on 2016–2021 ATR-normalized returns + `logRS` sharpens 2023–2026 zero-shot quantiles and setup R enough to justify a dedicated Round-5 LoRA track.
+
+### Quick Check on Scope Before We Build Anything
+This plan covers all 11 approved menu items (skipping 11), puts early-leader emergence front and center, enforces every owner rule (wide fan, dose curves without cutoff requirements, multi-lens scorecard, zero park/kill, exact accounting, ATR fed directly), and fits comfortably inside **one Colab T4 session + free local re-reads**. Let me know which specific dials (if any) you want weighted heavier or lighter before locking in Round-4 execution!

@@ -1,0 +1,273 @@
+{
+ "event_width->R": {
+  "means": [
+   0.077,
+   0.103,
+   0.212,
+   0.387,
+   0.64
+  ],
+  "steps_up": 4,
+  "steps_down": 0,
+  "spearman_q_vs_mean": 1.0,
+  "spread_q5_q1": 0.563,
+  "shuffle_share_spread_ge_obs": 0.0,
+  "spread_by_year": {
+   "2019": 0.135,
+   "2020": 2.369,
+   "2021": 0.208,
+   "2022": -0.12,
+   "2023": -0.483,
+   "2024": -0.178,
+   "2025": 1.147,
+   "2026": 0.076
+  },
+  "years_same_sign_as_overall": "5/8"
+ },
+ "event_q10->R": {
+  "means": [
+   0.706,
+   0.359,
+   0.278,
+   0.108,
+   -0.031
+  ],
+  "steps_up": 0,
+  "steps_down": 4,
+  "spearman_q_vs_mean": -1.0,
+  "spread_q5_q1": -0.737,
+  "shuffle_share_spread_ge_obs": 0.005,
+  "spread_by_year": {
+   "2019": -0.486,
+   "2020": -2.277,
+   "2021": -0.712,
+   "2022": 0.091,
+   "2023": 0.438,
+   "2024": -0.264,
+   "2025": -1.534,
+   "2026": -0.188
+  },
+  "years_same_sign_as_overall": "6/8"
+ },
+ "event_fc20->R": {
+  "means": [
+   0.544,
+   0.317,
+   0.253,
+   0.151,
+   0.154
+  ],
+  "steps_up": 1,
+  "steps_down": 3,
+  "spearman_q_vs_mean": -0.9,
+  "spread_q5_q1": -0.389,
+  "shuffle_share_spread_ge_obs": 0.05,
+  "spread_by_year": {
+   "2019": -0.815,
+   "2020": -1.608,
+   "2021": -0.543,
+   "2022": -0.049,
+   "2023": -0.103,
+   "2024": -0.324,
+   "2025": 0.341,
+   "2026": -0.243
+  },
+  "years_same_sign_as_overall": "7/8"
+ },
+ "event_atrfc20->R": {
+  "means": [
+   -0.033,
+   0.357,
+   0.079,
+   0.325,
+   0.691
+  ],
+  "steps_up": 3,
+  "steps_down": 1,
+  "spearman_q_vs_mean": 0.7,
+  "spread_q5_q1": 0.724,
+  "shuffle_share_spread_ge_obs": 0.0,
+  "spread_by_year": {
+   "2019": 1.766,
+   "2020": 1.898,
+   "2021": 0.25,
+   "2022": -0.159,
+   "2023": -0.16,
+   "2024": 0.759,
+   "2025": 1.785,
+   "2026": -0.272
+  },
+  "years_same_sign_as_overall": "5/8"
+ },
+ "event_relvolfc20->R": {
+  "means": [
+   0.179,
+   0.217,
+   0.146,
+   0.325,
+   0.553
+  ],
+  "steps_up": 3,
+  "steps_down": 1,
+  "spearman_q_vs_mean": 0.7,
+  "spread_q5_q1": 0.374,
+  "shuffle_share_spread_ge_obs": 0.055,
+  "spread_by_year": {
+   "2019": 0.478,
+   "2020": 1.41,
+   "2021": 0.729,
+   "2022": -0.286,
+   "2023": 0.379,
+   "2024": 0.491,
+   "2025": 0.981,
+   "2026": 0.72
+  },
+  "years_same_sign_as_overall": "7/8"
+ },
+ "event_greens->R": {
+  "means": [
+   0.112,
+   0.114,
+   0.359,
+   0.177,
+   0.613
+  ],
+  "steps_up": 3,
+  "steps_down": 1,
+  "spearman_q_vs_mean": 0.9,
+  "spread_q5_q1": 0.501,
+  "shuffle_share_spread_ge_obs": 0.01,
+  "spread_by_year": {
+   "2018": 0.232,
+   "2019": -0.277,
+   "2020": 2.63,
+   "2021": 0.221,
+   "2022": -0.076,
+   "2023": 0.682,
+   "2024": -0.382,
+   "2025": 0.906,
+   "2026": 0.714
+  },
+  "years_same_sign_as_overall": "6/9"
+ },
+ "monthly_h60fc->excess60": {
+  "means": [
+   -0.033,
+   -0.018,
+   -0.018,
+   -0.011,
+   -0.003
+  ],
+  "steps_up": 3,
+  "steps_down": 1,
+  "spearman_q_vs_mean": 0.9,
+  "spread_q5_q1": 0.03,
+  "shuffle_share_spread_ge_obs": 0.0,
+  "spread_by_year": {
+   "2020": 0.058,
+   "2021": -0.017,
+   "2022": 0.033,
+   "2023": -0.009,
+   "2024": 0.027,
+   "2025": 0.071,
+   "2026": 0.042
+  },
+  "years_same_sign_as_overall": "5/7"
+ },
+ "monthly_atrfc->atr_ratio": {
+  "means": [
+   0.988,
+   1.074,
+   1.126,
+   1.177,
+   1.231
+  ],
+  "steps_up": 4,
+  "steps_down": 0,
+  "spearman_q_vs_mean": 1.0,
+  "spread_q5_q1": 0.243,
+  "shuffle_share_spread_ge_obs": 0.0,
+  "spread_by_year": {
+   "2020": 0.062,
+   "2021": 0.188,
+   "2022": 0.188,
+   "2023": 0.27,
+   "2024": 0.411,
+   "2025": 0.307,
+   "2026": 0.306
+  },
+  "years_same_sign_as_overall": "7/7"
+ },
+ "monthly_relvolfc->excess20": {
+  "means": [
+   0.003,
+   -0.002,
+   -0.005,
+   -0.004,
+   -0.006
+  ],
+  "steps_up": 1,
+  "steps_down": 3,
+  "spearman_q_vs_mean": -0.9,
+  "spread_q5_q1": -0.009,
+  "shuffle_share_spread_ge_obs": 0.01,
+  "spread_by_year": {
+   "2020": -0.005,
+   "2021": 0.017,
+   "2022": -0.001,
+   "2023": -0.02,
+   "2024": -0.006,
+   "2025": -0.02,
+   "2026": -0.036
+  },
+  "years_same_sign_as_overall": "6/7"
+ },
+ "group_fc20->fwd_rs20": {
+  "means": [
+   -0.008,
+   -0.009,
+   -0.005,
+   -0.002,
+   0.001
+  ],
+  "steps_up": 3,
+  "steps_down": 1,
+  "spearman_q_vs_mean": 0.9,
+  "spread_q5_q1": 0.009,
+  "shuffle_share_spread_ge_obs": 0.0,
+  "spread_by_year": {
+   "2020": 0.014,
+   "2021": -0.008,
+   "2022": 0.014,
+   "2023": 0.007,
+   "2024": 0.01,
+   "2025": 0.017,
+   "2026": 0.005
+  },
+  "years_same_sign_as_overall": "6/7"
+ },
+ "group_trail_rs63->fwd_rs20": {
+  "means": [
+   0.002,
+   -0.001,
+   -0.004,
+   -0.009,
+   -0.013
+  ],
+  "steps_up": 0,
+  "steps_down": 4,
+  "spearman_q_vs_mean": -1.0,
+  "spread_q5_q1": -0.015,
+  "shuffle_share_spread_ge_obs": 0.0,
+  "spread_by_year": {
+   "2020": -0.008,
+   "2021": -0.01,
+   "2022": -0.005,
+   "2023": -0.021,
+   "2024": -0.017,
+   "2025": -0.017,
+   "2026": -0.03
+  },
+  "years_same_sign_as_overall": "7/7"
+ }
+}
