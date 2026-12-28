@@ -20,8 +20,8 @@ _HARNESS = r"""
 const src = require('fs').readFileSync(process.argv[1], 'utf8');
 const [call, args] = JSON.parse(process.argv[2]);
 let code = '';
-for (const c of ['PC_PLOT_PX', 'PC_RULER_ROOM', 'PC_RULER_HANDLE_PX', 'PC_SWING_BARS', 'RS_PAIR_NEXT', 'PC_DIV_RSI_MIN', 'PC_FIB_LEVELS', 'PC_SEEN_MIN', 'PC_STORY_FIT_X', '_setupFmtD', 'PC_EARN_WHEN', 'EARNINGS_MONTH_ABBR']) code += src.match(new RegExp('\\n    (const ' + c + ' = [^\\n]*;)'))[1] + '\n';
-for (const f of ['weekMonday', 'rsDivergence', 'rsPairs', 'groupPairs', 'pcFib', 'pcFibLeg', 'pcFibHtml', 'pcWatchAt', 'posEtDate', 'posStoryExit', 'pcStoryFits', 'pcStoryCut', 'pcSince', 'pcSeenNext', 'pcEarnings', 'pcEarnAt', 'pcEarnText', 'pcSigned', 'parseEarningsInfo', 'pcSwing', 'pcSwingHtml', 'posStory', 'pcStoryAt', 'pcStopSteps', 'pcMeasure', 'pcRulerCalc', 'pcRulerScale', 'pcRulerStops', 'pcRulerY', 'pcGutterLabels', 'pcRulerHandles']) {
+for (const c of ['PC_PLOT_PX', 'PC_GAP_NIGHTS', 'PC_GAP_MIN_NIGHTS', 'PC_RULER_ROOM', 'PC_RULER_HANDLE_PX', 'PC_SWING_BARS', 'RS_PAIR_NEXT', 'PC_DIV_RSI_MIN', 'PC_FIB_LEVELS', 'PC_SEEN_MIN', 'PC_STORY_FIT_X', '_setupFmtD', 'PC_EARN_WHEN', 'EARNINGS_MONTH_ABBR']) code += src.match(new RegExp('\\n    (const ' + c + ' = [^\\n]*;)'))[1] + '\n';
+for (const f of ['weekMonday', 'rsDivergence', 'rsPairs', 'groupPairs', 'pcFib', 'pcFibLeg', 'pcFibHtml', 'pcWatchAt', 'posEtDate', 'posStoryExit', 'pcStoryFits', 'pcStoryCut', 'pcSince', 'pcSeenNext', 'pcEarnings', 'pcEarnAt', 'pcEarnText', 'pcSigned', 'parseEarningsInfo', 'pcSwing', 'pcSwingHtml', 'posStory', 'pcStoryAt', 'pcStopSteps', 'pcMeasure', 'pcRulerCalc', 'pcNightGaps', 'pcGapLineHtml', 'pcGapLineFor', 'pcRulerScale', 'pcRulerStops', 'pcRulerY', 'pcGutterLabels', 'pcRulerHandles']) {
   const i = src.indexOf('\n    function ' + f + '(');
   const one = src.slice(i + 1, src.indexOf('\n', i + 1));
   code += one.trimEnd().endsWith('}') ? one + '\n' : src.slice(i, src.indexOf('\n    }\n', i) + 7);
@@ -209,6 +209,47 @@ def test_ruler_arithmetic_and_stop_above_entry():
         assert _js("pcRulerCalc", e, s, 2) == {"ok": False}
 
 
+def _nights(n=300, **opens):
+    """Closes of 100; the open is 100 too, except on the given sessions (index from the end)."""
+    o = [100.0] * n
+    for k, v in opens.items():
+        o[-int(k[1:])] = v
+    return {"d": [f"2026-{1 + i // 28 % 12:02d}-{1 + i % 28:02d}" for i in range(n)], "o": o, "c": [100.0] * n}
+
+
+def test_overnight_gaps_against_the_stop():
+    b = _nights(_5=90.0, _20=96.0, _40=99.0, _60=104.0, _290=50.0)
+    g = _js("pcNightGaps", b)
+    assert g["n"] == 252 and [round(x[0], 6) for x in g["down"]] == [-10, -4, -1]      # the 50% one is over a year back
+    assert g["down"][0][1] == b["d"][-5]
+    line = lambda e, s, now=None: _js("pcGapLineHtml", {"e": e, "s": s}, _js("pcRulerCalc", e, s, None), g, now)      # noqa: E731
+    text = line(100, 97.5)
+    assert "from your entry" in text and ">2</b> of the last 252 moves" in text and "-10.0%" in text and "$90.00" in text and "-4.0R" in text
+    assert ">1</b>" in line(100, 96)                                     # opening exactly on the stop isn't under it
+    assert ">none</b>" in line(100, 80)
+    held = line(100, 98, 130)                                            # a winner: the move starts at today's price
+    assert "from $130.00 now" in held and ">none</b>" in held and "$117.00" in held and "+8.5R" in held
+    assert line(100, 98, 97) == "" and line(100, 101) == ""
+
+
+def test_overnight_line_starts_at_the_price_of_an_open_trade_only():
+    call = ("((o, b, ru) => { globalThis._priceChartOpts = { X: o }; globalThis._priceCharts = { X: b };"
+            " return pcGapLineFor('X', ru, pcRulerCalc(ru.e, ru.s, null)); })")
+    b, ru = _nights(_5=90.0), {"e": 80, "s": 78}
+    mine = [{"label": "Entry", "p": 80}, {"label": "Stop", "p": 78}]
+    assert "from $100.00 now" in _js(call, {"levels": mine}, b, ru)
+    assert "from your entry" in _js(call, {"levels": mine}, b, {"e": 81, "s": 78})      # the entry was moved: a plan again
+    assert "from your entry" in _js(call, {}, b, ru)
+    assert _js(call, {"lab": {}}, b, ru) == ""
+
+
+def test_overnight_gaps_need_some_history_and_real_opens():
+    assert _js("pcNightGaps", _nights(40)) is None and _js("pcNightGaps", {}) is None
+    b = _nights(100, _5=90.0)
+    b["o"][-9] = None
+    assert _js("pcNightGaps", b)["n"] == 98
+
+
 def test_ruler_scale_keeps_room_past_a_line_at_the_edge_only():
     assert _js("pcRulerScale", 90, 110, {"e": 101, "s": 98}) == {"lo": 90, "hi": 110}
     sc = _js("pcRulerScale", 90, 110, {"e": 101, "s": 85})
@@ -229,6 +270,11 @@ def test_ruler_handles_never_overlap():
 @pytest.mark.functional
 def test_sliding_always_reads_days_and_only_handles_move_the_ruler():
     def check(page, _calls):
+        bars = _bars()
+        bars["o"] = [c * 0.97 if i == 200 else c for i, c in enumerate(bars["c"])]      # one night down, for Entry & stop
+        bars["l"][200] = bars["o"][200] - 1
+        page.route("**/bars?t=AVGO*", lambda r: r.fulfill(body=json.dumps({"symbol": "AVGO", "bars": bars}), content_type="application/json",
+                                                          headers={"Access-Control-Allow-Origin": "*"}))
         _search(page, "AVGO", "vs 50MA")
         page.set_viewport_size({"width": 390, "height": 844})
         page.add_style_tag(content=".absolute{position:absolute}.relative{position:relative}.hidden{display:none!important}"
@@ -299,9 +345,11 @@ def test_sliding_always_reads_days_and_only_handles_move_the_ruler():
         tap(".pc-tool-ruler")                               # one tool at a time
         assert loc(".pc-pin").count() == 0
         s0, h = stop(), loc(".pc-rl-h[data-k='s']").bounding_box()
+        gap = loc(".pc-rl-gap").inner_text()
+        assert "Overnight from your entry" in gap and "NaN" not in gap
         slide(h["x"] + 12, h["y"] + 16, h["x"] + 12, h["y"] + 46)
         s1 = stop()
-        assert s1 < s0
+        assert s1 < s0 and loc(".pc-rl-gap").inner_text() != gap
         before = read.inner_text()
         slide_days(0.7, 0.2, dy=30)
         assert stop() == s1 and read.inner_text() != before  # the slide read a day, moved no line

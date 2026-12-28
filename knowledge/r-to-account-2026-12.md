@@ -149,7 +149,7 @@ also cuts the 31% that kept falling.
 | The 6 checks on $1B+ names on the day | 5–6 +0.46R vs −0.07R, 2018–26; no sorting 2003–17; account 6.0% a year vs QQQ 17.7% | pipeline check ✓, eras ✗, without 2020 ✗ | Correct the checklist's tested line: sprint CHECKS-DATED | doc reply 2026-12-25 |
 | QQQ as the base, slices for names with all 6 checks | 24.7% vs QQQ 17.9% a year 2018–26; 17.3% vs 14.9% 2003–26 | halves ✓, eras ✓, luck about 1 in 20, without 2020 thin | sprint QQQ-BASE-SIX | doc reply 2026-12-25 |
 | Buying only 5–6 checks instead of small size on the rest | 37.6% vs 23.5% and 19.9% a year (today's names); 6.0% vs 1.7% and −0.7% on dated names | luck ✓, best 20 out ✓, dated level ✗ | sprint CHECKS-DATED | doc reply 2026-12-25 |
-| Buying every signal, a 5–50% position cap makes the same return; the gap loss doesn't | trades losing over 0.55%: 0.5% at a 5% cap, 12.6% at 50% | one list | The position and gap beside the stop: sprint POSITION-GAP-LINE | doc reply 2026-12-25 |
+| Buying every signal, a 5–50% position cap makes the same return; the gap loss doesn't | trades losing over 0.55%: 0.5% at a 5% cap, 12.6% at 50% | one list | The stock's own overnight gaps in R on every chart's Entry & stop (POSITION-GAP-LINE, 2026-12-28) | doc reply 2026-12-25 |
 | Wider stops, longer holds, adds at +2 ATR | none beat the baseline | one list | Parked | doc reply 2026-12-25 |
 | Early-leader entries in weeks with many flags | +1.35R vs +0.42R in few-flag weeks; without 2020 +0.54R vs +0.43R | mostly 2020 ✗ | sprint EARLY-FLAG-WEEKS | doc reply 2026-12-25 |
 | 60-session holds dip under the 50-day and recover | 62% dip, 69% of those end higher | nearly a wash over all trades | Parked | doc reply 2026-12-25 |
