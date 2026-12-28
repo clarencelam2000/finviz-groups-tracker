@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "updated": "2026-12-24",
+ "updated": "2026-12-28",
  "title": "Lab: backtest findings",
  "intro": [
   "Ten years of daily bars (2017–2026, ~1,600 stocks with full history in today's radar lists), each trade measured in **R** after 0.02 ATR slippage per side.",
@@ -3319,6 +3319,63 @@
     "Live in the app: Today → Sales growers, the new shares chip on Picks and on Today's early leaders, cards on Lookup and in open Picks rows, and a live log of every name since its first evening.",
     "Study: knowledge/leader-fundamentals-2026-12.md; scripts scripts/leader_greens/fundamentals/; nightly port scripts/sec_growth.py and scripts/growth_list.py.",
     "Tried without a lift for trades: 13F fund buying, insider buying, faster growth than last quarter, first profit after losses."
+   ]
+  },
+  {
+   "id": "vars-days",
+   "added": "2026-12-28",
+   "batch": "Leader green flags",
+   "title": "VARS days: which RS 90+ leaders keep going",
+   "callout": "Inside RS 90+, stocks that beat SPY on the most days, **each move measured in its own ATRs**, made **+1.7%** against QQQ over the next 126 sessions. Those with the fewest made **−3.9%**, and more of them fell 30%+ (30% vs 21%).",
+   "kpis": [
+    {
+     "label": "Most VARS days, next 126 sessions vs QQQ",
+     "value": "+1.7%",
+     "sub": "top fifth of RS 90+, 2003–26"
+    },
+    {
+     "label": "Fewest",
+     "value": "−3.9%",
+     "sub": "bottom fifth"
+    },
+    {
+     "label": "47% or fewer → fell 30%+",
+     "value": "34% vs 23%",
+     "sub": "more in 22 of 24 years"
+    },
+    {
+     "label": "Wildest third, doubled in a year",
+     "value": "21.8% vs 16.9%",
+     "sub": "most vs fewest VARS days; 19 of 23 years"
+    }
+   ],
+   "chart": {
+    "type": "bar",
+    "title": "RS 90+ by VARS days: next 126 sessions vs QQQ",
+    "labels": [
+     "Fewest",
+     "2",
+     "Middle",
+     "4",
+     "Most"
+    ],
+    "values": [
+     -3.9,
+     -2.4,
+     -1.0,
+     -0.4,
+     1.7
+    ],
+    "unit": "%"
+   },
+   "paras": [
+    "**The idea is yours:** a 10% day in a stock with a 20% ATR isn't an RS day if SPY rose 2% on a 1% ATR. Count the days a stock really beat SPY, and RS built by steady buying separates from RS built on one gap.",
+    "**Why it can work:** a big fund can't buy in one day, so its buying shows up as many small wins, and it usually isn't finished. A single gap is news everyone read the same morning. Asking for wins of half an ATR or more took the effect away, so it is the many small days that count.",
+    "**How steady:** the top third beat the bottom third in all four periods and 18 of 24 years, by 8.4 points in 2022–26 against 1.6 to 3.1 before.",
+    "**What it doesn't do:** it isn't a better way to build the Top 30, and it isn't an entry signal. The R gap on breaks and undercuts (+0.10R and +0.14R) could be luck, and inside the Top 30 entries did worse with more VARS days."
+   ],
+   "notes": [
+    "$1B+ stocks as they were on each date, $20M+ a day. Most companies bought or closed before late 2024 are missing from the prices. About half the effect goes away without stocks that moved 15%+ in a day. RS 90+ stocks as a group trailed QQQ by 1.2% over 126 sessions."
    ]
   }
  ]

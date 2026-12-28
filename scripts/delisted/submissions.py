@@ -11,6 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 F=json.load(open(OUT / "float.json"));f25=json.load(open(OUT / "f25.json"));EX={"876661","1354457","1143313","1143362","1120193"}
 f={}
 for x in f25:
+    if x["file_date"]<"2017": continue   # coverage.py starts in 2017; form25.py goes back to 2003
     for c in x["ciks"]: f.setdefault(str(int(c)),[]).append(x["file_date"])
 import pyarrow.parquet as pq
 known=set(pq.read_table(OUT / "filings.parquet",columns=["cik"]).to_pandas().cik.astype(int).astype(str))

@@ -1057,6 +1057,11 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 - **Display:** a Today card under the rested legs: names back above, then the nearest names still under (`RECLAIM_WATCH_SHOWN` 6, Show all), the backtest beside its same-day baseline, chart flip, Lab link. No size, no advice. Research: `knowledge/reclaim-study-2026-12.md` § On the radar's own list (Lab section `reclaim-watch`).
 - **User one-liner:** "Stocks that were in the radar's RS Top 30 in the last 25 sessions, dropped off, and closed back above the 21 or 9EMA after 1–10 closes under it."
 
+## VARS days (VARS-DAYS, 2026-12-28)
+- **Source:** `scripts/vars_days.py` (constants `VD_*`), radar schema 11: top-level `vars` {date, n, sessions, min_rs, few, items: {ticker: [days, rank, fifth]}}, copied to `radar_waves.json`; every night's names appended to `data/themes/vars_days.csv`. RS 90+, $20M+ a day over 50 sessions, $5+.
+- **Display:** Lookup card with the five tested fifths, Themes → Leaders → Stocks sort and column, and the amber "RS from a few big days" mark. Numbers: `VARS_DAYS_HISTORY`. Research: `knowledge/vars-rs-2026-12.md` (Lab section `vars-days`).
+- **User one-liner:** "Of the last 126 sessions, on how many the stock's move in its own ATRs beat SPY's move in SPY's ATRs. Ranked among tonight's RS 90+ stocks."
+
 ## RS Top 30, where the R was (STACKED-EDGES, 2026-12-24)
 - **Source:** radar `stack` (`scripts/theme_radar.py stack()`): place in industry and on the list by unrounded `rs_score`, 60-session correlation with SPY, tomorrow's lines. R per box = `STACK_GRID` in `docs/index.html`, from `knowledge/entries_exits/stacked_edges.md`.
 - **Display:** Today map, one ▦ chip on Picks / Morning / Watch, card in an open Picks row and Lookup, chart deck best box first. Research: `knowledge/stacked-edges-study-2026-12.md`.

@@ -1227,7 +1227,7 @@
       radarTrader: 'all',       // 'all' or a RADAR_TRADERS id (saved, RADAR_PREFS_KEY)
       themesView: 'radar',      // Themes tab: 'radar' | 'participation' | 'ranks' | 'leaders' | 'etfs' (saved, RADAR_PREFS_KEY)
       // LEADERS (2026-12-15): bottom-up screen → groups. scr/kind/mode/sort/back saved (LEADERS_PREFS_KEY).
-      leaders: { kind: 'industry', mode: 'groups', sort: 'count', back: 10, view: 'list', showAll: false,
+      leaders: { kind: 'industry', mode: 'groups', sort: 'count', by: 'rs', back: 10, view: 'list', showAll: false,
                  scr: { ttMin: 8, newMax: 0, rsMin: 0, offHigh: 0, dvMin: 0, nh: false, burst: false, bonde: false, surge: false, rsl: false, rslp: false, ext: {}, rr: {}, lists: [], flags: [] } },
       pairFilter: null,   // RS-PAIR-GROUPS: 'low' | 'high' on Ranks and ETFs (not saved: a filter left on would hide rows tomorrow)
       themeRank: { kind: 'theme', win: '1m', back: 5, sort: 'rank', view: 'list' }, // THEME-RANKS (saved, THEME_RANK_PREFS_KEY)
@@ -1495,6 +1495,12 @@
     //  - MOM40_CHIP_MAX_RANK: highest rank that gets a Picks chip.
     const MOM40_MIN_SCHEMA = 7;
     const MOM40_CHIP_MAX_RANK = 20;
+
+    // VARS_DAYS_HISTORY (VARS-DAYS, 2026-12-28; knowledge/vars-rs-2026-12.md): RS 90+ stocks sorted each night by VARS days, 2003–26, on $1B+
+    // names as they were. Fifths run fewest → most: x = next 126 sessions vs QQQ in %, dn = % that fell 30%+ in them (leaders_fifths.csv).
+    // few = the fixed low line (radar `vars.few`) against the other RS 90+ names (checks_redflag.csv).
+    const VARS_DAYS_HISTORY = { x: [-3.9, -2.4, -1.0, -0.4, 1.7], dn: [30, 26, 25, 23, 21],
+      few: { dn: 34, x: -4.2, restDn: 23, restX: -0.6, years: '22 of 24' }, years: '18 of 24' };
 
     // Thresholds for the Rotation view (regime_short_long column).
     const REGIME_THRESHOLD = 0.15;   // |regime| > this → Emerging or Fading bucket (Momentum tab Rotation view only; vs Mkt uses rsQuadrant)
@@ -1850,6 +1856,9 @@
         { id: 'stack', label: 'RS Top 30, where the R was', tabs: ['today', 'picks', 'lookup', 'morning'],
           oneLiner: "The radar's RS Top 30 on a map of nine boxes: its place in its industry by how closely it follows SPY, each with what trades there made since 2018.",
           detail: ["Rows: #1 of its industry by RS and top 10 on the list, #1 ranked 11–30, or not #1. Columns: 60-session correlation with SPY under 0.2, 0.2–0.5, 0.5+.", "Next session's prices: over the high (break), or a dip under a line that closes back above (undercut). ATR = how far away. Only stocks within 4 ATR of the 50-day.", "Drug and biotech stocks under 0.2 sit in the middle column: on their own they did fine. Lab → Stacked edges."] },
+        { id: 'vars_days', label: 'VARS days', tabs: ['lookup', 'themes'],
+          oneLiner: "Of the last 126 sessions, on how many the stock's move in its own ATRs beat SPY's move in SPY's ATRs. Ranked among tonight's RS 90+ stocks.",
+          detail: ["Example: a stock up 10% with a 20% ATR moved 0.5 ATR. SPY up 2% with a 1% ATR moved 2. Not a VARS day, though plain RS calls it one.", "RS 90+ stocks, 2003–26, next 126 sessions vs QQQ: most VARS days +1.7%, fewest −3.9%; 21% vs 30% fell 30%+. The top third led in 18 of 24 years.", "Amber = RS from a few big days: 59 or fewer of 126. Use the rank, not a high count: from 71 up the return falls back. RS 90+, $20M+ a day only."] },
         { id: 'ind_first', label: '#1 in industry', tabs: ['picks'],
           oneLiner: "The highest RS score among its Finviz industry's largest stocks ($1B+, up to 40), marked on stocks in the radar's RS Top 30.",
           detail: ["RS top 10 = also among the 10 strongest of that Top 30, by the unrounded 3/6/9/12-month score that breaks ties at 99.", "Top 30 21EMA undercuts, 2018–26 (21EMA rising, within 4 ATR of the 50MA, stop ≤ 1 ATR): #1 +0.91R a trade, the rest −0.15R. With RS top 10 +1.27R; top 10 but not #1 −0.38R; #1 ranked 11–30 +0.64R.", "Not shown off the list: it didn't beat the same day's others there."] },
@@ -7322,6 +7331,7 @@
         if (['industry', 'theme'].includes(p.kind)) L.kind = p.kind;
         if (['groups', 'stocks'].includes(p.mode)) L.mode = p.mode;
         if (['count', 'share', 'rising'].includes(p.sort)) L.sort = p.sort;
+        if (['rs', 'vars'].includes(p.by)) L.by = p.by;
         if (LEADERS_BACKS.includes(p.back)) L.back = p.back;
         if (['list', 'heat'].includes(p.view)) L.view = p.view;
         if (p.scr && typeof p.scr === 'object') L.scr = normalizeLeaderScr(p.scr);
@@ -7329,7 +7339,7 @@
     }
     function saveLeadersPrefs() {
       const L = state.leaders;
-      try { localStorage.setItem(LEADERS_PREFS_KEY, JSON.stringify({ kind: L.kind, mode: L.mode, sort: L.sort, back: L.back, view: L.view, scr: L.scr })); } catch (_) {}
+      try { localStorage.setItem(LEADERS_PREFS_KEY, JSON.stringify({ kind: L.kind, mode: L.mode, sort: L.sort, by: L.by, back: L.back, view: L.view, scr: L.scr })); } catch (_) {}
     }
 
     // Count line (0..max of its own window), same box as the rank sparks.
@@ -7499,8 +7509,11 @@
       const anyOn = leaderAnyOn(eff);
       const members = radarMemberIndex(data);
       const allNames = Object.keys(data.names || {});
-      const passing = allNames.map(sym => ({ sym, f: radarName(data, sym) }))
+      // VARS-DAYS: Stocks can be sorted by VARS days (`by`); a radar without them keeps RS order.
+      const vd = varsData(), byVars = !!vd && st.mode === 'stocks' && st.by === 'vars';
+      let passing = allNames.map(sym => ({ sym, f: radarName(data, sym) }))
         .filter(x => x.f && leaderPass(x.f, eff)).sort((a, z) => (z.f.rs ?? -1) - (a.f.rs ?? -1) || a.sym.localeCompare(z.sym));
+      if (byVars) passing = varsSorted(passing, vd);
       const eligibleAll = allNames.filter(sym => leaderEligible(radarName(data, sym), eff)).length;
       const headline = `<div class="leader-count text-[11px] text-slate-400 mb-2">${anyOn ? `<span class="text-slate-100 font-semibold">${passing.length.toLocaleString()}</span> of ${eligibleAll.toLocaleString()} stocks pass` : 'Pick at least one screen.'} · the radar's $1B+ industry and theme members</div>`;
       let body = '';
@@ -7513,11 +7526,14 @@
           return chartFlipStockItem(sym, escapeHtml([...m.industry, ...m.theme].join(' · ')));
         }), 'Leaders');
         const shown = st.showAll ? passing : passing.slice(0, LEADERS_STOCKS_MAX);
-        const m40Col = mom40Available(data);
+        const m40Col = mom40Available(data) && !byVars;   // one spare column on a phone: VARS takes it while it's the sort
+        const H = VARS_DAYS_HISTORY;
+        const byBtn = (k, label) => `<button class="leader-by tap px-3 min-h-[40px] rounded text-xs font-medium ${(byVars ? 'vars' : 'rs') === k ? 'bg-slate-600 text-white' : 'text-slate-400'}" aria-pressed="${(byVars ? 'vars' : 'rs') === k}" data-by="${k}">${label}</button>`;
+        const byBar = vd ? `<div class="flex items-center gap-1 mb-1"><span class="text-[10px] text-slate-500 mr-1">Sort</span>${byBtn('rs', 'RS')}${byBtn('vars', 'VARS days')}${guideInfoBtn('vars_days')}</div>${byVars ? `<div class="leader-vars-note text-[0.68rem] text-slate-400 leading-snug mb-1.5">Of the last ${vd.sessions} sessions, how many beat SPY in ATRs. RS 90+ stocks in the top fifth made ${_vdPct(H.x[4])} vs QQQ over the next 126 sessions, the bottom fifth ${_vdPct(H.x[0])}. For choosing which leader to hold, not when to buy.</div>` : ''}` : '';
         body = `<div class="rounded-xl bg-slate-800 border border-slate-700 p-3">
-            <div class="flex text-[10px] text-slate-500 uppercase tracking-wide gap-2 pb-1 border-b border-slate-700"><span class="w-14">Stock</span><span class="w-8 text-right">RS</span><span class="w-8 text-right">/8</span><span class="w-12 text-right">Off high</span>${m40Col ? '<span class="w-9 text-right" title="Rank of close ÷ 40-day average among stocks above their 50-day, within 20% of the 52-week closing high and $15M+/day">M40</span>' : ''}<span class="flex-1">Industry · themes</span></div>
+            ${byBar}<div class="flex text-[10px] text-slate-500 uppercase tracking-wide gap-2 pb-1 border-b border-slate-700"><span class="w-14">Stock</span><span class="w-8 text-right">RS</span><span class="w-8 text-right">/8</span><span class="w-12 text-right">Off high</span>${m40Col ? '<span class="w-9 text-right" title="Rank of close ÷ 40-day average among stocks above their 50-day, within 20% of the 52-week closing high and $15M+/day">M40</span>' : ''}${byVars ? '<span class="w-9 text-right">VARS</span>' : ''}<span class="flex-1">Industry · themes</span></div>
             ${shown.map(({ sym, f }) => {
-              const m = members[sym] || { industry: [], theme: [] };
+              const m = members[sym] || { industry: [], theme: [] }, vi = varsItem(vd, sym);
               const grp = [...m.industry.map(g => `<button class="leader-grp text-left text-sky-300" data-kind="industry" data-name="${escapeHtml(g)}">${escapeHtml(g)}</button>`),
                 ...m.theme.map(t => `<button class="leader-grp text-left text-slate-400" data-kind="theme" data-name="${escapeHtml(t)}">${escapeHtml(t)}</button>`)].join(' · ');
               const off = f.h52 === null || f.h52 === undefined ? '—' : f.h52 >= 0 ? '<span class="text-sky-400">NH</span>' : `${f.h52.toFixed(1)}%`;
@@ -7528,7 +7544,8 @@
                   <span class="w-8 text-right text-xs ${f.tt === 8 ? 'text-emerald-300' : 'text-slate-400'}">${f.tt ?? '—'}${f.tt === 8 && f.tts !== null && f.tts !== undefined && f.tts <= LEADERS_FRESH_SESSIONS ? `<span class="block text-[0.6rem] text-amber-300">${f.tts}d</span>` : ''}</span>
                   <span class="w-12 text-right text-xs text-slate-300">${off}</span>
                   ${m40Col ? `<span class="leader-m40 w-9 text-right text-xs ${Number.isInteger(f.m40r) && f.m40r <= MOM40_CHIP_MAX_RANK ? 'text-violet-300' : 'text-slate-500'}">${Number.isInteger(f.m40r) ? '#' + f.m40r : '—'}</span>` : ''}
-                  <span class="flex-1 min-w-0 text-[0.68rem] leading-snug">${grp || '<span class="text-slate-600">—</span>'}</span>
+                  ${byVars ? `<span class="leader-vars w-9 text-right text-xs ${vi ? 'text-slate-100' : 'text-slate-600'}">${vi ? vi.days : '—'}</span>` : ''}
+                  <span class="flex-1 min-w-0 text-[0.68rem] leading-snug">${vi && vi.few ? `<span class="leader-few block text-amber-300">${VARS_FEW_TEXT} · ${vi.days} of ${vd.sessions}</span>` : ''}${grp || '<span class="text-slate-600">—</span>'}</span>
                 </div>`;
             }).join('')}
             ${shown.length < passing.length ? `<button class="leader-more w-full text-xs text-sky-400 pt-2">Show all ${passing.length}</button>` : ''}
@@ -7588,6 +7605,7 @@
       container.querySelectorAll('.leader-kind').forEach(b => b.addEventListener('click', () => { st.kind = b.dataset.kind; st.showAll = false; rerender(); }));
       container.querySelectorAll('.leader-mode').forEach(b => b.addEventListener('click', () => { st.mode = b.dataset.mode; st.showAll = false; rerender(); }));
       container.querySelectorAll('.leader-sort').forEach(b => b.addEventListener('click', () => { st.sort = b.dataset.sort; rerender(); }));
+      container.querySelectorAll('.leader-by').forEach(b => b.addEventListener('click', () => { st.by = b.dataset.by; st.showAll = false; rerender(); }));
       container.querySelectorAll('.leader-back').forEach(b => b.addEventListener('click', () => { st.back = Number(b.dataset.back); rerender(); }));
       container.querySelectorAll('.leader-view').forEach(b => b.addEventListener('click', () => { st.view = b.dataset.view; rerender(); }));
       container.querySelectorAll('.leader-tog').forEach(b => b.addEventListener('click', () => { scr[b.dataset.k] = !scr[b.dataset.k]; st.showAll = false; rerender(); }));
@@ -10850,7 +10868,7 @@
         ${row('52-week high', s.offHigh === null ? '—' : `$${s.high52.toFixed(2)} <span class="${s.offHigh >= 0 ? 'text-emerald-400' : 'text-slate-300'}">${s.offHigh >= 0 ? 'at the high' : `${Math.abs(s.offHigh).toFixed(Math.abs(s.offHigh) < 0.1 ? 2 : 1)}% below`}</span>`)}
         ${s.relVol === null ? '' : row('Volume', `${s.relVol.toFixed(1)}× its 50-day average`)}
         ${rmvpSetupRowsHtml(entry.bars, row)}
-        ${chartId === 'pc-setup' ? restedCardHtml(symbol) + (stackCardHtml(symbol) ? `<div class="text-[0.7rem]">${stackCardHtml(symbol)}</div>` : '') + leaderHealthCardHtml(symbol) + growthCardHtml(symbol) + newSharesCardHtml(symbol) + emergenceCardHtml(symbol) + fallenCardHtml(symbol) : ''}
+        ${chartId === 'pc-setup' ? restedCardHtml(symbol) + (stackCardHtml(symbol) ? `<div class="text-[0.7rem]">${stackCardHtml(symbol)}</div>` : '') + varsCardHtml(symbol) + leaderHealthCardHtml(symbol) + growthCardHtml(symbol) + newSharesCardHtml(symbol) + emergenceCardHtml(symbol) + fallenCardHtml(symbol) : ''}
         ${rets ? `<div class="text-[0.7rem] text-slate-300 pt-0.5">${rets}</div>` : ''}
         <div class="text-[0.6rem] text-slate-600">Numbers from Yahoo daily bars, so they can differ slightly from Finviz.</div>`);
     }
@@ -19452,6 +19470,40 @@
       if (!parts.length) return '';
       const best = it.p === 'lead10' && it.l === 'with';
       return `<span role="button" tabindex="0" class="pick-stack-chip tap cursor-pointer text-[0.6rem] px-1.5 py-0.5 rounded font-bold ml-1 ${best ? 'bg-emerald-700 text-white' : 'bg-slate-700 text-slate-200'}" onclick="event.stopPropagation();__stackPeek('${escapeHtml(String(ticker))}')" onkeydown="if(event.key==='Enter'){event.stopPropagation();__stackPeek('${escapeHtml(String(ticker))}')}">▦ ${parts.join(' · ')} ›</span>`;
+    }
+    // ── VARS days (VARS-DAYS, 2026-12-28) ── radar `vars` {date, n, sessions, few, items: {ticker: [days, rank, fifth]}}: RS 90+ names only.
+    function varsData() { const ok = d => d && d.vars && d.vars.items ? d.vars : null; return ok(state.radarWaves) || ok(state.radarData); }
+    function varsItem(vd, ticker) {
+      const v = vd && vd.items[String(ticker || '').toUpperCase().replace(/\./g, '-')];
+      return v ? { days: v[0], rank: v[1], fifth: v[2], few: v[0] <= vd.few } : null;
+    }
+    // Pure: Leaders → Stocks rows ([{sym, f}], RS order) by VARS rank; names without a read keep their order after them.
+    function varsSorted(rows, vd) {
+      const k = x => (varsItem(vd, x.sym) || { rank: Infinity }).rank;
+      return rows.map((x, i) => [x, k(x), i]).sort((a, z) => (a[1] === z[1] ? a[2] - z[2] : a[1] < z[1] ? -1 : 1)).map(a => a[0]);
+    }
+    const _vdPct = v => `${v > 0 ? '+' : '−'}${Math.abs(v).toFixed(1)}%`;
+    const VARS_FEW_TEXT = 'RS from a few big days';
+    // Lookup card: tonight's count and rank, where that sits among the tested fifths, and the low line when it's under it.
+    function varsCardHtml(ticker) {
+      const vd = varsData(), it = varsItem(vd, ticker), H = VARS_DAYS_HISTORY;
+      if (!it) return '';
+      const cells = H.x.map((x, i) => {
+        const on = i + 1 === it.fifth;
+        return `<div class="vars-fifth rounded px-1 py-1 text-center ${on ? 'bg-sky-900/60 ring-1 ring-sky-400' : 'bg-slate-900/50'}"${on ? ' data-on="1"' : ''}>
+            <div class="text-[0.58rem] ${on ? 'text-sky-200' : 'text-slate-500'}">${on ? escapeHtml(String(ticker)) : i === 0 ? 'Fewest' : i === 4 ? 'Most' : '&nbsp;'}</div>
+            <div class="font-semibold tabular-nums ${on ? 'text-white' : 'text-slate-300'}">${_vdPct(x)}</div><div class="text-[0.58rem] text-slate-400 tabular-nums">${H.dn[i]}% fell</div></div>`;
+      }).join('');
+      return `<div class="vars-card mt-2 pt-2 border-t border-slate-700/50 text-[0.7rem]">
+          <div class="flex items-center justify-between gap-2 mb-1"><span class="font-semibold text-slate-200">≋ VARS days ${guideInfoBtn('vars_days')}</span>
+            <span class="text-[0.6rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-200">#${it.rank} of ${vd.n} RS 90+</span></div>
+          <div class="text-slate-300 leading-snug">Beat SPY on <b>${it.days} of the last ${vd.sessions}</b> sessions, each move measured in its own ATRs.</div>
+          ${it.few ? `<div class="vars-few text-amber-300 mt-1 leading-snug">${VARS_FEW_TEXT}: ${vd.few} or fewer. ${H.few.dn}% of these fell 30%+ in the next 126 sessions, other RS 90+ stocks ${H.few.restDn}% (more in ${H.few.years} years).</div>` : ''}
+          <div class="text-slate-400 mt-1.5 mb-1">RS 90+ stocks by VARS days: next 126 sessions vs QQQ, and how many fell 30%+</div>
+          <div class="grid grid-cols-5 gap-1">${cells}</div>
+          <div class="text-slate-400 mt-1 leading-snug">Tested for which leader to hold for months. It showed no proven gain on entries, and on the RS Top 30 entries did worse with more VARS days.</div>
+          <div class="text-[0.6rem] text-slate-500 mt-1">Backtest 2003–26, $1B+ stocks as they were; most that were bought or closed before late 2024 are missing. Past results, not a forecast. ${_rlDay(vd.date)} close. <button class="tap underline" onclick="event.stopPropagation();openLab('vars-days')">Full study → Lab</button></div>
+        </div>`;
     }
     // The "M40 #k" chip for one ticker (Picks rows): '' above MOM40_CHIP_MAX_RANK or without a read.
     function mom40ChipHtml(ticker) {

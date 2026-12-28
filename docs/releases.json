@@ -1,6 +1,30 @@
 {
-  "current": "2026.12.26",
+  "current": "2026.12.28",
   "releases": [
+    {
+      "version": "2026.12.28",
+      "date": "2026-12-28",
+      "title": "VARS days: steady leaders vs a few big days",
+      "tag": "feature",
+      "tab": "themes",
+      "go": "#themes/leaders",
+      "why": "Compare RS 90+ stocks by how steadily they beat SPY: over 23 years the steadiest fifth beat the least steady by 5.6 points in 6 months.",
+      "notes": [
+        "Lookup: how many of the last 126 sessions a stock beat SPY in its own ATRs, and its rank among RS 90+ names",
+        "Lookup: its fifth next to what each made: +1.7% vs QQQ over the next 126 sessions with the most days, −3.9% with the fewest",
+        "Themes: Leaders → Stocks sorts by VARS days, and the chart flip follows that order",
+        "Lookup, Themes: amber when RS came from a few big days (59 or fewer); 34% of those fell 30%+ vs 23% of the rest",
+        "Lab: the study, 2003–26, and where it didn't help. Every night is logged from now on"
+      ],
+      "shots": [
+        {
+          "src": "whatsnew/2026-12-28-vars-days.webp",
+          "w": 680,
+          "h": 530,
+          "cap": "A leader that beat SPY on 77 of 126 sessions, #2 of 170"
+        }
+      ]
+    },
     {
       "version": "2026.12.26",
       "date": "2026-12-26",
