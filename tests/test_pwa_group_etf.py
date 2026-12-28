@@ -18,7 +18,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 HTML = ROOT / "docs" / "index.html"
 
-FUNCS = ["rsOwnAdd", "_setupSma", "_setupEmaSeries", "_barsHLC", "_wilderAtrSeries", "rsiSeries", "macdSeries", "ext50Series", "priceChartModel", "pcMulti", "pcIntra", "weekMonday", "basketEtfFit", "groupEtfChoices", "rsLineSeries", "rsLineChange", "rsLineEma", "rsBenchChoices", "rsBenchPick", "rsBenchNext", "chartPivotsInView"]
+FUNCS = ["rsOwnAdd", "rsSharedDays", "_setupSma", "_setupEmaSeries", "_barsHLC", "_wilderAtrSeries", "rsiSeries", "macdSeries", "ext50Series", "priceChartModel", "pcMulti", "pcIntra", "weekMonday", "basketEtfFit", "groupEtfChoices", "rsLineSeries", "rsLineChange", "rsLineEma", "rsBenchChoices", "rsBenchPick", "rsBenchNext", "chartPivotsInView"]
 CONSTS = ["RS_OWN_RE", "RS_OWN_KEEP", "PC_CLOSE_SESSIONS", "PC_CLOSE_MA_SLACK", "SETUP_EMA_MIN_BARS", "RSI_PERIOD", "BASKET_ETF_MIN_R", "SECTOR_ETFS", "RS_LINE_MIN_SESSIONS", "RS_LINE_EMA"]
 
 _HARNESS = r"""

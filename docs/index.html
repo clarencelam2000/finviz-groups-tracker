@@ -1816,7 +1816,7 @@
           detail: ["r = correlation of daily % moves with the group's basket (median stock) over the last 60 sessions; 1 = moved in step. Only ETFs with r ≥ 0.8 and above SPY's r are listed.", "β = the ETF's average move per 1% basket move. Picked from about 200 liquid ETFs ($5M+ a day), refreshed each evening. A close fit is about the past, not a promise it keeps tracking."] },
         { id: 'rs_line', label: 'RS line', tabs: ['lookup', 'themes', 'picks'],
           oneLiner: "The price divided by SPY's, drawn under every chart. Rising = beating SPY. Teal dot = a 1-year high; blue dot = a high while the price is still below its own high.",
-          detail: ["Close ÷ SPY's close; only the shape matters. Dashed = its 21EMA, shaded teal above, rose below; ▲/▼ = crossed it and held 3 days. Tap SPY to switch.", "Leaders, Picks, Lookup: high = the top of 252 sessions; before price = no 52-week closing high yet.", "Tall RS adds SPY. White: SPY lower low, stock higher low; orange: SPY higher high, stock lower. Dashed: forming. Dotted: a close back there ends it."] },
+          detail: ["Close ÷ SPY's close; only the shape matters. Dashed = its 21EMA, shaded teal above, rose below; ▲/▼ = crossed it and held 3 days. Pills: sector or group ETF; + = any ticker.", "High = the top of 252 sessions; before price = no 52-week closing high yet.", "Tall RS adds SPY. White: SPY lower low, stock higher low; orange: SPY higher high, stock lower. Dashed: forming. Dotted: a close back there ends it."] },
         { id: 'm40', label: 'M40 rank', tabs: ['picks', 'themes'],
           oneLiner: "M40 #18: the stock's close ÷ its 40-day average ranks 18th among stocks above their 50-day, within 20% of the 52-week closing high and trading $15M+/day.",
           detail: ["Close ÷ the simple average of the last 40 closes (today included), from Pradeep Bonde's (Stockbee) momentum ranking. Ranked only among the names the Top RS bucket ranks, so a stock outside that set shows no rank.", "The rank alone, on any Picks row with rank 1–20; it says nothing about RS. Leaders → Stocks shows every rank and both screens can filter on it. Read from the radar's last close. The Lab tab has the backtest."] },
@@ -11387,6 +11387,11 @@
     const RS_OWN_KEY = 'fvt_rs_own_v1';
     const RS_OWN_KEEP = 6;
     const RS_OWN_RE = /^[A-Z0-9][A-Z0-9.\-]{0,9}$/;
+    // pure: do two date lists share at least two days (enough to draw a line)?
+    function rsSharedDays(a, b) {
+      const has = new Set(b);
+      return a.filter(d => has.has(d)).length > 1;
+    }
     // pure: the saved list with `t` moved or added to the front; null when `t` isn't a ticker.
     function rsOwnAdd(list, t) {
       const s = String(t || '').trim().replace(/^\$/, '').toUpperCase();
@@ -11398,13 +11403,15 @@
     // rsBenchChoices(symbol, info, etfData): pure. → [{kind, t}] the benchmarks one symbol has:
     // SPY always; the sector SPDR when info.sector is known; the industry's closest ETF when
     // one passes the r rule; then the ticker you typed (`own`). One equal to the symbol itself (or to an earlier choice) is left out.
-    function rsBenchChoices(symbol, info, etfData, own = null) {
+    function rsBenchChoices(symbol, info, etfData, own = null, ownOn = false) {
       const out = [{ kind: 'spy', t: 'SPY' }];
       const add = (kind, t) => { if (t && t !== symbol && !out.some(c => c.t === t)) out.push({ kind, t }); };
       add('sector', info && info.sector ? SECTOR_ETFS[info.sector] : null);
       const fit = info && info.industry ? basketEtfFit(etfData, 'industry', info.industry) : null;
       add('group', fit ? fit.etfs[0].t : null);
       add('own', own);
+      // While your ticker is the pick, a sector or group ETF with that name is it: else flipping on would swap XLK for the next stock's sector.
+      if (ownOn) out.forEach(c => { if (c.t === own && c.kind !== 'spy') c.kind = 'own'; });
       return symbol === 'SPY' ? [] : out;
     }
     // rsBenchPick(choices, kind): pure. The choice for the saved kind, else SPY (else null).
@@ -11479,7 +11486,7 @@
       once('etfs', () => state.basketEtfs !== null, () => loadBasketEtfs());
       const info = rsBenchInfo(symbol);
       if (!info.industry) once('members', () => state.membersData !== null, () => loadIndustryMembers());
-      const choices = rsBenchChoices(symbol, info, state.basketEtfs, rsOwnList()[0]);
+      const choices = rsBenchChoices(symbol, info, state.basketEtfs, rsOwnList()[0], want === 'own');
       let c = rsBenchPick(choices, want) || { kind: 'spy', t: 'SPY' };
       let pending = null;
       if (c.t !== 'SPY') {
@@ -11495,7 +11502,9 @@
       const o = _priceChartOpts[chartId] || {};
       const b = rsBenchFor(o.symbol);
       const cur = b.choices.some(c => c.kind === b.want) ? b.want : 'spy';
-      const next = kind && b.choices.some(c => c.kind === kind) ? kind : rsBenchNext(b.choices, cur);
+      const next = kind && (b.choices.some(c => c.kind === kind) || (kind === 'own' && rsOwnList().length)) ? kind : rsBenchNext(b.choices, cur);
+      const failed = (b.choices.find(c => c.kind === next) || {}).t;
+      if (failed && (_barsCache[failed] || {}).status === 'error') delete _barsCache[failed];   // a tap tries again
       try { localStorage.setItem(RS_BENCH_KEY, next); } catch (_) {}
       rerenderPriceCharts();
     };
@@ -11507,9 +11516,9 @@
       if (was) was.remove();
       const el = document.createElement('dialog'), list = rsOwnList(), sym = (_priceChartOpts[chartId] || {}).symbol;
       el.id = 'rs-own';
-      el.className = 'rounded-xl border border-slate-600 bg-slate-800 text-slate-200 p-4 w-80 max-w-[90vw] mt-[12vh]';
+      el.className = 'rounded-xl border border-slate-600 bg-slate-800 text-slate-200 p-0 w-80 max-w-[90vw] mt-[12vh]';
       el.setAttribute('aria-label', 'Measure RS against any ticker');
-      el.innerHTML = `<form class="space-y-3"><div class="text-sm">Measure ${escapeHtml(sym || 'this chart')} against</div>
+      el.innerHTML = `<form class="p-4 space-y-3"><div class="text-sm">Measure ${escapeHtml(sym || 'this chart')} against</div>
           <input class="rs-own-in w-full bg-slate-900 border border-slate-600 rounded px-3 py-2 text-base text-white uppercase" type="text" maxlength="11" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Ticker" aria-label="Ticker">
           ${list.length ? `<div class="flex flex-wrap gap-2">${list.map(t => `<button type="button" class="tap rs-own-pick px-3 py-2 rounded bg-slate-700 text-slate-200 text-sm font-mono" data-t="${escapeHtml(t)}">${escapeHtml(t)}</button>`).join('')}</div>` : ''}
           <div class="rs-own-msg text-xs text-slate-400" role="status">Stays picked on every chart until you change it.</div>
@@ -11521,11 +11530,12 @@
         msg.textContent = `Loading ${s}…`;
         const e = await loadBars(s);
         if (!el.isConnected) return;
-        if (!e || e.status !== 'ok') { msg.textContent = `No daily prices for ${s}.`; return; }
-        try { localStorage.setItem(RS_OWN_KEY, JSON.stringify(next)); } catch (_) {}
-        const kind = (rsBenchFor(sym).choices.find(c => c.t === s) || {}).kind || 'own';   // SPY or the sector ETF typed by hand is that pill
+        if (!e || e.status !== 'ok') { msg.textContent = /^(no_bars|bad_symbol|http_404)$/.test((e || {}).error) ? `No daily prices for ${s}.` : `${s} didn't load. Try again in a minute.`; return; }
+        const mine = _priceCharts[chartId];
+        if (mine && !rsSharedDays(mine.d, e.bars.d)) { msg.textContent = `${s} has no prices on this chart's days.`; return; }
+        if (s !== 'SPY') try { localStorage.setItem(RS_OWN_KEY, JSON.stringify(next)); } catch (_) {}   // SPY has its own pill
         el.close();
-        __rsBench(chartId, kind);
+        __rsBench(chartId, s === 'SPY' ? 'spy' : 'own');
       };
       el.querySelector('form').addEventListener('submit', ev => { ev.preventDefault(); use(box.value); });
       el.addEventListener('click', ev => {
@@ -12121,10 +12131,17 @@
       // RS line on the visible sessions, for the strip and the tap read: vs SPY, or the sector /
       // group ETF picked on the strip (RS-LINE-BENCH; symbol unknown → SPY). Needs the
       // benchmark's bars in the session cache; SPY's own chart has none.
-      const bench = symbol ? rsBenchFor(symbol, m.wk) : { kind: 'spy', t: 'SPY', choices: [], want: 'spy' };
+      let bench = symbol ? rsBenchFor(symbol, m.wk) : { kind: 'spy', t: 'SPY', choices: [], want: 'spy' };
       if (m.wk) loadWeekBars(bench.t);
       const be = (m.wk ? _weekCache : _barsCache)[bench.t];
-      const benchBars = bars.bench || (be && be.status === 'ok' ? (bars.deep ? pcDeepBench(bench.t, be.bars) : be.bars) : null);   // bars.bench: SPY over the same past window (LAB-LIVE)
+      const barsOf = t => { const x = (m.wk ? _weekCache : _barsCache)[t]; return x && x.status === 'ok' ? (bars.deep ? pcDeepBench(t, x.bars) : x.bars) : null; };
+      let benchBars = bars.bench || barsOf(bench.t);   // bars.bench: SPY over the same past window (LAB-LIVE)
+      // A ticker listed after the days in view has nothing to measure against: SPY, saying so, or the pills would go with the line.
+      if (!bars.bench && benchBars && bench.t !== 'SPY' && !rsSharedDays(bars.d.slice(m.from, m.to), benchBars.d)) {
+        bench = { ...bench, kind: 'spy', t: 'SPY', pending: { t: bench.t, none: true } };
+        benchBars = barsOf('SPY');
+        if (m.wk) loadWeekBars('SPY');
+      }
       if (m.wk && symbol && symbol !== bench.t) {
         m.rsWait = benchBars ? null : { t: bench.t, failed: !!be && be.status === 'error' };
         const a = bars.d[bars.d.length - 1], b = benchBars ? benchBars.d[benchBars.d.length - 1] : a, old = a < b ? symbol : bench.t;
@@ -14404,7 +14421,7 @@
           return `<span class="pc-rs-bench inline-flex items-center gap-1 align-middle my-0.5" data-kind="${b.kind}" role="group" aria-label="Measure RS against">${pills}<button type="button" class="pc-rs-add pointer-events-auto px-2 rounded text-[0.65rem] bg-slate-700 text-slate-300" data-chart="${escapeHtml(extra.chartId)}" aria-label="Measure RS against any ticker" onclick="event.stopPropagation();__rsOwnOpen(this.dataset.chart)">+</button></span>${kindLabel ? ` <span class="text-slate-500">(${kindLabel})</span>` : ''}`;
         })()
         : escapeHtml(b.t);
-      const pend = b.pending ? ` <span class="text-slate-500">(${escapeHtml(b.pending.t)} ${b.pending.failed ? "didn't load" : 'loading…'})</span>` : '';
+      const pend = b.pending ? ` <span class="text-slate-500">(${escapeHtml(b.pending.t)} ${b.pending.none ? 'no prices on these days' : b.pending.failed ? "didn't load" : 'loading…'})</span>` : '';
       const eL = ema[L], vL = rs[L];
       const stk = rsEmaStreak(rs, ema, L);
       const emaTxt = eL === null || eL === undefined || vL === null ? ''
@@ -29096,7 +29113,7 @@
 
     document.addEventListener('touchstart', e => {
       // Dragging a stop down, or scrolling / swiping inside the Guide sheet or the story, is not a pull.
-      if (e.target.closest && e.target.closest('.pc-rl-h, #hub-overlay, #wn-story, #chart-full')) { pullStartY = 0; return; }
+      if (e.target.closest && e.target.closest('.pc-rl-h, #hub-overlay, #wn-story, #chart-full, #rs-own')) { pullStartY = 0; return; }
       if (window.scrollY === 0 && !state.loading) pullStartY = e.touches[0].clientY;
     }, { passive: true });
 
@@ -29192,6 +29209,8 @@
     // NAV-HISTORY: Back first closes the top sheet (chart flipper, search, group sheet, Guide)
     // and stays on the screen; otherwise it replays the entry Back landed on.
     function navCloseTopOverlay() {
+      const own = document.getElementById('rs-own');
+      if (own) { own.close(); return true; }
       if (document.getElementById('chart-full')) { __pcFullClose(); return true; }
       // The Guide opens over the chart flipper: Back closes it first.
       if (document.getElementById('chart-flip') && hubIsUp()) { closeHub(); return true; }
