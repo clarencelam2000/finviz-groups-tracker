@@ -14107,20 +14107,30 @@
       }
       return n < PC_GAP_MIN_NIGHTS ? null : { n, down: down.sort((a, b) => a[0] - b[0]) };
     }
-    // pure: what those nights mean for this entry and stop: how many opened further down than the stop is away, and the worst one in R.
-    function pcGapLineHtml(q, g) {
-      if (!q.ok || !g || !g.down.length) return '';
-      const past = g.down.filter(x => -x[0] > q.pct).length, w = g.down[0];
-      return `<div class="pc-rl-gap text-[0.65rem] text-slate-400">Overnight, last ${g.n} opens: <b class="text-slate-200">${past || 'none'}</b> further down than this stop. Worst ${w[0].toFixed(1).replace('-', '−')}% (${_setupFmtD(w[1])}) = <b class="text-slate-200">−${(-w[0] / q.pct).toFixed(1)}R</b> here.</div>`;
+    // pure: those moves laid on this trade, from the price held overnight: `from` = the last close for an open trade, null = the
+    // entry of a planned one. How many would open under the stop, and what the worst would open at, in R from the entry.
+    function pcGapLineHtml(ru, q, g, from = null) {
+      const base = from || ru.e;
+      if (!q.ok || !g || !g.down.length || base <= ru.s) return '';
+      const at = x => base * (1 + x[0] / 100), past = g.down.filter(x => at(x) < ru.s - 1e-6).length, w = g.down[0];
+      return `<div class="pc-rl-gap text-[0.65rem] text-slate-400">Overnight from ${from ? `$${from.toFixed(2)} now` : 'your entry'}: <b class="text-slate-200">${past || 'none'}</b> of the last ${g.n} moves would open under this stop. Worst, ${pcSigned(w[0], 1)}% (${_setupFmtD(w[1])}): $${at(w).toFixed(2)}, <b class="text-slate-200">${pcSigned((at(w) - ru.e) / q.risk, 1)}R</b>.</div>`;
     }
-    function pcRulerSumHtml(ru, atr, nights = null) {
+    // The line for one chart, or ''. Not on a Lab trade: its bars run on past the entry.
+    function pcGapLineFor(chartId, ru, q) {
+      const o = _priceChartOpts[chartId] || {}, rt = o.replay && o.replay.trade;
+      if (o.lab || !_priceCharts[chartId]) return '';
+      const b = o.replay ? pcCut(_priceCharts[chartId], o.replay.d) : _priceCharts[chartId];
+      const open = (o.levels || []).some(l => l.label === 'Entry' && l.p === ru.e) || !!(rt && rt.e === ru.e);
+      return pcGapLineHtml(ru, q, pcNightGaps(b), open ? b.c[b.c.length - 1] : null);
+    }
+    function pcRulerSumHtml(ru, atr, chartId) {
       const q = pcRulerCalc(ru.e, ru.s, atr);
       const rt = _pcReplay && _pcReplay.trade, x = !q.ok && rt && rt.e === ru.e && _pcReplay.d > rt.d ? pcReplayTrade(pcReplayAll(), rt, _pcReplay.d) : null;
       if (x && x.state === 'open') return `<span class="text-emerald-300">Stop at or above your entry: ${pcSigned(x.banked + x.left * (ru.s - x.fill.p) / x.risk, 1)}R if hit there</span>`;
       if (!q.ok) return '<span class="text-slate-400">The stop has to be under the entry.</span>';
       return `<div>Risk <b class="text-white">$${q.risk.toFixed(2)}</b> a share · <b class="text-white">${q.pct.toFixed(1)}%</b>${q.atr === null ? '' : ` · <b class="text-white">${q.atr.toFixed(1)} ATR</b>`}</div>`
         + `<div class="text-emerald-300">${q.r.map((p, i) => `+${i + 1}R ${p.toFixed(2)}`).join(' · ')}</div>`
-        + pcGapLineHtml(q, nights);
+        + pcGapLineFor(chartId, ru, q);
     }
     function pcRulerPanelHtml(chartId, m, ru, view = m) {
       const id = escapeHtml(chartId), sym = (_priceChartOpts[chartId] || {}).symbol || '';
@@ -14131,7 +14141,7 @@
       return `<div class="pc-rl-panel mt-1.5 rounded-lg border border-slate-700 bg-slate-900/60 p-2 text-xs space-y-1.5" data-atr="${m.atr[m.n - 1] || ''}" onclick="event.stopPropagation()">
             <div class="flex flex-wrap gap-x-4 gap-y-1.5">${inp('e', 'Entry')}${inp('s', 'Stop')}</div>
             ${chips ? `<div class="flex flex-wrap items-center gap-1.5"><span class="text-[0.65rem] text-slate-500">Stop at</span>${chips}</div>` : ''}
-            <div class="pc-rl-sum text-slate-300 tabular-nums">${pcRulerSumHtml(ru, m.atr[m.n - 1], pcNightGaps(_priceCharts[chartId]))}</div>
+            <div class="pc-rl-sum text-slate-300 tabular-nums">${pcRulerSumHtml(ru, m.atr[m.n - 1], chartId)}</div>
             ${!(_priceChartOpts[chartId] || {}).replay && pcTicketRow(sym) ? `<button type="button" ${pcRulerCalc(ru.e, ru.s, null).ok ? '' : 'disabled'} class="tap pc-rl-use disabled:opacity-40 px-2.5 rounded-lg bg-sky-600/20 text-sky-300 border border-sky-600/40 text-[0.7rem]" data-chart="${id}" onclick="event.stopPropagation();__pcRulerUse(this.dataset.chart)">Use in trade ticket ›</button>` : ''}
           </div>`;
     }
@@ -14160,7 +14170,7 @@
       });
       wrap.querySelectorAll('.pc-rl-in').forEach(el => { if (el !== document.activeElement) el.value = ru[el.dataset.k].toFixed(2); });
       const sum = wrap.querySelector('.pc-rl-sum');
-      if (sum) sum.innerHTML = pcRulerSumHtml(ru, atr, pcNightGaps(_priceCharts[wrap.dataset.chart]));
+      if (sum) sum.innerHTML = pcRulerSumHtml(ru, atr, wrap.dataset.chart);
       const use = wrap.querySelector('.pc-rl-use');
       if (use) use.disabled = !q.ok;
     }

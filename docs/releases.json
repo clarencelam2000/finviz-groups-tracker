@@ -26,7 +26,7 @@
       "notes": [
         "Charts: ◎ draws tonight's tested entries and stops for that stock, with each test's R and today so far; ☰ Lines turns it off",
         "Charts: 1H draws the last 21 sessions in 1-hour candles, between 5D and 1M, with your daily averages, gaps, RMVP and MA tags",
-        "Charts: Entry & stop shows how often the stock opened further down than your stop in the last year, and the worst night in R",
+        "Charts: Entry & stop shows how many of the last year's overnight moves would open under your stop, and the worst one in R",
         "Charts: ⛶ in ▶ Flip charts now has Prev, Mark and Next; + Weekly, range and view stay as set from name to name",
         "Charts: in full screen (⛶), + Weekly sits over daily and + Daily over 1D, 5D and 1H; slide on either and the other marks that week or day",
         "Charts: lift your finger on an earlier week and the daily chart goes there; Zoom out returns"
