@@ -13,7 +13,7 @@ close in 126 sessions (median); matched gap = against names of the same week, vo
 Trades: the weekly flag carried for that week's 5 sessions; every next-day setup is a trade (rule 6): pl = prior-day-high break, stop the
 prior day's low (OWNER's option); ur = undercut and rally, stop 0.1 ATR under the day's low (OWNER); 1a = break, stop 1 ATR; out at a
 close under the 50-day. 0.02 ATR slippage a side.
-Account: scripts/vars_rs/bigcap_account.py's engine (QQQ base, 2.5% slices, 20% stop = 0.5% risk, out when the name stops being a
+Account: scripts/vars_rs/account_engine.py (QQQ base, 2.5% slices, 20% stop = 0.5% risk, out when the name stops being a
 calm clean grower), and a plain monthly basket of each list.
 Rerun (after scripts/vars_rs/build_outcomes.py): EL=/tmp/el VOUT=/tmp/vars FUND=/mnt/project-files/fundamentals \
        python3 -I scripts/leader_greens/fundamentals/calm_growers.py      (~2 min) -> $VOUT/calm_*.csv"""
