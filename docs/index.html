@@ -11079,29 +11079,32 @@
     // pure: the worker's 15-minute reply + the daily bars → what a 5D chart draws. days = each
     // session's { day, s, e } (first and last bar); pcs = the prior close each bar's % is against.
     // A settled session ends on its daily close. stale (no daily levels) when the daily bars miss
-    // one of the earlier sessions, or disagree with these (a split, a late correction).
+    // one of the newest five sessions, or disagree with these (a split, a late correction). An older
+    // miss (1H goes back a month) costs only the sessions up to it: levels start at session `from`.
     function fiveDayChartBars(j, daily, at) {
       const b = j.bars, dd = daily.d || [], c = [...b.c], days = [];
       b.d.forEach((x, i) => { const day = x.slice(0, 10), z = days[days.length - 1]; if (z && z.day === day) z.e = i; else days.push({ day, s: i, e: i }); });
-      let stale = false;
+      let stale = false, from = 0;   // from = the first session that gets daily levels
       days.forEach((z, n) => {
         const k = dd.indexOf(z.day);
         if (n === days.length - 1 && (j.session === 'regular' || k < 0 || !dailySettled(z.day, at))) return;
-        if (k < 0 || !dailySettled(z.day, at) || !(Math.abs(daily.c[k] / c[z.e] - 1) < PC_FIVE_CLOSE_TOL) || (n && k !== dd.indexOf(days[n - 1].day) + 1)) stale = true;
+        if (k < 0 || !dailySettled(z.day, at) || !(Math.abs(daily.c[k] / c[z.e] - 1) < PC_FIVE_CLOSE_TOL) || (n && k !== dd.indexOf(days[n - 1].day) + 1)) { if (n >= days.length - 5) stale = true; else from = n + 1; }
         else c[z.e] = daily.c[k];
       });
       const last = days[days.length - 1], k0 = dd.indexOf(days[0].day), hlc = _barsHLC(daily);
       if (days.length > 1 && !priorDaySettled(days[days.length - 2].day, last.day, at)) stale = true;
-      const first = !stale && k0 > 0 ? daily.c[k0 - 1] : j.prev > 0 ? j.prev : null, pcs = [];
+      const first = !stale && !from && k0 > 0 ? daily.c[k0 - 1] : j.prev > 0 ? j.prev : null, pcs = [];
       days.forEach((z, n) => { for (let i = z.s; i <= z.e; i++) pcs.push(n ? c[days[n - 1].e] : first); });
       const kp = days.length > 1 ? dd.indexOf(days[days.length - 2].day) : -1;
       return { ...b, c, h: b.h.map((x, i) => Math.max(x, c[i])), l: b.l.map((x, i) => Math.min(x, c[i])), tf: j.tf || '15', day: last.day, session: j.session, days, pcs, npre: 0, s0: last.s,
-        vwap: c.map(() => null), atr: !stale && kp >= 0 ? _wilderAtrSeries(hlc.h, hlc.l, daily.c)[kp] : null, orH: null, orL: null, prevH: null, prevL: null, stale };
+        vwap: c.map(() => null), atr: !stale && kp >= 0 ? _wilderAtrSeries(hlc.h, hlc.l, daily.c)[kp] : null, orH: null, orL: null, prevH: null, prevL: null, stale, from };
     }
     // pure: the daily levels on 5D: dayHtf for each session on its own, so an average moves the way
     // the daily one did and every session's tag sits on its own low. Levels are the newest session's.
     function fiveDayHtf(b, daily, at) {
+      const none = z => { const a = Array(z.e - z.s + 1).fill(null); return { ema9: a, ema21: a, sma50: a, sma200: a, today: null, tags: [], gapEvt: [], lowAt: null }; };
       const each = b.days.map((z, n) => {
+        if (n < (b.from || 0)) return none(z);
         const sub = Object.fromEntries(['d', 'o', 'h', 'l', 'c', 'v'].map(k => [k, b[k].slice(z.s, z.e + 1)]));
         return dayHtf({ ...sub, npre: 0, day: z.day, session: n === b.days.length - 1 ? b.session : 'post' }, daily, at);
       });
@@ -12360,7 +12363,7 @@
         return `<button type="button" class="${cls} text-[0.6rem] px-1.5 py-0.5 rounded ${on ? 'bg-sky-600 text-white' : 'bg-slate-700 text-slate-300'}" aria-pressed="${on}" title="${title}" data-chart="${escapeHtml(chartId)}" data-range="${key}" onclick="event.stopPropagation();__priceChartRange(this.dataset.chart,this.dataset.range)">${key}</button>`;
       }).join('');
       const barOf = PC_INTRA[_pcDay.key].bar;
-      const wkNote = m.d5 && bars.stale ? 'Daily levels not available yet' : dayState === 'loading' ? `${barOf} candles loading…` : dayState === 'none' ? `Not enough ${barOf} bars yet: showing daily` : dayState === 'error' ? `${barOf} candles didn't load: showing daily` : wkState === 'loading' ? 'Weekly candles loading…' : wkState === 'error' ? "Weekly candles didn't load: showing daily" : '';
+      const wkNote = m.d5 && bars.stale ? 'Daily levels not available yet' : m.d5 && bars.from ? `Daily averages from ${_setupFmtD(bars.days[bars.from].day)}: a daily bar before it is missing or differs` : dayState === 'loading' ? `${barOf} candles loading…` : dayState === 'none' ? `Not enough ${barOf} bars yet: showing daily` : dayState === 'error' ? `${barOf} candles didn't load: showing daily` : wkState === 'loading' ? 'Weekly candles loading…' : wkState === 'error' ? "Weekly candles didn't load: showing daily" : '';
       const pills = wkPill + dayPill + (wk ? PRICE_CHART_WEEK_RANGES : PRICE_CHART_RANGES).map(r => `<button class="pc-range text-[0.6rem] px-1.5 py-0.5 rounded ${r.key === rng.key && !m.zoom && !(_pcDay.on && opts.symbol) ? 'bg-sky-600 text-white' : 'bg-slate-700 text-slate-300'}" data-chart="${escapeHtml(chartId)}" data-range="${r.key}" onclick="event.stopPropagation();__priceChartRange(this.dataset.chart,this.dataset.range)">${r.key}</button>`).join('');
       // 1D gives each daily average's price; the other ranges only when it is off the chart.
       const maOff = arr => { if (!m5) return pcOffScale(arr, lo, hi); const v = arr[arr.length - 1]; return ` ${v.toFixed(2)}${v > hi ? ' ↑' : v < lo ? ' ↓' : ''}`; };

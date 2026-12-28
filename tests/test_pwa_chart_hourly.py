@@ -61,3 +61,17 @@ def test_an_older_worker_leaves_the_daily_chart_up_and_says_so():
         page.wait_for_function("(document.querySelector('#pc-setup .pc-week-note') || {}).textContent === \"1-hour candles didn't load: showing daily\"")
         assert _loc(page, ".pc-svg").get_attribute("aria-label") == "Daily price chart"
     _run(check, _lookup_any)
+
+
+@pytest.mark.parametrize("back,stale,start", [(15, False, 7), (4, True, 0)])
+def test_a_missing_daily_bar_costs_only_the_sessions_up_to_it(monkeypatch, back, stale, start):
+    """An old hole keeps the levels after it; one in the newest five sessions drops them all (as on 5D)."""
+    daily = _long_daily()
+    reply = _hour_reply(daily)
+    holed = {k: v[:-back] + v[-back + 1:] for k, v in daily.items()}
+    b, x = _five(monkeypatch, reply, holed)
+    assert b["stale"] is stale
+    if not stale:
+        assert b["from"] == start
+        s = b["days"][start]["s"]
+        assert set(x["ema21"][:s]) == {None} and None not in x["ema21"][s:]

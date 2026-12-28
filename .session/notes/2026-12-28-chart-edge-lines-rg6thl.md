@@ -6,4 +6,5 @@
 - Checked with live prices on 2026-12-28 (MRNA, ATEX, CECO): lines, "today so far", 1D, full screen, switch off.
 - #745 review fixed 8 points; the main ones: nothing drawn after a split since the board, today read from the intraday bars on 5D, win share and the QQQ split beside the average R.
 - CHART-HOURLY: 1H pill, 21 sessions of 1-hour candles (`PC_INTRA`, worker `HOUR_DAYS`). Three months was too many candles for a phone (441), so it is one.
+  Built from 30-minute bars: Yahoo's own hourly feed has no 12:30 bar on half days (seen 11/27 and 12/24). A daily bar missing more than five sessions back costs only the levels before it.
 - Next: POSITION-GAP-LINE, then CHART-COMPARE.

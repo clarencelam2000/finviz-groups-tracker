@@ -465,7 +465,7 @@ export function dayBars(payload, nowSec) {
 // today, still empty, as one of them.
 export const FIVE_DAYS = 5;
 // CHART-HOURLY (2026-12-28): GET /bars?t=X&tf=60 → the same answer in 1-hour bars (9:30, 10:30 … 15:30, the last one half an hour).
-// HOUR_DAYS — sessions returned: a month, about as many candles as the PWA's 6M daily chart. Yahoo keeps ~730 days of these.
+// HOUR_DAYS — sessions returned: a month, about as many candles as the PWA's 6M daily chart. Built from 30-minute bars (kept 60 days): Yahoo's own hourly ones miss 12:30 on half days.
 export const HOUR_DAYS = 21;
 export function fiveDayBars(payload, nowSec, keep = FIVE_DAYS, step = 900) {   // step = seconds per bar
   let res;
@@ -609,7 +609,7 @@ async function handleBars(url, request) {
   const ysym = symbol.replace(/\./g, '-');   // BRK.B → BRK-B (Yahoo's share-class form)
   let resp;
   try {
-    resp = await fetch(`${YAHOO_CHART_URL}${encodeURIComponent(ysym)}?${fiveMin ? 'range=1d&interval=5m&includePrePost=true' : fiveDay || hourly ? `range=${(hourly ? HOUR_DAYS : FIVE_DAYS) + 1}d&interval=${hourly ? '60m' : '15m'}&events=split` : win ? `period1=${win.p1}&period2=${win.p2}&interval=1d&events=split` : `range=${weekly ? WEEK_RANGE : BARS_RANGE}&interval=1d&events=split`}`, {
+    resp = await fetch(`${YAHOO_CHART_URL}${encodeURIComponent(ysym)}?${fiveMin ? 'range=1d&interval=5m&includePrePost=true' : fiveDay || hourly ? `range=${(hourly ? HOUR_DAYS : FIVE_DAYS) + 1}d&interval=${hourly ? '30m' : '15m'}&events=split` : win ? `period1=${win.p1}&period2=${win.p2}&interval=1d&events=split` : `range=${weekly ? WEEK_RANGE : BARS_RANGE}&interval=1d&events=split`}`, {
       headers: { 'User-Agent': 'Mozilla/5.0' },
       signal: AbortSignal.timeout(BARS_TIMEOUT_MS),
     });
