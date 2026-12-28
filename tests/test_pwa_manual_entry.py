@@ -289,7 +289,7 @@ def test_shares_sizing_derives_risk(server):
         page.fill("#manual-ticker", "MSFT")
         page.fill("#manual-entry", "400")
         page.fill("#manual-stopprice", "380")
-        page.locator("text=Shares").dispatch_event("click")
+        page.locator("button[onclick=\"manualSetSizeMode('shares')\"]").dispatch_event("click")
         page.wait_for_selector("#manual-qty")
         page.fill("#manual-qty", "25")
 
