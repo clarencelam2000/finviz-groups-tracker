@@ -1254,9 +1254,9 @@ def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.D
         prev_s = dates[-2].strftime("%Y-%m-%d") if len(dates) > 1 else None
         payload["rested"] = rested_legs(names, NAME_FIELDS, bars, d, prev=prev_rested, prev_session=prev_s,
                                         sessions=[x.strftime("%Y-%m-%d") for x in dates])
+        H, L = (pd.DataFrame({s: b[f] for s, b in bars.items() if f in b}).reindex(index=C.index, columns=C.columns)
+                for f in ("high", "low"))
         try:
-            H, L = (pd.DataFrame({s: b[f] for s, b in bars.items() if f in b}).reindex(index=C.index, columns=C.columns)
-                    for f in ("high", "low"))
             payload["reclaims"] = reclaims(C, H, L, flags, baskets.get(BASKET_TYPE_INDUSTRY, {}), d, bclose)
         except Exception as e:  # noqa: BLE001  (one card must never cost the night's radar)
             print(f"::warning::theme_radar: reclaim list failed, left out this run: {e!r}")
@@ -1268,6 +1268,8 @@ def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.D
             vd = vars_days.vars_days(C, H, L, V, flags["_rs"], bench, d)
             if vd:
                 payload["vars"] = vd
+            else:
+                print(f"::warning::theme_radar: no VARS days for {d.date()} (SPY has no bar that day, or too few RS 90+ names)")
         except Exception as e:  # noqa: BLE001
             print(f"::warning::theme_radar: VARS days failed, left out this run: {e!r}")
         try:

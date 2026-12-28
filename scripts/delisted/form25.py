@@ -29,7 +29,7 @@ with ThreadPoolExecutor(3) as ex: R=list(ex.map(month,ms))
 bad=[(a,b,len(c)) for a,b,c in R if b is None or len(c)!=b]
 rows=[x for _,_,c in R for x in c];json.dump(rows,open(OUT / "f25.json", "w"))
 # The saved list, knowledge/delisted/form25.csv.gz: one row per filing and company, the exchanges that filed left out.
-EX={876661,1354457,1143313,1143362,1120193}
+EX={876661,1354457,1143313,1143362,1120193,876882,1296945,1417835}   # last three: Chicago (now NYSE Texas), Boston, Cboe BZX / Bats
 L=sorted({(x["file_date"],x["form"],int(c),re.sub(r"\s+\(CIK \d+\)$","",n).strip(),x["id"].split(":")[0]) for x in rows for c,n in zip(x["ciks"],x["display_names"]) if int(c) not in EX})
 b=io.StringIO();w=csv.writer(b,lineterminator="\n");w.writerow(["filed","form","cik","company","filing"]);w.writerows(L);open(OUT / "form25.csv.gz","wb").write(gzip.compress(b.getvalue().encode(),9,mtime=0))
 print(len(rows),"filings; incomplete months",bad)

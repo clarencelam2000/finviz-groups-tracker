@@ -13,7 +13,7 @@ at $5B+, 12%. The gap is nearly closed from 2024 on. The owner asked for the For
 
 ## Form 25 against company size
 
-The full list is saved: `knowledge/delisted/form25.csv.gz`, 21,294 filings from 2003 to 2026-12, one row per filing and company (filed, form, company number, name, filing number). SEC's search has none before 2003. The sizes below start in 2017.
+The full list is saved: `knowledge/delisted/form25.csv.gz`, 21,292 filings from 2003 to 2026-12, one row per filing and company (filed, form, company number, name, filing number). SEC's search has none before 2003. The sizes below start in 2017.
 
 Form 25 is what an exchange or company files when a security leaves. 10,354 were filed from 2017 to 2026-12, but one also covers a single bond, a preferred share or an exchange move, so a company counts as gone
 only when its own reports stop around the filing and its symbol doesn't trade on. Size = the value of shares held by the public that it reports once a year. "No bars" = none of the company's symbols (from its filings, and from its report file names, such as `hes-20241231.htm`) has bars from that June.

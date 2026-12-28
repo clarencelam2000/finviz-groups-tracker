@@ -7509,8 +7509,8 @@
       const anyOn = leaderAnyOn(eff);
       const members = radarMemberIndex(data);
       const allNames = Object.keys(data.names || {});
-      // VARS-DAYS: Stocks can be sorted by VARS days (`by`); a radar without them keeps RS order.
-      const vd = varsData(), byVars = !!vd && st.mode === 'stocks' && st.by === 'vars';
+      // VARS-DAYS: Stocks can be sorted by VARS days (`by`), from the same file as the rows (waves can be a night older); a radar without them keeps RS order.
+      const vd = data.vars && data.vars.items ? data.vars : null, byVars = !!vd && st.mode === 'stocks' && st.by === 'vars';
       let passing = allNames.map(sym => ({ sym, f: radarName(data, sym) }))
         .filter(x => x.f && leaderPass(x.f, eff)).sort((a, z) => (z.f.rs ?? -1) - (a.f.rs ?? -1) || a.sym.localeCompare(z.sym));
       if (byVars) passing = varsSorted(passing, vd);

@@ -98,3 +98,18 @@ def test_validator_checks_the_block():
     assert v.check_radar_shape("r", p) == []
     p["vars"]["items"]["Q"] = [78, 1]
     assert "vars items" in v.check_radar_shape("r", json.loads(json.dumps(p)))[0]
+
+
+def test_radar_run_builds_the_block_and_warns_when_spy_is_behind(monkeypatch, capsys):
+    import theme_radar as tr
+    C, H, L, V, _, spy = _night(30)
+    monkeypatch.setattr(vd, "VD_MIN_RS", 1)
+    bars = {t: pd.DataFrame({"open": C[t], "high": H[t], "low": L[t], "close": C[t], "volume": V[t]}) for t in C}
+    spy = spy.assign(open=spy.close, volume=1e8)
+    run = lambda b: tr.build_payload({"industry": {"G": list(C)}}, bars, sessions=5, generated_at="x", bench=b)  # noqa: E731
+    p = run(spy)
+    assert p["vars"]["date"] == p["dates"][-1] and p["vars"]["items"]["S29"][:2] == [88, 1]
+    monkeypatch.setattr(tr, "reclaims", lambda *a, **k: 1 / 0)       # another card failing must not take this one out
+    assert run(spy)["vars"] == p["vars"]
+    capsys.readouterr()
+    assert "vars" not in run(spy.iloc[:-1]) and "no VARS days" in capsys.readouterr().out
