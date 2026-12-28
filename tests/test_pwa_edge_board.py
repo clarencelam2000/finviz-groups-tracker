@@ -149,7 +149,7 @@ def test_the_section_says_its_backtests_read_too_high():
 def test_deck_has_each_name_once_with_its_entry_line():
     d = _js("edgeDeck", BOARD)
     assert [x["ticker"] for x in d][:2] == ["ONN", "BOX"] and len(d) == 12
-    assert d[1]["levels"] == [{"p": 9.9, "label": "Dip line", "cls": "text-slate-200"}]
+    assert d[1]["levels"] == [{"p": 9.9, "label": "Undercut", "cls": "text-slate-200"}]
 
 
 def test_todays_real_board_renders():

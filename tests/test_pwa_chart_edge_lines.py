@@ -17,7 +17,7 @@ function guideInfoBtn(id) { return ''; }
 function barsLastIsOpen(d, now) { return new Date(now).getUTCHours() < 21; }
 const [fn, args] = JSON.parse(process.argv[2]);
 if (fn === 'edgeChart' && args[3]) args[3] = new Date(args[3]);
-const api = eval(['escapeHtml', 'nyseNextSession', 'nyseSessionOver', 'pcDaySoFar'].map(grabFn).join('') + s.slice(a, b) + ';({ edgeChart, pcDaySoFar, pcEdgeHtml, edges: () => Object.fromEntries(Object.entries(ebEdges()).map(([k, v]) => [k, v.vs ? v.vs("lead10|with") : null])), ids: () => EC_EDGES })');
+const api = eval(['escapeHtml', 'nyseNextSession', 'nyseSessionOver', 'pcDaySoFar'].map(grabFn).join('') + s.slice(a, b) + ';({ edgeChart, edgeLevels, pcDaySoFar, pcEdgeHtml, edges: () => Object.fromEntries(Object.entries(ebEdges()).map(([k, v]) => [k, v.vs ? v.vs("lead10|with") : null])), ids: () => EC_EDGES })');
 console.log(JSON.stringify(api[fn](...args)));
 """
 NOON, EVENING = "2026-12-28T17:00:00Z", "2026-12-28T22:00:00Z"
@@ -70,7 +70,9 @@ def test_fresher_five_minute_bars_win_over_the_daily_bar():
     assert day == {"d": "2026-12-28", "h": 107.5, "l": 104, "c": 106}      # the premarket bar doesn't count
     assert _js("edgeChart", TWO, "ABC", _bars(), NOON, day)["rows"][1]["now"] == "Traded over $107.00 today"
     assert _js("pcDaySoFar", {"tf": "5", "day": "2026-12-28", "npre": 1, "h": [1], "l": [1], "c": [1]}) is None
-    assert _js("pcDaySoFar", {"tf": "15", "day": "2026-12-28", "h": [1], "l": [1], "c": [1]}) is None
+    five = {"tf": "15", "day": "2026-12-28", "npre": 0, "s0": 1, "h": [120, 107.5], "l": [90, 104], "c": [100, 106]}
+    assert _js("pcDaySoFar", five) == day                                  # 5D: its newest session only
+    assert _js("pcDaySoFar", _bars()) is None                              # daily bars
 
 
 @pytest.mark.parametrize("board,ticker,bars,now", [
@@ -78,6 +80,7 @@ def test_fresher_five_minute_bars_win_over_the_daily_bar():
     (TWO, "ABC", _bars(last="2026-12-29"), NOON),                      # bars run past it: an old file
     (TWO, "ABC", {"d": ["2026-12-23"], "h": [1], "l": [1], "c": [1]}, NOON),   # bars end before the list's prices
     (TWO, "XYZ", _bars(), NOON),
+    (TWO, "ABC", {**_bars(), "c": [52.5, 52.5, 52.0]}, NOON),          # a 2:1 split since the board
     (None, "ABC", _bars(), NOON),
     (_board(_row("st_u", 103.0, st="in"), _row("rc", 105.0, st="in", s=101.0), _row("rl", 105.0), _row("gs", 105.0)), "ABC", _bars(), NOON),
 ])
@@ -94,6 +97,12 @@ def test_every_edge_on_the_board_is_drawn_or_left_out_on_purpose():
         assert r > base and who, k
 
 
+@pytest.mark.parametrize("edge,tag", [("em", "5"), ("em", "6"), ("lhg", "3"), ("lhg", "4"), ("fl", "ma200"), ("lh3", ""), ("st_u", "lead|with"), ("st_b", "lead10|mid")])
+def test_every_tag_reads_without_a_hole(edge, tag):
+    row = _js("edgeChart", _board(_row(edge, 107.0, tag=tag)), "ABC", _bars(), NOON, None, True)["rows"][0]
+    assert row["vs"].startswith("Tested +") and not re.search(r"undefined|NaN|null", json.dumps(row))
+
+
 def test_dotted_tickers_match_the_boards_spelling():
     assert _js("edgeChart", _board({**_row("em", 107.0), "t": "BRK-B"}), "BRK.B", _bars(), NOON)["levels"][0]["label"] == "Break"
 
@@ -103,3 +112,18 @@ def test_words_carry_the_reads_high_note_and_no_advice():
     text = re.sub(r"<[^>]+>", "", html)
     assert "reads too high" in text and "stop 0.1 ATR under that day's low" in text and "undefined" not in text and "NaN" not in text
     assert not re.search(r"\b(skip|avoid|buy|size|wait for)\b", text, re.I)
+
+
+def test_the_tape_line_follows_qqq_and_is_left_out_when_unknown():
+    b = _board(_row("lh3", 103.0))
+    up, down, none = (_js("edgeChart", b, "ABC", _bars(), NOON, None, q)["rows"][0]["vs"] for q in (True, False, None))
+    assert "QQQ over its 200-day, as now" in up and "QQQ under its 200-day, as now" in down and "QQQ" not in none
+    assert all("% won, winners +" in x for x in (up, down, none))
+
+
+def test_lines_join_the_ones_the_chart_already_has():
+    ec = _js("edgeChart", TWO, "ABC", _bars(), NOON)["levels"]
+    got = _js("edgeLevels", [{"p": 103.0, "label": "Prior-day low"}, {"p": 99.0, "label": "Tested stop"}], ec)
+    assert [(x["p"], x["label"]) for x in got] == [(103.0, "Prior-day low / Tested stop"), (99.0, "Tested stop"), (107.0, "Break")]
+    got = _js("edgeLevels", [{"p": 99.0, "label": "Tested stop"}], ec)
+    assert got[1]["label"] == "Undercut / Tested stop (RS Top 30)"

@@ -4,7 +4,7 @@ from datetime import date, timedelta
 
 from playwright.sync_api import sync_playwright  # noqa: F401  (CI finds browser tests by this line)
 
-from tests.test_pwa_chart_weekly import _loc, _serve
+from tests.test_pwa_chart_weekly import CORS, _loc, _serve
 from tests.test_pwa_lookup_setup import _bars, _lookup_any, _run, _search
 from tests.test_pwa_watchlist import FAKE_TOKEN, _mock_worker
 
@@ -13,7 +13,7 @@ def _board(page):
     b = _bars()
     # The stub's bars end on a fixed day; the page's clock is set to the day after so that session is still ahead.
     c = b["c"][-1]
-    row = {"t": "AVGO", "e": "st_b", "tag": "lead10|with", "d": b["d"][-1], "c": c, "st": "wait", "lv": c + 2, "left": 1, "gap": 0.5, "s": c - 1}
+    row = {"t": "AVGO", "e": "st_b", "tag": "lead10|with", "d": b["d"][-1], "c": c, "st": "wait", "lv": c + 1, "left": 1, "gap": 0.5, "s": c - 1}
     body = json.dumps({"schema": 1, "date": b["d"][-1], "small_n": 30, "edges": {"st_b": {"name": "x", "entry": "over"}}, "rows": [row], "score": {}, "trades": []})
     page.route("**/edge_board.json", lambda r: r.fulfill(body=body, content_type="application/json"))
     page.clock.install(time=f"{date.fromisoformat(b['d'][-1]) + timedelta(days=1)}T12:00:00Z")
@@ -68,4 +68,39 @@ def test_no_lines_on_a_stock_you_hold():
         _open(page, "AVGO")
         page.wait_for_timeout(500)
         assert _loc(page, ".pc-read").count() == 1 and _loc(page, ".pc-edge").count() == 0
+    _run(check, _lookup_any)
+
+
+def test_1d_reads_today_from_its_own_bars_and_names_the_line():
+    def check(page, _):
+        _board(page)
+        page.reload()
+        _open(page, "AVGO")
+        _loc(page, ".pc-edge").wait_for(state="attached")
+        assert _loc(page, ".pc-edge-now").count() == 0
+        b, day = _bars(), None
+        c = b["c"][-1]
+        day = page.evaluate("new Date().toISOString().slice(0, 10)")
+        px = [c + 0.5, c + 2.5, c + 1.5, c + 2.2]
+        for sym in ("AVGO", "SPY"):
+            page.route(f"**/bars?t={sym}&tf=5", lambda r: r.fulfill(content_type="application/json", headers=CORS, body=json.dumps({
+                "symbol": "X", "tf": "5", "day": day, "session": "regular", "prev": c, "npre": 0,
+                "bars": {"d": [f"{day} 09:{m}" for m in (30, 35, 40, 45)], "o": px, "h": px, "l": px, "c": px, "v": [9] * 4}})))
+        _loc(page, ".pc-day").dispatch_event("click")
+        page.wait_for_selector("#pc-setup .pc-svg[aria-label='5-minute price chart']", state="attached")
+        assert "Traded over" in _loc(page, ".pc-edge-now").inner_text()           # the daily bars don't have today yet
+        labels = " ".join(_loc(page, ".pc-level").all_inner_texts())
+        assert "Break" in labels and "Prior high" not in labels
+    _run(check, _lookup_any)
+
+
+def test_the_live_edges_flip_draws_each_line_once():
+    def check(page, _):
+        _board(page)
+        page.reload()
+        page.locator("[data-tab='today']").click()
+        page.locator("#today-edges .eb-flip").dispatch_event("click")
+        _loc(page, ".pc-edge", "pc-flip").wait_for(state="attached")
+        labels = _loc(page, ".pc-level", "pc-flip").all_inner_texts()
+        assert len(labels) == 2 and "Break" in labels[0] + labels[1] and "Tested stop" in labels[0] + labels[1]
     _run(check, _lookup_any)
