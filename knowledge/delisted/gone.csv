@@ -1,0 +1,823 @@
+cik,name,date,out,infile,maxb
+1000229,CORE LABORATORIES N V,2023-05-02 00:00:00,bought,False,5.5
+1001233,"SANGAMO THERAPEUTICS, INC",2026-10-07 00:00:00,bankrupt,False,1.7
+1003642,"Impax Laboratories, LLC",2018-05-04 00:00:00,bought,False,2.7
+1005201,"Assertio Therapeutics, Inc",2020-05-19 00:00:00,bought,False,1.3
+1005699,MAGICJACK VOCALTEC LTD,2018-11-14 00:00:00,bought,False,97.3
+1005757,CSG SYSTEMS INTERNATIONAL INC,2026-05-14 00:00:00,bought,False,1.3
+1008654,TUPPERWARE BRANDS CORP,2024-10-04 00:00:00,bankrupt,False,3.6
+1008848,"Acorda Therapeutics, Inc.",2024-04-25 00:00:00,bankrupt,False,1.1
+1010612,SYKES ENTERPRISES INC,2021-08-27 00:00:00,bought,False,1.4
+1010858,"Bison Merger Sub I, LLC",2018-06-01 00:00:00,bought,False,1.3
+1011570,KNOLL INC,2021-07-20 00:00:00,bought,False,1.2
+1012100,SEALED AIR CORP/DE,2026-04-09 00:00:00,bought,False,10.6
+1012477,AVADEL PHARMACEUTICALS PLC,2026-02-12 00:00:00,bought,False,1.5
+1012620,GENESEE & WYOMING INC,2019-12-30 00:00:00,bought,False,4.7
+1013462,ANSYS INC,2025-07-17 00:00:00,bought,False,25.4
+1013606,ENDOLOGIX INC /DE/,2020-08-11 00:00:00,bankrupt,False,1.0
+1015780,E TRADE FINANCIAL CORP,2020-10-02 00:00:00,bought,False,12.1
+1016125,ULTIMATE SOFTWARE GROUP INC,2019-05-03 00:00:00,bought,False,7.6
+1017480,HIBBETT INC,2024-07-25 00:00:00,bought,False,1.3
+101778,MARATHON OIL CORP,2024-11-22 00:00:00,bought,False,17.9
+1019671,SEACHANGE INTERNATIONAL INC,2023-08-18 00:00:00,other,False,23.1
+1019695,ARQULE INC,2020-01-16 00:00:00,bought,False,100.5
+1024657,WEST CORP,2017-10-10 00:00:00,bought,False,1.3
+1024725,TENNECO INC,2022-11-17 00:00:00,bought,False,3.4
+1027884,CHICAGO BRIDGE & IRON CO N V,2018-05-11 00:00:00,bought,False,5.4
+1028918,PACIFIC PREMIER BANCORP INC,2025-09-02 00:00:00,bought,False,3.9
+1029142,DYNAVAX TECHNOLOGIES CORP,2026-02-10 00:00:00,bought,False,1.1
+1033012,FLAGSTAR BANCORP INC,2022-12-01 00:00:00,bought,False,2.0
+1033905,LUMINEX CORP,2021-07-14 00:00:00,bought,False,1.3
+1035748,CALLIDUS SOFTWARE INC,2018-04-05 00:00:00,bought,False,1.5
+1037676,"ARCH RESOURCES, INC.",2025-01-14 00:00:00,bought,False,2.7
+1038133,HESKA CORP,2023-06-13 00:00:00,bought,False,2.2
+1038205,BANK OF THE OZARKS INC,2017-06-26 00:00:00,bought,False,3.6
+1038357,PIONEER NATURAL RESOURCES CO,2024-05-03 00:00:00,bought,False,53.2
+1039101,"L3 TECHNOLOGIES, INC.",2019-07-01 00:00:00,bought,False,15.0
+1039684,ONEOK INC /NEW/,2026-09-18 00:00:00,bought,True,51.1
+1040426,SYNTEL INC,2018-10-09 00:00:00,bought,False,1.5
+1040593,CARRIZO OIL & GAS INC,2019-12-20 00:00:00,bought,False,2.4
+1041379,"POPEYES LOUISIANA KITCHEN, INC.",2017-03-27 00:00:00,bought,False,1.4
+1042810,"EQUITY ONE, INC.",2017-03-02 00:00:00,bought,False,3.0
+1043604,JUNIPER NETWORKS INC,2025-07-02 00:00:00,bought,False,11.7
+1045309,W R GRACE & CO,2021-09-22 00:00:00,bought,False,7.2
+1047122,RAYTHEON CO/,2020-04-03 00:00:00,bought,False,55.0
+104894,Elme Communities,2026-10-26 00:00:00,bought,False,2.4
+1049782,BROOKLINE BANCORP INC,2025-09-02 00:00:00,bought,False,1.5
+1052100,WADDELL & REED FINANCIAL INC,2021-05-03 00:00:00,bought,False,3.8
+1053532,LaSalle Hotel Properties,2018-12-03 00:00:00,bought,False,4.0
+1060009,"KINDRED HEALTHCARE, INC",2018-07-02 00:00:00,bought,False,1.7
+1060736,Seagen Inc.,2023-12-14 00:00:00,bought,False,24.2
+1062047,CONCENTRIX CVG Corp,2018-10-05 00:00:00,bought,False,2.5
+1062449,BUFFALO WILD WINGS INC,2018-02-05 00:00:00,bought,False,3.0
+1063344,HERSHA HOSPITALITY TRUST,2023-11-28 00:00:00,bought,False,1.2
+1065332,NIC INC,2021-04-21 00:00:00,bought,False,1.5
+1065837,SKECHERS USA INC,2025-09-12 00:00:00,bought,False,7.3
+1065865,JANUS CAPITAL GROUP INC,2017-05-30 00:00:00,bought,False,3.2
+1066104,CEB Inc.,2017-04-05 00:00:00,bought,False,2.1
+1068875,"AVANTAX, INC.",2023-11-27 00:00:00,bought,False,1.7
+1070154,STERLING BANCORP,2022-02-01 00:00:00,bought,False,5.3
+1070336,ACHILLION PHARMACEUTICALS INC,2020-01-28 00:00:00,bought,False,1.0
+1073429,"U.S. CONCRETE, INC.",2021-08-26 00:00:00,bought,False,1.2
+1075607,TC PIPELINES LP,2021-03-03 00:00:00,bought,False,2.9
+1076682,"POLARITYTE, INC.",2023-07-10 00:00:00,bankrupt,False,79.4
+1077771,UMPQUA HOLDINGS CORP,2023-03-01 00:00:00,bought,False,4.9
+1080709,ARENA PHARMACEUTICALS INC,2022-03-11 00:00:00,bought,False,4.2
+1082754,TEAM HEALTH HOLDINGS INC.,2017-02-07 00:00:00,bought,False,4.7
+1082923,STAMPS.COM INC,2021-10-05 00:00:00,bought,False,4.4
+1085869,PERFICIENT INC,2024-10-02 00:00:00,bought,False,3.1
+1086909,"BROADSOFT, INC.",2018-02-02 00:00:00,bought,False,1.2
+1089907,SWK Holdings Corp,2026-04-06 00:00:00,bought,False,65.3
+1091748,"Argo Group International Holdings, Inc.",2025-09-15 00:00:00,other,False,2.4
+1091862,LANXESS Solutions US Inc.,2017-04-21 00:00:00,bought,False,1.6
+1091907,"WORLD WRESTLING ENTERTAINMENT, LLC",2023-09-12 00:00:00,bought,False,3.1
+1095291,"WEB.COM GROUP, INC.",2018-10-11 00:00:00,bought,False,1.0
+1096325,INTERSIL CORP/DE,2017-02-24 00:00:00,bought,False,1.8
+1096376,NUTRI SYSTEM INC /DE/,2019-03-08 00:00:00,bought,False,1.5
+1096385,VECTREN CORP,2019-02-01 00:00:00,bought,False,4.8
+1102112,PACWEST BANCORP,2023-11-30 00:00:00,bought,False,5.7
+1102266,CenterState Bank Corp,2020-06-08 00:00:00,bought,False,2296.7
+1102993,LIVEPERSON INC,2026-09-04 00:00:00,bought,False,4.0
+1104188,SOHU COM INC,2018-05-31 00:00:00,other,False,1.4
+1105705,"WARNER MEDIA, LLC",2018-06-15 00:00:00,bought,False,78.2
+1108236,AMERICAN RIVER BANKSHARES,2021-08-06 00:00:00,bought,False,88.9
+1108827,"QEP RESOURCES, INC.",2021-03-17 00:00:00,bought,False,4.2
+1110805,NuStar Energy L.P.,2024-05-03 00:00:00,bought,False,3.8
+1113481,MEDICINES CO /DE,2020-01-06 00:00:00,bought,False,2.5
+1114220,KERYX BIOPHARMACEUTICALS INC,2018-12-12 00:00:00,bought,False,1.0
+1114483,Integer Holdings Corp,2026-11-17 00:00:00,bought,False,4.3
+1115055,PINNACLE FINANCIAL PARTNERS INC,2026-01-02 00:00:00,bought,False,6.5
+1115222,DUN & BRADSTREET CORP/NW,2019-02-08 00:00:00,bought,False,4.4
+1115836,Belmond Ltd.,2019-04-17 00:00:00,bought,False,1.3
+1117480,CHIMERIX INC,2025-04-21 00:00:00,bought,False,1.2
+11199,"Amcor Flexibles North America, Inc.",2019-06-11 00:00:00,bought,False,4.9
+1121142,Maxar Technologies Inc.,2023-05-03 00:00:00,bought,False,3.0
+1122304,AETNA INC /PA/,2018-11-29 00:00:00,bought,False,49.2
+1122388,ELLIE MAE INC,2019-04-18 00:00:00,bought,False,3.0
+1124140,EXACT SCIENCES CORP,2026-03-23 00:00:00,bought,False,21.2
+1124610,VMWARE LLC,2023-11-22 00:00:00,bought,False,24.5
+1124941,"QXO BUILDING PRODUCTS, INC.",2025-04-29 00:00:00,bought,False,5.6
+1125920,SHUTTERFLY INC,2019-09-25 00:00:00,bought,False,3.0
+1126975,"Magellan Midstream Partners, L.P.",2023-09-25 00:00:00,bought,False,17.3
+1127703,PROASSURANCE CORP,2026-06-26 00:00:00,bought,False,3.2
+1129260,"VOCERA COMMUNICATIONS, INC.",2022-02-23 00:00:00,bought,False,1.1
+1131096,ATHENAHEALTH INC,2019-02-11 00:00:00,bought,False,5.4
+1131324,GENOMIC HEALTH INC,2019-11-08 00:00:00,bought,False,1.0
+1131554,SYNCHRONOSS TECHNOLOGIES INC,2026-02-13 00:00:00,bought,False,1.3
+1135152,FMC TECHNOLOGIES INC,2017-01-17 00:00:00,bought,False,5.4
+1135185,ATLAS AIR WORLDWIDE HOLDINGS INC,2023-03-17 00:00:00,bought,False,1.6
+1136352,Crestwood Equity Partners LP,2023-11-03 00:00:00,bought,False,1.8
+1138639,Infinera Corp,2025-02-28 00:00:00,bought,False,2.0
+1139812,MB FINANCIAL INC /MD,2019-03-21 00:00:00,bought,False,3.8
+1142596,NUVASIVE INC,2023-09-01 00:00:00,bought,False,4.1
+1143068,GREAT PLAINS ENERGY INC,2018-06-06 00:00:00,bought,False,6.3
+1144519,BUNGELTD,2023-11-01 00:00:00,bought,False,13.6
+1145057,"FORESCOUT TECHNOLOGIES, INC",2020-08-17 00:00:00,bought,False,1.5
+1145460,ALERE INC.,2017-10-03 00:00:00,bought,False,4.5
+1157377,ADVISORY BOARD CO,2017-11-17 00:00:00,bought,False,2.3
+1157806,ENCANA CORP,2020-01-27 00:00:00,bought,False,12.5
+1158863,"WAGEWORKS, INC.",2019-08-30 00:00:00,bought,False,2.7
+1159167,IROBOT CORP,2026-01-15 00:00:00,bankrupt,False,2.3
+1160958,INPHI Corp,2021-04-20 00:00:00,bought,False,6.1
+1161154,"Energy Transfer Operating, L.P.",2021-04-05 00:00:00,bought,False,21.7
+1163302,UNITED STATES STEEL CORP,2025-06-18 00:00:00,bought,False,8.5
+1163348,"Allied World Assurance Co Holdings, GmbH",2017-07-17 00:00:00,bought,False,3.9
+1166388,VERINT SYSTEMS INC,2025-11-26 00:00:00,bought,False,3.7
+1168054,CIMAREX ENERGY CO,2021-10-01 00:00:00,bought,False,11.1
+1168696,REGAL ENTERTAINMENT GROUP,2018-03-01 00:00:00,bought,False,2.3
+1170991,DCT Industrial Trust Inc.,2018-08-22 00:00:00,bought,False,5.0
+1171825,CIT GROUP INC,2022-01-04 00:00:00,bought,False,8.0
+1172222,HAWAIIAN HOLDINGS INC,2024-09-18 00:00:00,bought,False,2.5
+1172631,"Sunworks, Inc.",2024-04-09 00:00:00,bankrupt,False,27.4
+1173420,NovaGold Corp,2026-12-01 00:00:00,bought,True,2.5
+1173911,ENBRIDGE ENERGY MANAGEMENT L L C,2018-12-20 00:00:00,bought,False,2.0
+1175505,"FIVE PRIME THERAPEUTICS, INC.",2021-04-16 00:00:00,bought,False,1.1
+1175609,"CAVIUM, INC.",2018-07-06 00:00:00,bought,False,4.1
+1176373,TIER REIT INC,2019-06-17 00:00:00,bought,False,1.3
+1178711,"Paratek Pharmaceuticals, Inc.",2023-09-21 00:00:00,bought,False,315.5
+1178879,"AMICUS THERAPEUTICS, INC.",2026-04-27 00:00:00,bought,False,3.9
+1179755,ENDURANCE SPECIALTY HOLDINGS LTD,2017-10-23 00:00:00,bought,False,3.7
+1195933,INFINITY PROPERTY & CASUALTY CORP,2018-07-02 00:00:00,bought,False,1.0
+1196501,HMS HOLDINGS CORP,2021-04-01 00:00:00,bought,False,2.0
+1208208,"DIGITALGLOBE, INC.",2017-10-05 00:00:00,bought,False,2.0
+1212458,PROOFPOINT INC,2021-08-31 00:00:00,bought,False,6.6
+1220754,ModivCare Inc,2025-10-01 00:00:00,bankrupt,False,2.4
+1222840,"RETAIL PROPERTIES OF AMERICA, INC.",2021-10-22 00:00:00,bought,False,4.0
+1223786,"NuStar GP Holdings, LLC",2018-07-23 00:00:00,bought,False,1.3
+1230276,"Pandora Media, LLC",2019-02-01 00:00:00,bought,False,2.9
+1235010,MOMENTA PHARMACEUTICALS INC,2020-10-01 00:00:00,bought,False,1.6
+1237746,"Endurance International Group Holdings, Inc.",2021-02-10 00:00:00,bought,False,1.3
+1252849,"COLUMBIA PROPERTY TRUST, INC.",2021-12-08 00:00:00,bought,False,2.7
+1255474,Whiting Holdings LLC,2022-07-01 00:00:00,bankrupt,False,6.9
+1265888,NEUSTAR INC,2017-08-08 00:00:00,bought,False,2.4
+1267130,CABELAS INC,2017-09-26 00:00:00,bought,False,1.4
+1269021,PORTOLA PHARMACEUTICALS INC,2020-07-02 00:00:00,bought,False,878.6
+1270073,"INTERCEPT PHARMACEUTICALS, INC.",2023-11-08 00:00:00,bought,False,3.9
+1272830,VONAGE HOLDINGS CORP,2022-07-21 00:00:00,bought,False,3.4
+1273801,NORTHSTAR REALTY FINANCE CORP.,2017-01-11 00:00:00,bankrupt,False,5.5
+1274173,Janus Henderson Group Ltd.,2026-07-01 00:00:00,bought,False,6.6
+1274792,MERRIMACK PHARMACEUTICALS INC,2024-05-10 00:00:00,other,False,1.3
+1275283,REYNOLDS AMERICAN INC,2017-07-25 00:00:00,bought,False,44.0
+1279363,"WELLCARE HEALTH PLANS, INC.",2020-01-24 00:00:00,bought,False,11.0
+1280600,ACCELERON PHARMA INC,2021-11-22 00:00:00,bought,False,4.4
+1282977,GREENHILL & CO INC,2023-12-01 00:00:00,bought,False,1.1
+1283140,HOLLY ENERGY PARTNERS LP,2023-12-01 00:00:00,bought,False,1.3
+1283630,AMERICAN CAMPUS COMMUNITIES INC,2022-08-10 00:00:00,bought,False,5.5
+1286225,"RealPage, Inc.",2021-04-22 00:00:00,bought,False,5.4
+1289790,Macquarie Infrastructure Corp,2021-09-23 00:00:00,bought,False,6.1
+1293282,TechTarget Holdings Inc.,2024-12-02 00:00:00,bought,False,2.0
+1293971,"bluebird bio, Inc.",2025-06-02 00:00:00,bought,False,7.9
+1296435,Neenah Inc,2022-07-06 00:00:00,bought,False,1.2
+1297587,Gramercy Property Trust,2018-10-10 00:00:00,bought,False,4.5
+1301611,"LEGACY LIFEPOINT HEALTH, INC.",2018-11-16 00:00:00,bought,False,2.8
+1302343,"Education Realty Trust, Inc.",2018-09-20 00:00:00,bought,False,3.3
+1303313,"LHC Group, Inc",2023-02-22 00:00:00,bought,False,6.1
+1303652,Tableau Software Inc,2019-08-01 00:00:00,bought,False,5.9
+1304421,"Consolidated Communications Holdings, Inc.",2024-12-27 00:00:00,bought,False,1.3
+1308606,"SPIRIT REALTY CAPITAL, INC.",2024-01-23 00:00:00,bought,False,6.1
+1310067,SEARS HOLDINGS CORP,2018-11-15 00:00:00,bankrupt,False,1.2
+1312109,Silvergate Capital Corp,2023-05-11 00:00:00,other,False,2.9
+1318084,"Core-Mark Holding Company, LLC",2021-09-01 00:00:00,bought,False,2.1
+1318568,Everi Holdings Inc.,2025-07-01 00:00:00,bought,False,2.2
+1320414,SELECT MEDICAL HOLDINGS CORP,2026-07-01 00:00:00,bought,False,4.7
+1320695,"TreeHouse Foods, Inc.",2026-02-11 00:00:00,bought,False,5.7
+1321646,Kraton Corp,2022-03-15 00:00:00,bought,False,1.1
+1323468,GLOBAL PARTNERS LP,2026-07-30 00:00:00,other,True,1.5
+1325281,KAPSTONE PAPER & PACKAGING CORP,2018-11-05 00:00:00,bought,False,2.0
+1326380,GameStop Corp.,2026-10-30 00:00:00,other,True,12.0
+1326428,"Pressburg, LLC",2019-12-06 00:00:00,bought,False,2.0
+1326583,WebMD Health Corp.,2017-09-15 00:00:00,bought,False,2.1
+1327273,"Lyra Therapeutics, Inc.",2026-04-20 00:00:00,other,False,143.2
+1327318,"TrueCar, Inc.",2026-01-21 00:00:00,bought,False,1.4
+1333170,"NxStage Medical, Inc.",2019-02-22 00:00:00,bought,False,1.6
+1334978,"Clear Channel Outdoor Holdings, Inc.",2026-10-15 00:00:00,bought,False,1.4
+1337553,AERIE PHARMACEUTICALS INC,2022-11-21 00:00:00,bought,False,2.6
+1337619,"ENVESTNET, INC.",2024-11-25 00:00:00,bought,False,2.9
+1338065,"DCP Midstream, LP",2023-06-15 00:00:00,bought,False,3.6
+1338749,POTLATCHDELTIC CORP,2026-02-02 00:00:00,bought,False,4.1
+1339048,"Western Refining, Inc.",2017-06-02 00:00:00,bought,False,3.1
+1339605,"H&E Equipment Services, Inc.",2025-06-02 00:00:00,bought,False,1.7
+1340652,"ChemoCentryx, Inc.",2022-10-20 00:00:00,bought,False,1.9
+1348036,"AVALARA, INC.",2022-10-19 00:00:00,bought,False,13.7
+1348259,VALIDUS HOLDINGS LTD,2018-07-18 00:00:00,bought,False,3.7
+1351288,GW PHARMACEUTICALS PLC,2021-05-05 00:00:00,bought,False,5.2
+1351541,"Delek US Energy, Inc.",2017-07-03 00:00:00,bought,False,2.3
+1351636,"SOUNDTHINKING, INC.",2026-11-18 00:00:00,bought,False,561.0
+1353283,SPLUNK INC,2024-03-18 00:00:00,bought,False,23.1
+1354327,"PGT Innovations, Inc.",2024-03-28 00:00:00,bought,False,1.6
+1355096,"Old QVC Group, Inc.",2026-06-08 00:00:00,bankrupt,False,17.1
+1355754,INSTRUCTURE INC,2020-03-24 00:00:00,bought,False,1.4
+1356104,"Mellanox Technologies, Ltd.",2020-04-27 00:00:00,bought,False,6.1
+1356576,"SUPERNUS PHARMACEUTICALS, INC.",2026-11-02 00:00:00,bought,False,3.0
+1356949,Houston Wire & Cable CO,2021-08-24 00:00:00,bought,False,167.4
+1357204,"DUNKIN' BRANDS GROUP, INC.",2020-12-15 00:00:00,bought,False,6.6
+1358071,CONCHO RESOURCES INC,2021-01-19 00:00:00,bought,False,20.5
+1358762,REATA PHARMACEUTICALS INC,2023-09-26 00:00:00,bought,False,3.9
+1359841,Hanesbrands Inc.,2025-12-01 00:00:00,bought,False,13.6
+1360530,"Vitamin Shoppe, Inc.",2019-12-17 00:00:00,bought,False,1.1
+1363829,Enstar Group LTD,2025-07-02 00:00:00,bought,False,3.4
+1364099,"Innophos Holdings, Inc.",2020-02-07 00:00:00,bought,False,1.0
+1364742,"BlackRock Finance, Inc.",2024-09-23 00:00:00,bought,False,131.8
+1364885,"Spirit AeroSystems Holdings, Inc.",2025-12-08 00:00:00,bought,False,9.8
+1364962,IMPERVA INC,2019-01-10 00:00:00,bought,False,1.8
+1365555,"Amtrust Financial Services, Inc.",2018-11-29 00:00:00,bought,False,2.6
+1365916,"AMYRIS, INC.",2023-09-08 00:00:00,bankrupt,False,2.7
+1366246,GLU MOBILE INC,2021-04-29 00:00:00,bought,False,1.4
+1366367,YADKIN FINANCIAL Corp,2017-03-13 00:00:00,bought,False,1.3
+1366527,"Carbon Black, Inc.",2019-10-08 00:00:00,bought,False,1.2
+1366561,SMARTSHEET INC,2025-01-22 00:00:00,bought,False,8.8
+1369568,"CATALYST PHARMACEUTICALS, INC.",2026-07-15 00:00:00,bought,False,551.6
+1369868,"China Biologic Products Holdings, Inc.",2021-04-20 00:00:00,bought,False,2.2
+1370880,"Mandiant, Inc.",2022-09-12 00:00:00,bought,False,7.0
+1373707,TETRAPHASE PHARMACEUTICALS INC,2020-07-28 00:00:00,bought,False,1.6
+1373835,Spectra Energy Corp.,2017-02-27 00:00:00,bought,False,26.0
+1374535,Altra Industrial Motion Corp.,2023-03-27 00:00:00,bought,False,4.0
+1374684,"MULESOFT, INC",2018-05-02 00:00:00,bought,False,2.1
+1375151,"ZOGENIX, INC.",2022-03-07 00:00:00,bought,False,1.8
+1378946,"People's United Financial, Inc.",2022-04-04 00:00:00,bought,False,7.3
+1379661,Targa Resources Partners LP,2020-12-21 00:00:00,other,False,6.7
+1379895,DYNEGY INC.,2018-04-09 00:00:00,bankrupt,False,3.5
+1380393,Fortress Investment Group LLC,2017-12-27 00:00:00,bought,False,1.5
+1380509,"HFF, Inc.",2019-07-02 00:00:00,bought,False,1.5
+1382821,Redfin Corp,2025-07-01 00:00:00,bought,False,6.4
+1383871,"LIFELOCK, INC.",2017-02-09 00:00:00,bought,False,1.4
+1384710,"Monogram Residential Trust, Inc.",2017-09-20 00:00:00,bought,False,1.7
+1385867,Coupa Software Inc,2023-02-28 00:00:00,bought,False,21.0
+1390844,WABCO Holdings Inc.,2020-05-29 00:00:00,bought,False,7.0
+1392972,"PROS Holdings, Inc.",2025-12-09 00:00:00,bought,False,2.2
+1393612,Discover Financial Services,2025-05-19 00:00:00,bought,False,32.8
+1394074,"Spectra Energy Partners, LP",2018-12-17 00:00:00,bought,False,3.4
+1396446,"CYS Investments, Inc.",2018-08-01 00:00:00,bought,False,1.3
+1396814,"Pacira BioSciences, Inc.",2026-11-17 00:00:00,bought,False,1.9
+1397702,Silk Road Medical Inc,2024-09-17 00:00:00,bought,False,1.6
+1398987,Anywhere Real Estate Inc.,2026-01-09 00:00:00,bought,False,4.2
+1399529,Dicerna Pharmaceuticals Inc,2021-12-28 00:00:00,bought,False,1.8
+1401680,Cornerstone OnDemand Inc,2021-10-15 00:00:00,bought,False,2.1
+1401708,"NS Wind Down Co., Inc.",2024-04-09 00:00:00,bankrupt,False,1.1
+1403256,"Sculptor Capital Management, Inc.",2023-11-17 00:00:00,bought,False,2.1
+1403752,Zymeworks BC Inc.,2022-10-13 00:00:00,bought,False,1.6
+1404123,1Life Healthcare Inc,2023-02-22 00:00:00,bought,False,2.7
+1407623,RETAIL OPPORTUNITY INVESTMENTS CORP,2025-02-12 00:00:00,bought,False,2.2
+1407739,"DUPONT FABROS TECHNOLOGY, INC.",2017-09-14 00:00:00,bought,False,3.6
+1408100,"Kennedy-Wilson Holdings, Inc.",2026-06-16 00:00:00,bought,False,2.8
+1410939,"IVERIC bio, Inc.",2023-07-11 00:00:00,bought,False,1.6
+1411488,"BLACKHAWK NETWORK HOLDINGS, INC",2018-06-15 00:00:00,bought,False,2.3
+1411494,"Apollo Asset Management, Inc.",2023-09-22 00:00:00,other,False,13.2
+1411574,"Surgical Care Affiliates, Inc.",2017-03-24 00:00:00,bought,False,1.3
+1412232,VWR Corp,2017-11-21 00:00:00,bought,False,2.2
+1413507,SRC Energy Inc.,2020-01-15 00:00:00,bought,False,2.0
+1413837,First Foundation Inc.,2026-04-01 00:00:00,bought,False,1.2
+1418091,"TWITTER, INC.",2022-10-28 00:00:00,bought,False,53.5
+1419051,"THERAPEUTIC SOLUTIONS INTERNATIONAL, INC.",2025-05-06 00:00:00,other,False,1.3
+1420302,"LogMeIn, Inc.",2020-08-31 00:00:00,bought,False,4.9
+1420783,Columbia Pipeline Partners LP,2017-02-17 00:00:00,bought,False,1.4
+1423774,ZUORA INC,2025-02-14 00:00:00,bought,False,2.0
+1423824,ALDER BIOPHARMACEUTICALS INC,2019-10-22 00:00:00,bought,False,1.8
+1424755,Travelport Worldwide LTD,2019-05-31 00:00:00,bought,False,2.3
+1428439,"ROKU, INC",2026-11-06 00:00:00,bought,False,53.2
+1428522,"Radius Health, Inc.",2022-08-15 00:00:00,bought,False,2.1
+1428875,TERMINIX GLOBAL HOLDINGS INC,2022-10-12 00:00:00,bought,False,8.0
+1430602,"Scripps Networks Interactive, Inc.",2018-03-06 00:00:00,bought,False,5.9
+1431695,Olo Inc.,2025-09-12 00:00:00,bought,False,1.0
+1431959,META MATERIALS INC.,2024-09-20 00:00:00,bankrupt,False,1.5
+1434418,CONSTELLATION PHARMACEUTICALS INC,2021-07-15 00:00:00,bought,False,1.4
+1434620,"ILG, LLC",2018-09-04 00:00:00,bought,False,2.9
+1434729,"HSN, Inc.",2017-12-29 00:00:00,bought,False,2.3
+1434868,"Esperion Therapeutics, Inc.",2026-07-13 00:00:00,bought,False,1.6
+1435049,"CHINOOK THERAPEUTICS, INC.",2023-08-11 00:00:00,bought,False,1.1
+1437107,"Warner Bros. Discovery, Inc.",2026-10-06 00:00:00,bought,False,32.0
+1437352,"EVERBRIDGE, INC.",2024-07-02 00:00:00,bought,False,5.2
+1439095,MRC GLOBAL INC.,2025-11-06 00:00:00,bought,False,2.0
+1439404,ZYNGA INC,2022-05-23 00:00:00,bought,False,10.9
+1442836,"Mersana Therapeutics, Inc.",2026-01-06 00:00:00,bought,False,1.1
+1444380,NEVRO CORP,2025-04-03 00:00:00,bought,False,5.7
+1447599,"FITBIT, INC.",2021-01-14 00:00:00,bought,False,3.0
+1452575,Mead Johnson Nutrition Co,2017-06-15 00:00:00,bought,False,18.3
+1452751,Nimble Storage Inc,2017-04-17 00:00:00,bought,False,1.2
+1453814,"Medidata Solutions, Inc.",2019-10-28 00:00:00,bought,False,4.1
+1458891,Noble Corp,2022-09-30 00:00:00,bankrupt,False,3.7
+1458962,"MINDBODY, Inc.",2019-02-15 00:00:00,bought,False,1.0
+1459417,"2U, LLC",2024-09-06 00:00:00,bankrupt,False,4.1
+1461993,"MELINTA THERAPEUTICS, INC. /NEW/",2020-02-05 00:00:00,bankrupt,False,1.2
+1463172,"Zendesk, Inc.",2022-11-22 00:00:00,bought,False,9.0
+1463258,"Renewable Energy Group, Inc.",2022-06-13 00:00:00,bought,False,2.3
+1465740,TWO HARBORS INVESTMENT CORP.,2026-08-25 00:00:00,bought,True,3.6
+1466301,"Clovis Oncology, Inc.",2022-12-29 00:00:00,bankrupt,False,4.2
+1466538,COWEN INC.,2023-03-01 00:00:00,bought,False,1.1
+1467076,"Colony Capital, Inc.",2017-01-11 00:00:00,bought,False,2.5
+1467760,Apollo Commercial Real Estate Finance Liquidating Trust,2026-10-27 00:00:00,bought,False,2.8
+1471261,"Cobalt International Energy, Inc.",2018-01-02 00:00:00,bankrupt,False,3.2
+1472595,R1 RCM Holdco Inc.,2022-06-22 00:00:00,bought,False,3.1
+1473078,Chesapeake Lodging Trust,2019-09-18 00:00:00,bought,False,1.8
+1473844,"Stellar Bancorp, Inc.",2026-07-01 00:00:00,bought,False,1.3
+1475115,"Eventbrite, Inc.",2026-03-10 00:00:00,bought,False,1.4
+1476651,"FCB FINANCIAL HOLDINGS, INC.",2019-01-02 00:00:00,bought,False,2.0
+1479290,"Revance Therapeutics, Inc.",2025-02-06 00:00:00,bought,False,2.2
+1483096,WILLIAMS PARTNERS L.P.,2018-08-14 00:00:00,bought,False,38.3
+1484504,Gigamon Inc.,2017-12-27 00:00:00,bought,False,1.3
+1484565,SOLENO THERAPEUTICS INC,2026-05-18 00:00:00,bought,False,4.1
+1487052,"LegacyTexas Financial Group, Inc.",2019-11-01 00:00:00,bought,False,1.8
+1487843,Yangtze River Port & Logistics Ltd,2020-02-05 00:00:00,other,False,1.0
+1489136,SemGroup Corp,2019-12-05 00:00:00,bought,False,3.5
+1490892,CoreSite Realty Corp,2021-12-28 00:00:00,bought,False,4.4
+1491576,"TESARO, Inc.",2019-01-22 00:00:00,bought,False,5.2
+1492422,"Apellis Pharmaceuticals, Inc.",2026-05-14 00:00:00,bought,False,10.7
+1492426,Horizon Therapeutics Public Ltd Co,2023-10-06 00:00:00,bought,False,20.9
+1492633,Nielsen Holdings plc,2022-10-12 00:00:00,bought,False,18.5
+1492658,Wright Medical Group N.V.,2020-11-12 00:00:00,bought,False,3.7
+1494319,Univar Solutions Inc.,2023-08-01 00:00:00,bought,False,4.1
+1496048,Brookfield Property REIT Inc.,2021-07-26 00:00:00,other,False,18.6
+1496963,"Squarespace, Inc.",2024-10-17 00:00:00,bought,False,1.7
+1497275,STATE BANK FINANCIAL CORP,2018-12-31 00:00:00,bought,False,1.0
+1499807,"K2M GROUP HOLDINGS, INC.",2018-11-09 00:00:00,bought,False,1.0
+1501134,Invitae Corp,2024-02-21 00:00:00,bankrupt,False,6.8
+1501570,"Veritex Holdings, Inc.",2025-10-20 00:00:00,bought,False,1.7
+1501756,"Adverum Biotechnologies, Inc.",2025-12-09 00:00:00,bought,False,1.5
+1502034,"GNC HOLDINGS, INC.",2020-07-01 00:00:00,bankrupt,False,3.8
+1502749,"TIAA FSB Holdings, Inc.",2017-06-09 00:00:00,bought,False,1.8
+1505155,"Upland Software, Inc.",2026-12-18 00:00:00,other,True,1.2
+1507385,"VEREIT, Inc.",2021-08-16 00:00:00,bought,False,9.2
+1507615,ANDEAVOR LOGISTICS LP,2019-07-30 00:00:00,bought,False,3.8
+1509589,"CIVITAS RESOURCES, INC.",2026-01-30 00:00:00,bought,False,6.8
+1510580,"Kite Pharma, Inc.",2017-10-03 00:00:00,bought,False,2.2
+1515816,"Plymouth Industrial REIT, Inc.",2026-01-28 00:00:00,bought,False,200.3
+1518832,"WPX ENERGY, INC.",2021-01-07 00:00:00,bought,False,7.2
+1522327,Entegra Financial Corp.,2019-12-31 00:00:00,bought,False,201.9
+1524741,"U.S. SILICA HOLDINGS, INC.",2024-08-01 00:00:00,bought,False,2.9
+1527753,"Personalis, Inc.",2026-12-01 00:00:00,bought,False,90.6
+1528129,"Vital Energy, Inc.",2025-12-15 00:00:00,bought,False,1.7
+1528557,"Corindus Vascular Robotics, Inc.",2019-10-29 00:00:00,bought,False,75.5
+1528930,"Franchise Group, Inc.",2023-08-21 00:00:00,bought,False,1.1
+1531048,"Inari Medical, Inc.",2025-02-19 00:00:00,bought,False,4.0
+1532063,Express Scripts Holding Co.,2018-12-21 00:00:00,bought,False,60.0
+1532961,"NV5 Global, Inc.",2025-08-04 00:00:00,bought,False,1.6
+1533932,"Worldpay, Inc.",2019-07-31 00:00:00,bought,False,24.6
+1534992,"Fiesta Restaurant Group, Inc.",2023-10-30 00:00:00,bought,False,1.3
+1535379,"Cloudera, Inc.",2021-10-08 00:00:00,bought,False,3.0
+1537667,SELECT INCOME REIT,2018-12-31 00:00:00,bought,False,1.6
+1538927,"Forma Therapeutics Holdings, Inc.",2022-10-14 00:00:00,bought,False,1361.9
+1540184,"Medallia, Inc.",2021-10-29 00:00:00,bought,False,3.1
+1540755,"Anaplan, Inc.",2022-06-22 00:00:00,bought,False,8.1
+1540947,"EQM Midstream Partners, LP",2020-06-17 00:00:00,bought,False,4.7
+1543916,"ForgeRock, Inc.",2023-08-23 00:00:00,bought,False,1.2
+1545654,"Alexander & Baldwin, Inc.",2026-03-13 00:00:00,bought,False,1.9
+1549922,"Summit Midstream Partners, LP",2024-08-01 00:00:00,bought,False,1.2
+1551693,"PROJECT SAGE OLDCO, INC.",2024-04-09 00:00:00,bankrupt,False,442.7
+1552451,"MyoKardia, Inc.",2020-11-17 00:00:00,bought,False,2.3
+1553023,CyrusOne Holdco LLC,2022-03-25 00:00:00,bought,False,8.9
+1554859,"Semler Scientific, Inc.",2026-01-16 00:00:00,bought,False,9.2
+1555365,WHITEWAVE FOODS Co,2017-04-12 00:00:00,bought,False,8.4
+1556263,"Syros Pharmaceuticals, Inc.",2025-03-10 00:00:00,other,False,442.7
+1561660,Pattern Energy Group Inc.,2020-03-16 00:00:00,bought,False,2.0
+1562039,"CST BRANDS, LLC",2017-06-28 00:00:00,bought,False,3.3
+1562476,Taylor Morrison Home Corp,2026-07-24 00:00:00,bought,False,6.0
+1564406,"Oak Street Health, Inc.",2023-05-02 00:00:00,bought,False,6.7
+1564618,"Independent Bank Group, Inc.",2025-01-02 00:00:00,bought,False,2.8
+1564822,PINNACLE FOODS INC.,2018-10-26 00:00:00,bought,False,7.3
+1564824,Allakos Inc.,2025-05-15 00:00:00,bought,False,3.2
+1566895,"nCino OpCo, Inc.",2022-01-10 00:00:00,bought,False,4.1
+1567514,"Intra-Cellular Therapies, Inc.",2025-04-02 00:00:00,bought,False,7.1
+1567925,"Sila Realty Trust, Inc.",2026-07-01 00:00:00,bought,False,1.3
+1568162,"Necessity Retail REIT, Inc.",2023-09-12 00:00:00,bought,False,1.2
+1569134,"Tallgrass Energy Partners, LP",2018-07-02 00:00:00,bought,False,2.3
+1572910,PHILLIPS 66 PARTNERS LP,2022-03-09 00:00:00,bought,False,2.8
+1573097,"HD Supply Holdings, Inc.",2020-12-28 00:00:00,bought,False,8.0
+1574135,"Pivotal Software, Inc.",2019-12-30 00:00:00,bought,False,1.9
+1574540,"DOC DR Holdco, LLC",2024-03-01 00:00:00,bought,False,4.0
+1574774,"BIOTELEMETRY, INC.",2021-02-09 00:00:00,bought,False,1.6
+1574815,"BMC STOCK HOLDINGS, INC.",2021-01-04 00:00:00,bought,False,1.4
+1575189,"Match Group Holdings II, LLC",2020-07-01 00:00:00,bought,False,3.7
+1575434,"Vericity, Inc.",2024-06-28 00:00:00,bought,False,18.4
+1575828,EXPRO GROUP HOLDINGS N.V.,2026-07-14 00:00:00,bought,False,2.0
+1576263,"Mirati Therapeutics, Inc.",2024-01-23 00:00:00,bought,False,7.4
+1577095,"ClubCorp Holdings, Inc.",2017-09-19 00:00:00,bankrupt,False,1.0
+1577368,"QTS Realty Trust, Inc.",2021-09-01 00:00:00,bought,False,3.9
+1578735,National General Holdings Corp.,2021-01-04 00:00:00,bought,False,1.6
+1578845,Allergan plc,2020-05-11 00:00:00,bought,False,119.0
+1579471,Invitation Homes,2017-11-16 00:00:00,bought,False,2.0
+1580156,Houghton Mifflin Harcourt Co,2022-04-07 00:00:00,bought,False,3.4
+1580608,Santander Consumer USA Holdings Inc.,2022-01-31 00:00:00,bought,False,2.8
+1581164,"Extended Stay America, Inc.",2021-06-16 00:00:00,bought,False,4.1
+1581720,"Loxo Oncology, Inc.",2019-02-15 00:00:00,bought,False,1.4
+1582966,"Cheniere Energy Partners LP Holdings, LLC",2018-09-20 00:00:00,bought,False,1.1
+1583103,VALERO ENERGY PARTNERS LP,2019-01-10 00:00:00,bought,False,1.0
+1583107,"Theravance Biopharma, Inc.",2026-09-23 00:00:00,bought,False,1.7
+1584751,Talis Biomedical Corp,2024-09-20 00:00:00,other,False,181.7
+1585790,"Advanced Disposal Services, Inc.",2020-10-30 00:00:00,bought,False,2.3
+1587246,"Cypress Environmental Partners, L.P.",2022-05-09 00:00:00,bankrupt,False,31.4
+1588216,"RSP Permian, Inc.",2018-07-19 00:00:00,bought,False,4.3
+1588238,"EQT RE, LLC",2017-11-13 00:00:00,bought,False,3.4
+1591517,Time Inc.,2018-01-31 00:00:00,bought,False,2.5
+1591587,"AssetMark Financial Holdings, Inc.",2024-09-05 00:00:00,bought,False,1.8
+1591763,"Enable Midstream Partners, LP",2021-12-03 00:00:00,bought,False,1.5
+1592000,"EnLink Midstream, LLC",2025-01-31 00:00:00,bought,False,2.7
+1592057,"Enviva, LLC",2024-10-11 00:00:00,bankrupt,False,2.1
+1592480,"Continental Building Products, Inc.",2020-02-03 00:00:00,bought,False,1.2
+1593936,"Michaels Companies, Inc.",2021-04-15 00:00:00,bought,False,2.4
+1594012,"Investors Bancorp, Inc.",2022-04-06 00:00:00,bought,False,3.9
+1594109,GrubHub Inc.,2021-06-15 00:00:00,bought,False,7.3
+1594466,Pioneer PE Holding LLC,2021-01-13 00:00:00,bought,False,8.3
+1594617,La Quinta Holdings Inc.,2018-05-31 00:00:00,bought,False,1.2
+1594686,WASHINGTON PRIME GROUP INC.,2021-09-20 00:00:00,bankrupt,False,2.5
+1594864,"Juno Therapeutics, Inc.",2018-03-06 00:00:00,bought,False,2.8
+1595585,"Tricida, Inc.",2023-03-03 00:00:00,bankrupt,False,1.1
+1595893,"Turning Point Therapeutics, Inc.",2022-08-17 00:00:00,bought,False,3.7
+1597264,Blueprint Medicines Corp,2025-07-18 00:00:00,bought,False,6.7
+1597313,"ViewRay, Inc.",2023-09-08 00:00:00,bankrupt,False,1.1
+1597503,NorthStar Asset Management Group Inc.,2017-01-11 00:00:00,bought,False,3.5
+1597553,"Sage Therapeutics, Inc.",2025-07-31 00:00:00,bought,False,9.3
+1598014,IHS Markit Ltd.,2022-02-28 00:00:00,bought,False,34.9
+1598968,Antero Midstream Partners LP,2019-03-13 00:00:00,bought,False,2.8
+1599489,Veritiv Corp,2023-11-30 00:00:00,bought,False,1.5
+1599901,"Avidity Biosciences, Inc.",2026-02-27 00:00:00,bought,False,4.4
+1599947,"TerraForm Power NY Holdings, Inc.",2020-07-31 00:00:00,bought,False,1.1
+1600125,"Meridian Bancorp, Inc.",2021-11-12 00:00:00,bought,False,1.0
+1600626,Peakstone Realty Trust,2026-05-06 00:00:00,bought,False,1.0
+1603286,"Dominion Energy Midstream Partners, LP",2019-01-28 00:00:00,bought,False,1.4
+1603756,"Axonics, Inc.",2024-11-15 00:00:00,bought,False,2.9
+1604950,scPharmaceuticals Inc.,2025-10-07 00:00:00,bought,False,118.3
+1605607,"Paramount Group, Inc.",2025-12-19 00:00:00,bought,False,3.3
+1606498,"AVANOS MEDICAL, INC.",2026-07-27 00:00:00,bought,False,2.7
+1607939,"Udemy, Inc.",2026-05-11 00:00:00,bought,False,1.1
+1609351,"Spark Therapeutics, Inc.",2019-12-17 00:00:00,bought,False,2.6
+1609989,"Blue Buffalo Pet Products, Inc.",2018-04-24 00:00:00,bought,False,2.2
+1610092,"Diplomat Pharmacy, Inc.",2020-02-10 00:00:00,bought,False,1.7
+1610114,New Senior Investment Group Inc.,2021-09-21 00:00:00,bought,False,1.1
+1610466,"Shell Midstream Partners, L.P.",2022-10-19 00:00:00,bought,False,3.0
+1610950,"Syneos Health, Inc.",2023-09-28 00:00:00,bought,False,9.2
+1611702,BrightSphere Investment Group plc,2019-07-15 00:00:00,bought,False,1.2
+1611983,Liberty Broadband Corp,2026-08-20 00:00:00,bought,False,29.6
+1613859,"PRA Health Sciences, Inc.",2021-07-01 00:00:00,bought,False,6.2
+1614184,Cadence Bancorporation,2021-10-29 00:00:00,bought,False,2.6
+1615418,Beneficial Bancorp Inc.,2019-02-28 00:00:00,bought,False,1.2
+1615817,King Merger Sub II LLC,2019-10-31 00:00:00,bought,False,1.9
+1616314,"MedEquities Realty Trust, Inc.",2019-05-17 00:00:00,bought,False,358.2
+1617898,KLX Inc.,2018-10-09 00:00:00,bought,False,2.6
+1618563,National Storage Affiliates Trust,2026-07-22 00:00:00,bought,False,4.6
+1619954,"Inovalon Holdings, Inc.",2021-11-24 00:00:00,bought,False,1.0
+1620928,Rice Midstream Partners LP,2018-07-23 00:00:00,bought,False,1.5
+1621227,Adaptimmune Therapeutics PLC,2025-10-28 00:00:00,bought,True,1.4
+1621563,"Summit Materials, Inc.",2025-02-11 00:00:00,bought,False,4.5
+1623613,Mylan II B.V.,2020-11-16 00:00:00,bought,False,33.1
+1627014,"Black Knight, Inc.",2023-09-05 00:00:00,bought,False,11.8
+1627857,"Sailpoint Technologies Holdings, Inc.",2022-08-16 00:00:00,bought,False,29.8
+1628738,"Audentes Therapeutics, Inc.",2020-01-15 00:00:00,bought,False,1.2
+1629137,"Global Blood Therapeutics, Inc.",2022-10-05 00:00:00,bought,False,3.1
+1631650,"Aimmune Therapeutics, Inc.",2020-10-13 00:00:00,bought,False,1.2
+1633651,"Tallgrass Energy, LP",2020-04-17 00:00:00,bought,False,3.2
+1633931,"QXO Insulation, LLC",2026-07-01 00:00:00,bought,False,11.7
+1634997,"Avangrid, Inc.",2024-12-23 00:00:00,bought,False,3.7
+1635718,Gannett Media Corp.,2019-11-20 00:00:00,bought,False,1.7
+1635984,"National Western Life Group, Inc.",2024-07-09 00:00:00,bought,False,1.1
+1637873,ACV Auctions Inc.,2026-10-16 00:00:00,bought,False,2.8
+1637913,Milacron Holdings Corp.,2019-11-21 00:00:00,bought,False,1.3
+1639947,"Care Capital Properties, Inc.",2017-08-17 00:00:00,bought,False,2.2
+1641991,"SPX FLOW, Inc.",2022-04-05 00:00:00,bought,False,2.7
+1642545,"Shockwave Medical, Inc.",2024-05-31 00:00:00,bought,False,7.7
+1643269,"Sumo Logic, Inc.",2023-05-12 00:00:00,bought,False,1.9
+1644406,"Hostess Brands, Inc.",2023-11-07 00:00:00,bought,False,2.9
+1644440,GCP Applied Technologies Inc.,2022-09-27 00:00:00,bought,False,2.2
+1645494,ARRIS International plc,2019-04-04 00:00:00,bought,False,5.2
+1645842,Zymergen Inc.,2022-10-19 00:00:00,bought,False,2.1
+1646228,At Home Group Inc.,2021-07-23 00:00:00,bought,False,1.2
+1647509,"Forest City Realty Trust, Inc.",2018-12-11 00:00:00,bought,False,5.9
+1647513,Noble Midstream Partners LP,2021-05-11 00:00:00,bought,False,1.1
+1650962,"Welbilt, Inc.",2022-07-29 00:00:00,bought,False,3.3
+1651052,Focus Financial Partners Inc.,2023-08-31 00:00:00,bought,False,2.5
+1651235,"Acacia Communications, Inc.",2021-03-01 00:00:00,bought,False,2.6
+1651311,Merus N.V.,2025-12-30 00:00:00,bought,False,4.0
+1651561,"Tabula Rasa HealthCare, Inc.",2023-11-03 00:00:00,bought,False,1.0
+1652923,"AveXis, Inc.",2018-05-15 00:00:00,bought,False,2.3
+1654151,"Deciphera Pharmaceuticals, Inc.",2024-06-11 00:00:00,bought,False,2.3
+1655020,"Extraction Oil & Gas, Inc.",2021-11-01 00:00:00,bankrupt,False,1.2
+1656239,"Pinnacle Entertainment, Inc.",2018-10-15 00:00:00,bought,False,1.1
+1656936,MGM Growth Properties LLC,2022-04-29 00:00:00,bought,False,5.7
+1657312,Verona Pharma plc,2025-10-07 00:00:00,bought,False,1.5
+1658247,"Crinetics Pharmaceuticals, Inc.",2026-09-01 00:00:00,bought,False,3.5
+1659352,"Codiak BioSciences, Inc.",2023-05-02 00:00:00,bankrupt,False,412.7
+1664998,"KnowBe4, Inc.",2023-02-01 00:00:00,bought,False,2.2
+1668105,Talend S.A.,2021-07-29 00:00:00,bought,False,1.7
+1668428,FGL Holdings,2020-06-03 00:00:00,bought,False,1.2
+1668673,"PetIQ, Inc.",2024-10-25 00:00:00,bought,False,1.0
+1669600,"Liberty Expedia Holdings, Inc.",2019-07-26 00:00:00,bought,False,2.9
+1671013,Cardtronics plc,2021-06-21 00:00:00,bought,False,1.8
+1671284,"NeueHealth, Inc.",2025-10-02 00:00:00,bought,False,5.1
+1675820,TiVo Corp,2020-06-01 00:00:00,bought,False,2.2
+1676479,"CapStar Financial Holdings, Inc.",2024-04-01 00:00:00,bought,False,440.5
+1676667,"Carolina Trust BancShares, Inc.",2019-12-31 00:00:00,bought,False,25.7
+1677203,"QUALITY CARE PROPERTIES, INC.",2018-07-27 00:00:00,bought,False,1.8
+1679363,"Morphic Holding, Inc.",2024-08-16 00:00:00,bought,False,2.1
+1679688,"DigitalBridge Group, Inc.",2026-09-22 00:00:00,bought,True,7.6
+1679826,Ping Identity Holding Corp.,2022-10-18 00:00:00,bankrupt,False,1.3
+1681689,Bioverativ Inc.,2018-03-08 00:00:00,bought,False,6.4
+1688476,NEXTIER OILFIELD SOLUTIONS INC.,2023-09-01 00:00:00,bought,False,1.8
+1688852,Safehold Inc. /MD,2023-03-31 00:00:00,bought,False,762.0
+1689657,"Bruker Cellular Analysis, Inc.",2023-10-02 00:00:00,bought,False,2.3
+1689813,Biohaven Pharmaceutical Holding Co Ltd.,2022-10-04 00:00:00,bought,False,4.3
+1689923,"Alteryx, Inc.",2024-03-19 00:00:00,bought,False,7.9
+1690666,Xperi Corp,2020-06-01 00:00:00,bought,False,1.5
+1690881,"ASV HOLDINGS, INC.",2019-09-12 00:00:00,bought,False,79.9
+1692412,Playa Hotels & Resorts N.V.,2025-06-16 00:00:00,bought,False,1.1
+1693011,"Inozyme Pharma, Inc.",2025-07-01 00:00:00,bought,False,199.5
+1693415,"Translate Bio, Inc.",2021-09-14 00:00:00,bought,False,215.8
+1699838,"Confluent, Inc.",2026-03-17 00:00:00,bought,False,7.2
+1701051,"WideOpenWest, Inc.",2025-12-31 00:00:00,bought,False,1.1
+1701732,Altair Engineering Inc.,2025-03-26 00:00:00,bought,False,5.8
+1704596,"EVO Payments, Inc.",2023-03-24 00:00:00,bought,False,1.3
+1707092,Delphi Technologies PLC,2020-10-02 00:00:00,bought,False,4.0
+1707178,CorePoint Lodging Inc.,2022-03-03 00:00:00,bought,False,1.1
+1708301,BP Midstream Partners LP,2022-04-05 00:00:00,bought,False,1.0
+1710583,"Switch, Inc.",2022-12-06 00:00:00,bought,False,2.4
+1711675,Nightstar Therapeutics plc,2019-06-07 00:00:00,bought,False,149.2
+1712923,"GreenSky, Inc.",2022-03-29 00:00:00,bought,False,1.2
+1718512,Gates Industrial Corp Ltd.,2026-07-20 00:00:00,other,True,5.8
+1719395,"Eargo, Inc.",2024-02-16 00:00:00,bought,False,1.1
+1720671,"HashiCorp, Inc.",2025-02-27 00:00:00,bought,False,3.1
+1720990,Fisker Inc./DE,2024-04-10 00:00:00,bankrupt,False,2.6
+1721947,Jamf Holding Corp.,2026-01-30 00:00:00,bought,False,1.8
+1722964,"Y-mAbs Therapeutics, Inc.",2025-09-16 00:00:00,bought,False,1.0
+1723089,ChampionX Corp,2025-07-16 00:00:00,bought,False,6.3
+1724570,DATTO HOLDING CORP.,2022-06-23 00:00:00,bought,False,1.2
+1725057,"Dayforce, Inc.",2026-02-04 00:00:00,bought,False,13.3
+1725579,"Pluralsight, Inc.",2021-04-06 00:00:00,bought,False,2.7
+1728205,Piedmont Lithium Inc.,2025-08-29 00:00:00,bought,False,1.2
+1733186,"Arriver Holdco, Inc.",2022-04-01 00:00:00,bought,False,1928.0
+1734517,"Viela Bio, Inc.",2021-03-15 00:00:00,bought,False,1.1
+1738177,Cambium Networks Corp,2026-12-09 00:00:00,bankrupt,True,191.5
+1739445,"Arcosa, Inc.",2026-10-23 00:00:00,bought,False,4.3
+1739566,"Utz Brands, Inc.",2026-11-20 00:00:00,bought,False,1.4
+1739936,MOMENTIVE GLOBAL INC.,2023-05-31 00:00:00,bought,False,1541.0
+1739942,SolarWinds Corp,2025-04-16 00:00:00,bought,False,1.1
+1741231,"Tattooed Chef, Inc.",2023-07-27 00:00:00,bankrupt,False,1.0
+1741830,"Kronos Bio, Inc.",2025-06-20 00:00:00,bought,False,1.3
+1742924,Livent Corp.,2024-01-10 00:00:00,bought,False,4.0
+1744659,"Akero Therapeutics, Inc.",2025-12-09 00:00:00,bought,False,1569.6
+1745041,"IAA, Inc.",2023-03-21 00:00:00,bought,False,7.4
+1745317,"Velodyne Lidar, Inc.",2023-02-13 00:00:00,bought,False,1.1
+1747009,Midstream Co LLC,2024-07-22 00:00:00,bought,False,4.1
+1747748,Qualtrics International Inc.,2023-06-28 00:00:00,bought,False,2.4
+1750019,TCR2 THERAPEUTICS INC.,2023-06-01 00:00:00,bought,False,492.5
+1750153,Canoo Inc.,2025-06-03 00:00:00,bankrupt,False,1.0
+1752836,"COVETRUS, INC.",2022-10-13 00:00:00,bought,False,2.8
+1754820,"Desktop Metal, Inc.",2025-04-02 00:00:00,bought,False,3.0
+1758057,"Luminar Technologies, Inc./DE",2026-01-23 00:00:00,bankrupt,False,4.6
+1764925,"Slack Technologies, Inc.",2021-07-21 00:00:00,bought,False,14.1
+1766363,"Endeavor Group Holdings, Inc.",2025-03-24 00:00:00,bought,False,5.7
+1771917,"Karuna Therapeutics, Inc.",2024-03-18 00:00:00,bought,False,5.9
+1772695,Sunnova Energy International Inc.,2025-06-10 00:00:00,bankrupt,False,3.5
+1772757,DraftKings Holdings Inc.,2022-05-05 00:00:00,bought,False,19.2
+1773427,"SpringWorks Therapeutics, Inc.",2025-07-01 00:00:00,bought,False,2.9
+1774155,BTRS Holdings Inc.,2022-12-16 00:00:00,bought,False,1.1
+1775625,"SmileDirectClub, Inc.",2023-12-27 00:00:00,bankrupt,False,1.0
+1779020,"Danimer Scientific, Inc.",2025-01-17 00:00:00,bankrupt,False,2.2
+1783317,McAfee Corp.,2022-03-01 00:00:00,bought,False,2.6
+1783400,"US Ecology, Inc.",2022-05-02 00:00:00,bought,False,1.3
+1784797,Broadmark Realty Capital Inc.,2023-01-13 00:00:00,other,False,1.4
+1785173,"89bio, Inc.",2025-10-30 00:00:00,bought,False,1.2
+1786205,"Arcellx, Inc.",2026-04-28 00:00:00,bought,False,3.2
+1790982,Arconic Corp,2023-08-18 00:00:00,bought,False,3.9
+1793294,"PPD, Inc.",2021-12-08 00:00:00,bought,False,1.8
+1799208,"Dun & Bradstreet Holdings, Inc.",2025-08-26 00:00:00,bought,False,3.7
+1800682,"Cano Health, Inc.",2024-02-06 00:00:00,bankrupt,False,2.7
+1801075,American National Group Inc,2022-05-25 00:00:00,bought,False,1.1
+1801777,Applied Molecular Transport Inc.,2023-12-28 00:00:00,bought,False,196.5
+1803737,"Enhabit, Inc.",2026-05-15 00:00:00,bought,False,1.1
+1805387,"Cerevel Therapeutics Holdings, Inc.",2024-08-01 00:00:00,bought,False,173.4
+1806201,Open Lending Corp,2026-07-30 00:00:00,bought,False,3.9
+1807707,"AppHarvest, Inc.",2023-09-08 00:00:00,bankrupt,False,1.1
+1810739,"Radius Global Infrastructure, Inc.",2023-09-21 00:00:00,bought,False,1.2
+1811882,"Pershing Square Tontine Holdings, Ltd.",2022-07-26 00:00:00,other,False,4.6
+1814329,"Astra Space, Inc.",2024-07-18 00:00:00,bought,False,2.0
+1815753,Thunder Bridge Capital Partners III Inc.,2023-12-11 00:00:00,other,False,404.2
+1818873,Social Capital Hedosophia Holdings Corp. VI,2022-09-22 00:00:00,other,False,1.2
+1819394,"Matterport, Inc./DE",2025-02-28 00:00:00,bought,False,1.3
+1819928,"DoubleVerify Holdings, Inc.",2026-11-30 00:00:00,bought,False,4.4
+1820630,Proterra Inc,2023-09-08 00:00:00,bankrupt,False,3.0
+1820877,Apartment Income REIT Corp.,2024-06-28 00:00:00,bought,False,7.4
+1821825,Organon & Co.,2026-12-11 00:00:00,bought,True,8.6
+1822250,ContextLogic Inc.,2025-06-09 00:00:00,bought,False,5.6
+1823593,TuSimple Holdings Inc.,2024-01-29 00:00:00,other,False,9.3
+1825480,"Poshmark, Inc.",2023-01-05 00:00:00,bought,False,1.1
+1827821,"Forge Global Holdings, Inc.",2026-03-02 00:00:00,bought,False,1.4
+1828182,"Signify Health, Inc.",2023-03-29 00:00:00,bought,False,2.3
+1828248,Churchill Capital Corp VII,2024-08-19 00:00:00,bought,False,1.3
+1828326,Frazier Lifesciences Acquisition Corp,2022-11-22 00:00:00,bought,False,143.7
+1828443,Ortho Clinical Diagnostics Holdings plc,2022-05-27 00:00:00,bought,False,1.9
+1832168,"Longboard Pharmaceuticals, Inc.",2024-12-02 00:00:00,bought,False,117.5
+18349,SYNOVUS FINANCIAL CORP,2026-01-02 00:00:00,bought,False,6.1
+1835591,Vizio Holding Corp.,2024-12-03 00:00:00,bought,False,2.2
+1835681,"POWERSCHOOL HOLDINGS, INC.",2024-10-01 00:00:00,bought,False,1.1
+1837686,"Vimeo, Inc.",2025-11-24 00:00:00,bought,False,7.3
+1838672,"AdTheorent Holding Company, Inc.",2024-06-21 00:00:00,bought,False,304.2
+1839191,Austerlitz Acquisition Corp II,2022-10-19 00:00:00,other,False,1.3
+1840574,"Verve Therapeutics, Inc.",2025-07-25 00:00:00,bought,False,557.6
+1841804,"INSTRUCTURE HOLDINGS, INC.",2024-11-13 00:00:00,bought,False,402.7
+1842718,INTEGRAL AD SCIENCE HOLDING CORP.,2025-12-23 00:00:00,bought,False,1.4
+1843212,KKR Acquisition Holdings I Corp.,2022-12-09 00:00:00,other,False,1.4
+1843762,"EQRx, Inc.",2023-11-09 00:00:00,bought,False,1.6
+1845290,"AMF Hawaii Investments, LLC",2022-07-22 00:00:00,bought,False,2.8
+1846510,Soho House & Co Inc.,2026-01-29 00:00:00,bought,False,644.0
+1847903,Centessa Pharmaceuticals plc,2026-06-24 00:00:00,bought,False,1.2
+1850906,"Singular Genomics Systems, Inc.",2025-02-21 00:00:00,bought,False,1.3
+1851194,"Ventyx Biosciences, Inc.",2026-03-04 00:00:00,bought,False,1.3
+1853513,"Mister Car Wash, Inc.",2026-05-19 00:00:00,bought,False,1381.3
+1856608,"Sovos Brands, Inc.",2024-03-12 00:00:00,bought,False,1.1
+1858257,"AvidXchange Holdings, Inc.",2025-10-15 00:00:00,bought,False,2325.2
+1858681,"Apollo Global Management, Inc.",2026-07-31 00:00:00,other,True,58.4
+1861560,"Nuvalent, Inc.",2026-07-15 00:00:00,bought,False,3.6
+1866368,"Clearwater Analytics Holdings, Inc.",2026-06-25 00:00:00,bought,False,6.3
+1866550,"Thoughtworks Holding, Inc.",2024-11-13 00:00:00,bought,False,1.6
+1868726,"OLAPLEX HOLDINGS, INC.",2026-07-07 00:00:00,bought,False,1.9
+1868778,Informatica Inc.,2025-11-18 00:00:00,bought,False,2.1
+1889956,"OneStream, Inc.",2026-04-01 00:00:00,bought,False,2.5
+18926,"Lumen Technologies, Inc.",2026-10-05 00:00:00,other,True,17.7
+1897982,"Aspen Technology, Inc.",2025-03-12 00:00:00,bought,False,4.5
+1910851,R1 RCM Inc. /DE,2024-11-19 00:00:00,bought,False,3.0
+19411,MAGELLAN HEALTH INC,2022-01-04 00:00:00,bought,False,2.4
+1944048,Kenvue Inc.,2026-11-02 00:00:00,bought,False,39.6
+1949543,Sitio Royalties Corp.,2025-08-21 00:00:00,bought,False,2.1
+1959348,WK Kellogg Co,2025-09-26 00:00:00,bought,False,1.4
+19612,TCF FINANCIAL CORP,2021-06-09 00:00:00,bought,False,4.3
+1962918,"ACELYRIN, Inc.",2025-05-21 00:00:00,bought,False,1.5
+1974640,"Apogee Therapeutics, Inc.",2026-09-03 00:00:00,bought,False,1.8
+1977303,Arcadium Lithium plc,2025-03-06 00:00:00,bought,False,4.9
+1993004,"NorthWestern Energy Group, Inc.",2026-11-13 00:00:00,bought,False,3.4
+203077,"ST JUDE MEDICAL, LLC",2017-01-04 00:00:00,bought,False,20.6
+20520,"Frontier Communications Parent, Inc.",2026-01-20 00:00:00,bought,False,6.5
+20740,CLARCOR INC.,2017-02-28 00:00:00,bought,False,3.1
+216539,MEDIA GENERAL INC,2017-01-18 00:00:00,bought,False,2.1
+225648,COVANTA HOLDING CORP,2021-11-30 00:00:00,bought,False,2.4
+24491,COOPER TIRE & RUBBER CO,2021-06-07 00:00:00,bought,False,1.8
+277595,ENERGEN CORP,2018-11-30 00:00:00,bought,False,5.3
+28412,COMERICA INC,2026-02-02 00:00:00,bought,False,15.3
+29669,RR Donnelley & Sons Co,2022-02-28 00:00:00,bought,False,3.6
+29905,DOVER Corp,2026-11-09 00:00:00,other,True,25.0
+3116,AKORN INC,2020-06-09 00:00:00,bankrupt,False,3.4
+314808,Valaris Ltd,2026-12-01 00:00:00,bought,True,5.2
+31978,EL PASO ELECTRIC CO /TX/,2020-07-31 00:00:00,bought,False,2.6
+350797,"Mirror Merger Sub 2, LLC",2021-03-01 00:00:00,bought,False,6.2
+351789,ELECTRO SENSORS INC,2026-07-31 00:00:00,bought,False,7.4
+35214,FERRO CORP,2022-04-22 00:00:00,bought,False,1.7
+352363,Kate Spade & Co,2017-07-12 00:00:00,bought,False,2.7
+353569,QUIDEL CORP /DE/,2022-05-27 00:00:00,bought,False,8.2
+354908,"Teledyne FLIR, LLC",2021-05-14 00:00:00,bought,False,7.3
+355999,ESSENDANT INC,2019-01-31 00:00:00,bought,False,1.4
+36047,"CORELOGIC, INC.",2021-06-04 00:00:00,bought,False,5.3
+39899,TEGNA INC,2026-03-20 00:00:00,bought,False,7.2
+40888,"AEROJET ROCKETDYNE HOLDINGS, INC.",2023-07-28 00:00:00,bought,False,3.9
+4447,HESS CORP,2025-07-18 00:00:00,bought,False,41.0
+45876,ENVIRI LLC,2026-06-01 00:00:00,bought,False,2.2
+47518,"Hill-Rom Holdings, Inc.",2021-12-13 00:00:00,bought,False,5.8
+48039,HollyFrontier Corp,2022-03-15 00:00:00,bought,False,11.0
+50104,ANDEAVOR LLC,2018-10-01 00:00:00,bought,False,13.8
+51548,INTERNATIONAL SPEEDWAY CORP,2019-10-18 00:00:00,bought,False,1.1
+51644,"INTERPUBLIC GROUP OF COMPANIES, INC.",2025-11-28 00:00:00,bought,False,14.9
+52795,ANIXTER INTERNATIONAL INC,2020-06-22 00:00:00,bought,False,2.3
+54381,KAMAN Corp,2024-04-19 00:00:00,bought,False,1.9
+55067,KELLANOVA,2025-12-11 00:00:00,bought,False,22.7
+57528,"SNYDER'S-LANCE, INC.",2018-03-26 00:00:00,bought,False,2.6
+58492,LEGGETT & PLATT INC,2026-08-27 00:00:00,bought,False,6.8
+59440,VECTOR GROUP LTD,2024-10-07 00:00:00,bought,False,2.1
+61398,TELLURIAN INC. /DE/,2024-10-09 00:00:00,bought,False,1.7
+66756,ALLETE INC,2025-12-15 00:00:00,bought,False,4.3
+701221,Cigna Holding Co,2018-12-21 00:00:00,bought,False,42.2
+701288,ATRION CORP,2024-08-21 00:00:00,bought,False,1.2
+701374,Six Flags Entertainment Corp/OLD,2024-07-02 00:00:00,bought,False,5.6
+701811,MENTOR GRAPHICS CORP,2017-03-30 00:00:00,bought,False,3.0
+701853,BANCORPSOUTH INC,2017-11-07 00:00:00,bought,False,2.4
+702325,FIRST MIDWEST BANCORP INC,2022-02-15 00:00:00,bought,False,2.6
+704415,"TIVITY HEALTH, INC.",2022-06-28 00:00:00,bought,False,1.5
+706688,AARON'S INC,2020-10-19 00:00:00,bought,False,2.6
+708819,MCDERMOTT INTERNATIONAL INC,2020-02-06 00:00:00,bankrupt,False,3.5
+714603,DST SYSTEMS INC,2018-04-17 00:00:00,bought,False,4.5
+718877,"Activision Blizzard, Inc.",2023-10-13 00:00:00,bought,False,73.7
+719739,SVB FINANCIAL GROUP,2023-05-02 00:00:00,bankrupt,False,30.3
+721683,TOTAL SYSTEM SERVICES INC,2019-09-18 00:00:00,bought,False,10.6
+72207,NOBLE ENERGY INC,2020-10-05 00:00:00,bought,False,17.0
+722830,IMMUNOMEDICS INC,2020-10-23 00:00:00,bought,False,4.4
+72333,NORDSTROM INC,2025-05-21 00:00:00,bought,False,11.7
+724606,PANERA BREAD CO,2017-07-18 00:00:00,bought,False,3.4
+726513,TRIBUNE MEDIA CO,2019-09-19 00:00:00,bought,False,4.3
+73088,NORTHWESTERN CORP,2023-09-29 00:00:00,other,False,3.6
+7332,SOUTHWESTERN ENERGY CO,2024-10-01 00:00:00,bought,False,8.7
+742126,"US Ecology Holdings, Inc.",2019-10-31 00:00:00,bought,False,1.4
+743238,"SHYFT GROUP, INC.",2025-07-01 00:00:00,bought,False,1.3
+749660,ICAD INC,2025-07-17 00:00:00,bought,False,400.9
+750556,SUNTRUST BANKS INC,2019-12-09 00:00:00,bought,False,30.2
+754737,SCANA CORP,2019-01-02 00:00:00,bought,False,10.8
+757011,USG CORP,2019-04-24 00:00:00,bought,False,3.5
+766701,CAPSTEAD MORTGAGE CORP,2021-10-19 00:00:00,bought,False,1.0
+768835,FORMER BL STORES INC,2024-09-10 00:00:00,bankrupt,False,2.3
+77159,"BAYTEX ENERGY USA, INC.",2023-06-20 00:00:00,bought,False,1148.1
+773910,ANADARKO PETROLEUM CORP,2019-08-09 00:00:00,bought,False,39.6
+775368,ALLEGHANY CORP /DE,2022-10-19 00:00:00,bought,False,9.9
+77776,PHH CORP,2018-10-04 00:00:00,bought,False,1.4
+77877,"PDC ENERGY, INC.",2023-08-07 00:00:00,bought,False,5.9
+783280,DUKE REALTY CORP,2022-10-03 00:00:00,bought,False,18.0
+790703,TECH DATA CORP,2020-06-30 00:00:00,bought,False,3.9
+791519,STAPLES INC,2017-09-12 00:00:00,bought,False,9.4
+791915,CYPRESS SEMICONDUCTOR CORP /DE/,2020-04-16 00:00:00,bought,False,6.0
+792977,"AMAG PHARMACEUTICALS, INC.",2020-11-16 00:00:00,bought,False,2.1
+793547,NAVIGATORS GROUP INC,2019-05-23 00:00:00,bought,False,1.3
+800240,ODP Corp,2025-12-10 00:00:00,bought,False,4.8
+801337,WEBSTER FINANCIAL CORP,2026-08-20 00:00:00,bought,False,9.1
+804753,CERNER Corp,2022-06-08 00:00:00,bought,False,21.0
+805022,"BUCKEYE PARTNERS, L.P.",2019-11-01 00:00:00,bought,False,9.4
+808461,"GRIZZLY MERGER SUB 1, LLC",2020-12-21 00:00:00,bought,False,6.2
+811532,CEDAR FAIR L P,2024-07-02 00:00:00,bought,False,3.9
+813828,Paramount Global,2025-08-07 00:00:00,bought,False,26.4
+814184,TCF FINANCIAL CORP,2019-08-01 00:00:00,bought,False,3.8
+814549,EBIX INC,2024-02-15 00:00:00,bankrupt,False,1.8
+816159,AIR METHODS CORP,2017-04-21 00:00:00,bought,False,1.5
+816284,CELGENE CORP /DE/,2019-11-20 00:00:00,bought,False,101.6
+817366,VCA INC,2017-09-12 00:00:00,bought,False,5.3
+820081,CAMBREX CORP,2019-12-04 00:00:00,bought,False,1718.4
+821127,BOSTON PRIVATE FINANCIAL HOLDINGS INC,2021-07-01 00:00:00,bought,False,1.3
+82166,RAVEN INDUSTRIES INC,2021-11-30 00:00:00,bought,False,1.4
+823094,SOTHEBYS,2019-10-03 00:00:00,bought,False,2.8
+824410,SANDY SPRING BANCORP INC,2025-03-31 00:00:00,bought,False,2.0
+827187,Sleep Number Corp,2026-07-14 00:00:00,bankrupt,False,1.7
+828916,WEINGARTEN REALTY INVESTORS /TX/,2021-08-04 00:00:00,bought,False,4.8
+831547,SPECTRUM PHARMACEUTICALS INC,2023-08-01 00:00:00,bought,False,1.8
+834365,BIOLIFE SOLUTIONS INC,2026-10-06 00:00:00,bought,False,1.4
+837852,"IDEANOMICS, INC.",2024-09-06 00:00:00,bankrupt,False,1.2
+842183,RPT Realty,2024-01-02 00:00:00,bought,False,1.5
+850209,"FOOT LOCKER, INC.",2025-09-08 00:00:00,bought,False,7.5
+850261,"Sorrento Therapeutics, Inc.",2023-04-12 00:00:00,bankrupt,False,2.8
+850460,ENCORE WIRE CORP,2024-07-02 00:00:00,bought,False,2.1
+85408,ROWAN COMPANIES PLC,2019-04-11 00:00:00,bought,False,2.6
+854800,"Tingo Group, Inc.",2024-03-01 00:00:00,other,False,6.3
+855654,"ImmunoGen, Inc.",2024-02-12 00:00:00,bought,False,1.4
+857737,"ICONIX BRAND GROUP, INC.",2021-08-04 00:00:00,bought,False,1.2
+858339,"CAESARS HOLDINGS, INC.",2020-07-20 00:00:00,bought,False,7.4
+858470,Coterra Energy Inc.,2026-05-07 00:00:00,bought,False,20.2
+859598,SEACOR HOLDINGS INC /NEW/,2021-04-16 00:00:00,bought,False,1.2
+861361,B/E AEROSPACE INC,2017-04-13 00:00:00,bought,False,5.9
+861878,STERICYCLE INC,2024-11-04 00:00:00,bought,False,11.4
+866121,"Northrop Grumman Innovation Systems, Inc.",2018-06-07 00:00:00,bought,False,5.6
+866368,"PS BUSINESS PARKS, INC./MD",2023-01-03 00:00:00,bought,False,3.8
+867374,ELECTRONICS FOR IMAGING INC,2019-07-23 00:00:00,bought,False,2.2
+867773,SUNPOWER CORP,2024-09-20 00:00:00,bankrupt,False,2.4
+874761,AES CORP,2026-12-02 00:00:00,bought,False,17.4
+875159,XL GROUP LTD,2018-09-12 00:00:00,bought,False,11.3
+877422,SpartanNash Co,2025-09-22 00:00:00,bought,False,1.2
+877890,CITRIX SYSTEMS INC,2022-09-30 00:00:00,bought,False,18.0
+878526,NATUS MEDICAL INC,2022-07-21 00:00:00,bought,False,1.4
+878560,"CalAtlantic Group, LLC",2018-02-13 00:00:00,bought,False,2.7
+880285,ENBRIDGE ENERGY PARTNERS LP,2018-12-20 00:00:00,bought,False,7.2
+882104,"PDL BIOPHARMA, INC.",2020-12-28 00:00:00,bought,False,1.0
+883980,FIRST DATA CORP,2019-07-29 00:00:00,bought,False,10.3
+884217,TAILORED BRANDS INC,2020-08-20 00:00:00,bankrupt,False,2.9
+884713,Primo Water Corp /CN/,2024-11-12 00:00:00,bought,False,2.6
+884731,ARIAD PHARMACEUTICALS INC,2017-02-16 00:00:00,bought,False,1.4
+884905,LINDE INC,2018-10-31 00:00:00,bought,False,38.0
+885306,CYNOSURE INC,2017-03-22 00:00:00,bought,False,1.1
+887919,PREMIER FINANCIAL BANCORP INC,2021-09-17 00:00:00,bought,False,193.9
+889936,"PRIVATEBANCORP, INC",2017-06-22 00:00:00,bought,False,3.4
+890319,TAUBMAN CENTERS INC,2020-12-29 00:00:00,bought,False,4.3
+892537,MANTECH INTERNATIONAL CORP,2022-09-14 00:00:00,bought,False,2.4
+892553,CHART INDUSTRIES INC,2026-07-16 00:00:00,bought,False,7.5
+893691,MASONITE INTERNATIONAL CORP,2024-05-15 00:00:00,bought,False,2.7
+894081,"Air Transport Services Group, Inc.",2025-04-11 00:00:00,bought,False,1.5
+896262,AMEDISYS INC,2025-08-14 00:00:00,bought,False,6.9
+896841,"AVID TECHNOLOGY, INC.",2023-11-07 00:00:00,bought,False,1.7
+897429,"CHICO'S FAS, INC.",2024-01-05 00:00:00,bought,False,2.1
+899749,"HRTI, LLC",2022-07-21 00:00:00,bought,False,4.3
+899866,"ALEXION PHARMACEUTICALS, INC.",2021-07-21 00:00:00,bought,False,39.5
+909281,ONEOK Partners LP,2017-07-03 00:00:00,bought,False,6.9
+910108,LXP Industrial Trust,2026-11-02 00:00:00,bought,False,3.2
+910322,ASTORIA FINANCIAL CORP,2017-10-02 00:00:00,bought,False,1.5
+911109,MOBILE MINI INC,2020-07-01 00:00:00,bought,False,2.0
+911421,PARTNERRE LTD,2024-07-11 00:00:00,other,True,6.1
+912463,GUESS INC,2026-01-23 00:00:00,bought,False,1.4
+912750,NEWFIELD EXPLORATION CO /DE/,2019-02-14 00:00:00,bought,False,8.7
+915912,AVALONBAY COMMUNITIES INC,2026-08-17 00:00:00,bought,False,29.6
+917491,FARO TECHNOLOGIES INC,2025-07-21 00:00:00,bought,False,1.4
+918160,Cleveland-Cliffs Steel Holding Corp,2020-03-13 00:00:00,bought,False,2.1
+91928,SOUTH JERSEY INDUSTRIES INC,2023-02-01 00:00:00,bought,False,3.1
+920112,HEARTLAND FINANCIAL USA INC,2025-01-31 00:00:00,bought,False,1.9
+921112,LIBERTY PROPERTY TRUST,2020-02-04 00:00:00,bought,False,6.5
+923571,US XPRESS ENTERPRISES INC,2023-07-03 00:00:00,bought,False,86.9
+923603,FelCor Lodging Trust Inc,2017-09-01 00:00:00,bought,False,1.4
+924901,"Veris Residential, Inc.",2026-05-27 00:00:00,bought,False,2.4
+928022,Callon Petroleum Co,2024-04-01 00:00:00,bought,False,2.6
+929452,KNIGHT TRANSPORTATION INC,2017-09-11 00:00:00,bought,False,1.9
+931336,DEAN FOODS CO,2019-11-27 00:00:00,bankrupt,False,1.6
+931948,STILLWATER MINING CO /DE/,2017-04-28 00:00:00,bought,False,1.3
+933136,"Maverick Merger Sub 2, LLC",2025-10-01 00:00:00,bought,False,5.2
+933141,IBERIABANK CORP,2020-07-01 00:00:00,bought,False,4.2
+934473,GENVEC INC,2017-06-16 00:00:00,bought,False,12.6
+935494,NATIONAL INSTRUMENTS CORP,2023-10-11 00:00:00,bought,False,3.3
+936402,Shire plc,2019-01-08 00:00:00,bought,False,55.5
+937556,MASIMO CORP,2026-06-10 00:00:00,bought,False,9.2
+93859,OBH Inc.,2018-05-01 00:00:00,bought,False,686.1
+944148,"CBIZ, Inc.",2026-11-02 00:00:00,bought,False,3.8
+944314,"LIFE STORAGE, INC.",2023-07-20 00:00:00,bought,False,9.4
+945764,DENBURY INC,2023-11-02 00:00:00,bought,False,3.8
+946647,PREMIER FINANCIAL CORP,2025-03-03 00:00:00,bought,False,1.0
+949039,"DIAMOND OFFSHORE DRILLING, INC.",2024-09-04 00:00:00,bought,False,1.7
+949158,CRAY INC,2019-09-25 00:00:00,bought,False,1.2
+97517,TEXAS PACIFIC LAND TRUST,2021-01-12 00:00:00,bought,False,6.1
+98246,TIFFANY & CO,2021-01-07 00:00:00,bought,False,16.7
+9892,BARD C R INC /NJ/,2017-12-29 00:00:00,bought,False,17.3
+9984,BARNES GROUP INC,2025-01-27 00:00:00,bought,False,2.9
