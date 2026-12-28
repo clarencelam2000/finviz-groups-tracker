@@ -10,9 +10,10 @@
   stocks on the same dates 68%. It doubled at some point 25% vs 10%, tripled 8% vs 2%, ended up 50%+ 29% vs 21%, and
   became an RS 90 stock within a year 65% vs 26%.
 - **The same checks bring deeper falls.** Fell 30%+ at some point 52% vs 25%; 50%+ 29% vs 9%. Middle result +9%.
-- **No cut, list or horizon beat the pool on win rate** (1,514 comparisons with 200+ flags).
-- **New pass marks don't get there either.** Refit year by year to find winners, every check flips to "quiet stock", and
-  the result only matches the pool (64.5% vs 64.2% ended higher).
+- **Over 2003–26, no cut, list or horizon beat the pool on win rate** (1,514 comparisons with 200+ flags). Inside single
+  time slices 142 of 2,749 did, mostly lists without the checklist.
+- **New pass marks don't get there either.** Refit year by year to find winners, in recent years every check flips to
+  "quiet stock" (in earlier years not all did), and the result only matches the pool (64.5% vs 64.2% ended higher).
 - **Holding every flag equally did not beat QQQ**: 11.3% a year vs 15.8% (18-month holds, 2003–26, worst fall −59% vs −53%),
   level with holding every qualifying stock (11.5%).
 
@@ -52,6 +53,9 @@
 Within a year: the old definition ("big": RS 90 at a high within 63 sessions, then +100%) 8% vs 2%; doubled at all 19% vs
 5%; RS 90 at some point 65% vs 26%; a new 52-week high 75% vs 84%. Model-book run (+100% before a 35% fall from a peak,
 with RS 90) within 24 months 17% vs 9%.
+
+**The app's early-leader card claims the "big" rate at a higher level:** 12.2% vs 1.7% (2020–26, today's radar names). Here, on
+stocks as they were, the same definition reads 8% vs 2% over 2003–26, 8.4% in 2020–21 and 11.1% in 2023–26.
 
 At 18 months: average return +27% vs +23% (middle +9%); winners +80% vs +45%, losers −38% vs −23%. It reached +50% sooner
 when it got there (148 vs 208 sessions).
@@ -127,7 +131,8 @@ Every year is in `early_leaders_defs/years.csv.gz`: by year the 100% rate runs f
 | 3+ peers at RS 90+ | +2.1 | +2.3 | −4.1 | −2.9 |
 | RS 70+ | +1.6 | +0.4 | −2.0 | −0.1 |
 
-2003–17 and 2018–26 show the same order (`checks.csv`).
+2003–17 and 2018–26 show nearly the same order (`checks.csv`; in 2003–17 the RS line edges out the off-low check on up
+100%). "Beats QQQ" changes sign between the halves for volatility and off-low.
 
 ## Refit pass marks (walk-forward, 2008–25)
 
@@ -145,7 +150,7 @@ For 2025 the "ends higher" fit reads RS ≤ 75, volatility ≤ 0.97%, ≤ 55% ov
 rise ≤ 38, ≤ 3 peers. The "doubles" fit reads close to the app's marks. **These six inputs can find outsized winners; they
 did not find a higher share of winners.**
 
-## Holding every flag (equal weight, bought the next close, 15 bp a side, 2003–26)
+## Holding every flag (rebalanced to equal weight daily at no cost, bought the next close, 15 bp charged when a name enters, 2003–26)
 
 | List, 18-month holds | A year | 2003–17 / 2018–26 | Worst fall | Names held (middle) |
 |---|---|---|---|---|
@@ -182,14 +187,16 @@ size. That second half needs the owner's own entries and exits, which are parked
 - Companies gone before about mid-2024 are still missing from the panel (mostly bought out). Older years and small caps look
   better than they were.
 - The app's marks were fit on 2018–25. The 18- and 24-month windows of neighbouring years overlap. No shuffle test.
-- A share count is used from its report date, which can be before it was published. Some foreign listings have no size.
-- Zero prices in the source (7,800 cells) are treated as missing; in the held-list read a stock under $1 counts as sold.
+- A share count is used from its report date, which can be before it was published, and the first
+  one is filled back up to 260 sessions, so size cuts and early membership use some later information. Some foreign listings have no size.
+- Zero prices in the source (7,800 cells) are treated as missing; in the held-list read a stock's days after a close under $1 count
+  as zero (a true sale there reads about the same, 11.25% vs 11.27% a year; with no rule 12.3%).
 
 ## Where each finding goes
 
 | Finding | Number | Floors (checks passed, failed or never had) | In the app | Told the owner |
 |---|---|---|---|---|
-| 5+ of 6 finds more big winners | Up 100% in 18 months 25% vs 10%; RS 90 within a year 65% vs 26% | every era, both halves, caps; refit agrees; no shuffle test | The app's early-leader card states its 2× leader rate; these figures not yet: EARLY-CARD-ODDS | 2026-12-28 |
+| 5+ of 6 finds more big winners | Up 100% in 18 months 25% vs 10%; RS 90 within a year 65% vs 26% | every era, both halves, caps; refit agrees; no shuffle test | The app's card states 12.2% vs 1.7% on today's names; dated names read 8% vs 2%: EARLY-CARD-ODDS | 2026-12-28 |
 | 5+ of 6 ends higher less often, falls further | Ends higher 55% vs 68%; fell 50%+ 29% vs 9% | every era and cut | Not shown: EARLY-CARD-ODDS | 2026-12-28 |
 | No pass marks on the six inputs raise the win rate | Walk-forward 65% vs 64% | 2008–17 and 2018–25 | Nowhere (research) | 2026-12-28 |
 | Lift in doublers is larger in big companies | $10B+ 21% vs 7%; $1–2B 35% vs 27% | 4 size bands above $5B; survivorship worst in small caps | Not shown: EARLY-CARD-ODDS (a size line) | 2026-12-28 |
@@ -213,4 +220,5 @@ python3 -I defs_refit.py      # -> refit.csv, refit_cuts.csv
 **Check figures:** `defs_batch.py` prints `qualifying stock-days 2473352 stocks 2550` and, for 5+ at 378 sessions, `up 55.44
 68.36`, `hit100 25.43 9.69`. A fresh download shifts these a little, since the dataset is revised.
 
-**Who ran what:** one Claude session wrote and ran everything.
+**Who ran what:** one Claude session wrote and ran everything; a fresh agent reviewed the code and checked the numbers
+against the tables (no end-to-end rerun). Its corrections are in.

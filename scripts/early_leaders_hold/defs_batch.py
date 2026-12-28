@@ -317,7 +317,7 @@ def main():
     # ── hold every first flag equally for h sessions (bought next session's close, 15 bp a side) ──
     ret = np.zeros((T, N), np.float32); ret[1:] = np.nan_to_num(Pf[1:] / Pf[:-1] - 1)
     qr = np.r_[0, qqq[1:] / qqq[:-1] - 1]
-    # once a stock has closed under $1 it counts as sold there: penny bounces after a bankruptcy are not takeable (ours)
+    # days after a close under $1 count as zero (still in the equal weight): penny bounces after a bankruptcy aren't takeable (ours)
     ret[1:][D["raw"][:-1] < 1] = 0
     port = []
     def stats(daily, a):
