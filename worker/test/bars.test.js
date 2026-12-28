@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { dailyHoles, fillDailyHoles, HOLE_MAX_AGE_DAYS, handleRequest, barsFromChart, weeklyBars, barsAfterBreak, dayBars, fiveDayBars, barsWindow, WINDOW_CACHE_SECONDS, WINDOW_MAX_DAYS } from '../src/index.js';
+import { dailyHoles, fillDailyHoles, HOLE_MAX_AGE_DAYS, HOUR_DAYS, handleRequest, barsFromChart, weeklyBars, barsAfterBreak, dayBars, fiveDayBars, barsWindow, WINDOW_CACHE_SECONDS, WINDOW_MAX_DAYS } from '../src/index.js';
 
 function chart(closes, { off = -18000 } = {}) {
   // Two trading days, 16:00 ET closes (21:00 UTC).
@@ -230,6 +230,29 @@ describe('five days of 15-minute bars (CHART-5D)', () => {
     expect(f.mock.calls[0][0]).toContain('range=6d&interval=15m');
     expect(resp.headers.get('Cache-Control')).toBe('public, max-age=60');
     expect(await resp.json()).toMatchObject({ tf: '15', day: '2026-12-21' });
+  });
+});
+
+describe('a month of hourly bars (CHART-HOURLY)', () => {
+  const at = (n, h, m = 0) => Date.UTC(2026, 11, n, h + 5, m) / 1000;   // ET
+  const per = [18, 21].map(n => [{ start: at(n, 9, 30), end: at(n, n === 18 ? 13 : 16), gmtoffset: -18000 }]);
+  // Yahoo's hourly bars start on the half hour; the last one is half an hour, plus a point at the close or at the latest trade.
+  const ts = [at(18, 9, 30), at(18, 12, 30), at(18, 13), at(21, 9, 30), at(21, 10, 30), at(21, 10, 59)], c = [100, 101, 102, 104, 105, 107];
+  const mk = () => ({ chart: { result: [{ meta: { gmtoffset: -18000, chartPreviousClose: 99, tradingPeriods: per }, timestamp: ts, indicators: { quote: [{ open: c, high: c, low: c, close: c, volume: c.map(() => 5) }] } }] } });
+  it('one bar an hour from the open, a half day ends at 13:00, the latest trade joins its hour', () => {
+    const r = fiveDayBars(mk(), at(21, 11), 21, 3600);
+    expect(r.bars.d).toEqual(['2026-12-18 09:30', '2026-12-18 12:30', '2026-12-21 09:30', '2026-12-21 10:30']);
+    expect(r.bars.c).toEqual([100, 102, 104, 107]);
+    expect([r.prev, r.session, r.day]).toEqual([99, 'regular', '2026-12-21']);
+    expect(fiveDayBars(mk(), at(21, 11), 1, 3600)).toMatchObject({ prev: 102, bars: { c: [104, 107] } });
+  });
+  it('tf=60 asks for one session more than it returns, and backs off like the other intraday bars', async () => {
+    const f = vi.fn(async () => new Response(JSON.stringify(mk()), { status: 200 }));
+    vi.stubGlobal('fetch', f);
+    const resp = await handleRequest(req('/bars?t=NVDA&tf=60'), env);
+    expect(f.mock.calls[0][0]).toContain(`range=${HOUR_DAYS + 1}d&interval=60m&events=split`);
+    expect(resp.headers.get('Cache-Control')).toBe('public, max-age=60');
+    expect(await resp.json()).toMatchObject({ tf: '60', day: '2026-12-21' });
   });
 });
 

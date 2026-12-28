@@ -7,6 +7,7 @@
  *     the plan's legacy /api/v3/profile/ endpoint is dead for new free keys).
  * GET /bars?t=AAPL&tf=5 → the latest session's 5-minute bars, pre-market included
  * GET /bars?t=AAPL&tf=15 → the last five sessions' 15-minute bars, regular hours (CHART-5D)
+ * GET /bars?t=AAPL&tf=60 → the last 21 sessions' hourly bars, regular hours (CHART-HOURLY)
  * GET /bars?t=AAPL&tf=w → 5y of weekly bars (CHART-WEEKLY)
  * GET /bars?t=AAPL → 1y of daily OHLCV from Yahoo (edge-cached 15 min) for Lookup's setup card,
  *   splits Yahoo left unadjusted applied (`splits` lists them; SPLIT-ADJ).
@@ -463,7 +464,10 @@ export function dayBars(payload, nowSec) {
 // FIVE_DAYS — sessions returned. One more is asked for (range=6d): before the open Yahoo may count
 // today, still empty, as one of them.
 export const FIVE_DAYS = 5;
-export function fiveDayBars(payload, nowSec) {
+// CHART-HOURLY (2026-12-28): GET /bars?t=X&tf=60 → the same answer in 1-hour bars (9:30, 10:30 … 15:30, the last one half an hour).
+// HOUR_DAYS — sessions returned: a month, about as many candles as the PWA's 6M daily chart. Yahoo keeps ~730 days of these.
+export const HOUR_DAYS = 21;
+export function fiveDayBars(payload, nowSec, keep = FIVE_DAYS, step = 900) {   // step = seconds per bar
   let res;
   try { res = payload.chart.result[0]; } catch (_) { return null; }
   const m = (res && res.meta) || {}, q = (res && res.indicators && res.indicators.quote && res.indicators.quote[0]) || {};
@@ -474,7 +478,7 @@ export function fiveDayBars(payload, nowSec) {
     const c = q.close ? q.close[i] : null, p = per.find(x => t >= x.start && t <= x.end);
     if (!p || !(c > 0)) return;
     const g = key => (q[key] && q[key][i] > 0 ? q[key][i] : c), v = q.volume && q.volume[i] > 0 ? q.volume[i] : 0;
-    const at = p.start + Math.floor((t - p.start) / 900) * 900;
+    const at = p.start + Math.floor((t - p.start) / step) * step;
     if (t < p.end && at !== slot) {
       slot = at; k++; last = p;
       b.d.push(new Date((at + Number(p.gmtoffset ?? off)) * 1000).toISOString().slice(0, 16).replace('T', ' '));   // each session's own offset: a clock change can fall inside
@@ -487,7 +491,7 @@ export function fiveDayBars(payload, nowSec) {
   if (m.regularMarketPrice > 0 && m.regularMarketTime >= last.end - 60 && m.regularMarketTime < last.end + 3600) {
     b.c[k] = px(m.regularMarketPrice); b.h[k] = Math.max(b.h[k], b.c[k]); b.l[k] = Math.min(b.l[k], b.c[k]);
   }
-  const days = [...new Set(b.d.map(x => x.slice(0, 10)))], from = days.length > FIVE_DAYS ? b.d.findIndex(x => x.startsWith(days[days.length - FIVE_DAYS])) : 0;
+  const days = [...new Set(b.d.map(x => x.slice(0, 10)))], from = days.length > keep ? b.d.findIndex(x => x.startsWith(days[days.length - keep])) : 0;
   const prev = from > 0 ? b.c[from - 1] : m.chartPreviousClose > 0 ? m.chartPreviousClose : null;
   return { day: days[days.length - 1], session: nowSec < last.end ? 'regular' : 'post', prev, bars: Object.fromEntries(Object.entries(b).map(([key, a]) => [key, a.slice(from)])) };
 }
@@ -589,7 +593,7 @@ async function handleBars(url, request) {
   const win = barsWindow(url.searchParams, Date.now());
   if (win === false || (win && url.searchParams.get('tf'))) return jsonResponse({ error: 'bad_window' });
   const cache = typeof caches !== 'undefined' ? caches.default : null;
-  const tf = url.searchParams.get('tf'), weekly = tf === 'w', fiveMin = tf === '5', fiveDay = tf === '15', intraday = fiveMin || fiveDay;
+  const tf = url.searchParams.get('tf'), weekly = tf === 'w', fiveMin = tf === '5', fiveDay = tf === '15', hourly = tf === '60', intraday = fiveMin || fiveDay || hourly;
   const cacheKey = new Request(`${url.origin}/bars?t=${encodeURIComponent(symbol)}${weekly ? '&tf=w' : intraday ? `&tf=${tf}` : win ? `&from=${win.from}&to=${win.to}` : ''}`);
   if (cache) {
     try {
@@ -605,7 +609,7 @@ async function handleBars(url, request) {
   const ysym = symbol.replace(/\./g, '-');   // BRK.B → BRK-B (Yahoo's share-class form)
   let resp;
   try {
-    resp = await fetch(`${YAHOO_CHART_URL}${encodeURIComponent(ysym)}?${fiveMin ? 'range=1d&interval=5m&includePrePost=true' : fiveDay ? `range=${FIVE_DAYS + 1}d&interval=15m&events=split` : win ? `period1=${win.p1}&period2=${win.p2}&interval=1d&events=split` : `range=${weekly ? WEEK_RANGE : BARS_RANGE}&interval=1d&events=split`}`, {
+    resp = await fetch(`${YAHOO_CHART_URL}${encodeURIComponent(ysym)}?${fiveMin ? 'range=1d&interval=5m&includePrePost=true' : fiveDay || hourly ? `range=${(hourly ? HOUR_DAYS : FIVE_DAYS) + 1}d&interval=${hourly ? '60m' : '15m'}&events=split` : win ? `period1=${win.p1}&period2=${win.p2}&interval=1d&events=split` : `range=${weekly ? WEEK_RANGE : BARS_RANGE}&interval=1d&events=split`}`, {
       headers: { 'User-Agent': 'Mozilla/5.0' },
       signal: AbortSignal.timeout(BARS_TIMEOUT_MS),
     });
@@ -635,10 +639,10 @@ async function handleBars(url, request) {
     let d = null;
     const now = Math.floor(Date.now() / 1000);
     try { const j = await resp.json(); 
-      if (fiveDay) {
+      if (fiveDay || hourly) {
         const adj = splitAdjustChart(j);
         if (adj.splits.length) adj.payload.chart.result[0].meta.chartPreviousClose = null;   // still on the old price basis
-        d = fiveDayBars(adj.payload, now);
+        d = hourly ? fiveDayBars(adj.payload, now, HOUR_DAYS, 3600) : fiveDayBars(adj.payload, now);
       } else d = dayBars(j, now);
      } catch (_) { /* no bars */ }
     return d ? answer({ tf, ...d }, DAY_CACHE_SECONDS) : jsonResponse({ error: 'no_bars' });

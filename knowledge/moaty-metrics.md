@@ -886,7 +886,7 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 
 ## Two charts, linked (CHART-DAILY-WEEKLY, 2026-12-24, client-side)
 - **What:** `pcCtxPaint()` draws `PC_CTX_N` weeks (over daily) or sessions (over 1D / 5D) above the full-screen chart; `pcCtxAt()` finds the week or day a main bar is in. Read only.
-- **User one-liner:** "Full screen, + Weekly: a small weekly chart over the daily one. On 1D and 5D it is + Daily. Slide on either and the other marks the same time."
+- **User one-liner:** "Full screen, + Weekly: a small weekly chart over the daily one. On 1D, 5D and 1H it is + Daily. Slide on either and the other marks the same time."
 
 ## Volume vs its average on the price chart (CHART-VOL, 2026-12-24, client-side)
 - **Source:** the chart's own bars (`GET /bars`). **Formula:** `pcVolume()`: the day's volume ÷ the mean of the 20 sessions before it (10 weeks on
