@@ -1,11 +1,11 @@
 """CHART-EDGE-LINES (2026-12-28) in a browser: which charts draw tonight's tested entries, and the switch."""
 import json
-from datetime import date, timedelta
+from datetime import datetime, timedelta
 
 from playwright.sync_api import sync_playwright  # noqa: F401  (CI finds browser tests by this line)
 
 from tests.test_pwa_chart_weekly import CORS, _loc, _serve
-from tests.test_pwa_lookup_setup import _bars, _lookup_any, _run, _search
+from tests.test_pwa_lookup_setup import _bars, _lookup_any, _run, _search, _set_clock
 from tests.test_pwa_watchlist import FAKE_TOKEN, _mock_worker
 
 
@@ -16,7 +16,7 @@ def _board(page):
     row = {"t": "AVGO", "e": "st_b", "tag": "lead10|with", "d": b["d"][-1], "c": c, "st": "wait", "lv": c + 1, "left": 1, "gap": 0.5, "s": c - 1}
     body = json.dumps({"schema": 1, "date": b["d"][-1], "small_n": 30, "edges": {"st_b": {"name": "x", "entry": "over"}}, "rows": [row], "score": {}, "trades": []})
     page.route("**/edge_board.json", lambda r: r.fulfill(body=body, content_type="application/json"))
-    page.clock.install(time=f"{date.fromisoformat(b['d'][-1]) + timedelta(days=1)}T12:00:00Z")
+    _set_clock(page, datetime.fromisoformat(b["d"][-1]) + timedelta(hours=36))   # noon UTC the next day
 
 
 def _open(page, sym):
