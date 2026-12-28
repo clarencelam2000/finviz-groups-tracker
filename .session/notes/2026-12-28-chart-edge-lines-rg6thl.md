@@ -8,4 +8,5 @@
 - CHART-HOURLY: 1H pill, 21 sessions of 1-hour candles (`PC_INTRA`, worker `HOUR_DAYS`). Three months was too many candles for a phone (441), so it is one.
   Built from 30-minute bars: Yahoo's own hourly feed has no 12:30 bar on half days (seen 11/27 and 12/24). A daily bar missing more than five sessions back costs only the levels before it.
 - POSITION-GAP-LINE: the stock's own overnight gaps against the stop, in Entry & stop (`pcNightGaps`). In R, no position size.
-- Next: CHART-COMPARE (a second ticker behind the price).
+- CHART-COMPARE: + beside the RS pills, any ticker (`__rsOwnOpen`, kind `own`).
+- Next: check the first live VARS run (`data/themes/vars_days.csv`); nothing else is left on the chart list.

@@ -1,8 +1,8 @@
 {
-  "current": "2026.12.28.3",
+  "current": "2026.12.28.4",
   "releases": [
     {
-      "version": "2026.12.28.3",
+      "version": "2026.12.28.4",
       "date": "2026-12-28",
       "title": "Charts: tested entries, hourly, weekly above daily",
       "tag": "feature",
@@ -26,10 +26,10 @@
       "notes": [
         "Charts: ◎ draws tonight's tested entries and stops for that stock, with each test's R and today so far; ☰ Lines turns it off",
         "Charts: 1H draws the last 21 sessions in 1-hour candles, between 5D and 1M, with your daily averages, gaps, RMVP and MA tags",
+        "Charts: + beside the RS pills measures a stock against any ticker, say NVDA vs AVGO; Tall RS draws that ticker too",
         "Charts: Entry & stop shows how many of the last year's overnight moves would open under your stop, and the worst one in R",
-        "Charts: ⛶ in ▶ Flip charts now has Prev, Mark and Next; + Weekly, range and view stay as set from name to name",
-        "Charts: in full screen (⛶), + Weekly sits over daily and + Daily over 1D, 5D and 1H; slide on either and the other marks that week or day",
-        "Charts: lift your finger on an earlier week and the daily chart goes there; Zoom out returns"
+        "Charts: ▶ Flip has Prev, Mark, Next in full screen and keeps your view; lift on an earlier week, the daily goes there; Zoom out returns",
+        "Charts: in full screen (⛶), + Weekly sits over daily and + Daily over 1D, 5D and 1H; slide on either and the other marks that week or day"
       ]
     },
     {
