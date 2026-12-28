@@ -83,6 +83,8 @@ APPEND_ONLY = {
     "data/themes/growth_year.csv": ["date", "ticker"],
     "data/themes/growth_signals.csv": ["date", "edge", "ticker"],
     "data/themes/growth_trades.csv": ["date", "edge", "ticker"],
+    # VARS-DAYS live record (scripts/vars_days.py): every RS 90+ name's count each night, never rewritten.
+    "data/themes/vars_days.csv": ["date", "ticker"],
 }
 PICKS_KEY = ["date", "list_category", "ticker"]
 
@@ -381,6 +383,13 @@ def check_radar_shape(label: str, obj: dict) -> list[str]:
                if not isinstance(it, dict) or len(it.get("x") or []) != 6 or len(it.get("ok") or []) != 6]
         if bad:
             errs.append(f"{label}: {len(bad)} emergence items don't have six inputs (e.g. {bad[0]})")
+    # `vars` items (VARS-DAYS, schema 11): [days, rank, fifth], read by position.
+    vd = obj.get("vars")
+    if isinstance(vd, dict):
+        items = vd.get("items")
+        bad = [t for t, it in items.items() if not isinstance(it, list) or len(it) != 3 or not 1 <= it[2] <= 5] if isinstance(items, dict) else ["no items"]
+        if bad:
+            errs.append(f"{label}: {len(bad)} vars items aren't [days, rank, fifth] (e.g. {bad[0]})")
     return errs[:10]
 
 
@@ -559,6 +568,9 @@ def run(root: Path = ROOT, base: str | None = None) -> tuple[list[str], list[str
     lh_p = d / "themes" / "leader_health_signals.csv"
     if lh_p.exists():
         errors += check_leader_health_signals(lh_p)
+    vd_p = d / "themes" / "vars_days.csv"
+    if vd_p.exists():
+        errors += check_unique("themes/vars_days", _read(vd_p), APPEND_ONLY["data/themes/vars_days.csv"])
     errors += check_edge_board(d / "themes")
     errors += check_growth_list(d / "themes")
 
