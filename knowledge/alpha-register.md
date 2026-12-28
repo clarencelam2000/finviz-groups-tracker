@@ -52,6 +52,8 @@ and that every dated study is listed. R = a trade under the study's exits, next 
 | Finding | R | Beside | Study | Script | What the app has now | Task |
 |---|---|---|---|---|---|---|
 | Low near a gap zone without testing it | −0.01R | +0.54R | `gap-zones-study-2026-12.md` | `analyze_gap_zones.py` | The ▭ chip, no result | GAP-NEAR-CARD |
+| Top third of VARS days among $5B+ RS 90+ names, as 2.5% slices beside QQQ (8 names, 0.5% risk) | 16.9% a year vs QQQ 15.6%; break +0.12R, undercut +0.26R | bottom third 14.3% / −0.14R / −0.04R; plain RS order 15.8% | `vars-bigcap-account-2026-12.md` | `vars_rs/bigcap_account.py` | Leaders sort by VARS days, no $5B floor or sleeve result | VARS-SLEEVE |
+| Clean sales growth among calm names (volatility fifths 1–2) | next year −2.5% vs QQQ, doubled 3.3%; QQQ-based sleeve 18.4%, drawdown −29.8%; undercut +0.12R | other calm names −9.2%, 0.8%; 15.7%; +0.01R (QQQ 18.3%, −35.1%) | `calm-growers-2026-12.md` | `leader_greens/fundamentals/calm_growers.py` | Sales growers list, no calm mark | CALM-GROWERS-MARK |
 | Follow-through day only, no uptrend | −0.27R | +0.54R | `buried-findings-2026-12.md` | `check_buried_findings.py` | An amber line, no result | BILLBOARD-FTD-ONLY |
 | Also top 20 by close ÷ 40-day average | +1.18R | +0.26R | `stockbee-momentum-rank-2026-12.md` | `analyze_momentum_rank.py` | The M40 chip, no result | M40-RESULT |
 | Prior-low undercut with the 9EMA falling | −0.12R | rising +0.31R | `entries-exits-study-2026-12.md` | `analyze_entries_exits.py` | "9EMA ↓", no result | UAR-9EMA-RESULT |
