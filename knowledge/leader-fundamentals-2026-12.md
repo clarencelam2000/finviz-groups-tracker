@@ -76,6 +76,7 @@ Three universes, from flattering to strict. Read the label before quoting.
 | RS 90+, strong group only | 11,541 | +0.53 / +0.19 | +0.61 / +0.22 | +0.10 / −0.17 | +0.79 / +0.43 | 12 of 16 |
 
 - **Exciting, and carried by a few winners.** Win 26%, average win +5.7R, average loss −1.0R. Without its three best tickers it is +0.39R against +0.31R for strong group only. The reviewer's rebuild put 38% of all R in WDC and FTAI, and the big years at 2024 and 2025; in 2011–17 it trailed. So log it every night, and don't lean on it yet.
+- **Which names it belongs to: see "Read the way the app reads it" below.** The cell above takes any RS. Split up, it is the RS 90+ names in strong industries; quiet growers' breaks are no better than other quiet stocks'.
 - **With QQQ over its 200-day** +0.81R, under it +0.32R (strong group only +0.35 / +0.39).
 - **Harshest reading of the prior-low stop** (a touch of the prior low on the entry day counts as stopped): +0.08R against −0.10R.
 - Radar panel, same rule: +0.69R / +0.35R vs +0.34R / +0.02R; at most 0.5% of random swaps beat it. For RS 90+ 6.5% to 10% of whole-history swaps do, so that cell is unproven.
@@ -89,6 +90,8 @@ Three universes, from flattering to strict. Read the label before quoting.
 **Why it should matter.** The company is selling stock to fund the growth. Each share owns less of it, and every rally invites the next offering.
 
 **Evals** (dated panel, `dated_gap.csv`): **40%+ falls within a year 6.5 points more often** than names of the same date, volatility and RS, 13 of 15 years, all three eras (+4.3, +10.5, +5.0). A year later 6.7 points behind the same peers, behind in all three eras. They still double more often than the average stock, which is why people buy them. On the early-leaders list, any name with shares up 10%+ (whatever its sales) fell 40%+ 43% of the time against 10% for shares up under 3% in 2018–21, but no more often since 2022, so on that list it is a caution, not a filter.
+
+Read on the filing day and with the basic share count it holds in 14 of 15 years, and on breakouts too: the tables under "Read the way the app reads it".
 
 ### 4. Once a name is on the early-leaders list, price has already done the job
 
@@ -138,20 +141,46 @@ Two fresh reviewers, before the dated test. **Rebuild from raw files**: baskets 
 - Hold times and the exit mix of the trades were not tabulated.
 - The "strong group" cut and the 25% / 10% cuts were chosen on 2018–26.
 
+## Read the way the app reads it (added 2026-12-25, `filed.py`; these are the numbers in the app)
+
+Two reviews of the app cards found that the numbers above don't fit every stock a card would show them beside. So the rules were rerun the way the nightly job applies them: each report from the evening it was filed, with what that filing said (the job's own reader, `scripts/sec_growth.py` `history()`), on the dated panel's names and evenings (586,172 rows, 1,599 companies, 2011–26). Two things changed on principle, before looking at which was better: the share count is the **basic** one (the diluted count also jumps when a company turns profitable, because options are left out of it during losses), and "fell 40%+" means **at any close within a year** (above it was the close a year later). Ranges are 5–95% from redrawing whole companies 2,000 times. The diluted-count rows are in the same files.
+
+**Quiet growers, doubled within a year: holds.** 4.6% vs 1.8%, 14 of 15 years, every era (4.4 vs 0.7, 2.7 vs 2.4, 6.1 vs 2.4); same date, volatility and RS +2.0 points (+1.1 to +3.1); without each side's ten most frequent names 2.9 vs 1.6. They also fell 40%+ more often, 13.8% vs 8.0%.
+
+| Next prior-day-high break, owner stop (`filed_trades.csv`) | Trades | Growers | Others in the same group | Same evening | Years ahead |
+|---|---|---|---|---|---|
+| **RS 90+, industry rank 0.7–0.9** | 2,450 | **+1.45R** | +0.57R | +0.64 (−0.10 to +1.52) | 10 of 16 |
+| RS 90+, industry rank under 0.7 | 4,696 | +0.41R | +0.48R | +0.10 (−0.23 to +0.48) | 7 of 16 |
+| RS 90+, industry rank 0.9+ | 2,652 | +0.07R | +0.35R | −0.16 (−0.38 to +0.05) | 7 of 16 |
+| Quiet, any industry | 11,807 | +0.35R | +0.33R | +0.20 (+0.06 to +0.36) | 10 of 16 |
+
+So the break is worth a price only for RS 90+ growers in strong industries: +1.45R vs +0.57R (prior-day-low stop +0.98R vs +0.22R), without each side's three best stocks +0.62R vs +0.35R, by era +0.57 vs +0.73, +0.25 vs +0.06, +2.34 vs +0.78. The range still touches zero: promising, logged live, not proven. Everywhere else at RS 90+ the sales growth adds nothing to a break.
+
+**The same growth with 10%+ new shares: holds as a warning.** Fell 40%+ at some close within a year (`filed_reads.csv`):
+
+| Stocks | With new shares | Others | Same date, volatility and RS | Years higher |
+|---|---|---|---|---|
+| All | 27.5% | 12.4% | +5.2 points (+3.0 to +7.3) | 14 of 15 |
+| RS 90+ | 33.8% | 18.9% | +6.1 (+1.3 to +10.9) | 12 of 15 |
+| RS 40–69 | 14.8% | 9.2% | +1.6 (−0.5 to +3.8) | 9 of 15 |
+| Early leaders, 4+ points | 39.9% | 19.5% | +10.8 (+4.0 to +18.4) | 8 of 14 |
+
+On RS 90+ breaks +0.17R over 2,844 trades against +0.50R for other RS 90+ stocks, same evening −0.29R (−0.57 to 0.00), behind in 10 of 16 years; the exception is 2018–21 (+0.53 vs +0.36). It is fewer big winners, not more losers. By new shares in the year (`filed_steps.csv`): under 0% +0.70R, 0–5% +0.47, 5–10% +0.61, 10–20% +0.07, 20–50% +0.34, 50%+ +0.14. On the later, 105-day read of `dated.py` the same trade looked worse (+0.05R): Western Digital carried the flag from its October 2024 filing, which that read dates later.
+
 ## Where each finding goes
 
 | Finding | Result vs baseline | Floors and checks | Where it goes | Told the owner |
 |---|---|---|---|---|
-| Clean growth, quiet stocks (RS 40–89, no RS 90 in 63 sessions, 0–3 points) | doubled 4.6% vs 1.8%; any RS, same risk and RS +2.0 points | 3 of 3 eras; 13 of 15 years; noise 3%; 3.1 vs 1.7 without the top 10 names | **Today: "Growing before the crowd" list**, strong industries first, with the price that would trigger; Lookup and Picks chip. Sprint GROWTH-LIST | yes |
-| Clean growth + strong group break | +0.71R / +0.32R vs +0.35 / +0.04 | 2024–25 and a few tickers carry it; trails in 2011–17 | Same list: the trigger price and a live log, result shown with "since 2022". Sprint GROWTH-LIST | yes |
-| Growth paid for with new shares | 40%+ falls +6.5 points, 13 of 15 years | 3 of 3 eras | Red line on Lookup, Picks and the early-leaders card. Sprint DILUTION-FLAG | yes |
+| Clean growth, quiet stocks (RS 40–89, no RS 90 in 63 sessions, 0–3 points) | doubled 4.6% vs 1.8%; any RS, same risk and RS +2.0 points | 3 of 3 eras; 13 of 15 years; noise 3%; 3.1 vs 1.7 without the top 10 names | **In the app (2026-12-26): Today → Sales growers**, "Still quiet, to watch", without a price; a card on Lookup and in the open Picks row; live log | yes |
+| Clean growth + strong group break | +0.71R / +0.32R vs +0.35 / +0.04 | 2024–25 and a few tickers carry it; trails in 2011–17 | In the app only where it held: RS 90+ growers in strong industries (+1.45R vs +0.57R), same card, with tonight's high and its own trade log | yes |
+| Growth paid for with new shares | 40%+ falls +6.5 points, 13 of 15 years; on the filing day +5.2 points, 14 of 15 years; RS 90+ break +0.17R vs +0.50R | 3 of 3 eras; same evening −0.57 to 0.00 | In the app (2026-12-26): Picks chip, a card on Lookup and in the open Picks row, the RS 90+ names on Today → Sales growers, a mark on Today's early leaders | yes |
 | Early list sorted by industry rank 0.7–0.9 | +1.36 / +1.33R vs +0.88 / +0.47R | radar panel only, both eras | Order and a mark on the Today early-leaders card. Sprint EARLY-GROUP-SORT | yes |
 | Backlog faster than sales | +2.2 points, 126 sessions | thin coverage, radar panel | Lookup fact once retested. Sprint BACKLOG-LEAD | yes |
-| First profit after four losing quarters | big leader 9.8% vs 2.0% | 6 of 7 years, trades flat | A tag on the growth list. Sprint GROWTH-LIST | yes |
+| First profit after four losing quarters | big leader 9.8% vs 2.0% | 6 of 7 years, trades flat | In the app: a "first profit" tag on the same card | yes |
 | Leader-finding funds | doubled 11.1% vs 5.5% | 38 of 38 quarters, no R | Lab first. Sprint LEADER-FINDER | yes |
 | Acceleration, net new holders, insiders, big model | no lift | above | Lab, "tested, nothing to act on" | yes |
 
-A nightly growth list needs only data.sec.gov (sales, share counts, filing dates), which answered our session without a contact email; the 13F and insider files on www.sec.gov refused until one was given. Not tried yet from GitHub's runners.
+A nightly growth list needs only data.sec.gov (sales, share counts, filing dates), which answers without a contact email, from our session and from GitHub's runners (tried 2026-12-25); the 13F and insider files and the ticker list on www.sec.gov want one. The nightly port: `scripts/sec_growth.py` (its quarter rules gave the study's own sales growth on every one of 1,804 names, and `filed.py` tests the rules on its own rows) and `scripts/growth_list.py`; card numbers `growth_card_numbers.py` → `card_numbers.json`.
 
 ## Rerun
 

@@ -78,6 +78,11 @@ APPEND_ONLY = {
     # EDGE-BOARD live record (scripts/edge_board.py): one row per signal, and one per settled signal, never rewritten.
     "data/themes/edge_signals.csv": ["date", "edge", "ticker"],
     "data/themes/edge_trades.csv": ["date", "edge", "ticker"],
+    # GROWTH-LIST live record (scripts/growth_list.py): each name and trade signal once, each result once, never rewritten.
+    "data/themes/growth_names.csv": ["date", "ticker"],
+    "data/themes/growth_year.csv": ["date", "ticker"],
+    "data/themes/growth_signals.csv": ["date", "edge", "ticker"],
+    "data/themes/growth_trades.csv": ["date", "edge", "ticker"],
 }
 PICKS_KEY = ["date", "list_category", "ticker"]
 
@@ -446,11 +451,10 @@ def check_leader_health_signals(path: Path) -> list[str]:
     return check_unique(label, _read(path), APPEND_ONLY["data/themes/leader_health_signals.csv"])
 
 
-def check_edge_board(themes: Path) -> list[str]:
-    """Headers = edge_board's columns, one row per signal in each file, and every result belongs to a logged signal."""
-    import edge_board as eb
+def check_live_log(themes: Path, log: tuple[str, list], results: tuple[str, list]) -> list[str]:
+    """Headers as written by the script, one row per key in each file, and every result belongs to a logged row."""
     errors, keys = [], {}
-    for name, cols in (("edge_signals", eb.SIGNAL_COLS), ("edge_trades", eb.TRADE_COLS)):
+    for name, cols in (log, results):
         p = themes / f"{name}.csv"
         if not p.exists():
             continue
@@ -461,10 +465,24 @@ def check_edge_board(themes: Path) -> list[str]:
             bad = check_unique(f"themes/{name}", df, key)
             keys[name] = set(map(tuple, df[key].astype(str).values))
         errors += bad
-    lost = keys.get("edge_trades", set()) - keys.get("edge_signals", set())
+    lost = keys.get(results[0], set()) - keys.get(log[0], set())
     if lost:
-        errors.append(f"themes/edge_trades: {len(lost)} result(s) with no logged signal, e.g. {sorted(lost)[0]}")
+        errors.append(f"themes/{results[0]}: {len(lost)} result(s) with no logged signal, e.g. {sorted(lost)[0]}")
     return errors
+
+
+def check_edge_board(themes: Path) -> list[str]:
+    """EDGE-BOARD's signal log and its results."""
+    import edge_board as eb
+    return check_live_log(themes, ("edge_signals", eb.SIGNAL_COLS), ("edge_trades", eb.TRADE_COLS))
+
+
+def check_growth_list(themes: Path) -> list[str]:
+    """GROWTH-LIST's two logs (names, trades) and their results."""
+    import edge_board as eb
+    import growth_list as gl
+    return (check_live_log(themes, ("growth_names", gl.NAME_COLS), ("growth_year", gl.YEAR_COLS))
+            + check_live_log(themes, ("growth_signals", eb.SIGNAL_COLS), ("growth_trades", eb.TRADE_COLS)))
 
 
 def run(root: Path = ROOT, base: str | None = None) -> tuple[list[str], list[str]]:
@@ -542,6 +560,7 @@ def run(root: Path = ROOT, base: str | None = None) -> tuple[list[str], list[str
     if lh_p.exists():
         errors += check_leader_health_signals(lh_p)
     errors += check_edge_board(d / "themes")
+    errors += check_growth_list(d / "themes")
 
     # --- JSON files the PWA and agents parse ---
     for p in (sorted((d / "api").glob("*.json")) + sorted((d / "picks").glob("*.json"))

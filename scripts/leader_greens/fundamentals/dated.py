@@ -6,7 +6,7 @@ were bought or delisted before about late 2024 are still missing, see survivorsh
 It also adds years the main study never looked at: 2011-2017.
 Sales and share growth: SEC frames API per calendar quarter, used from 105 days after the calendar quarter's end (no filing date in
 that file, so this is later than the real filing nearly always).  Clean growth, strong group: as clean_growth.py.
-Outputs: dated_basket.csv, dated_years.csv, dated_trades.csv, dated_gap.csv, dated_noise.csv, dated_early.csv, dated_path.csv, dated_quiet.csv, dated_panel.parquet.
+Outputs: dated_basket.csv, dated_years.csv, dated_trades.csv, dated_same_evening.csv, dated_gap.csv, dated_dilution.csv, dated_shares_steps.csv, dated_noise.csv, dated_early.csv, dated_path.csv, dated_quiet.csv, dated_panel.parquet.
 Inputs: EL = folder with wide_{O,H,L,C,V,RAW}.npy, wide_meta.pkl and feat_wide/ (build_wide_panel.py, then signals.py wide).
 Rerun: EL=/tmp/el python3 -I scripts/leader_greens/fundamentals/dated.py       (~2 min)
 """
@@ -139,14 +139,19 @@ def main():
     M = fs.menu(K[ok, 2], jj[ok], Pp[ok, 2], H, L, C, O, A, e21, s50, 250)
     col = fs.col_names()
     E = pd.DataFrame(dict(t=tt[ok], j=jj[ok], bar=K[ok, 2], y=yrs[tt[ok]], own=M[:, col.index("R_st_01atr_daylow_x_s50")], pl=M[:, col.index("R_st_prior_low_x_s50")]))
+    E[["t", "j", "bar", "own", "pl"]].to_parquet(OUT / "dated_breaks.parquet")      # every weekly evening's next break, for filed.py
     lo_hit = X["L"][E.bar, E.j] <= X["L"][E.bar - 1, E.j]  # the entry day also traded at or under the prior low: order inside the day unknown
     q = C0[:, names.index("QQQ")]
     up = q > pd.Series(q).rolling(200).mean().to_numpy()
     E["worst"] = np.where(lo_hit, np.minimum(E.pl, -1.0), E.pl)
     E["up"], E["ticker"] = up[E.t], np.array(names)[E.j]
     E["C"], E["G"], E["G9"], E["RS"] = CL[E.t, E.j], (f["grs"][E.t, E.j] >= 0.7) & (f["grs"][E.t, E.j] < 0.9), f["grs"][E.t, E.j] >= 0.9, f["RS"][E.t, E.j]
+    q = E["Q"] = np.isin(np.load(EL / "feat_wide" / "pts.npy")[E.t, E.j], [0, 1, 2, 3])      # quiet, as dated_quiet.csv: RS 40-89, no RS 90 in 63 sessions, 0-3 points
+    dil = (g0[E.t, E.j] >= 25) & (g1[E.t, E.j] >= 25) & (shg[E.t, E.j] >= 10)      # the same growth paid for with new shares (DILUTION-FLAG)
     grp = {"Every name with sales data": E.C | ~E.C, "Clean growth": E.C, "Not clean growth": ~E.C, "Clean growth + strong group": E.C & E.G, "Strong group only": ~E.C & E.G, "Clean growth, group rank over 0.9": E.C & E.G9,
-           "RS 90+: clean growth + strong group": E.C & E.G & (E.RS >= 90), "RS 90+: strong group only": ~E.C & E.G & (E.RS >= 90), "RS 90+: clean growth": E.C & (E.RS >= 90), "RS 90+: rest": ~E.C & (E.RS >= 90)}
+           "RS 90+: clean growth + strong group": E.C & E.G & (E.RS >= 90), "RS 90+: strong group only": ~E.C & E.G & (E.RS >= 90), "RS 90+: clean growth": E.C & (E.RS >= 90), "RS 90+: rest": ~E.C & (E.RS >= 90),
+           "Quiet: clean growth": E.C & q, "Quiet: rest": ~E.C & q, "Quiet: clean growth + strong group": E.C & E.G & q, "Quiet: strong group only": ~E.C & E.G & q,
+           "Sales growth with new shares": dil, "RS 90+: sales growth with new shares": dil & (E.RS >= 90)}
     rows = []
     for nm, g in grp.items():
         z = E[g].drop_duplicates(["j", "bar"])
@@ -158,6 +163,31 @@ def main():
     Tr = pd.DataFrame(rows).round(2)
     Tr.to_csv(OUT / "dated_trades.csv", index=False)
     print(Tr.to_string())
+    # clean growth against the other RS 90+ names bought off the same evening's flags; 2,000 redraws of whole tickers for the range (GROWTH-LIST, 2026-12-25)
+    rng, rows = np.random.default_rng(0), []
+    E["D"] = dil
+    for nm, g, on in (("RS 90+", E.RS >= 90, "C"), ("RS 90+, strong group", (E.RS >= 90) & E.G, "C"), ("Quiet", q, "C"), ("RS 90+: sales growth with new shares against the rest", E.RS >= 90, "D")):
+        for r in ("own", "pl"):
+            z = E[g].drop_duplicates(["j", "bar"])
+            d = z[r] - z.groupby("t")[r].transform("mean")
+            a = d.groupby([z.ticker, z[on]]).agg(["sum", "count"]).unstack(fill_value=0)
+            w = rng.multinomial(len(a), np.ones(len(a)) / len(a), 2000)
+            S, N = w @ a["sum"].to_numpy(), w @ a["count"].to_numpy()
+            b = S[:, 1] / N[:, 1] - S[:, 0] / N[:, 0]
+            yy = z.groupby(["y", on])[r].mean().unstack()
+            rows.append(dict(group=nm, stop={"own": "0.1 ATR under the entry day's low", "pl": "prior day's low"}[r], gap=d[z[on]].mean() - d[~z[on]].mean(), p5=np.percentile(b, 5), p95=np.percentile(b, 95), share_under_0=(b < 0).mean() * 100, years_ahead=f"{(yy[True] > yy[False]).sum()}/{len(yy)}"))
+    Sd = pd.DataFrame(rows).round(2)
+    Sd.to_csv(OUT / "dated_same_evening.csv", index=False)
+    print(Sd.to_string())
+    # RS 90+ growers by how many new shares they issued in the year; a listing also raises the count, so once more a year after the first evening in this universe
+    grow, sh, rows = (g0[E.t, E.j] >= 25) & (g1[E.t, E.j] >= 25) & (E.RS >= 90), shg[E.t, E.j], []
+    since = E.t - np.where(U.any(0), U.argmax(0), 10**9)[E.j]
+    for nm, g in {"under 0%": sh < 0, "0-5%": (sh >= 0) & (sh < 5), "5-10%": (sh >= 5) & (sh < 10), "10-20%": (sh >= 10) & (sh < 20), "20-50%": (sh >= 20) & (sh < 50), "50%+": sh >= 50, "10%+, a year after listing": (sh >= 10) & (since > 252)}.items():
+        z = E[grow & g].drop_duplicates(["j", "bar"])
+        rows.append(dict(new_shares=nm, n=len(z), companies=z.ticker.nunique(), own=z.own.mean(), prior_low=z.pl.mean(), **{k: z[z.y.between(a, b)].own.mean() for k, (a, b) in ERAS.items()}))
+    St = pd.DataFrame(rows).round(2)
+    St.to_csv(OUT / "dated_shares_steps.csv", index=False)
+    print(St.to_string())
     # path: doubled within a year; return over the next 126 / 252 sessions against the median name, and inside the same date x volatility x RS cell / industry
     n = len(dates)
     vol = np.load(EL / "feat_wide" / "vol.npy")
@@ -188,6 +218,20 @@ def main():
     Ga = pd.DataFrame(rows).round(2)
     Ga.to_csv(OUT / "dated_gap.csv", index=False)
     print(Ga.to_string())
+    # the new-shares flag by the kinds of stocks the app's screens show: plain rates, and the gap to stocks without the sales growth of the same date, volatility and RS
+    gr = (e.g0 >= 25) & (e.g1 >= 25)
+    D, rows = gr & (e.shg >= 10), []
+    for nm, g in {"all": e.rs > 0, "RS under 40": e.rs < 40, "RS 40-69": e.rs.between(40, 69), "RS 70-89": e.rs.between(70, 89), "RS 90+": e.rs >= 90, "early list, 4+ points": e.pts >= 4}.items():
+        for h in ("fell40", "xsu252", "x2"):
+            z = e[g & (D | ~gr) & e[h].notna()].dropna(subset=["t", "volq", "rsb"])
+            c = z.groupby(["t", "volq", "rsb", D[z.index].rename("on")])[h].agg(["mean", "size"]).reset_index()
+            c = c[c.on].merge(c[~c.on], on=["t", "volq", "rsb"], suffixes=("1", "0"))
+            d, w, y = c["mean1"] - c["mean0"], c["size1"], c.t.map(ty)
+            by = pd.Series({k: np.average(d[y == k], weights=w[y == k]) for k in sorted(y.unique())})
+            rows.append(dict(stocks=nm, read=h, flagged=e[D & g][h].mean(), others=e[~D & g][h].mean(), gap=np.average(d, weights=w), **{k: np.average(d[y.between(a, b)], weights=w[y.between(a, b)]) for k, (a, b) in ERAS.items()}, years_higher=f"{(by > 0).sum()}/{len(by)}", n=int(w.sum()), companies=e[D & g & e[h].notna()].ticker.nunique()))
+    Dl = pd.DataFrame(rows).round(2)
+    Dl.to_csv(OUT / "dated_dilution.csv", index=False)
+    print(Dl.to_string())
     # noise: each stock takes the whole flag history of another stock of the same volatility third, 200 times (ours)
     cell = e.groupby(["t", "volq", "rsb"], dropna=False).ngroup().to_numpy()
     third = pd.qcut(e.groupby("j").vol.mean().reindex(range(len(names))), 3, labels=False)
