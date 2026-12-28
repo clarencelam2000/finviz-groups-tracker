@@ -1,0 +1,13 @@
+marks,period,flags,ret_mean,ret_median,ret_mean_all,ends higher,ends higher (all),beats the typical stock,beats the typical stock (all),doubles at some point,doubles at some point (all)
+app pass marks,2008-25,2754,27.4,9.1,22.8,55.3,68.4,43.2,49.9,25.5,9.9
+app pass marks,2008-17,729,33.6,26.5,31.0,67.1,80.8,48.0,49.9,22.1,7.8
+app pass marks,2018-25,2025,25.2,2.5,19.9,51.1,63.9,41.4,50.0,26.7,10.6
+refit for: ends higher,2008-25,6500,16.6,12.6,17.1,64.5,64.2,49.5,49.9,5.6,6.4
+refit for: ends higher,2008-17,2731,14.4,11.3,15.5,62.4,64.2,47.4,49.9,5.3,5.1
+refit for: ends higher,2018-25,3769,18.2,13.3,18.2,66.0,64.2,51.0,50.0,5.7,7.4
+refit for: beats the typical stock,2008-25,9049,19.7,17.2,19.9,71.6,69.9,50.6,49.9,4.4,5.7
+refit for: beats the typical stock,2008-17,5302,23.1,21.0,22.6,75.8,75.2,50.3,49.9,4.7,4.8
+refit for: beats the typical stock,2018-25,3747,14.9,11.7,16.0,65.7,62.5,50.9,50.0,3.9,7.1
+refit for: doubles at some point,2008-25,1591,27.7,7.6,24.0,55.2,69.5,41.2,49.9,27.4,10.4
+refit for: doubles at some point,2008-17,491,35.4,27.4,32.4,69.5,81.0,46.6,49.9,24.4,9.0
+refit for: doubles at some point,2018-25,1100,24.2,-2.2,20.3,48.8,64.3,38.7,50.0,28.7,10.9

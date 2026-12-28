@@ -92,6 +92,7 @@ and that every dated study is listed. R = a trade under the study's exits, next 
 | Rested-leg breakout line for RS ranks 11–20, with each band's history | +0.3R | ranks 1–10 +2.0R (436) | `rested-leg-entries-2026-12.md` | `analyze_rested_leg_entries.py` | The top 10 only | RESTED-LEG-TOP20 |
 | Second entry and other exits beside each Lab finding | per finding, in the PR | the finding's own entry and exit | `findings-index.md` | `lab_trades.py` (more on PR #685's branch) | Nothing | LAB-TRADES-EXITS |
 | QQQ stretched above its 21EMA (most stretched fifth), Top 30 reclaims | −0.35R | least stretched fifth +0.82R; failed luck over all features | `winners-losers-2026-12.md` | `analyze_feature_split.py` | The QQQ overbought sign, a related read | QQQ-STRETCH-21 |
+| 5+ early-leader points over 18 months: far more big winners, fewer winners | up 100% at some point 25%; ends higher 55%; fell 50%+ 29% | same-date pool 10%, 68%, 9% | `early-leaders-definitions-2026-12.md` | `early_leaders_hold/defs_batch.py` | The card shows the 2× leader rate only | EARLY-CARD-ODDS |
 
 ## Tested, nothing here to act on
 
