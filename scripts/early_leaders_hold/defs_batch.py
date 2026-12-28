@@ -8,7 +8,7 @@ Panel: the dated $1B+ universe (build_wide_panel.py, patch_ended.py, signals.py 
 flag day's close; prices include dividends (TR). A stock that stops trading is held at its last price and marked "gone".
 A flag without h sessions left in the panel is left out of horizon h.
 Rerun (after the three scripts above): python3 -I defs_batch.py      -> $OUT_DEFS (default knowledge/early_leaders_defs/)
-Check figure: the run prints "parity with leader_edges.em_signal: 400/400" and the 5+ doubling rate 2020-25.
+Check figure: the run prints "parity with leader_edges.em_signal: 399/400" and the 5+ doubling rate 2020-25.
 """
 import os, sys, json, warnings
 from pathlib import Path
@@ -39,6 +39,9 @@ def main():
     names, dates = D["names"], pd.DatetimeIndex(D["dates"])
     X = {k: np.load(EL / f"wide_{k}.npy") for k in "HLC"}
     TR = np.load(EL / "wide_TR.npy")
+    # the source file has zero prices (7,800 cells): a missing bar, not a fall to zero
+    C = np.where(C > 0, C, np.nan).astype(np.float32)
+    X = {k: np.where(v > 0, v, np.nan).astype(np.float32) for k, v in X.items()}
     f = {k: np.load(EL / f"feat_wide/{k}.npy") for k in ("pts", "z", "RS", "vol", "off", "rsl", "rise", "peers", "liq")}
     meta = pd.read_pickle(EL / "sigmeta_wide.pkl"); codes = meta["codes"]
     mk = pd.read_pickle(EL / "mkt_wide.pkl")
@@ -314,10 +317,17 @@ def main():
     # ── hold every first flag equally for h sessions (bought next session's close, 15 bp a side) ──
     ret = np.zeros((T, N), np.float32); ret[1:] = np.nan_to_num(Pf[1:] / Pf[:-1] - 1)
     qr = np.r_[0, qqq[1:] / qqq[:-1] - 1]
+    # once a stock has closed under $1 it counts as sold there: penny bounces after a bankruptcy are not takeable (ours)
+    ret[1:][D["raw"][:-1] < 1] = 0
     port = []
     def stats(daily, a):
         eq = np.cumprod(1 + daily[a:]); yrs = len(eq) / 252
         return (eq[-1] ** (1 / yrs) - 1) * 100, (eq / np.maximum.accumulate(eq) - 1).min() * 100
+
+    half = dates.searchsorted(pd.Timestamp("2018-01-01"))
+
+    def halves(daily):
+        return dict(cagr_2003_17=stats(daily[:half], start)[0], cagr_2018_26=stats(daily, half)[0])
     for cn in wcuts:
         L = lists(CUTS[cn]); L["every qualifying stock"] = CUTS[cn]
         for ln, lm in L.items():
@@ -331,9 +341,9 @@ def main():
                 newin = held & ~np.roll(held, 1, 0)
                 day = day - np.where(k > 0, newin.sum(1) / np.maximum(k, 1), 0) * .003
                 c_, dd_ = stats(day, start)
-                port.append(dict(cut=cn, list=ln, hold=h, cagr=c_, worst_fall=dd_, names_held=float(np.median(k[start:]))))
+                port.append(dict(cut=cn, list=ln, hold=h, cagr=c_, worst_fall=dd_, names_held=float(np.median(k[start:])), **halves(day)))
         print("portfolio done:", cn, flush=True)
-    c_, dd_ = stats(qr, start); port.append(dict(cut="QQQ", list="QQQ", hold=0, cagr=c_, worst_fall=dd_, names_held=1))
+    c_, dd_ = stats(qr, start); port.append(dict(cut="QQQ", list="QQQ", hold=0, cagr=c_, worst_fall=dd_, names_held=1, **halves(qr)))
     pd.DataFrame(port).round(2).to_csv(OUT / "portfolio.csv", index=False)
 
     a = A[(A.cut == "all") & (A["count"] == "first flag") & (A["list"] == "5 or 6") & (A.period == "all")]
