@@ -14092,13 +14092,35 @@
         + handle('e', 'Entry', 'bg-slate-200 text-slate-900') + handle('s', 'Stop', 'bg-red-600 text-white');
     }
     function pcRulerPx(p) { return p >= 1000 ? p.toFixed(0) : p >= 100 ? p.toFixed(1) : p.toFixed(2); }
-    function pcRulerSumHtml(ru, atr) {
+    // POSITION-GAP-LINE (2026-12-28): a stop doesn't hold overnight. PC_GAP_NIGHTS — opens looked back over (about a year);
+    // PC_GAP_MIN_NIGHTS — fewer than this and nothing is said (a new listing).
+    const PC_GAP_NIGHTS = 252;
+    const PC_GAP_MIN_NIGHTS = 60;
+    // pure: daily bars → { n: nights, down: [[% from the prior close to the open, day], ...] worst first }, or null.
+    function pcNightGaps(bars) {
+      const c = (bars && bars.c) || [], o = (bars && bars.o) || [], from = Math.max(1, c.length - PC_GAP_NIGHTS), down = [];
+      let n = 0;
+      for (let i = from; i < c.length; i++) {
+        if (!(o[i] > 0) || !(c[i - 1] > 0)) continue;
+        n++;
+        if (o[i] < c[i - 1]) down.push([(o[i] / c[i - 1] - 1) * 100, bars.d[i]]);
+      }
+      return n < PC_GAP_MIN_NIGHTS ? null : { n, down: down.sort((a, b) => a[0] - b[0]) };
+    }
+    // pure: what those nights mean for this entry and stop: how many opened further down than the stop is away, and the worst one in R.
+    function pcGapLineHtml(q, g) {
+      if (!q.ok || !g || !g.down.length) return '';
+      const past = g.down.filter(x => -x[0] > q.pct).length, w = g.down[0];
+      return `<div class="pc-rl-gap text-[0.65rem] text-slate-400">Overnight, last ${g.n} opens: <b class="text-slate-200">${past || 'none'}</b> further down than this stop. Worst ${w[0].toFixed(1).replace('-', '−')}% (${_setupFmtD(w[1])}) = <b class="text-slate-200">−${(-w[0] / q.pct).toFixed(1)}R</b> here.</div>`;
+    }
+    function pcRulerSumHtml(ru, atr, nights = null) {
       const q = pcRulerCalc(ru.e, ru.s, atr);
       const rt = _pcReplay && _pcReplay.trade, x = !q.ok && rt && rt.e === ru.e && _pcReplay.d > rt.d ? pcReplayTrade(pcReplayAll(), rt, _pcReplay.d) : null;
       if (x && x.state === 'open') return `<span class="text-emerald-300">Stop at or above your entry: ${pcSigned(x.banked + x.left * (ru.s - x.fill.p) / x.risk, 1)}R if hit there</span>`;
       if (!q.ok) return '<span class="text-slate-400">The stop has to be under the entry.</span>';
       return `<div>Risk <b class="text-white">$${q.risk.toFixed(2)}</b> a share · <b class="text-white">${q.pct.toFixed(1)}%</b>${q.atr === null ? '' : ` · <b class="text-white">${q.atr.toFixed(1)} ATR</b>`}</div>`
-        + `<div class="text-emerald-300">${q.r.map((p, i) => `+${i + 1}R ${p.toFixed(2)}`).join(' · ')}</div>`;
+        + `<div class="text-emerald-300">${q.r.map((p, i) => `+${i + 1}R ${p.toFixed(2)}`).join(' · ')}</div>`
+        + pcGapLineHtml(q, nights);
     }
     function pcRulerPanelHtml(chartId, m, ru, view = m) {
       const id = escapeHtml(chartId), sym = (_priceChartOpts[chartId] || {}).symbol || '';
@@ -14109,7 +14131,7 @@
       return `<div class="pc-rl-panel mt-1.5 rounded-lg border border-slate-700 bg-slate-900/60 p-2 text-xs space-y-1.5" data-atr="${m.atr[m.n - 1] || ''}" onclick="event.stopPropagation()">
             <div class="flex flex-wrap gap-x-4 gap-y-1.5">${inp('e', 'Entry')}${inp('s', 'Stop')}</div>
             ${chips ? `<div class="flex flex-wrap items-center gap-1.5"><span class="text-[0.65rem] text-slate-500">Stop at</span>${chips}</div>` : ''}
-            <div class="pc-rl-sum text-slate-300 tabular-nums">${pcRulerSumHtml(ru, m.atr[m.n - 1])}</div>
+            <div class="pc-rl-sum text-slate-300 tabular-nums">${pcRulerSumHtml(ru, m.atr[m.n - 1], pcNightGaps(_priceCharts[chartId]))}</div>
             ${!(_priceChartOpts[chartId] || {}).replay && pcTicketRow(sym) ? `<button type="button" ${pcRulerCalc(ru.e, ru.s, null).ok ? '' : 'disabled'} class="tap pc-rl-use disabled:opacity-40 px-2.5 rounded-lg bg-sky-600/20 text-sky-300 border border-sky-600/40 text-[0.7rem]" data-chart="${id}" onclick="event.stopPropagation();__pcRulerUse(this.dataset.chart)">Use in trade ticket ›</button>` : ''}
           </div>`;
     }
@@ -14138,7 +14160,7 @@
       });
       wrap.querySelectorAll('.pc-rl-in').forEach(el => { if (el !== document.activeElement) el.value = ru[el.dataset.k].toFixed(2); });
       const sum = wrap.querySelector('.pc-rl-sum');
-      if (sum) sum.innerHTML = pcRulerSumHtml(ru, atr);
+      if (sum) sum.innerHTML = pcRulerSumHtml(ru, atr, pcNightGaps(_priceCharts[wrap.dataset.chart]));
       const use = wrap.querySelector('.pc-rl-use');
       if (use) use.disabled = !q.ok;
     }

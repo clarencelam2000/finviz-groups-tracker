@@ -20,8 +20,8 @@ _HARNESS = r"""
 const src = require('fs').readFileSync(process.argv[1], 'utf8');
 const [call, args] = JSON.parse(process.argv[2]);
 let code = '';
-for (const c of ['PC_PLOT_PX', 'PC_RULER_ROOM', 'PC_RULER_HANDLE_PX', 'PC_SWING_BARS', 'RS_PAIR_NEXT', 'PC_DIV_RSI_MIN', 'PC_FIB_LEVELS', 'PC_SEEN_MIN', 'PC_STORY_FIT_X', '_setupFmtD', 'PC_EARN_WHEN', 'EARNINGS_MONTH_ABBR']) code += src.match(new RegExp('\\n    (const ' + c + ' = [^\\n]*;)'))[1] + '\n';
-for (const f of ['weekMonday', 'rsDivergence', 'rsPairs', 'groupPairs', 'pcFib', 'pcFibLeg', 'pcFibHtml', 'pcWatchAt', 'posEtDate', 'posStoryExit', 'pcStoryFits', 'pcStoryCut', 'pcSince', 'pcSeenNext', 'pcEarnings', 'pcEarnAt', 'pcEarnText', 'pcSigned', 'parseEarningsInfo', 'pcSwing', 'pcSwingHtml', 'posStory', 'pcStoryAt', 'pcStopSteps', 'pcMeasure', 'pcRulerCalc', 'pcRulerScale', 'pcRulerStops', 'pcRulerY', 'pcGutterLabels', 'pcRulerHandles']) {
+for (const c of ['PC_PLOT_PX', 'PC_GAP_NIGHTS', 'PC_GAP_MIN_NIGHTS', 'PC_RULER_ROOM', 'PC_RULER_HANDLE_PX', 'PC_SWING_BARS', 'RS_PAIR_NEXT', 'PC_DIV_RSI_MIN', 'PC_FIB_LEVELS', 'PC_SEEN_MIN', 'PC_STORY_FIT_X', '_setupFmtD', 'PC_EARN_WHEN', 'EARNINGS_MONTH_ABBR']) code += src.match(new RegExp('\\n    (const ' + c + ' = [^\\n]*;)'))[1] + '\n';
+for (const f of ['weekMonday', 'rsDivergence', 'rsPairs', 'groupPairs', 'pcFib', 'pcFibLeg', 'pcFibHtml', 'pcWatchAt', 'posEtDate', 'posStoryExit', 'pcStoryFits', 'pcStoryCut', 'pcSince', 'pcSeenNext', 'pcEarnings', 'pcEarnAt', 'pcEarnText', 'pcSigned', 'parseEarningsInfo', 'pcSwing', 'pcSwingHtml', 'posStory', 'pcStoryAt', 'pcStopSteps', 'pcMeasure', 'pcRulerCalc', 'pcNightGaps', 'pcGapLineHtml', 'pcRulerScale', 'pcRulerStops', 'pcRulerY', 'pcGutterLabels', 'pcRulerHandles']) {
   const i = src.indexOf('\n    function ' + f + '(');
   const one = src.slice(i + 1, src.indexOf('\n', i + 1));
   code += one.trimEnd().endsWith('}') ? one + '\n' : src.slice(i, src.indexOf('\n    }\n', i) + 7);
@@ -207,6 +207,32 @@ def test_ruler_arithmetic_and_stop_above_entry():
     assert _js("pcRulerCalc", 100, 95, None)["atr"] is None
     for e, s in ((100, 100), (100, 101), (0, 5), (100, 0)):
         assert _js("pcRulerCalc", e, s, 2) == {"ok": False}
+
+
+def _nights(n=300, **opens):
+    """Closes of 100; the open is 100 too, except on the given sessions (index from the end)."""
+    o = [100.0] * n
+    for k, v in opens.items():
+        o[-int(k[1:])] = v
+    return {"d": [f"2026-{1 + i // 28 % 12:02d}-{1 + i % 28:02d}" for i in range(n)], "o": o, "c": [100.0] * n}
+
+
+def test_overnight_gaps_against_the_stop():
+    b = _nights(_5=90.0, _20=96.0, _40=99.0, _60=104.0, _290=50.0)
+    g = _js("pcNightGaps", b)
+    assert g["n"] == 252 and [round(x[0], 6) for x in g["down"]] == [-10, -4, -1]      # the 50% one is over a year back
+    assert g["down"][0][1] == b["d"][-5]
+    line = _js("pcGapLineHtml", _js("pcRulerCalc", 100, 97.5, None), g)
+    assert "<b class=\"text-slate-200\">2</b> further down than this stop" in line and "−10.0%" in line and "−4.0R" in line
+    assert ">none</b>" in _js("pcGapLineHtml", _js("pcRulerCalc", 100, 80, None), g)
+    assert _js("pcGapLineHtml", {"ok": False}, g) == ""
+
+
+def test_overnight_gaps_need_some_history_and_real_opens():
+    assert _js("pcNightGaps", _nights(40)) is None and _js("pcNightGaps", {}) is None
+    b = _nights(100, _5=90.0)
+    b["o"][-9] = None
+    assert _js("pcNightGaps", b)["n"] == 98
 
 
 def test_ruler_scale_keeps_room_past_a_line_at_the_edge_only():
