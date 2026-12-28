@@ -182,6 +182,19 @@ On RS 90+ breaks +0.17R over 2,844 trades against +0.50R for other RS 90+ stocks
 
 A nightly growth list needs only data.sec.gov (sales, share counts, filing dates), which answers without a contact email, from our session and from GitHub's runners (tried 2026-12-25); the 13F and insider files and the ticker list on www.sec.gov want one. The nightly port: `scripts/sec_growth.py` (its quarter rules gave the study's own sales growth on every one of 1,804 names, and `filed.py` tests the rules on its own rows) and `scripts/growth_list.py`; card numbers `growth_card_numbers.py` → `card_numbers.json`.
 
+## Follow-ups from the owner's Dec 28 doc comments
+
+`scripts/leader_greens/fundamentals/followups_dec28.py`, dated panel, quiet names, one row per name a week, 2011–26; tables `leader_greens/fundamentals/followups_*.csv`. Cuts are OURS.
+
+- **True and false positives.** 11,782 flagged rows, 544 doubled within a year (precision 4.6%); 228,965 not flagged, 4,120 doubled (1.8%). Recall 11.7%, false alarms 4.8% of non-doublers, lift 2.4 on a 1.9% base. Per company and year: precision 11.0%, recall 18.1%, base 6.7%.
+- **Bad cases.** Flagged rows end the year down 40%+ more often: 7.5% vs 3.1% raw, 7.4% vs 5.4% against the same date, volatility fifth and RS band. Median 252-session excess +0.1 vs +1.0 points. Worst repeaters: META 2021, UAA 2016, CRTO 2017, SMTC 2021, MTDR 2017, YETI 2021. It fattens both tails, the upper more.
+- **By volatility fifth** (calm to wild), doubled / 40% down: 1.4% vs 0.2% / 1.3% vs 1.3%; 2.3 vs 1.1 / 3.4 vs 2.6; 3.3 vs 2.2 / 6.6 vs 3.6; 6.4 vs 4.3 / 10.2 vs 6.0; 10.0 vs 7.5 / 15.3 vs 9.4. In calm names it adds doubles with little extra downside (FUND-CALM-GROWERS).
+- **The 92 companies.** 692 companies were flagged quiet growers at some point; 92 of them doubled at least once. 1,574 other companies, 504 doublers.
+- **RS 90+ base.** 12.8% of RS 90+ name-weeks without clean growth touched 2x within a year (14.4% with); per company-year 13.9%; 427 of 1,545 RS 90+ companies doubled at some point.
+- **Missed leaders.** Of 320 big-leader starts with sales data, the 223 without two 25% quarters had median $3.8B and $49M a day at the breakout, the 97 with them $3.3B and $51M. Same size. The biggest misses were loss-makers with flat sales: GME 2020, PLUG 2020, RIOT 2020, QBTS 2024, RGTI 2024 (STORY-LEADERS).
+
+Tracked: FUND-STACK, FUND-CALM-GROWERS, STORY-LEADERS, TIMESFM-RANK (sprint).
+
 ## Rerun
 
 ```bash
