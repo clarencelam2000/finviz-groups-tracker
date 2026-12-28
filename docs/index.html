@@ -1832,9 +1832,9 @@
         { id: 'leader_health_score', label: 'Leader health score', tabs: ['today', 'picks', 'lookup'],
           oneLiner: "A 15% pullback leader's health, −2 to +3, re-read every close: +1 each for 10%+ over the 200-day, peers' RS 75+ and above the 50-day; −1 under the 200-day or RS under 80.",
           detail: ["Peers = the median RS of its industry's other stocks. Sessions at +3 vs −2, 2018–26: new high within 120 sessions 76% vs 18% (all 42%); final top 17% vs 64%.", "Tested entry the next session (prior-day-low U&R, stop 0.1 ATR under that low, exit under the 50-day): +1.09R vs +0.35R a trade. With QQQ under its 200-day, +3 made +0.03R.", "Picked on the same years; the live record is its fresh test. Lab → Leader health score."] },
-        { id: 'live_edges', label: 'Live edges', tabs: ['today'],
+        { id: 'live_edges', label: 'Live edges', tabs: ['today', 'lookup'],
           oneLiner: "Every stock with a tested entry for the next session, in one list by edge: the price it hangs on, what that entry made in testing, and a tap to its card.",
-          detail: ["A stock is listed while its tested entry can still come, or the evening it came. Distance is from the last close to that price, in ATR.", "Live record: each signal is logged the evening it's first seen and scored by its tested rules, one trade per stock and edge at a time.", "\"Usually\" = the middle 80% of past records just as long, started on every fifth evening since 2018 (early leaders 2020)."] },
+          detail: ["A stock is listed while its tested entry can still come, or the evening it came. Distance: last close to that price, in ATR. Charts draw most of them (◎).", "Live record: each signal is logged the evening it's first seen and scored by its tested rules, one trade per stock and edge at a time.", "\"Usually\" = the middle 80% of past records just as long, started on every fifth evening since 2018 (early leaders 2020)."] },
         { id: 'growth_list', label: 'Sales growers', tabs: ['today', 'picks', 'lookup'],
           oneLiner: "Stocks with sales up 25%+ on the year two quarters running and share count up under 10%: quiet ones the price hasn't noticed, and RS 90+ ones in strong industries.",
           detail: ["Quiet (RS 40–89, no RS 90 in 63 sessions, under 4 early-leader points): 4.6% doubled within a year vs 1.8%, 2011–26, ahead in 14 of 15 years.", "RS 90+ in a strong industry (200-day trend ahead of 70–90%): the next prior-day-high break made +1.45R vs +0.57R. A few big winners; could be luck.", "Sales come from SEC filings, read each evening. The cutoffs are ours. Lab → Sales growth."] },
@@ -11804,8 +11804,8 @@
     }
     function chartOverlayPrefs() {
       // CHART-IND: ema9 / rsi / macd start off (opt-in), ext dots start on.
-      try { const p = JSON.parse(localStorage.getItem(CHART_OVERLAYS_KEY) || '{}'); return { pivots: p.pivots !== false, tags: p.tags !== false, gaps: p.gaps !== false, ema9: p.ema9 === true, ext: p.ext !== false, watch: p.watch !== false, since: p.since !== false, earn: p.earn !== false, rsTall: p.rsTall === true, fib: p.fib !== false, rsi: p.rsi === true, macd: p.macd === true, open: p.open === true }; }
-      catch (_) { return { pivots: true, tags: true, gaps: true, ema9: false, ext: true, watch: true, since: true, earn: true, rsTall: false, fib: true, rsi: false, macd: false, open: false }; }
+      try { const p = JSON.parse(localStorage.getItem(CHART_OVERLAYS_KEY) || '{}'); return { pivots: p.pivots !== false, tags: p.tags !== false, gaps: p.gaps !== false, ema9: p.ema9 === true, ext: p.ext !== false, watch: p.watch !== false, edge: p.edge !== false, since: p.since !== false, earn: p.earn !== false, rsTall: p.rsTall === true, fib: p.fib !== false, rsi: p.rsi === true, macd: p.macd === true, open: p.open === true }; }
+      catch (_) { return { pivots: true, tags: true, gaps: true, ema9: false, ext: true, watch: true, edge: true, since: true, earn: true, rsTall: false, fib: true, rsi: false, macd: false, open: false }; }
     }
     // CHART-LEGEND-FOLD (2026-12-22): `open` = the line switches are showing (☰ Lines), for every
     // chart, kept per device; starts folded.
@@ -12243,7 +12243,14 @@
       const rc = !opts.symbol || rp || wk || opts.lab || opts.story || m.past || lv.some(l => l.label === 'Entry') || (state.positionsData || []).some(p => p.ticker === opts.symbol && p.state !== 'closed') ? null
         : reclaimChart(reclaimData(state.radarWaves) || reclaimData(state.radarData), opts.symbol, _priceCharts[chartId].d);
       if (rc && !lv.some(l => l.label === rc.level.label)) lv.push(rc.level);
-      const ovp = chartOverlayPrefs(), htf = m5 ? bars.htf : null, plotPx = m5 ? PC_DAY_PLOT_PX : PC_PLOT_PX;
+      const ovp = chartOverlayPrefs();
+      // CHART-EDGE-LINES: tonight's tested entries, on the same charts as the line above. A price the chart already has keeps its line.
+      const ecOff = !opts.symbol || rp || wk || opts.lab || opts.story || m.past || lv.some(l => l.label === 'Entry') || (state.positionsData || []).some(p => p.ticker === opts.symbol && p.state !== 'closed');
+      if (!ecOff && state.edgeBoard === null) loadEdgeBoard().then(() => { if (edgeChart(ebData(state.edgeBoard), opts.symbol, (_barsCache[opts.symbol] || {}).bars)) lateRedraw(); });
+      const ec = ecOff ? null : edgeChart(ebData(state.edgeBoard), opts.symbol, _priceCharts[chartId], undefined, pcDaySoFar(bars), restedQqqOn(state.marketState)), ecSame = p => lv.some(l => Math.abs(l.p - p) <= p * EC_SAME);
+      if (ec && state.marketState === null) loadMarketState().then(lateRedraw);
+      if (ec && ovp.edge) lv.splice(0, lv.length, ...edgeLevels(lv, ec.levels));
+      const htf = m5 ? bars.htf : null, plotPx = m5 ? PC_DAY_PLOT_PX : PC_PLOT_PX;
       // CHART-WATCH-MARK: the day a name on your watchlist was added (not on 1D, which is one day; on 5D that day's last bar).
       const wEntry = opts.symbol && !rp ? quickWatchEntry(opts.symbol) : null, wAt = pcWatchAtFor(m, opts.symbol);
       m.watchAt = ovp.watch && !rp ? wAt : -1;
@@ -12264,7 +12271,7 @@
           const last = a => a[a.length - 1];
           dayFit.push(...dayPiv.map(L => L.price), ...[m.ema21, m.sma50, m.sma200, ovp.ema9 ? m.ema9 : []].filter(a => a.length && last(a) !== null && near(last(a))).flat().filter(v => v !== null && near(v)));
         }
-        lv.push({ label: 'Prior high', p: bars.prevH, cls: 'text-slate-300' }, { label: 'Prior low', p: bars.prevL, cls: 'text-slate-300' });
+        lv.push(...[{ label: 'Prior high', p: bars.prevH, cls: 'text-slate-300' }, { label: 'Prior low', p: bars.prevL, cls: 'text-slate-300' }].filter(l => !(ec && ovp.edge && ecSame(l.p))));
         const room = (m.hi - m.lo) * PC_DAY_LEVEL_X;
         lv.splice(0, lv.length, ...lv.filter(l => l.p > 0 && l.p >= m.lo - room && l.p <= m.hi + room));
       }
@@ -12437,7 +12444,7 @@
           </div>
           ${wk && !(_barsCache[opts.symbol] || {}).brk ? barsBreakNote(_weekCache[opts.symbol], true) : ''}${rs ? pcPairsHtml(chartId, m, opts.symbol || 'stock') : ''}${pcToolsHtml(chartId, m)}
           <div class="pc-legend flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6rem] text-slate-500 mt-1">
-            ${m5 ? pcDayLegendHtml(bars) + (htf ? '<span class="pc-daily-leg text-slate-300 font-semibold">Daily:</span>' : '') : ''}${has(m.ema21) ? `<span class="text-sky-400/90">— ${wk ? '21-week EMA' : '21EMA'}${maOff(m.ema21)}</span>` : ''}${has(m.sma50) ? `<span class="text-amber-400/90">— ${wk ? `${PC_WEEK_MAS[0]}-week MA` : '50MA'}${maOff(m.sma50)}</span>` : ''}${has(m.sma200) ? `<span class="text-violet-400/90">— ${wk ? `${PC_WEEK_MAS[1]}-week MA` : '200MA'}${maOff(m.sma200)}</span>` : ''}${has(m.ema9) ? tog('ema9', ovp.ema9, 'text-pink-400', wk ? '— 9-week EMA' : m5 ? `— 9EMA${maOff(m.ema9)}` : '— 9EMA') : ''}${rs ? `<span class="text-teal-300/90">— RS line ${ovp.open ? guideInfoBtn('rs_line') : ''}</span>${m.rsBn ? `<span class="pc-bn-leg text-slate-300/80">— ${escapeHtml(m.rsBench.t)}</span>` : ''}` : ''}${wEntry ? tog('watch', ovp.watch, 'text-white', '★ Watchlist', null, wAt < 0) : ''}${since ? tog('since', ovp.since, 'pc-since-leg text-slate-200', ovp.open ? '▒ Last looked' : `▒ Last looked ${_setupFmtD(since.day)}: ${pcSigned(since.pct, 1)}% since that close`) : ''}${earn ? tog('earn', ovp.earn, 'pc-earn-leg text-violet-300', ovp.open ? 'E Earnings' : pcEarnText(earn, barsLastIsOpen(earn.react)), 'earnings_proximity') : ''}
+            ${m5 ? pcDayLegendHtml(bars) + (htf ? '<span class="pc-daily-leg text-slate-300 font-semibold">Daily:</span>' : '') : ''}${has(m.ema21) ? `<span class="text-sky-400/90">— ${wk ? '21-week EMA' : '21EMA'}${maOff(m.ema21)}</span>` : ''}${has(m.sma50) ? `<span class="text-amber-400/90">— ${wk ? `${PC_WEEK_MAS[0]}-week MA` : '50MA'}${maOff(m.sma50)}</span>` : ''}${has(m.sma200) ? `<span class="text-violet-400/90">— ${wk ? `${PC_WEEK_MAS[1]}-week MA` : '200MA'}${maOff(m.sma200)}</span>` : ''}${has(m.ema9) ? tog('ema9', ovp.ema9, 'text-pink-400', wk ? '— 9-week EMA' : m5 ? `— 9EMA${maOff(m.ema9)}` : '— 9EMA') : ''}${rs ? `<span class="text-teal-300/90">— RS line ${ovp.open ? guideInfoBtn('rs_line') : ''}</span>${m.rsBn ? `<span class="pc-bn-leg text-slate-300/80">— ${escapeHtml(m.rsBench.t)}</span>` : ''}` : ''}${wEntry ? tog('watch', ovp.watch, 'text-white', '★ Watchlist', null, wAt < 0) : ''}${ec ? tog('edge', ovp.edge, 'text-emerald-300', '◎ Tested entries', 'live_edges') : ''}${since ? tog('since', ovp.since, 'pc-since-leg text-slate-200', ovp.open ? '▒ Last looked' : `▒ Last looked ${_setupFmtD(since.day)}: ${pcSigned(since.pct, 1)}% since that close`) : ''}${earn ? tog('earn', ovp.earn, 'pc-earn-leg text-violet-300', ovp.open ? 'E Earnings' : pcEarnText(earn, barsLastIsOpen(earn.react)), 'earnings_proximity') : ''}
             ${m.zoom ? farLv.map(l => `<span class="pc-far-lv ${l.cls || 'text-slate-300'}">${escapeHtml(l.label)} ${l.p.toFixed(2)} ${l.p > m.hi ? '↑' : '↓'}</span>`).join('') : ''}${m5 ? farLv.map(l => `<span class="pc-far-lv ${l.cls || 'text-slate-300'}">${escapeHtml(l.label)} ${l.p.toFixed(2)} ${l.p > m.hi ? '↑' : '↓'}</span>`).join('')
               + (htf ? tog('pivots', ovp.pivots, 'text-blue-400', `━ RMVP${ovp.pivots && !htf.rmvp.length ? ': none' : ''}${htf.rmvpPrior ? ' (last close)' : ''}`, 'rmvp', !dayPiv.length)
                 + tog('tags', ovp.tags, 'text-sky-300', htf.tags.length ? `▴ ${bars.day === etClock().date ? 'Today' : _setupFmtD(bars.day)}: ${htf.tags.map(t => (t.kind === 'ur' ? 'U&amp;R ' : '') + MA_TAG_LABEL[t.ma] + (t.kind === 'ur' ? '' : t.under ? ' undercut' : ' tag')).join(', ')}${htf.tags[0].soFar ? ' so far' : ''}` : '▴ MA tags', 'ma_tag', !htf.tags.length)
@@ -12454,7 +12461,14 @@
             <button type="button" class="pc-img-btn tap rounded border px-1 border-slate-500 bg-slate-800/70 text-slate-200" title="Save or share this chart as a picture" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__pcImage(this.dataset.chart)">⇩ Image</button>
             <span class="ml-auto">${wkNote ? `<span class="pc-week-note text-amber-300">${wkNote}</span> · ` : ''}${m.d5 ? `${m.days.length} sessions, 15-min bars, ET` : m5 ? `${_setupFmtD(bars.day)}, 5-min bars, ET` : `${m.n} ${wk ? 'weeks' : 'sessions'}`}${m.chg === null ? '' : ` · <span class="${perfColor(m.chg)}">${m.chg > 0 ? '+' : ''}${m.chg.toFixed(1)}%</span>`} <span class="pc-hint">· slide to read ${pcUnitDay(m)}s${_pcRuler[toolKey] || _pcArm[toolKey] ? '' : ` · double-tap: ${pcDoubleTapKey(chartId)}`}</span></span>
           </div>
+          ${ec && ovp.edge ? pcEdgeHtml(ec) : ''}
         </div>`;
+    }
+
+    // Pure: intraday bars → their newest regular session so far { d, h, l, c }, or null (daily or weekly bars, or before the open).
+    function pcDaySoFar(b) {
+      const k = b && b.day ? (b.s0 !== undefined ? b.s0 : b.npre || 0) : -1;
+      return k < 0 || k >= b.c.length ? null : { d: b.day, h: Math.max(...b.h.slice(k)), l: Math.min(...b.l.slice(k)), c: b.c[b.c.length - 1] };
     }
 
     // ── Trade story (CHART-TRADE-STORY, 2026-12-22) ────────────────────────────────────────────
@@ -19531,33 +19545,36 @@
     const EB_SHORT = { rl: 'Rested leg', st_u: 'RS Top 30', st_b: 'RS Top 30', lh3: 'Leader pullback', lhg: 'Leader pullback', em: 'Early leader', fl: 'Ex-leader', rc: 'Off the Top 30', gs: 'Industry take-off' };
     let _ebOpen = {}, _ebTrades = false;
     // Pure: per edge → {h: heading, how: the tested entry, stop and exit, res: its tested result and weak spot, card: selector
-    // of its card in Lookup (null: it has none there), tape: its R with QQQ [over, under] its
+    // of its card in Lookup (null: it has none there), vs(tag): [its R, the baseline's R, the baseline, weak spot], won(tag): [share won, average winner in R] or null and stop (when the
+    // price isn't known the evening before), both for the line on a chart (edgeChart), tape: its R with QQQ [over, under] its
     // 200-day where the study split it, mark(tag): what the row's own tag adds}. Order = the order on the card.
     function ebEdges() {
       const n = v => Number(v).toLocaleString('en-US'), pct = v => `${Math.round(v * 100)}%`, R = _rcR, R1 = v => `+${v.toFixed(1)}R`;
       const em = LEADER_EDGES.em, e = em.e.pdh, fl = LEADER_EDGES.fl, f = fl.t.ma200.pdh_pl, H = LEADER_HEALTH_HISTORY, S = LEADER_HEALTH_SCORE.pull, s3 = S.lv['3'].r;
       const mix = (rows, k) => rows.reduce((a, g) => a + g[k] * g.tn, 0) / rows.reduce((a, g) => a + g.tn, 0);
       const g3 = [H.by[3], H.by[4]], g0 = [H.by[0], H.by[1], H.by[2]], lost = Object.keys(s3.by).filter(y => s3.by[y] < 0);
-      const s50 = 'out on a close under the 50-day', day01 = "stop 0.1 ATR under that day's low";
+      const s50 = 'out on a close under the 50-day', day01S = "0.1 ATR under that day's low", day01 = `stop ${day01S}`;
       const box = mode => tag => { const [p, l] = String(tag).split('|'), v = STACK_GRID[mode][p] && STACK_GRID[mode][p][l]; return v ? `${STACK_P[p]} · ${STACK_L[l]}: ${R(v[0])} (${n(v[1])})` : ''; };
       const boxes = mode => { const v = ['lead10|with', 'lead10|mid', 'lead|with'].map(k => STACK_GRID[mode][k.split('|')[0]][k.split('|')[1]][0]); return `${R(Math.min(...v))} to ${R(Math.max(...v))}`; };
+      const boxVs = mode => tag => { const [p, l] = String(tag).split('|'), v = STACK_GRID[mode][p] && STACK_GRID[mode][p][l]; return v ? [v[0], STACK_ALL[mode], 'the whole Top 30'] : null; };
+      const boxWon = mode => tag => (([w, a]) => [w + '%', a])(STACK_SHAPE[mode][String(tag).split('|')[0]] || STACK_SHAPE[mode].rest);   // the whole row of boxes
       const q = RESTED_HISTORY.quiet, hv = RESTED_HISTORY.heavy, rc = RECLAIM_HISTORY;
       return {
         rl: { h: '◆ Rested leg', card: '.rested-card', how: `Bought at the close that undercut a line and came back over it, stop at that day's low, ${s50}.`,
           res: `Quiet rest with QQQ over its 200-day ${R(q.r)} a trade (${n(q.n)}), heavy rest ${R(hv.r)} (${n(hv.n)}), the list ${R(RESTED_HISTORY.list.r)}. ${q.lostShare} lost; the typical trade lost about 1R and a few big winners made most of it.`, tape: [q.r, RESTED_HISTORY.off.r], mark: t => `${t} rest` },
-        st_u: { h: '▦ RS Top 30, best boxes: undercut', card: '.stack-card', how: "Low under the prior low, 9EMA, 21EMA or 50-day, then a close back above it, within 1 ATR of the low. Stop at that low, the app's exits.",
-          res: `These boxes ${boxes('undercuts')} a trade, the whole list ${R(STACK_ALL.undercuts)}. ${STACK_SHAPE.undercuts.lead10[0]}% won in the top row, winners ${R1(STACK_SHAPE.undercuts.lead10[1])}.`, mark: box('undercuts') },
+        st_u: { on: 'RS Top 30 undercut', h: '▦ RS Top 30, best boxes: undercut', card: '.stack-card', how: "Low under the prior low, 9EMA, 21EMA or 50-day, then a close back above it, within 1 ATR of the low. Stop at that low, the app's exits.",
+          res: `These boxes ${boxes('undercuts')} a trade, the whole list ${R(STACK_ALL.undercuts)}. ${STACK_SHAPE.undercuts.lead10[0]}% won in the top row, winners ${R1(STACK_SHAPE.undercuts.lead10[1])}.`, mark: box('undercuts'), vs: boxVs('undercuts'), won: boxWon('undercuts'), stop: "that day's low, if within 1 ATR" },
         lh3: { h: '↘ Leader pullback, health +3', card: '.lh-card', how: `A dip under the prior day's low that trades back up to it, ${day01}, ${s50}.`,
-          res: `${R(s3.m)} a trade (${n(s3.n)}), every leader in a 15% pullback ${R(S.base.r.m)}. ${pct(s3.w)} won, winners ${R1(s3.aw)}; lost money in ${lost.join(', ')}.`, tape: [LEADER_HEALTH_SCORE.tape.up.r3, LEADER_HEALTH_SCORE.tape.down.r3], mark: () => '' },
+          res: `${R(s3.m)} a trade (${n(s3.n)}), every leader in a 15% pullback ${R(S.base.r.m)}. ${pct(s3.w)} won, winners ${R1(s3.aw)}; lost money in ${lost.join(', ')}.`, tape: [LEADER_HEALTH_SCORE.tape.up.r3, LEADER_HEALTH_SCORE.tape.down.r3], mark: () => '', vs: () => [s3.m, S.base.r.m, 'every leader in a 15% pullback'], won: () => [pct(s3.w), s3.aw], stop: day01S },
         em: { h: '⇡ Early leaders', card: '.em-card', how: `The next break of a prior day's high, ${day01}, ${s50}.`,
           res: `${R(e.flag.r)} a trade (${n(e.flag.n)}), all other stocks ${R(e.rest.r)}. ${pct(e.flag.win)} won, winners ${R1(e.flag.aw)}; ahead in ${_leAhead(em.years)} of ${em.years.length} years.`, tape: [e.flag.up, e.flag.down],
-          mark: t => t === '6' ? `6 of 6 points: ${R(e.six.r)} (${n(e.six.n)})` : `${t} of 6 points` },
+          mark: t => t === '6' ? `6 of 6 points: ${R(e.six.r)} (${n(e.six.n)})` : `${t} of 6 points`, vs: t => [t === '6' ? e.six.r : e.flag.r, e.rest.r, 'all other stocks'], won: t => t === '6' ? null : [pct(e.flag.win), e.flag.aw], stop: day01S },
         lhg: { h: '↘ Leader pullback, 3+ green flags at the break', card: '.lh-card', how: `The first dip under a prior day's low that trades back up to it, within 40 sessions, ${day01}, ${s50}.`,
-          res: `${R(mix(g3, 'r'))} a trade (${n(g3[0].tn + g3[1].tn)}), 0–2 flags ${R(mix(g0, 'r'))}. ${pct(mix(g3, 'win'))} won, winners ${R1(mix(g3, 'aw'))}.`, mark: t => `${t} of 4 flags` },
-        st_b: { h: '▦ RS Top 30, best boxes: break', card: '.stack-card', how: "The next session's break of the prior day's high, stop at that day's low, the app's exits.",
-          res: `These boxes ${boxes('breaks')} a trade, the whole list ${R(STACK_ALL.breaks)}. ${STACK_SHAPE.breaks.lead10[0]}% won in the top row, winners ${R1(STACK_SHAPE.breaks.lead10[1])}.`, mark: box('breaks') },
+          res: `${R(mix(g3, 'r'))} a trade (${n(g3[0].tn + g3[1].tn)}), 0–2 flags ${R(mix(g0, 'r'))}. ${pct(mix(g3, 'win'))} won, winners ${R1(mix(g3, 'aw'))}.`, mark: t => `${t} of 4 flags`, vs: () => [mix(g3, 'r'), mix(g0, 'r'), '0–2 flags'], won: () => [pct(mix(g3, 'win')), mix(g3, 'aw')], stop: day01S },
+        st_b: { on: 'RS Top 30 break', h: '▦ RS Top 30, best boxes: break', card: '.stack-card', how: "The next session's break of the prior day's high, stop at that day's low, the app's exits.",
+          res: `These boxes ${boxes('breaks')} a trade, the whole list ${R(STACK_ALL.breaks)}. ${STACK_SHAPE.breaks.lead10[0]}% won in the top row, winners ${R1(STACK_SHAPE.breaks.lead10[1])}.`, mark: box('breaks'), vs: boxVs('breaks'), won: boxWon('breaks') },
         fl: { h: '↺ Ex-leader back over the 200-day', card: '.fl-card', how: `The first break of a prior day's high within 20 sessions, stop at the prior day's low, ${s50}.`,
-          res: `${R(f.exl.r)} a trade (${n(f.exl.n)}), never-leaders ${R(f.never.r)}. ${pct(f.exl.win)} won; ${R(f.exl.t3)} without its best 3 trades, and it did not pass the noise test.`, tape: [fl.tape.ma200.up[0], fl.tape.ma200.down[0]], mark: () => '' },
+          res: `${R(f.exl.r)} a trade (${n(f.exl.n)}), never-leaders ${R(f.never.r)}. ${pct(f.exl.win)} won; ${R(f.exl.t3)} without its best 3 trades, and it did not pass the noise test.`, tape: [fl.tape.ma200.up[0], fl.tape.ma200.down[0]], mark: () => '', vs: () => [f.exl.r, f.never.r, 'never-leaders', 'did not pass the noise test'], won: () => [pct(f.exl.win), f.exl.aw] },
         rc: { h: '↩ Off the RS Top 30, coming back', card: null, how: "Bought at the close back over the 9 or 21EMA, stop at that day's low, the app's exits.",
           res: `${R(rc.r)} a trade (${n(rc.n)}), the same days' other stocks ${R(rc.base)}; since 2022 ${R(rc.r22)} vs ${R(rc.base22)}. ${rc.win}% won, winners ${R1(rc.avgWin)}.`, mark: t => RECLAIM_MA[t] || '' },
         gs: { h: '⤴ Industry take-off, top 3 by RS', card: null, how: '', res: '', mark: t => t },
@@ -19646,6 +19663,53 @@
         </details>`;
     }
     // Pure: chart deck in the card's order, one card per name, with its nearest entry price drawn.
+    // CHART-EDGE-LINES (2026-12-28): the board's edges a chart draws. Not rl / rc (restedChartLevels and reclaimChart draw those) nor gs.
+    const EC_EDGES = ['st_u', 'st_b', 'lh3', 'lhg', 'em', 'fl'];
+    const EC_CLOSE_TOL = 0.02;   // how far the chart's close on the board's date may be from the board's own (0-1)
+    const EC_SAME = 0.0005;   // two prices within this share of each other are one line (the board rounds its prices)
+    // Pure: the words under the chart, below its buttons: they arrive after the chart, so nothing above may move.
+    function pcEdgeHtml(ec) {
+      return `<div class="pc-edge mt-1.5 pt-1.5 border-t border-slate-700/60 text-[0.65rem] text-slate-300 leading-snug space-y-1">${ec.rows.map(x => `<div>◎ <b class="text-slate-100">${x.h}</b>: ${x.tx}.${x.now ? ` <span class="pc-edge-now text-sky-300">${x.now}.</span>` : ''}${x.vs ? ` <span class="text-slate-400">${x.vs}.</span>` : ''}</div>`).join('')}
+          <div class="text-slate-400">Tested R reads too high, perhaps double: stocks that later sank are missing. ${guideInfoBtn('live_edges')}</div></div>`;
+    }
+    // Pure: what any chart of this stock shows for the next session after the board's date → { levels, rows: [{ h, tx, vs, now }] }, or
+    // null: gone once that session has closed by the clock (`now`), or if the bars run further on. `now` on a row = what that
+    // session has done so far, from its own (still trading) bar, or from `day` {d, h, l, c} when the chart has fresher intraday bars.
+    // Bars that no longer close where the board did (a split since) draw nothing: its prices would be on the old basis.
+    function edgeChart(b, ticker, bars, now, day, qqqUp = null) {
+      const k = String(ticker || '').toUpperCase().replace(/\./g, '-'), d = (bars && bars.d) || [], n = d.length;
+      if (!b || !n) return null;
+      const next = nyseNextSession(b.date), rows = b.rows.filter(r => r.t === k && r.st === 'wait' && r.lv > 0 && EC_EDGES.includes(r.e));
+      if (!rows.length || d[n - 1] > next || d[n - 1] < b.date || nyseSessionOver(next, now)) return null;
+      const at = bars.c[d.lastIndexOf(b.date)];
+      if (!rows.every(r => Math.abs(at / r.c - 1) <= EC_CLOSE_TOL)) return null;
+      const G = ebEdges(), live = day && day.d === next ? day : d[n - 1] === next ? { h: bars.h[n - 1], l: bars.l[n - 1], c: bars.c[n - 1] } : null, levels = [];
+      const add = (p, label, cls) => {
+        const l = levels.find(x => Math.abs(x.p - p) <= p * EC_SAME);
+        if (!l) levels.push({ p, names: [label], cls }); else if (!l.names.includes(label)) l.names.push(label);
+      };
+      const out = EC_EDGES.map(id => rows.find(r => r.e === id)).filter(Boolean).map(r => {
+        const entry = b.edges[r.e].entry, over = entry === 'over', vs = G[r.e].vs(r.tag), won = G[r.e].won(r.tag), tape = G[r.e].tape;
+        add(r.lv, over ? 'Break' : 'Undercut', 'text-emerald-300');
+        if (r.s) { add(r.s, 'Tested stop', 'text-rose-300'); levels.find(x => Math.abs(x.p - r.s) <= r.s * EC_SAME).of = EB_SHORT[r.e]; }   // same price as an undercut line: one line, both names
+        const hit = !!live && (over ? live.h > r.lv : live.l < r.lv);
+        return { h: G[r.e].on || EB_SHORT[r.e], tx: `${ebEntryText(r, entry)}${r.s || !G[r.e].stop ? '' : `; stop ${G[r.e].stop}`}`,
+          vs: vs ? `Tested ${_rcR(vs[0])} a trade, ${vs[2]} ${_rcR(vs[1])}${won ? `. ${won[0]} won, winners +${won[1].toFixed(1)}R` : ''}${vs[3] ? `; ${vs[3]}` : ''}${tape && qqqUp !== null ? `. QQQ ${qqqUp ? 'over' : 'under'} its 200-day, as now: ${_rcR(tape[qqqUp ? 0 : 1])}` : ''}` : '',
+          now: !hit ? '' : over ? `Traded over ${_rlPx(r.lv)} today` : `Traded under ${_rlPx(r.lv)} today, ${live.c >= r.lv ? 'now back above' : 'now under'}` };
+      });
+      return { levels: levels.map(l => ({ p: l.p, label: l.names.join(' / '), cls: l.cls, of: l.of })), rows: out };
+    }
+    // Pure: the edges' lines joined with the ones a chart already has (`lv`): a shared price keeps its line and gains the stop's name; a second
+    // stop at another price says whose it is.
+    function edgeLevels(lv, levels) {
+      const out = lv.map(l => ({ ...l }));
+      levels.forEach(l => {
+        const own = out.find(x => Math.abs(x.p - l.p) <= l.p * EC_SAME), stop = l.label.includes('Tested stop');
+        if (!own) out.push({ ...l, label: stop && out.some(x => /Tested stop/.test(x.label)) ? l.label.replace('Tested stop', `Tested stop (${l.of})`) : l.label });
+        else if (stop && !/Tested stop/.test(own.label)) own.label += ' / Tested stop';
+      });
+      return out;
+    }
     function edgeDeck(b) {
       const G = ebEdges(), seen = new Set(), out = [];
       Object.keys(G).forEach(id => ebRows(b, id).forEach(r => {
@@ -19653,7 +19717,7 @@
         seen.add(r.t);
         const entry = b.edges[id].entry;
         out.push({ ticker: r.t, badge: EB_SHORT[id], sub: `${ebEntryText({ ...r, fd: b.date }, entry)}${G[id].mark(r.tag) ? ` · ${G[id].mark(r.tag)}` : ''}`,
-          levels: [{ p: r.lv, label: r.st === 'in' ? 'Tested entry' : entry === 'over' ? 'Break' : 'Dip line', cls: 'text-slate-200' }, ...(r.s ? [{ p: r.s, label: 'Tested stop', cls: 'text-slate-400' }] : [])] });
+          levels: [{ p: r.lv, label: r.st === 'in' ? 'Tested entry' : entry === 'over' ? 'Break' : 'Undercut', cls: 'text-slate-200' }, ...(r.s ? [{ p: r.s, label: 'Tested stop', cls: 'text-slate-400' }] : [])] });
       }));
       return out;
     }
