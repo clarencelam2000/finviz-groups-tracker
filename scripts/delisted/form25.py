@@ -1,6 +1,7 @@
 """delisted/form25.py — every Form 25 / 25-NSE (a security leaving an exchange) since 2017, from SEC full-text search
-DELISTED-CHECK (2026-12-28, knowledge/investigations/delisted-coverage-2026-12-28.md). Files go to $OUT (default /tmp/delisted).
-Rerun, in order: form25.py (~2 min) ; public_float.py ; submissions.py (~3 min) ; coverage.py ; price_check.py"""
+DELISTED-CHECK (2026-12-28, knowledge/investigations/delisted-coverage-2026-12-28.md). Files go to $OUT (default /tmp/delisted). Put the
+defeatbeta/yahoo-finance-data files (Hugging Face, data/US) there first: prices.parquet (stock_prices), filings.parquet (stock_sec_filing).
+Rerun, in order: form25.py ; public_float.py ; submissions.py ; coverage.py ; price_check.py ; ticker_reuse.py"""
 import os
 from pathlib import Path
 OUT = Path(os.environ.get("OUT", "/tmp/delisted"))
