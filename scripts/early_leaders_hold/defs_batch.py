@@ -10,7 +10,7 @@ A flag without h sessions left in the panel is left out of horizon h.
 Rerun (after the three scripts above): python3 -I defs_batch.py      -> $OUT_DEFS (default knowledge/early_leaders_defs/)
 Check figure: the run prints "parity with leader_edges.em_signal: 399/400" and the 5+ doubling rate 2020-25.
 """
-import os, sys, json, warnings
+import os, sys, warnings
 from pathlib import Path
 import numpy as np, pandas as pd
 from numpy.lib.stride_tricks import sliding_window_view as swv
