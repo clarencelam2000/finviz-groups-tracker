@@ -110,7 +110,7 @@ def run(O, H, L, C, q_o, q_c, rf, base_q, elig, key, exitm, last, a0, a1, w, k, 
         # stops inside the day
         for j in range(m):
             if held[j] and stop > 0 and i <= last[j] and L[i, j] > 0 and L[i, j] <= stp[j]:
-                px = min(O[i, j], stp[j]) if i > ent_i[j] else stp[j]
+                px = min(O[i, j], stp[j]) if (i > ent_i[j] and O[i, j] > 0) else stp[j]
                 v = sh[j] * px * (1 - COST)
                 cash += v
                 turn += v / vo
@@ -173,6 +173,8 @@ def stats(e, d, qe=None):
         o[f"{a}-{str(b)[2:]}"] = cg((y >= a) & (y <= b))
     o["no2020"] = cg(y != 2020)
     o["2003-23"] = cg(y <= 2023)
+    o["2024-26"] = cg(y >= 2024)
+    o["2015-23"] = cg((y >= 2015) & (y <= 2023))
     o["2018-26"] = cg(y >= 2018)
     if qe is not None:
         qr = np.r_[0, qe[1:] / qe[:-1] - 1]
@@ -212,8 +214,8 @@ if __name__ == "__main__":
     lead = liq & (RS >= 90) & ~bench[None, :]
 
     def third(mask, s=days):
-        """rank of VARS days among the names in mask that night (0-1)"""
-        return pct_rank(np.where(mask, s, np.nan).astype(np.float32), mask)
+        """rank of VARS days among the names in mask that night (0-1), any number of names (as followups.py)"""
+        return pd.DataFrame(np.where(mask, s, np.nan)).rank(axis=1, pct=True).to_numpy()
 
     rows, logs, curves = [], {}, {"QQQ alone": qe / qe[0]}
     rows.append(dict(account="QQQ alone", floor="-", **stats(qe, D)))
@@ -255,7 +257,7 @@ if __name__ == "__main__":
                     for rx in (70, 80, 85):
                         for kk in (6, 8, 10, 12, 16):
                             s_, _ = go("sweep", f"${fl}B+", top, days, ~(RS >= rx) | ~(days >= vx), k=kk, keep=False)
-                            out.append(dict(floor=fl, top_cut=round(cut, 2), vars_exit=vx, rs_exit=rx, k=kk, **{x: s_[x] for x in ("cagr", "dd", "mar", "excess", "yrs_ahead", "2003-14", "2015-26", "no2020", "trade_vs_qqq")}))
+                            out.append(dict(floor=fl, top_cut=round(cut, 2), vars_exit=vx, rs_exit=rx, k=kk, **{x: s_[x] for x in ("cagr", "dd", "mar", "excess", "yrs_ahead", "2003-14", "2015-26", "2003-23", "2024-26", "no2020", "trade_vs_qqq")}))
         S = pd.DataFrame(out)
         S.to_csv(VOUT / "bigcap_sweep.csv", index=False)
         print(S.groupby(["floor"]).excess.describe().round(2).to_string())
@@ -263,7 +265,8 @@ if __name__ == "__main__":
         print(S.groupby(["floor", "k"]).excess.median().round(2).to_string())
         print(S.groupby(["floor", "vars_exit"]).excess.median().round(2).to_string())
         print(S.groupby(["floor", "rs_exit"]).excess.median().round(2).to_string())
-        print("share of settings ahead of QQQ", (S.excess > 0).mean().round(2), "both halves ahead", ((S["2003-14"] > 13.22) & (S["2015-26"] > 17.95)).mean().round(2))
+        print("share of settings ahead of QQQ", (S.excess > 0).mean().round(2), "both halves ahead", ((S["2003-14"] > 13.22) & (S["2015-26"] > 17.95)).mean().round(2),
+              "ahead 2003-23", (S["2003-23"] > 15.04).mean().round(2), "median 2003-23", S["2003-23"].median().round(2))
         sys.exit()
     for fl in (5, 10):
         big = lead & (mcap >= fl)
@@ -307,8 +310,8 @@ if __name__ == "__main__":
             LS = pd.DataFrame([go("rand", F_, big, keyd, ex, k=kk, seed=s_, keep=False)[0] for s_ in range(60)])
             real = [r_ for r_ in rows if r_["account"] == f"SLEEVE top third by VARS days, {kk} names" and r_["floor"] == F_][0]
             rows.append(dict(account=f"SLEEVE random RS 90+ names, same rules, {kk} names (60 runs: median)", floor=F_, cagr=LS.cagr.median(), dd=LS.dd.median(), mar=LS.mar.median(),
-                             excess=LS.excess.median(), no2020=LS.no2020.median(), **{"2003-14": LS["2003-14"].median(), "2015-26": LS["2015-26"].median(), "2003-23": LS["2003-23"].median()},
-                             luck_share=(LS.cagr >= real["cagr"]).mean() * 100, rand_p95=LS.cagr.quantile(.95), rand_best=LS.cagr.max()))
+                             excess=LS.excess.median(), no2020=LS.no2020.median(), **{k_: LS[k_].median() for k_ in ("2003-14", "2015-26", "2003-23", "2015-23", "2024-26")},
+                             luck_share=(LS.cagr >= real["cagr"]).mean() * 100, luck_share_03_23=(LS["2003-23"] >= real["2003-23"]).mean() * 100, rand_p95=LS.cagr.quantile(.95), rand_best=LS.cagr.max()))
             print(F_, sl, "random median", round(LS.cagr.median(), 2), "p95", round(LS.cagr.quantile(.95), 2), "best", round(LS.cagr.max(), 2), "share >= real", (LS.cagr >= real["cagr"]).mean(), flush=True)
         # sizes (risk per trade = slice x stop)
         for wv, sv in ((.05, .10), (.05, .20), (.10, .05), (.10, .20), (.05, 0.), (.025, 0.)):
@@ -323,8 +326,8 @@ if __name__ == "__main__":
         LL = pd.DataFrame(L5)
         real = [r_ for r_ in rows if r_["account"].startswith("top third VARS days; out: RS<80 or VARS") and r_["floor"] == F_][0]
         rows.append(dict(account="random RS 90+ names, same rules (40 runs: median)", floor=F_, cagr=LL.cagr.median(), dd=LL.dd.median(), mar=LL.mar.median(),
-                         excess=LL.excess.median(), no2020=LL.no2020.median(), **{"2003-14": LL["2003-14"].median(), "2015-26": LL["2015-26"].median()},
-                         luck_share=(LL.cagr >= real["cagr"]).mean() * 100, rand_p95=LL.cagr.quantile(.95)))
+                         excess=LL.excess.median(), no2020=LL.no2020.median(), **{k_: LL[k_].median() for k_ in ("2003-14", "2015-26", "2003-23", "2015-23", "2024-26")},
+                         luck_share=(LL.cagr >= real["cagr"]).mean() * 100, luck_share_03_23=(LL["2003-23"] >= real["2003-23"]).mean() * 100, rand_p95=LL.cagr.quantile(.95)))
         print(F_, "random median", round(LL.cagr.median(), 2), "p95", round(LL.cagr.quantile(.95), 2), "share >= real", (LL.cagr >= real["cagr"]).mean())
     R = pd.DataFrame(rows)
     R.to_csv(VOUT / "bigcap_accounts.csv", index=False)
@@ -343,7 +346,7 @@ if __name__ == "__main__":
         if lab.startswith("SLEEVE top third by VARS days"):
             for j, a, b, ret, acct, why, qq in lg:
                 if why < 3:
-                    rows.append(dict(floor=fl, ticker=names[int(j)], entry=dates[int(a)].date(), exit=dates[int(b)].date(), ret=ret * 100, qqq=qq * 100, acct=acct * 100, how="rule" if why == 1 else "stop"))
+                    rows.append(dict(account=lab, floor=fl, ticker=names[int(j)], entry=dates[int(a)].date(), exit=dates[int(b)].date(), ret=ret * 100, qqq=qq * 100, acct=acct * 100, how="rule" if why == 1 else "stop"))
     TT = pd.DataFrame(rows)
     TT.to_csv(VOUT / "bigcap_trades.csv", index=False)
     print(TT.sort_values("ret").tail(15).to_string())

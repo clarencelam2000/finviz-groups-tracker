@@ -14,7 +14,7 @@ Trades: the weekly flag carried for that week's 5 sessions; every next-day setup
 prior day's low (OWNER's option); ur = undercut and rally, stop 0.1 ATR under the day's low (OWNER); 1a = break, stop 1 ATR; out at a
 close under the 50-day. 0.02 ATR slippage a side.
 Account: scripts/vars_rs/bigcap_account.py's engine (QQQ base, 2.5% slices, 20% stop = 0.5% risk, out when the name stops being a
-calm clean grower or RS < 50), and a plain monthly basket of each list.
+calm clean grower), and a plain monthly basket of each list.
 Rerun (after scripts/vars_rs/build_outcomes.py): EL=/tmp/el VOUT=/tmp/vars FUND=/mnt/project-files/fundamentals \
        python3 -I scripts/leader_greens/fundamentals/calm_growers.py      (~2 min) -> $VOUT/calm_*.csv"""
 import os
@@ -173,8 +173,8 @@ for k in ("cg", "cr", "qcg", "hg", "ag", "ar"):
         for i in range(a0 + off, T):
             r[i - a0] = (wv * Rr[i]).sum()
             wv = wv * (1 + Rr[i]) / (1 + r[i - a0])
-            if (i - a0 - off) % 21 == 0 and D[k][i].sum() >= 5:
-                nw = D[k][i] / D[k][i].sum()
+            if (i - a0 - off) % 21 == 0 and D[k][i - 1].sum() >= 5:     # list known at last night's close, traded at this close
+                nw = D[k][i - 1] / D[k][i - 1].sum()
                 r[i - a0] -= 0.0015 * np.abs(nw - wv).sum()
                 wv = nw
         tot += r / 3

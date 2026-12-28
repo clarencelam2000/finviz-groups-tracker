@@ -7,10 +7,10 @@ The Dec 28 follow-up found that in the calmest stocks, clean sales growth added 
 **Among calm stocks, clean sales growth is a strong quality sort: it picks the calm names that go somewhere.** It doesn't beat QQQ on its own.
 
 - **List** (every week, the calmest two-fifths of $1B+ names with sales data): over the next year, clean growers trailed QQQ by 2.5%, the other calm names by 9.2%. Against names of the same week, volatility and RS band the gap is **+4.6 points, ahead in 13 of 15 years**. Doubled within a year 3.3% against 0.8% (four times as often). Fell 40% by the year's end 3.0% against 2.1%, so a little more downside, not none.
-- **Account:** a monthly basket of calm clean growers made 14.6% a year against 11.1% for the other calm names (QQQ 18.3%). As 2.5% slices beside QQQ it made 18.4% against QQQ's 18.3%, with a **smaller drawdown, −29.8% against −35.1%**. The same sleeve of calm non-growers made 15.7%.
+- **Account:** a monthly basket of calm clean growers made 14.3% a year against 11.1% for the other calm names (QQQ 18.3%). As 2.5% slices beside QQQ it made 18.4% against QQQ's 18.3%; the same sleeve of calm non-growers made 15.7%. Both sleeves fell less than QQQ (−29.8% and −29.9% against −35.1%): that comes from holding calm stocks beside QQQ, not from the growth.
 - **Trades:** undercut and rally +0.12R against +0.01R for the other calm names; prior-day-high break +0.02R against −0.08R. Most of the trade gap is 2011–17.
 
-So the claim "alpha without added beta" holds as a sort, and the drawdown cut is real in a QQQ-based account. As a way to beat QQQ, it doesn't.
+So "alpha without much added beta" holds as a sort: inside calm names, clean growth picks the ones that go somewhere, with only a little more downside. As a way to beat QQQ, it doesn't: in the sleeve the stocks did about as well as QQQ over their holds (−0.3% a trade).
 
 ## The findings: concept, why it should make money, evals
 
@@ -40,14 +40,14 @@ The gap is biggest in fifth 2 and fades as stocks get wilder, while the extra do
 |---|---|---|---|---|
 | QQQ base + 2.5% slices, 12 calm clean growers by sales growth, 20% stop | 18.4% | −29.8% | +0.1 | 9/16 |
 | the same, 20 names | 19.0% | −29.4% | +0.7 | 9/16 |
-| the same, calm names without clean growth (control) | 15.7% | −30.1% | −2.7 | 3/16 |
-| the same, wild clean growers (control) | 14.4% | −38.8% | −3.9 | 4/16 |
-| Monthly basket, calm clean growers | 14.6% | −42.3% | −3.7 | 6/16 |
-| Monthly basket, calm names without clean growth | 11.1% | −39.0% | −7.3 | 3/16 |
-| Monthly basket, all clean growers | 13.0% | −43.1% | −5.3 | 8/16 |
+| the same, calm names without clean growth, by RS (control) | 15.7% | −29.9% | −2.7 | 4/16 |
+| the same, wild clean growers, held 21+ sessions (control) | 14.4% | −38.8% | −3.9 | 4/16 |
+| Monthly basket, calm clean growers | 14.3% | −42.2% | −4.0 | 5/16 |
+| Monthly basket, calm names without clean growth | 11.1% | −39.1% | −7.2 | 3/16 |
+| Monthly basket, all clean growers | 13.0% | −43.2% | −5.3 | 7/16 |
 
 - The sleeve holds names a median 20 sessions: a name leaves when it stops being calm or its next quarter isn't clean. Holding at least 21 or 63 sessions changed little (18.0%, 18.1%).
-- Within calm names, clean growth adds 2.7 points a year in the sleeve and 3.5 in the basket. That's the sort working.
+- Within calm names, clean growth adds 2.75 points a year in the sleeve and 3.2 in the basket. That's the sort working. Part of the sleeve gap is that the growers' list is shorter, so more money stays in QQQ (18% in stocks against 30%).
 
 ### 3. Through his entries
 
@@ -64,7 +64,7 @@ The gap is biggest in fifth 2 and fades as stocks get wilder, while the extra do
 ## How to capture it (ours)
 
 - **As a sort:** in Today → Sales growers (GROWTH-LIST, live since PR 731), the calm ones (volatility fifths 1–2) are the ones that doubled four times as often as their calm peers. A calm mark on that list would say which. Sprint **CALM-GROWERS-MARK**.
-- **As a sleeve beside QQQ:** 2.5% slices, 12 to 20 names, out when the name stops being calm or the next quarter isn't clean. Same return as QQQ, about 5 points less drawdown since 2011.
+- **As a sleeve beside QQQ:** 2.5% slices, 12 to 20 names, out when the name stops being calm or the next quarter isn't clean. Same return as QQQ with a smaller drawdown since 2011, though calm non-growers give the same smaller drawdown; the growers add the return.
 - **As trades:** undercuts of calm clean growers first (+0.12R), not breaks.
 
 ## What it doesn't prove
@@ -78,7 +78,7 @@ The gap is biggest in fifth 2 and fades as stocks get wilder, while the extra do
 | Finding (plain words) | Result vs its baseline | Floors and checks: passed / failed / not run | Where it goes | Told the owner |
 |---|---|---|---|---|
 | Clean growth among calm names (fifths 1–2) | Next year −2.5% vs −9.2% for other calm names (matched +4.6), doubled 3.3% vs 0.8%, fell 40% 3.0% vs 2.1% | 13 of 15 years ✓, both eras ✓, $5B and $10B ✓; slightly more 40% falls ✗ | Calm mark on Today → Sales growers: sprint CALM-GROWERS-MARK | Report 2026-12-28 |
-| QQQ base + calm clean grower slices | 18.4% vs QQQ 18.3%, drawdown −29.8% vs −35.1% | Calm non-growers 15.7% ✓; 9 of 16 years; not beyond QQQ | Lab account card: sprint CALM-GROWERS-MARK | Report 2026-12-28 |
+| QQQ base + calm clean grower slices | 18.4% vs QQQ 18.3%, drawdown −29.8% vs −35.1% | Calm non-growers 15.7% ✓; 9 of 16 years; not beyond QQQ ✗; the smaller drawdown is the calm sleeve's, not the growth's ✗; no luck test | Lab account card: sprint CALM-GROWERS-MARK | Report 2026-12-28 |
 | Calm clean growers through his entries | Undercut +0.12R vs +0.01R; break +0.02R vs −0.08R | 12 of 16 years on undercuts ✓; mostly 2011–17 ✗ | Lab only until rechecked on the filing-day read | Report 2026-12-28 |
 | Quiet calm growers on breaks | −0.15R vs −0.10R for other quiet calm names | One list | Nowhere: a list to own, not to break | Report 2026-12-28 |
 
@@ -93,4 +93,4 @@ python3 -I scripts/leader_greens/fundamentals/calm_growers.py           # ~20 s 
 
 **Check figures:** `calm_list.csv` row `all names, calm (1-2)`: 7,558 clean rows, x252 −2.5 vs −9.2, matched gap +4.6; `calm_accounts.csv` first sleeve 18.4% a year, drawdown −29.8%.
 
-**Definitions** are in the script's docstring. The account engine is `run()` in `scripts/vars_rs/bigcap_account.py` (QQQ base, dividends in, 15 bp a side, 2 bp on QQQ, 20% stop, next-open exits). **Tables:** `knowledge/leader_greens/fundamentals/calm_*.csv`. **Who ran what:** one Claude session (Opus 5.5), no separate reviewer. **Gaps:** the filing-day read and a $5B-floor sleeve were not run (sprint CALM-GROWERS-MARK).
+**Definitions** are in the script's docstring. The account engine is `run()` in `scripts/vars_rs/bigcap_account.py` (QQQ base, dividends in, 15 bp a side, 2 bp on QQQ, 20% stop, next-open exits). **Tables:** `knowledge/leader_greens/fundamentals/calm_*.csv`. **Who ran what:** one Claude session (Opus 5.5); a fresh Claude agent reviewed the script and the figures. Its fixes are in: the drawdown credit, the control rows' labels, the basket now trades on last night's list. **Gaps:** the filing-day read and a $5B-floor sleeve were not run (sprint CALM-GROWERS-MARK).

@@ -322,9 +322,9 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 285 | RS Top 30, same | next session's prior-day-high break | none | prior-day-low stop | close < 50SMA | any | 92,078 | +0.04 | 20 | 4.19 | −0.98 | 2.2% | +0.08 / −0.02 | [va] |
 | 286 | VARS % 126 Top 30, same | same | none | same | close < 50SMA | any | 93,892 | +0.08 | 19 | 4.50 | −0.99 | 2.5% | +0.09 / +0.06 | [va] |
 | 287 | RS 90+ with 47% or fewer VARS days, same | same | none | same | close < 50SMA | any | 54,323 | −0.22 (other RS 90+ +0.02) | 18 | 3.58 | −1.08 | 1.7% | −0.00 / −0.32 | [va] |
-| 288 | RS 90+ $5B+ on the day, top third by VARS days | next session's prior-day-high break | none | prior-day-low stop | close < 50SMA | any | 55,841 | +0.12 (bottom third −0.14) | 19 | 4.96 | −1.01 | 2.3% | +0.02 / +0.16 | [vb] |
-| 289 | same | undercut and rally of the prior low, bought at the close | none | 0.1 ATR under the day's low | close < 50SMA | any | 21,072 | +0.26 (bottom third −0.04) | 19 | 6.03 | −1.06 | 3.0% | +0.15 / +0.31 | [vb] |
-| 290 | RS 90+ $10B+ on the day, top third by VARS days | next session's prior-day-high break | none | prior-day-low stop | close < 50SMA | any | 31,007 | +0.11 (bottom third −0.18) | 19 | 4.87 | −1.02 | 2.5% | +0.02 / +0.13 | [vb] |
+| 288 | RS 90+ $5B+ on the day, top third by VARS days | next session's prior-day-high break | none | prior-day-low stop | close < 50SMA | any | 58,909 | +0.12 (bottom third −0.12; 2024–26 +0.71 vs −0.41) | 19 | 4.93 | −1.01 | 2.3% | +0.03 / +0.15 | [vb] |
+| 289 | same | undercut and rally of the prior low, bought at the close | none | 0.1 ATR under the day's low | close < 50SMA | any | 22,183 | +0.26 (bottom third −0.02; 2024–26 +0.92 vs −0.42) | 19 | 6.01 | −1.06 | 3.0% | +0.18 / +0.30 | [vb] |
+| 290 | RS 90+ $10B+ on the day, top third by VARS days | next session's prior-day-high break | none | prior-day-low stop | close < 50SMA | any | 36,728 | +0.10 (bottom third −0.16; 2024–26 +0.58 vs −0.55) | 19 | 4.82 | −1.01 | 2.4% | +0.05 / +0.13 | [vb] |
 | 291 | Calm (volatility fifths 1–2) clean sales growers | undercut and rally of the prior low, bought at the close | none | 0.1 ATR under the day's low | close < 50SMA | any | 8,043 | +0.12 (other calm +0.01) | 27 | 3.09 | −0.97 | 2.0% | +0.45 / +0.05 | [cg] |
 | 292 | same | next session's prior-day-high break | none | prior-day-low stop | close < 50SMA | any | 19,617 | +0.02 (other calm −0.08) | 25 | 2.97 | −0.94 | 1.6% | +0.29 / −0.03 | [cg] |
 
