@@ -1,10 +1,10 @@
 {
-  "current": "2026.12.28.1",
+  "current": "2026.12.28.2",
   "releases": [
     {
-      "version": "2026.12.28.1",
+      "version": "2026.12.28.2",
       "date": "2026-12-28",
-      "title": "Charts: tested entries, weekly above daily",
+      "title": "Charts: tested entries, hourly, weekly above daily",
       "tag": "feature",
       "tab": "lookup",
       "why": "See the price a tested entry hangs on, and the bigger trend, without leaving the chart.",
@@ -25,6 +25,7 @@
       ],
       "notes": [
         "Charts: ◎ draws tonight's tested entries and stops for that stock, with each test's R and today so far; ☰ Lines turns it off",
+        "Charts: 1H draws the last 21 sessions in 1-hour candles, between 5D and 1M, with your daily averages, gaps, RMVP and MA tags",
         "Charts: ⛶ in ▶ Flip charts now has Prev, Mark and Next; + Weekly, range and view stay as set from name to name",
         "Charts: in full screen (⛶), + Weekly adds a small weekly chart over the daily one; slide on either and the other marks that week",
         "Charts: on 1D and 5D the button is + Daily; slide the intraday chart and its day lights up on the daily one",

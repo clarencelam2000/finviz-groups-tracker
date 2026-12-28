@@ -4,4 +4,7 @@
 
 - `edgeChart` / `pcEdgeHtml` / `pcDaySoFar` in `docs/index.html`: tonight's Live edges drawn as lines on any chart of the stock, with words under the chart's buttons (not above it: they load late and would push the chart under a finger). Switch: ☰ Lines → ◎ Tested entries.
 - Checked with live prices on 2026-12-28 (MRNA, ATEX, CECO): lines, "today so far", 1D, full screen, switch off.
-- Next: CHART-HOURLY (1-hour candles over 1 to 3 months), then POSITION-GAP-LINE and CHART-COMPARE.
+- #745 review fixed 8 points; the main ones: nothing drawn after a split since the board, today read from the intraday bars on 5D, win share and the QQQ split beside the average R.
+- CHART-HOURLY: 1H pill, 21 sessions of 1-hour candles (`PC_INTRA`, worker `HOUR_DAYS`). Three months was too many candles for a phone (441), so it is one.
+  Built from 30-minute bars: Yahoo's own hourly feed has no 12:30 bar on half days (seen 11/27 and 12/24). A daily bar missing more than five sessions back costs only the levels before it.
+- Next: POSITION-GAP-LINE, then CHART-COMPARE.

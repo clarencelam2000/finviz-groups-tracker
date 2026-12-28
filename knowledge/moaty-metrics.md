@@ -885,13 +885,13 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 - **User one-liner:** "A blue line at the high of a tight run of daily bars (a coil): a short-term breakout level. The dotted line under it is the coil's low."
 
 ## Two charts, linked (CHART-DAILY-WEEKLY, 2026-12-24, client-side)
-- **What:** `pcCtxPaint()` draws `PC_CTX_N` weeks (over daily) or sessions (over 1D / 5D) above the full-screen chart; `pcCtxAt()` finds the week or day a main bar is in. Read only.
-- **User one-liner:** "Full screen, + Weekly: a small weekly chart over the daily one. On 1D and 5D it is + Daily. Slide on either and the other marks the same time."
+- **What:** `pcCtxPaint()` draws `PC_CTX_N` weeks (over daily) or sessions (over 1D / 5D / 1H) above the full-screen chart; `pcCtxAt()` finds the week or day a main bar is in. Read only.
+- **User one-liner:** "Full screen, + Weekly: a small weekly chart over the daily one. On 1D, 5D and 1H it is + Daily. Slide on either and the other marks the same time."
 
 ## Volume vs its average on the price chart (CHART-VOL, 2026-12-24, client-side)
 - **Source:** the chart's own bars (`GET /bars`). **Formula:** `pcVolume()`: the day's volume ÷ the mean of the 20 sessions before it (10 weeks on
   W), needing three quarters of them. Solid bars: the most volume among visible closes above, and below, the prior close.
-- **Limits:** none on 1D / 5D. The stock card's "relative volume" uses 50 days, so the two can differ.
+- **Limits:** none on 1D / 5D / 1H. The stock card's "relative volume" uses 50 days, so the two can differ.
 - **User one-liner:** "Under the candles: volume as a multiple of its 20-day average (the line). The two solid bars had the most volume of the up days and of the down days shown."
 
 ## MA tag / daily U&R on the price chart (RMVP-CHART, 2026-12-15; MA-TAG-UNDERCUT, client-side)
@@ -921,7 +921,7 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 
 ## Anchored VWAP on the price chart (CHART-AVWAP, 2026-12-23)
 - **Formula:** from the anchor day on, Σ((high + low + close) ÷ 3 × volume) ÷ Σ volume, on daily bars
-  (`avwapSeries` in `docs/index.html`). A week shows its last day's value; 1D / 5D each day's.
+  (`avwapSeries` in `docs/index.html`). A week shows its last day's value; 1D / 5D / 1H each day's.
 - **Limits:** daily bars, so the anchor day counts whole; a minute-bar VWAP differs a little. Kept on the device, up to 3 per stock.
   An anchor older than the chart's year of daily bars can't be drawn and says so.
 - **User one-liner:** "The average price paid for the stock since a day you pick, such as earnings, a gap or a low. Close above it = the average buyer since then is up; below it = down."

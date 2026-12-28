@@ -243,6 +243,9 @@ official close. Before a name's first trade the answer is `no_bars`. Cached `DAY
 (`fiveDayBars`): `day` = the newest session, `prev` = the close before the first one. Yahoo's `tradingPeriods` give each
 session's hours, so a half day ends at 13:00. Splits are fixed with `splitAdjustChart`. Same 60 s cache and 429 back-off.
 
+**A month of hours (CHART-HOURLY, 2026-12-28):** `&tf=60` returns the last `HOUR_DAYS` (21) sessions in 1-hour bars, same reply and
+same function (`fiveDayBars(payload, now, HOUR_DAYS, 3600)`): bars start at 9:30, 10:30 … and the last one is half an hour.
+
 **Past window (LAB-LIVE, 2026-12-23):** `&from=YYYY-MM-DD&to=YYYY-MM-DD` returns the daily bars of that window, both days
 included (`barsWindow`; at most `WINDOW_MAX_DAYS` 800 calendar days), for the Lab tab's past-trade charts. The reply repeats
 `from` / `to` so the PWA can tell it from an older worker. A window that ended more than 5 days ago is cached
