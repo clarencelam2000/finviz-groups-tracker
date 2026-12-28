@@ -88,7 +88,7 @@ def main():
 
     for b0, b1 in zip(bounds[:-1], bounds[1:]):
         j = jj[b0]; t = tt[b0:b1]; s = slice(b0, b1); L_ = last[j]
-        def held(a):                          # flat at the last value once the stock stops trading
+        def held(a, L_=L_):                   # flat at the last value once the stock stops trading
             v = pd.Series(a).ffill().to_numpy(np.float32).copy()
             if L_ >= 0:
                 v[L_ + 1:] = v[L_]
@@ -120,7 +120,7 @@ def main():
             el = t + h < T
             r = FC[:, h - 1] - 1; mx = cmax[:, h - 1] - 1; mn = cmin[:, h - 1] - 1
             q = qqq[np.minimum(t + h, T - 1)] / qqq[t] - 1
-            def put(k, v, extra=None):
+            def put(k, v, extra=None, el=el, h=h, s=s):
                 m = el if extra is None else el & extra
                 M[f"{k}@{h}"][s] = np.where(m, v, np.nan)
             put("up", r > 0); put("end25", r >= .25); put("end50", r >= .5); put("end100", r >= 1)
