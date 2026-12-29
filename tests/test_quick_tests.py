@@ -70,6 +70,23 @@ def test_triggers_fire_once_on_their_day():
     assert s2["u21"] == s2["u50"] == [70]
 
 
+def test_each_trigger_says_from_when_it_can_fire():
+    c = [100.0 + i % 7 for i in range(120)]
+    b = json.dumps({"d": [str(i) for i in range(120)], "o": c, "h": c, "l": c, "c": c, "v": [1] * 120})
+    r = _core(f"Q.qtRead({b}, null).ready")
+    assert r["s50_200"] == r["rs21"] == -1 and r["c50"] == 50 and r["e21_50"] == 63      # 200MA and SPY missing; 50 closes; 63 for an EMA
+
+
+def test_a_short_cache_keeps_the_five_year_block(tmp_path, monkeypatch, capsys):
+    idx = pd.bdate_range("2025-01-01", periods=500).date
+    df = pd.DataFrame({k: [1.0] * 500 for k in ("open", "high", "low", "close", "volume")}, index=idx)
+    monkeypatch.setattr(qt.tr, "bars_from_chart", lambda p: df)
+    monkeypatch.setattr(qt.tr, "drop_unsettled", lambda d, now: d)
+    (tmp_path / "SPY.json").write_text("{}")
+    monkeypatch.setattr(sys, "argv", ["x", "--bars-cache", str(tmp_path), "--years", "5", "--out", str(tmp_path / "o.json")])
+    assert qt.main() == 1 and not (tmp_path / "o.json").exists() and "file kept" in capsys.readouterr().out
+
+
 def test_sums():
     assert _core("Q.qtSum([{r: 2, how: 'ma'}, {r: -1, how: 'stop'}, null, {r: 0.5, how: 'now'}])") == [3, 2, 1.5, 1, 2.5]
 

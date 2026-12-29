@@ -70,6 +70,9 @@ def main() -> int:
     if spy is None or not len(spy):
         print("quick_tests: no SPY bars, file kept")
         return 1
+    if len(spy) < sessions:
+        print(f"quick_tests: SPY has {len(spy)} sessions, {a.years} year(s) need {sessions}; file kept")
+        return 1
     p = subprocess.Popen(["node", str(ROOT / "scripts" / "quick_tests.js"), str(a.years)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
     p.stdin.write(line_of("SPY", spy, sessions) + "\n")
     for f in sorted(a.bars_cache.glob("*.json")):

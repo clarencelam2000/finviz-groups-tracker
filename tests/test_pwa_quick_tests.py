@@ -44,6 +44,8 @@ def test_open_pick_and_switch():
         tap(".pc-qt-set[data-v='5']")
         assert loc(".pc-qt-set[data-v='5']").get_attribute("aria-pressed") == "true"
         assert page.evaluate("document.documentElement.scrollWidth") == width
+        # one year of bars: the 200MA row says from when it counts, never a bare "no trades"
+        assert "(since" in loc(".pc-qt-row[data-k=s50_200]").inner_text()
         # without the all-stocks file the stock's own rows still show
         _ev(page, "(() => { state.quickTests = null; rerenderPriceCharts(); })()")
         assert "not loaded" in loc(".pc-qt-any").inner_text() and loc(".pc-qt-row").count() == 10
