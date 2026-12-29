@@ -94,6 +94,7 @@ The Picks list itself is `collect_picks.py --lists`, a step in `theme_breadth.ym
 - Downstream readers of the history skip old-bucket rows from v10 on (`picks_config.is_unhooked_row`): the 10:05 / 3:30 reads, Focus replay, AI brief. The reads
   take Focus names first, then the rest of the list, cap `MORNING_LIST_MAX` 150. `generate_ai.yml` now runs after Industry Breadth.
 - Focus scoring is unchanged: its rotation groups are now the top 14 by `regime_short_long` (methodology v11), what the rotation tag meant.
+- The healthchecks.io ping (`PICKS_HEALTHCHECK_URL`) now follows the list run in `theme_breadth.yml`; that job ends red when breadth or the list failed, after committing the rest.
 - Lists are left out of `evaluate_picks.py` (`STOCK_LEVEL_BUCKETS`). History before v10: `top_rs` rows from 2026-12-16 were the bucket version (v7-v9, prior night's radar).
 
 The anti-flash floor (accel/rs_new_high only) is a **cross-sectional `momentum_score` percentile**

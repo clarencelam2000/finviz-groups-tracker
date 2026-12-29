@@ -521,6 +521,15 @@ def post_watchlist_tick(worker_url: str, token: str, date: str) -> "dict | None"
         return None
 
 
+def order_pick_levels(focus_tickers, pick_levels, cap=MORNING_LIST_MAX):
+    """Focus names first, then the rest of the Picks list (under $5B, under the 50-day, extended), one level per stock, up
+    to `cap` (PICKS-FROM-LISTS). A stock on several lists keeps its first one: rows come Top 30 by RS first."""
+    by_ticker = {}
+    for lvl in pick_levels:
+        by_ticker.setdefault(lvl["ticker"], lvl)
+    return [by_ticker[t] for t in dict.fromkeys(list(focus_tickers) + list(by_ticker)) if t in by_ticker][:cap]
+
+
 def select_focus_universe(focus_df, top_n=MORNING_FOCUS_TOP_N,
                           floor=MORNING_FOCUS_SCORE_FLOOR) -> list:
     """Return the ordered ticker list to scrape from a replay Focus view (issue #293).
@@ -960,10 +969,7 @@ def main() -> None:
         sys.exit(1)
 
     focus_tickers = select_focus_universe(focus_df)
-    levels_by_ticker = {lvl["ticker"]: lvl for lvl in pick_levels}
-    # PICKS-FROM-LISTS: the rest of the Picks list follows (names Focus leaves out: under $5B, under the 50-day, extended).
-    order = list(dict.fromkeys(focus_tickers + [lvl["ticker"] for lvl in pick_levels]))[:MORNING_LIST_MAX]
-    pick_levels = [levels_by_ticker[t] for t in order if t in levels_by_ticker]
+    pick_levels = order_pick_levels(focus_tickers, pick_levels)
 
     # P2 watchlist union (WS5 §8b build brief §4d) — done BEFORE the emptiness guard
     # below on purpose: a watch item rides the morning scrape independently of whether

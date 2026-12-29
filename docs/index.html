@@ -2876,7 +2876,7 @@
     // Legacy → Old picks: loaded only when that tab opens.
     async function loadOldPicks(force = false) {
       if (!force && state.oldPicksData) return;
-      try { state.oldPicksData = (await fetchCSV(PICKS_LEGACY_URL, force)).data || []; } catch (e) { state.oldPicksData = state.oldPicksData || []; }
+      try { state.oldPicksData = (await fetchCSV(PICKS_LEGACY_URL, force)).data || []; state.oldPicksFailed = false; } catch (e) { state.oldPicksFailed = true; }
     }
 
     async function loadPicks(force = false) {
@@ -10675,7 +10675,7 @@
 
       const seen = new Set();
       const candidates = allPicks.filter(r => {
-        if (!isFocusEligible(r)) return false;
+        if (!isFocusRow(r)) return false;
         const t = r.ticker || r.Ticker || '';
         if (seen.has(t)) return false;
         seen.add(t);
@@ -16526,7 +16526,7 @@
         } else if (!allPicks) {
           html += `<p class="text-slate-500 text-xs py-1">Picks data still loading…</p>`;
         } else {
-          html += `<p class="text-slate-500 text-xs py-1">Not in today's leading groups — screen it yourself with the button above.</p>`;
+          html += `<p class="text-slate-500 text-xs py-1">Nothing from this group on tonight's lists — screen it yourself with the button above.</p>`;
         }
 
         html += `</div>`;
@@ -17249,6 +17249,8 @@
     }
     function loadPickFilters() {
       try { state.pickFilters = normalizePickFilters(Object.assign(JSON.parse(localStorage.getItem(PICK_FILTERS_KEY) || '{}'), { group: null })); } catch (e) {}
+      // PICKS-FROM-LISTS: a saved old bucket (Rotation, Leaders, …) would now hide every pick.
+      if (state.pickFilters) state.pickFilters.buckets = (state.pickFilters.buckets || []).filter(b => PICK_STOCK_LEVEL_BUCKETS.has(b));
     }
     function savePickFilters() {
       // `group` is session-only (owner 2026-12-10): a tape-badge tap must not leave Picks narrowed
@@ -21340,7 +21342,7 @@
         preCat[c] = (preCat[c] || 0) + 1;
         preGrp[c + '|' + g] = (preGrp[c + '|' + g] || 0) + 1;
       }
-      const lists = displayRowsAll.some(r => PICK_STOCK_LEVEL_BUCKETS.has(r.list_category));
+      const lists = displayRowsAll.every(r => PICK_STOCK_LEVEL_BUCKETS.has(r.list_category));
       const allNote = `<div class="mb-4 px-3 py-2.5 bg-slate-800/60 border border-slate-700/40 rounded-lg text-xs text-slate-400 leading-relaxed">
         ${lists ? `Tonight's Top 30 by RS and every stock on a tested list. Tested 2018–26 on four of the lists: buy over the prior day's high, stop at that day's low, out on a close under the 50-day; the R is what the list made over any radar stock on the same nights. <strong class="text-white">Focus ★</strong> ranks the $${MIN_MARKET_CAP_B}B+ names.`
           : 'Stocks by industry group.'}
@@ -21361,6 +21363,11 @@
     function renderOldPicks() {
       const el = document.getElementById('oldpicks-list');
       if (!el) return;
+      if (!state.oldPicksData && state.oldPicksFailed) {
+        state.oldPicksFailed = false;   // opening the tab again, or ↻, retries
+        el.innerHTML = '<p class="text-slate-400 text-sm text-center py-8">Old picks did not load. Tap ↻ to try again.</p>';
+        return;
+      }
       if (!state.oldPicksData) {
         el.innerHTML = '<p class="text-slate-400 text-sm text-center py-8">Loading…</p>';
         loadOldPicks().then(() => { if (state.tab === 'oldpicks') renderOldPicks(); });
@@ -27463,6 +27470,7 @@
         loadFetchLog(force),
         loadTaxonomy(force),
         loadPicks(force),
+        force && (state.oldPicksData || state.tab === 'oldpicks') ? loadOldPicks(true) : null,
         loadMorning(force),
         loadPreClose(force), // WS3b (#268): the ~15:30 ET read for the Morning tab session toggle
         loadWatchlist(force).catch(() => {}), // WS5 §8b P3: best-effort, must not block the picks morning render

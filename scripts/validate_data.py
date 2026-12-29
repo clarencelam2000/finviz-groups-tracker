@@ -559,7 +559,9 @@ def run(root: Path = ROOT, base: str | None = None) -> tuple[list[str], list[str
     errors += check_dates("picks/history", history["date"], holidays)
     # PICKS-FROM-LISTS: the Picks list and the old industry buckets are written by two runs, each with its own latest file
     old = history["list_category"].isin(pc.LEGACY_BUCKETS)
-    errors += check_latest_slice(latest, history[~old])
+    # (old-bucket rows from before v10 were part of picks_latest, so it stays valid until the first list run replaces it)
+    unhooked = [pc.is_unhooked_row(c, v) for c, v in zip(history["list_category"], history["selector_version"])]
+    errors += check_latest_slice(latest, history[~pd.Series(unhooked, index=history.index, dtype=bool)])
     legacy_p = d / "picks" / "picks_legacy_latest.csv"
     if legacy_p.exists():
         errors += check_header("picks/picks_legacy_latest", _header(legacy_p), picks_header)

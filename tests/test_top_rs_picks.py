@@ -172,3 +172,11 @@ def test_pwa_filter_labels_match_the_row_labels():
     filt, rows = pick("PICK_FILTER_BUCKETS"), pick("CATEGORY_LABEL")
     assert list(filt) == list(pc.PICK_LISTS) + list(pc.LEGACY_BUCKETS)
     assert {k: rows[k] for k in filt} == filt
+
+
+def test_a_stock_on_two_lists_keeps_its_first_and_focus_leads():
+    from collect_morning import order_pick_levels
+    rows = [{"ticker": "A", "list_category": "top_rs"}, {"ticker": "B", "list_category": "top_rs"}, {"ticker": "A", "list_category": "health3"}]
+    got = order_pick_levels(["B", "GONE"], rows)
+    assert [(r["ticker"], r["list_category"]) for r in got] == [("B", "top_rs"), ("A", "top_rs")]
+    assert len(order_pick_levels([], rows, cap=1)) == 1

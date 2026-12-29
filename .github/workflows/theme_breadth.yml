@@ -57,6 +57,9 @@ jobs:
             playwright install-deps chromium
           fi
       - name: Compute industry and theme breadth
+        id: breadth
+        # The radar and tonight's Picks list don't need it, so a failure lets them run; the last step turns the job red.
+        continue-on-error: true
         env:
           REFRESH: ${{ inputs.refresh_members && '--refresh-members' || '' }}
           BACKFILL: ${{ inputs.backfill && '--backfill' || '' }}
@@ -159,3 +162,17 @@ jobs:
           POSITIONS_API: ${{ secrets.POSITIONS_WORKER_URL }}
           POSITIONS_INGEST_TOKEN: ${{ secrets.POSITIONS_INGEST_TOKEN }}
         run: node scripts/scan_alerts.js
+      - name: Ping healthcheck
+        # The "no Picks list tonight" alarm (healthchecks.io, period 24h): moved here from collect_picks.yml with the list itself.
+        if: steps.picks.outcome == 'success'
+        continue-on-error: true
+        env:
+          PICKS_HEALTHCHECK_URL: ${{ secrets.PICKS_HEALTHCHECK_URL }}
+        run: |
+          [ -z "$PICKS_HEALTHCHECK_URL" ] || curl -fsS --retry 3 "$PICKS_HEALTHCHECK_URL" > /dev/null
+      - name: Fail if breadth or the Picks list failed
+        # Everything else is committed by now; red sends the failure email.
+        if: steps.breadth.outcome == 'failure' || steps.picks.outcome != 'success'
+        run: |
+          echo "::error::breadth ${{ steps.breadth.outcome }}, Picks list ${{ steps.picks.outcome }}"
+          exit 1
