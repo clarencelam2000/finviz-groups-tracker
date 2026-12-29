@@ -267,3 +267,40 @@ def test_the_evening_list_shows_the_next_session():
             assert a.errors == []
         finally:
             a.close()
+
+
+WATCH = {"id": 1, "ticker": "OVR", "level_type": None, "level_value": None, "sessions_remaining": 7, "status": "active", "tier": "focus",
+         "prior_high": 100, "prior_low": 95, "atr": 4, "sma20": None, "sma50": None}
+
+
+def test_my_list_reads_the_live_price():
+    with sync_playwright() as p:
+        a = _App(p)
+        try:
+            page = a.page
+            page.route("**/watchlist", lambda r: r.fulfill(body=json.dumps({"watchlist": [WATCH]}), content_type="application/json"))
+            page.route("**/positions**", lambda r: r.fulfill(body='{"positions": []}', content_type="application/json"))
+            page.evaluate("localStorage.setItem('fv_pos_token', 'fake')")
+            page.reload(wait_until="domcontentloaded")
+            wait_app_ready(page)
+            page.click("[data-tab='morning']")
+            page.wait_for_selector(".watch-row[data-ticker=OVR] .watch-live")
+            assert page.inner_text(".watch-row[data-ticker=OVR] .watch-live") == "Over 100.00 since 9:40"
+            assert a.errors == []
+        finally:
+            a.close()
+
+
+def test_tested_entries_read_the_live_price():
+    board = json.loads((ROOT / "data/themes/edge_board.json").read_text())
+    board["date"], board["rows"] = "2026-12-28", [{"t": "OVR", "e": "em", "tag": "6", "d": "2026-12-28", "c": 98, "st": "wait", "lv": 100.0, "left": 19, "gap": 0.2}]
+    with sync_playwright() as p:
+        a = _App(p, board=board)
+        try:
+            page = a.page
+            page.click("#morning-subtab-btn-tested")
+            page.wait_for_function("() => { const e = document.querySelector('.mt-head'); return e && e.innerText.includes('Live 9:50 AM'); }")
+            assert "went over it, now $102.00" in page.inner_text(".mt-row[data-sym=OVR]")
+            assert a.errors == []
+        finally:
+            a.close()

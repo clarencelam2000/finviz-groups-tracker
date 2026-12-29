@@ -87,3 +87,25 @@ def pytest_sessionfinish(session, exitstatus):
     # Close the shared Chromium (tests/pw_shared.py) while pytest is still running; the
     # atexit hook there is only a fallback.
     pw_shared._shutdown()
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _no_real_live_quotes():
+    """PICKS-LIVE: the Watchlist tab asks the ticker worker for live prices, so a browser test run in market hours would show real
+    quotes over its fixtures. Every new page answers /ext with no quotes; a test that registers its own route wins (last one first)."""
+    try:
+        from playwright.sync_api import Browser, BrowserContext
+    except ImportError:
+        yield
+        return
+    empty = {"body": '{"quotes":{}}', "content_type": "application/json", "headers": {"Access-Control-Allow-Origin": "*"}}
+    saved = [(c, c.new_page) for c in (Browser, BrowserContext)]
+    for cls, orig in saved:
+        def new_page(self, *a, _orig=orig, **kw):
+            page = _orig(self, *a, **kw)
+            page.route(lambda u: "workers.dev/ext?" in u, lambda r: r.fulfill(**empty))
+            return page
+        cls.new_page = new_page
+    yield
+    for cls, orig in saved:
+        cls.new_page = orig

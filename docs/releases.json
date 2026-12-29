@@ -1,6 +1,31 @@
 {
-  "current": "2026.12.29.9",
+  "current": "2026.12.29.10",
   "releases": [
+    {
+      "version": "2026.12.29.10",
+      "date": "2026-12-29",
+      "title": "Watchlist: last night's picks, live, one line each",
+      "tag": "feature",
+      "tab": "morning",
+      "go": "#morning/picks",
+      "why": "See at a glance which picks are over their high, since when, and which came back. It used to be a page of long cards, twice a day.",
+      "notes": [
+        "Watchlist: Picks live replaces the 10:05 and 3:30 reads. Prices refresh about every 3 minutes, premarket to after hours",
+        "Watchlist: each line says what happened and when: over the high, undercut and back over, or back under. The last 30 minutes sit on top",
+        "Watchlist: tap a line for its ticket, chart and numbers. No more \"don't chase\": opens over the high made +0.25R a trade in testing",
+        "Watchlist: My list and Tested entries use the same live prices. Tested entries has every Live edges stock and if its price was hit",
+        "Watchlist: the Morning tab's new name. It opens on your list first; the other views sit beside it",
+        "Watchlist: Focus, Ready and unsorted names stay 20 mornings, Later 42. ↻ Renew is on each row, and Renew all does the whole list"
+      ],
+      "shots": [
+        {
+          "src": "whatsnew/2026-12-29-picks-live.webp",
+          "w": 780,
+          "h": 1128,
+          "cap": "Picks live, 1:51 PM ET on Dec 29"
+        }
+      ]
+    },
     {
       "version": "2026.12.29.9",
       "date": "2026-12-29",
@@ -15,7 +40,7 @@
         "Lookup: that list's results by RS, and the 50-day break's by how many stocks are above their 200-day, with tonight's marked",
         "Themes, Picks: a 50-day row in two steps, 1 Broke above and 2 Now support. Pick one, or both for either; it adds to every other filter",
         "Themes, Picks: also filter by the 30-week, 50-day now resistance, or 21EMA changes; Leaders counts what Trend template 8/8 hides",
-        "Watchlist: Tested entries says when a price is hit. Lab: both studies; support turned resistance did not predict weakness"
+        "Lab: both studies; support turned resistance did not predict weakness. Findings now sit on sub-tabs, newest first"
       ],
       "shots": [
         {
@@ -68,27 +93,10 @@
       "notes": [
         "Picks: one section per list, Top 30 by RS first, each with its rule and tested result. Starts with tonight's update",
         "Picks: small names on a list now show; Focus ★ keeps its own rules, $5B+ included",
-        "Watchlist: the 10:05 and 3:30 reads cover the whole new list, Focus names first",
+        "Watchlist: Picks live follows the whole new list",
         "App: Legacy has a new Old picks view with Rotation, Leaders and the rest. No other screen reads them now",
         "Picks, Morning: filter by tonight's tested lists, market cap and VARS days (Filters → 21EMA distance, ranges, lists)",
         "Today: ex-leader comebacks now read +0.25R a trade, was +0.32R; a day that hits both entry and stop now counts as stopped"
-      ]
-    },
-    {
-      "version": "2026.12.29.3",
-      "date": "2026-12-29",
-      "title": "Watchlist gets the tab, and names stay twice as long",
-      "tag": "improvement",
-      "tab": "morning",
-      "go": "#morning/watchlist",
-      "why": "Your own list opens first; the 10:05 and 3:30 reads still land on it.",
-      "notes": [
-        "Morning: Tested entries lists every Live edges stock, its entry price, and whether it's been hit, at about 10:05 am and 3:30 pm ET",
-        "Morning: Watchlist comes first, and the tab opens on the view you used last",
-        "Watchlist: the Morning tab is now called Watchlist and opens on your list; Tested entries and the Picks read sit beside it",
-        "Watchlist: Focus, Ready and unsorted names stay 20 mornings, Later 42. Names already there keep their count until renewed",
-        "Watchlist: ↻ Renew is on each row, and Renew all does the whole list. It used to hide under Details, then ⋯",
-        "Lab: findings now sit on sub-tabs, newest first: Tonight, Entries & exits, Leaders, Market & groups and Model book"
       ]
     },
     {

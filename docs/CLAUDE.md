@@ -141,7 +141,9 @@ parameters and, if it's a scoring/display constant tracked by the anti-drift gua
 | `MIN_MARKET_CAP_B` | `5` | Picks tab base display filter (C6); rows below this market cap ($B) are hidden. |
 | `ATR_EXT_ACTIONABLE` | `4.0` | ATR-extension emerald band cap; also the Focus hard-DQ line (Phase 3b). |
 | `ATR_EXT_TRIM` | `8.0` | ATR-extension red band start; flags a held position as a trim-10% candidate. |
-| `ATR_FROM_LOD_CLEAN` / `ATR_FROM_LOD_CHASE` | `0.6` / `1.0` | Morning tab (WS3, ADR-013) entry-quality bands on `atr_from_lod` = (price − session low) / ATR, shown on every Morning/Watch card status (owner decision 2026-09-02 dropped the original actionable-only gate — see below). `<= 0.6` clean entry (emerald "ok to act"), `> 1.0` chasing (red), between = caution (amber), same bands regardless of status. Owner-set 2026-08-08; CLEAN lowered 0.8 → 0.6 on 2026-12-02 when it became the **R3 chase-demotion line**: under the Morning Focus sort, `sortMorningEntries` puts every name above it below every clean/unknown-LoD name in the same status bucket (tier demotion, never hidden; other sort modes unaffected). |
+| `ATR_FROM_LOD_CLEAN` / `ATR_FROM_LOD_CHASE` | `0.6` / `1.0` | Morning tab (WS3, ADR-013) bands on `atr_from_lod` = (price − session low) / ATR, shown on every Morning/Watch card status (owner decision 2026-09-02 dropped the original actionable-only gate — see below). `<= 0.6` emerald, `> 1.0` red, between amber; colour only since 2026-12-29 (MORNING-NO-ADVICE), same bands regardless of status. Owner-set 2026-08-08; CLEAN lowered 0.8 → 0.6 on 2026-12-02 when it became the **R3 chase-demotion line**: under the Morning Focus sort, `sortMorningEntries` puts every name above it below every clean/unknown-LoD name in the same status bucket (tier demotion, never hidden; other sort modes unaffected). |
+| `LIVE_MAX_NAMES` / `LIVE_JUST_MIN` / `LIVE_JUST_MAX` / `LIVE_ROWS` / `LIVE_LAG_MIN` / `LIVE_LEVEL_TOL_ATR` | `150` / `30` / `10` / `8` / `15` / `0.01` | PICKS-LIVE (2026-12-29), Watchlist → Picks live: stocks followed at once; minutes and most names in the strip on top; rows before "Show all"; minutes behind the newest price before a row shows its own time; how far past a level (ATR) counts as crossed. |
+| `GAP_TESTED` | 50-day exit R | Opened over the prior high vs broke it during the day, Top 30 by RS 2018–26 (`knowledge/gap-through-2026-12.md`); change only with the study. |
 | `OR_TIGHT_ATR` / `OR_BREAK_TOL_ATR` | `0.6` / `0.02` | Morning/Watch card opening-range rows (OR-FLAG, issue #453, owner yes 2026-12-05; `morningOrInfo()`/`morningOrRows()`). Width = (`or_high` − `or_low`) / `atr` from the session store's raw Yahoo 09:30 candle. `<= OR_TIGHT_ATR` → green "tight" (the only coloured part). Status line: distance from OR high in ATR, or "Broke OR high" / "Lost OR low" when the day's Finviz high/low clears the candle by more than `OR_BREAK_TOL_ATR` × ATR (0 tolerance gave ~10% false breaks from feed rounding; 0.02 gives ~1.5%). Blank `or_high`/`or_low` → no rows. |
 | `RUN_RANK_SHOW_TOP_PCT` (+ `runRankPct()` / `runRankTopN()`) | 20 | Picks row "1mo run top N%" chip (ATRP-RUN20-UI, #458, owner yes 2026-12-11): percentile of `Perf Month` (~21 sessions, stand-in for the study's 20-session return) among every row of `picks_latest.csv`, deduped by ticker; N = ceil((1 − pct) × 100), min 1. Neutral slate chip, shown only when N ≤ `RUN_RANK_SHOW_TOP_PCT` (owner 2026-12-11; 100 = every row), no scoring effect, no CSV column. Tap → Guide entry `run_rank` (preliminary study findings; copy mirrors `knowledge/moaty-metrics.md`). GUIDE `detail` may be a string or an array of paragraphs. Tests: `tests/test_pwa_run_rank.py` (Node), `tests/test_pwa_burst.py` (Playwright). |
 | `PICK_LEVELS_SHOWN` | `10` | PICKS-PLUS (2026-12-16). **FOCUS-DEDUP:** pure `focusDedupe(scored)` merges Focus rows of one ticker (group in 2+ buckets) into one list row, first = highest score, `cats` = all buckets (subtitle "Group · Rotation · Emerging"); scoring stays per (ticker, bucket) row, so `display_methodology.json`/`replay_picks.py` are unchanged (the planning doc's "Focus keeps multi-category entries" now only describes scoring). **PICK-LEVELS:** pure `pickLevels(r)` (trigger = High, stop = Low, risk ATR/%, to-trigger ATR, earnings days) → `pickLevelsHtml()` `<details>` sheet in Focus (top `PICK_LEVELS_SHOWN`, Show all; session-only `state.pickLevelsOpen/All`), `pickLevelsText()` for Copy levels. **MORNING-TRIG-GAP:** `morningTriggerGap(r)` → "Vs trigger" row on Triggered / Setting up / Failed breakout cards. **MARKET-STRIP:** `marketStripModel(series, idx, part, tt)` (tape + streak, SPY/QQQ day % and vs 20/50MA, all-industries % above 21EMA, trend-template count, ▲▼ vs `TAPE_PART_CHANGE_SESSIONS`) → `marketStripHtml()`; `marketStripFor(tab)` on Picks (benchmark EOD) and Morning (live via worker `/bars`, `marketIdxFromBars`). Lazy loads patch only `#market-strip-<tab>` (`refreshMarketStrip`), never a full list re-render. Guide `pick_levels`. Tests: `tests/test_pwa_picks_plus.py`. |
@@ -383,8 +385,7 @@ without `switchTab('positions')`, mounted at three spots plus one fix:
 - **Picks tab row** (`renderPickRow`'s action bar, mountKey `qw_pick_<key>` — since
   `renderPickRow` is the shared row renderer, this also covers any other consumer of it, e.g.
   a picks-pool row surfaced from Lookup Stage-2).
-- **Morning tab Picks-subtab card** (`morningChartAffordance`, mountKey `qw_morning_<ticker>` —
-  one shared helper, so every status branch gets it for free).
+- **Picks live open row** (`liveDetailHtml`, mountKey `qw_morning_<ticker>`).
 - **Lookup tab ticker result** (`renderLookup`, mountKey `qw_lookup_<symbol>`).
 - **Morning tab Watchlist-subtab "Edit level"** (`watchEditLevel`, mountKey
   `qw_watch_<ticker>`) — previously set up `state.watchAdd` and called
@@ -406,7 +407,7 @@ there is no resolve step and no ticker input in this UI at all.
   mountKeys), `state.quickWatchForm` (mountKey → `{levelType, levelValue, submitting, error,
   justAdded}`). Shared helpers: `quickWatchButtonHtml`/`quickWatchPanelHtml` (render),
   `renderQuickWatchButton`/`renderQuickWatchPanel` (DOM-patch by id, same discipline as
-  `__togglePickChart`/`__toggleMorningChart` — never a full re-render on open/close/typing).
+  `__togglePickChart` — never a full re-render on open/close/typing).
 - **`ensureWatchlistLoaded()`**: Picks and Lookup never otherwise trigger `loadWatchlist()`
   (only Morning/Positions tab renders do), so without this a signed-in user landing straight on
   Picks would see "+ Watch" on every row even for already-watched tickers. Best-effort,
@@ -526,11 +527,11 @@ reset-on-`__refresh()` convention as the rest of the AI tab's data (`loadAI`/`st
 
 ## Morning tab (WS3, ADR-013)
 
-**Tested entries (MORNING-TESTED, 2026-12-29).** Third pane, `#morning/tested`, `renderMorningTested()`: last night's Live edges rows (`edge_board.json`) against the newest read taken against
-that list (`ebLiveRead`: `MORNING_EDGES_URL` / `PRECLOSE_EDGES_URL`, `board` = the list's date). `ebLive(row, entry, quote)` states what the day's open/high/low/price show, per entry type:
+**Tested entries (MORNING-TESTED, 2026-12-29).** Third pane, `#morning/tested`, `renderMorningTested()`: last night's Live edges rows (`edge_board.json`) at live prices, else against the newest read taken against
+that list (`ebReadNow`, `ebLiveRead`: `MORNING_EDGES_URL` / `PRECLOSE_EDGES_URL`, `board` = the list's date). `ebLive(row, entry, quote)` states what the day's open/high/low/price show, per entry type:
 over = the high passed the line; dip = under it and back; undercut = never "reached" before the close, its tested entry is a close above; `in` = entered last session, now in R. The high and
 low don't say which came first, so entry and stop both touched are both named. No quote, or a split overnight (`EB_LIVE_BASIS`) = not compared; after `EB_READ_BY` with no read the pane says so. Groups `EB_LIVE_GROUPS`. No read yet: the list, nearest entry first. Facts and tested results only.
-**WATCHLIST-TAB (owner, 2026-12-29):** the tab button reads **Watchlist**; ids, hashes (`#morning/…`) and code keep `morning`. Pane order My list, Tested entries, Picks read. Every app start opens on My list; the pane
+**WATCHLIST-TAB (owner, 2026-12-29):** the tab button reads **Watchlist**; ids, hashes (`#morning/…`) and code keep `morning`. Pane order My list, Tested entries, Picks live. Every app start opens on My list; the pane
 stays put within a session. What's New notes may lead with `Watchlist:` or, in older entries, `Morning:` (both in `RELEASE_NOTE_TABS`). **Renew (WATCH-RENEW):** `watchRenewBtnHtml` puts "↻ Renew to N" on every row that
 would gain mornings and on expired cards; `__watchRenewAll` does the whole list, one PATCH at a time. A failed renew says so.
 **Shared filters:** Picks and Morning filters take the night's tested lists (`tested`, combined by `screenTestedPass`, `SCREEN_TESTED`) and the `mc` / `vd` ranges; `pickRangesOn()` skips a range the loaded
@@ -548,84 +549,27 @@ reload) — the picks confirmation read is the tab's primary ADR-013 job; the wa
 user's own opt-in radar, previously stacked above it in one scroll. The Watchlist subtab button
 shows an active-entry count badge when non-zero.
 
-The **Morning** tab (`renderMorning()` in `index.html`) reads the provisional store
-`data/picks/sessions/morning_latest.csv` (fetched via `MORNING_URL`) and tags each of
-yesterday's picks with a status computed server-side by `scripts/pick_status.py`. A missing
-file (pre-first-run, or a non-trading day when `collect_morning.py` exits without writing) is
-the empty state — a 404 is expected, never an error.
-
-- **Provisional chrome is non-negotiable** (ADR-011): the amber banner + "provisional — not
-  settled" timestamp must always render so a 10:05 ET read is never mistaken for settled EOD.
-- **Actionability sort** (`MORNING_STATUS_META[*].order`): Triggered → Gapped-through / Reclaimed
-  (both order 1) → Failed breakout → Setting up → Invalidated → No quote. This is the *display*
-  order and is deliberately different from the engine's evaluation precedence
-  (`pick_status.STATUS_PRECEDENCE`). **This grouping is a constant** — it applies under every
-  sort mode below; the sort toggle only ever changes the tiebreak *within* a bucket (one
-  exception, Rel volume's Global scope — see below).
-- **Sort / launch-ready filter / bucket collapse + mini-nav (owner decision 2026-09-03).**
-  `renderMorning()` enriches each row once (`sessionDisplayRow`, EOD cross-ref via
-  `ws4FindPicksRow`, `computeLaunchReady`, Focus score, `atr_from_lod`, Rel Volume — see the
-  `enriched` map at the top of the function) before filtering/sorting/grouping, so those steps
-  never re-derive the same values per row.
-  - **Sort pills** (`morningSortBarHtml()`, `state.morningSort`): `A–Z` (today's plain ticker
-    order, kept as an explicit option, not removed), **`Focus score` (default)**, `ATR from LoD`
-    (reuses the exact on-card label/metric — deliberately not a separate "entry quality" name),
-    and `Rel volume`. `sortMorningEntries()` is the shared comparator: nulls (e.g. a ticker that
-    isn't a Focus candidate today) always sort last within a bucket, then ticker A–Z — it never
-    NaN-crashes on missing data.
-  - **Rel volume's scope switch** (`state.morningSortScope`, only rendered when
-    `morningSort==='rel_volume'` — a conditional control instead of a permanent 5th pill, given
-    how much chrome already stacks above the first card on this tab): `In bucket` (default,
-    same bucket-preserving behavior as the other three modes) or `Global`, which flattens ALL
-    status buckets into one Rel-volume-ranked list — "what's most active right now" is a
-    different question from "what's most active among my Triggered names," and doesn't make
-    sense gated by status. In Global mode there are no bucket headers, no mini-nav, and no
-    collapse — each card still shows its own status pill.
-  - **Focus score chip + card sort share ONE computation.** `focusScoreMapForPool()` runs the
-    same candidate derivation `ws4FocusScore()` has always used (C6 base filter +
-    `isFocusEligible` over `state.picksData` — matches the Picks tab's own Focus badges) and
-    `computeFocusScores()` pass. `renderMorning()` calls it once per render into module-level
-    `_morningFocusMap`; the per-card chip, the `'focus'` sort branch, AND `ws4FocusScore()`'s
-    trade-ticket footnote lookup (`ws4TicketHtml`, rendered later in the same synchronous render
-    pass) all read that one map — never three separate `computeFocusScores()` passes that could
-    disagree on a ticker's score within one render. A future change to the Focus formula or its
-    candidate pool updates the chip, the sort, and the footnote for free.
-  - **Pick filters** (replaced the single-select launch-ready "Setup:" row 2026-12-09): the
-    shared `pickFiltersBarHtml()` bar — see § Pick filters below. Rows are tested on the
-    live-merged `setupRowForCard` row (`e.setupRow`, what the card's chips show) with the EOD
-    launch label the card shows. Narrows the pool, then sort orders whatever's left; a filter
-    that empties every bucket shows "No picks match your filters" + Clear.
-  - **Bucket collapse + sticky mini-nav** (`state.morningCollapsed`, a `Set` of status keys;
-    `morningMiniNavHtml()`): each non-empty bucket header is a toggle button
-    (`__toggleMorningBucket`) showing its label + count; `state.morningCollapsed` starts EMPTY
-    (everything expanded, matching pre-2026-09-03 behavior) — the user collapses buckets
-    manually rather than the tab defaulting to a denser/quieter look on its own. The sticky
-    mini-nav (only rendered when there's more than one bucket) lists every non-empty bucket with
-    its count; `__jumpToMorningBucket()` force-expands the target bucket before scrolling to it
-    — landing on a collapsed header with nothing visible underneath would look like a broken
-    jump, not a successful one.
-  - The three pieces of state (`morningSort`, `morningSortScope`, `morningCollapsed`) are
-    session-only (the pick filters are not — they persist, see § Pick filters), same convention as `morningView`/`morningSubtab` —
-    they reset to their defaults on reload, never persisted.
-- **`atr_from_lod` + Rel volume render on every status (owner decision 2026-09-02); the "I
-  took it" button stays actionable-only.** Originally `atr_from_lod` was computed and shown
-  only for Triggered / Gapped-through / **Reclaimed** (`MORNING_STATUS_META[*].actionable`,
-  `reclaim.actionable:true` since 2026-08-27); the owner asked for real-time entry-quality
-  context (ATR-from-LoD + Rel volume, both live scrape-wide values, unlike the B-2/B-3
-  trailing cols below) on every card regardless of tradeability, so `compute_atr_from_lod`
-  is now called unconditionally in `collect_morning.py` and both `morningCardBody` and
-  `watchCardHtml` render the two rows on every status branch, same color bands throughout.
-  `MORNING_STATUS_META[*].actionable` still gates the trade ticket / "I took it" CTA — that
-  part of the actionable/non-actionable split is unchanged. Picks emit `reclaim` (against
-  their prior low OR a derived 50MA); the `reclaim` case in `morningCardBody` names the
-  reclaimed level from the `reclaim_ref`/`reclaim_ref_value` CSV columns (50MA prefixed `~`
-  — a stale derived level; labels from `RECLAIM_REF_LABELS`, which gained `ema21: '21EMA'` in
-  BARS-P1). **`watchCardHtml`'s reclaim branch was a known inconsistency**
-  (a separate hand-built body that predated the shared atrRow/rvolRow rows and never
-  rendered them) — fixed here so all watch card states render the same rows; tracked as
-  closed in `.session/SPRINT.md` (was open as a standardization gap).
-- **Compression "Volatility & setup" section (B-6, issue #379).** Every morning picks card
-  (`morningCardBody`, all live statuses) and every watch card (`watchCardHtml`) renders the shared
+**Picks live (PICKS-LIVE, 2026-12-29).** The third pane replaced the Morning / Pre-close / Ext hours cards (two Finviz scrapes a day, ~87,000 px on a phone) with one line a stock at live
+Yahoo prices. Owner: "quite hard to read, verbose, and there is not much signal / noise ratio"; and "gapped through don't chase" is "blanket statement territory that I dislike".
+- **Data:** `liveBuild()` = last night's picks (tested lists, plus the Focus names of older buckets) + `/ext?...&path=1` quotes for them and SPY/QQQ (`liveEnsure` → `loadExt`, refetched every
+  `EXT_REFRESH_MS`; a failed refetch keeps the last quote, `extKeep`). A stock with no live quote falls back to its stored 10:05 / 15:30 row (`liveScrapeRows`; those jobs still run: `collect_morning.py`,
+  history and the fallback). An older worker without `path` works too: no line, no "since". Modes: `day`, or `next` once tonight's list is in (last closes and after hours against the new levels).
+- **State:** pure `liveState(quote, levels)` → a `LIVE_SECTIONS` key plus `pick_status.py`'s status key (ticket, stripe, "I took it"). It differs from the Python on purpose: when a stock both went over and
+  undercut a level, the 5-minute path says which came last, and that names it. "Since" = the first 5-minute bar after the last close on the other side. `livePhrase()` is the line's text: facts only, no advice
+  words (tests check). `liveJustNow()` = the last `LIVE_JUST_MIN` minutes' crossings; opening beyond a level isn't one.
+- **Rows:** `liveRowHtml` (one tap opens `liveDetailHtml`: Ticket, ＋ Watch, Lookup, I took it, the day's numbers, tested gap line, marks, chart, then "All numbers" = the Volatility & setup section).
+  One row open at a time. While a row is open or a field has focus, new quotes patch `.lv-sum` and `#live-head` only (`liveRefresh`), so a chart or a typed price is never lost.
+- **Rows in the stored columns:** `liveRow()` writes each live item with the morning store's column names, so the ticket, "I took it" and the chart's stop tool read live prices unchanged (`activeSessionRows()`).
+- **My list and Tested entries** use the same quotes: `liveWatchPub()` moves a watched stock's stored read to the live price (before that day's first scrape the entry's own prior high / low stand in, until
+  17:30); `ebLiveRead` takes any number of reads, the live one last (`ebReadNow`).
+- **Sorts** (`LIVE_SORTS`, `sortMorningEntries`, inside a section, never across): Focus score by default, with the owner's off-the-low rule: names over `ATR_FROM_LOD_CLEAN` last. Session-only.
+- **Tested line:** a stock that opened over its high shows `GAP_TESTED` (`knowledge/gap-through-2026-12.md`), with the other side beside it.
+- **ATR off the low** (`morningAtrLabel`): number and the owner's colours on every priced row, no words (MORNING-NO-ADVICE, #606).
+- **Focus score, sort and ticket share one computation:** `renderMorning()` calls `focusScoreMapForPool()` once into `_morningFocusMap`; the row, the `focus` sort and `ws4FocusScore()` read that map.
+- **Pick filters:** the shared `pickFiltersBarHtml()` bar on last night's columns, except vs SPY, which is live.
+- **Reclaim labels** on watch cards name the level from `reclaim_ref` (prior low, 21EMA, 50SMA).
+- **Compression "Volatility & setup" section (B-6, issue #379).** An open Picks live row
+  (`liveDetailHtml`, behind All numbers) and every watch card (`watchCardHtml`) renders the shared
   `volSetupSectionHtml(r, {staleTrailing:true})` section (the A-2 seam, defined near `volSpark`)
   — the same one the Picks card uses (`renderPickRow` omits `staleTrailing`): B-1 Vol W/M (+
   contracting/expanding fact tint) · Rel volume · 52W-high dist, B-2 range tightening, B-3 volume

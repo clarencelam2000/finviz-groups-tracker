@@ -11,6 +11,7 @@
  * GET /bars?t=AAPL&tf=w → 5y of weekly bars (CHART-WEEKLY)
  * GET /bars?t=AAPL → 1y of daily OHLCV from Yahoo (edge-cached 15 min) for Lookup's setup card,
  *   splits Yahoo left unadjusted applied (`splits` lists them; SPLIT-ADJ).
+ * GET /ext?t=A,B,...[&path=1] → premarket / live / after-hours reads, with the day's 5-minute path on request (EXT-HOURS, PICKS-LIVE)
  * GET /health → liveness + KV ping.
  * OPTIONS    → CORS preflight.
  *
