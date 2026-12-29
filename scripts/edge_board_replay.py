@@ -12,7 +12,7 @@ Inputs   the leader studies' folder (LG_ROOT, default /mnt/project-files/leader-
          bars, today's radar members, 2016-12-19 to 2026-12-18), next/edges/edge2_live_events.parquet (ex-leader triggers),
          next/edges/edge3_takeoff_members.parquet (industry take-offs); data/research/lab_trades.json (rested legs)
 Rerun    python3 scripts/edge_board_replay.py            # under a minute on 4 cores, needs polars (or pandas + pyarrow)
-         python3 scripts/edge_board_replay.py --only cc,w30 DIR   # just these edges (the character ones), from saved 10-year charts; keeps the rest
+         python3 scripts/edge_board_replay.py --only cc,w30 DIR   # just these edges (cc, w30, fl), from saved 10-year charts; keeps the rest
 Check    the last block printed: the same trades without the one-at-a-time rule against each study's own R
 Limits   today's member lists (stocks that died are missing); the early-leader cuts were fitted on 2018-25, so that edge's
          replay is in-sample; rested legs come from the Lab's table (Top 20 by RS, stop within 1 ATR)
@@ -33,6 +33,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import char_read as cr  # noqa: E402
 import edge_board as eb  # noqa: E402
+from analyze_fallen_strict import events  # noqa: E402
 import leader_edges as le  # noqa: E402
 import leader_health as lh  # noqa: E402
 import theme_radar as tr  # noqa: E402
@@ -227,9 +228,15 @@ def run_symbol(a) -> tuple[list, dict]:
     return out, recs
 
 
+def _bars(f: Path) -> pd.DataFrame | None:
+    return tr.bars_from_chart(json.loads(f.read_text()))
+
+
 def panel_from_bars(folder: Path) -> dict:
     """The o/h/l/c/v frames from a folder of saved Yahoo charts (theme_radar.py --bars-cache, 10y), for --only."""
-    D = {f.stem: d for f in sorted(folder.glob("*.json")) if (d := tr.bars_from_chart(json.loads(f.read_text()))) is not None}
+    files = sorted(folder.glob("*.json"))
+    with Pool(3) as pool:
+        D = {f.stem: d for f, d in zip(files, pool.map(_bars, files, chunksize=40)) if d is not None}
     F = {k[0]: pd.DataFrame({s: d[k] for s, d in D.items()}).astype(float) for k in ("open", "high", "low", "close", "volume")}
     return {k: v.loc[F["c"].notna().sum(axis=1) > len(D) * 0.5] for k, v in F.items()}
 
@@ -272,7 +279,18 @@ def back_30w(P, rs) -> list:
     return out
 
 
-CHARACTER = {"cc": broke_50, "w30": back_30w}
+def fallen_200(P, rs) -> list:
+    """Every ex-leader's first close back over its 200-day (analyze_fallen_strict.events, the edge board's `fl`)."""
+    out, pos = [], {d: i for i, d in enumerate(P["c"].index)}
+    for j, t in enumerate(P["c"].columns):
+        c = P["c"][t].dropna()
+        if t != "SPY" and len(c) > 260:
+            r = rs[t].reindex(c.index).to_numpy(float)
+            out += [(pos[c.index[i]], j, "ma200") for i, kind, _ in events(c, P["v"][t].reindex(c.index), r, int(c.index.searchsorted(pd.Timestamp(FIRST)))) if kind == "exl"]
+    return out
+
+
+CHARACTER = {"cc": broke_50, "w30": back_30w, "fl": fallen_200}        # edges found from the bars alone: --only can rerun them
 
 
 def only(edges: list[str], folder: Path) -> None:
@@ -327,9 +345,6 @@ def main():
     sig.update(leader_pullbacks(P, rs, ind_of))
     pos = {d.strftime("%Y-%m-%d"): i for i, d in enumerate(C.index)}
     ci = {t: j for j, t in enumerate(cols)}
-    E = pq(LG / "next/edges/edge2_live_events.parquet")
-    E = E[(E.trig == "ma200") & E.exl]
-    sig["fl"] = [(pos[pd.Timestamp(d).strftime("%Y-%m-%d")], ci[t], "ma200") for d, t in zip(E.date, E.ticker)]
     M = pq(LG / "next/edges/edge3_takeoff_members.parquet")
     M = M[(M.kind == "takeoff") & M.top3 & M.group.str.startswith("I:")]
     sig["gs"] = [(pos[pd.Timestamp(d).strftime("%Y-%m-%d")], int(j), g[2:]) for d, j, g in zip(M.date, M.j, M.group)]

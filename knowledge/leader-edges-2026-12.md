@@ -18,6 +18,13 @@ The study's own report, every table and the frozen model: `knowledge/leader_gree
 `edge*_results.json`, `emergence_model.json`). Scripts: `scripts/leader_greens/edges/`. Nightly port:
 `scripts/leader_edges.py` (radar schema 10). App: `docs/index.html` § LEADER-EDGES.
 
+
+> **Restated 2026-12-29 (EDGE-STRICT-STOP):** the 200-day comeback's tested entry (prior-day-high break, stop at that day's low) didn't count a day that traded at
+> both prices as stopped. Counting it: **+0.25R (1,077) vs −0.01R for never-leaders**, was +0.32R vs +0.04R. The gap is the same (0.26R); without the best 3 trades +0.01R,
+> month luck 18%. The signals were found again from raw prices alone (1,077 vs the study's 1,071; the old way gives +0.31R), and the RS-line study in
+> `entry-proofs-2026-12.md` had already counted it this way (+0.25R). Figures below are the first version. Rerun:
+> `python3 scripts/analyze_fallen_strict.py DIR`, then `scripts/leader_greens/edges/edge_card_numbers.py`.
+
 ## Headline
 
 **Read with `early-leaders-hold-2026-12.md` (2026-12-25).** Every R here is on today's radar names. On $1B+ names as they were, edge 1's +0.99R vs +0.29R reads +0.80R vs +0.34R in the same years (prior-low stop +0.33R vs +0.01R; 2003–26 +0.66R vs +0.41R), and most of the list's gain comes after washouts. Edges 2 and 3 are not rerun yet (sprint DATED-UNIVERSE-RERUN).
