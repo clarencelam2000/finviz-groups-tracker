@@ -11096,7 +11096,13 @@
       const first = !stale && !from && k0 > 0 ? daily.c[k0 - 1] : j.prev > 0 ? j.prev : null, pcs = [];
       days.forEach((z, n) => { for (let i = z.s; i <= z.e; i++) pcs.push(n ? c[days[n - 1].e] : first); });
       const kp = days.length > 1 ? dd.indexOf(days[days.length - 2].day) : -1;
-      return { ...b, c, h: b.h.map((x, i) => Math.max(x, c[i])), l: b.l.map((x, i) => Math.min(x, c[i])), tf: j.tf || '15', day: last.day, session: j.session, days, pcs, npre: 0, s0: last.s,
+      // atrs: each bar's daily ATR as of the session before it, null where the daily levels are.
+      const da = _wilderAtrSeries(hlc.h, hlc.l, daily.c), atrs = [];
+      days.forEach((z, n) => {
+        const k = dd.indexOf(z.day), p = k >= 0 ? k - 1 : n ? dd.indexOf(days[n - 1].day) : -1;
+        for (let i = z.s; i <= z.e; i++) atrs.push(!stale && n >= from && p >= 0 ? da[p] : null);
+      });
+      return { ...b, atrs, c, h: b.h.map((x, i) => Math.max(x, c[i])), l: b.l.map((x, i) => Math.min(x, c[i])), tf: j.tf || '15', day: last.day, session: j.session, days, pcs, npre: 0, s0: last.s,
         vwap: c.map(() => null), atr: !stale && kp >= 0 ? _wilderAtrSeries(hlc.h, hlc.l, daily.c)[kp] : null, orH: null, orL: null, prevH: null, prevL: null, stale, from };
     }
     // pure: the daily levels on 5D: dayHtf for each session on its own, so an average moves the way
@@ -12017,7 +12023,7 @@
         const none = m.c.map(() => null);
         m.ext50 = none;
         ['ema9', 'ema21', 'sma50', 'sma200'].forEach(k => { m[k] = bars.htf ? bars.htf[k] : none; });
-        m.atr = m.atrIn = m.c.map(() => bars.atr);
+        m.atr = m.c.map(() => bars.atr); m.atrIn = bars.atrs || m.atr;
         m.or = bars.orH > 0 && bars.atr > 0 ? { h: bars.orH, l: bars.orL, atr: bars.atr, done: bars.orDone, from: bars.npre } : null;
         if (m.d5) m.days = bars.days;
         const pc = i => (m.d5 ? bars.pcs[i] : bars.pc);
@@ -12255,9 +12261,9 @@
     function pcOrTagHtml(m, y, px) {
       const or = m.or;
       if (!or) return '';
-      const top = +y(or.h), up = top / 100 * px >= 15;
+      const top = +y(or.h), up = top / 100 * px >= 15, x = or.from / m.n * 100;   // early in the day the box starts far right: the label ends at the edge
       const where = or.done ? ` · ${pcOrWhere(m.c[m.n - 1], or).replace(/ ATR/g, '').replace(' of', '')}` : ' so far';
-      return `<span class="pc-or-tag absolute text-[0.6rem] leading-none px-1 py-0.5 rounded bg-slate-900/80 text-sky-200 whitespace-nowrap tabular-nums pointer-events-none" style="left:${(or.from / m.n * 100).toFixed(1)}%;top:${up ? `calc(${top.toFixed(1)}% - 0.95rem)` : `calc(${(+y(or.l)).toFixed(1)}% + 2px)`}">OR ${((or.h - or.l) / or.atr).toFixed(2)} ATR${where}</span>`;
+      return `<span class="pc-or-tag absolute text-[0.6rem] leading-none px-1 py-0.5 rounded bg-slate-900/80 text-sky-200 whitespace-nowrap tabular-nums pointer-events-none" style="${x > 25 ? 'right:0' : `left:${x.toFixed(1)}%`};top:${up ? `calc(${top.toFixed(1)}% - 0.95rem)` : `calc(${(+y(or.l)).toFixed(1)}% + 2px)`}">OR ${((or.h - or.l) / or.atr).toFixed(2)} ATR${where}</span>`;
     }
     function priceChartReadHtml(m, i) {
       const f = x => x === null || x === undefined ? '—' : x.toFixed(2);
@@ -12927,13 +12933,14 @@
       });
       return hi < 0 ? null : { high: b.d[hi], low: b.d[lo] };
     }
-    // The two lines for the stretch between bars pi and i. A week counts from its Monday.
+    // The two lines for the stretch between bars pi and i. A week counts from its Monday. None when the stretch starts
+    // before the daily bars do: its real high or low could be there.
     function pcMavLines(chartId, m, pi, i) {
       const daily = _priceCharts[chartId];
       if (pi < 0 || pi === i || m.m5 || !daily || !(_priceChartOpts[chartId] || {}).symbol) return [];
       let from = m.d[Math.min(pi, i)];
       if (m.wk) { const t = new Date(`${from}T00:00:00Z`); t.setUTCDate(t.getUTCDate() - (t.getUTCDay() + 6) % 7); from = t.toISOString().slice(0, 10); }
-      const e = avwapEnds(daily, m.wk && daily.d[0] > from ? daily.d[0] : from, m.d[Math.max(pi, i)]);
+      const first = daily.d[0], e = avwapEnds(daily, m.wk && first > from && first <= m.d[Math.min(pi, i)] ? first : from, m.d[Math.max(pi, i)]);
       return !e ? [] : ['high', 'low'].map(side => {
         const arr = avwapOnBars(avwapSeries(daily, e[side]), m.d);
         return { side, d: e[side], arr, last: arr[arr.length - 1] };
@@ -12947,9 +12954,9 @@
       const y = v => (3 + (1 - (v - lo) / (span || 1)) * 94).toFixed(2);
       g.innerHTML = ls.filter(l => !kept.includes(l.d)).map(l => `<polyline class="pc-mav-line ${PC_MAV_CLS[l.side]}" data-side="${l.side}" points="${l.arr.map((v, k) => v > 0 ? `${k * 10 + 5},${y(v)}` : '').filter(Boolean).join(' ')}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="5 3" vector-effect="non-scaling-stroke"/>`).join('');
       row.querySelector('.pc-mav-ends').innerHTML = ls.map(l => {
-        const k = kept.includes(l.d), name = `VWAP from the ${l.side} ${pcAvwapDay(l.d)}`;
-        return `<button type="button" class="pc-mav-keep tap touch-manipulation px-1.5 min-h-[32px] rounded-lg border text-[0.62rem] whitespace-nowrap tabular-nums ${k ? 'bg-slate-600 border-slate-400' : 'bg-slate-800 border-slate-600'} ${PC_MAV_CLS[l.side]}" aria-pressed="${k}" aria-label="${k ? 'Remove' : 'Keep'} the ${name}" title="${k ? 'Remove' : 'Keep'} the ${name}" data-chart="${escapeHtml(id)}" data-d="${escapeHtml(l.d)}" onclick="event.stopPropagation();__pcAvwap(this.dataset.chart,this.dataset.d)">${k ? '✓' : '+'} ${l.side === 'high' ? 'High' : 'Low'} ${pcAvwapDay(l.d)} ${l.last.toFixed(2)}</button>`;
-      }).join('') || (on ? '<span class="text-[0.65rem] text-slate-500">slide for VWAPs from the high and low</span>' : '');
+        const k = kept.includes(l.d), name = `VWAP from the ${l.side} ${pcAvwapDay(l.d)}${!k && kept.length >= PC_AVWAP_MAX ? `, in place of ⚓${pcAvwapDay(kept[0])}` : ''}`;
+        return `<button type="button" class="pc-mav-keep tap touch-manipulation px-1.5 min-h-[32px] rounded-lg border text-[0.62rem] whitespace-nowrap tabular-nums ${k ? 'bg-slate-600 border-slate-400' : 'bg-slate-800 border-slate-600'} ${k ? m.av[kept.indexOf(l.d)].cls : PC_MAV_CLS[l.side]}" aria-pressed="${k}" aria-label="${k ? 'Remove' : 'Keep'} the ${name}" title="${k ? 'Remove' : 'Keep'} the ${name}" data-chart="${escapeHtml(id)}" data-d="${escapeHtml(l.d)}" onclick="event.stopPropagation();__pcAvwap(this.dataset.chart,this.dataset.d)">${k ? '✓' : '+'} ${l.side === 'high' ? 'High' : 'Low'} ${pcAvwapDay(l.d)} ${l.last.toFixed(2)}</button>`;
+      }).join('') || (on ? `<span class="text-[0.65rem] text-slate-500">${pi >= 0 && pi !== i ? `daily prices start ${pcAvwapDay(_priceCharts[id].d[0])}: start there or later` : 'slide for VWAPs from the high and low'}</span>` : '');
     }
     // The row is there as soon as a start is pinned, so nothing moves under the finger.
     function pcMavRowHtml(chartId, m) {
@@ -12980,6 +12987,7 @@
       const card = document.createElement('div'), c = src.cloneNode(true), last = m.d[m.n - 1].slice(0, 10);
       c.querySelectorAll('.pc-pairs > .flex, .pc-tools, .pc-mav-row, .pc-lines, .pc-img-btn, .pc-hint, .guide-info, .pc-head > .float-right, [aria-pressed="false"]').forEach(x => x.remove());
       [c, ...c.querySelectorAll('[id]')].forEach(x => x.removeAttribute('id'));
+      c.querySelectorAll('.pc-mav-line').forEach(x => x.remove());   // their labels are the buttons
       c.querySelectorAll('.pc-av-x').forEach(x => { x.textContent = x.textContent.replace(' ✕', ''); });
       c.querySelector('.pc-read').style.minHeight = '';
       // A copied input loses what was typed, and the canvas paints text only.

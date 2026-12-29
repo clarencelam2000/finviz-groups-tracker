@@ -46,7 +46,7 @@ def test_measure_draws_both_vwaps_and_keeps_one():
         days = loc(".pc-mav-keep").evaluate_all("x => x.map(e => e.dataset.d)")
         assert days == [b, a]                                                    # a straight rise: high last, low first
         row = loc(".pc-mav-row").bounding_box()
-        assert row["x"] + row["width"] <= 390 and "min-h-[32px]" in loc(".pc-mav-keep >> nth=1").get_attribute("class")
+        assert row["x"] + row["width"] <= 390 and loc(".pc-mav-row").evaluate("e => e.scrollWidth <= e.clientWidth") and "min-h-[32px]" in loc(".pc-mav-keep >> nth=1").get_attribute("class")
 
         tap(".pc-mav-keep >> nth=1")                                             # + keeps the low's line
         assert json.loads(page.evaluate("localStorage.getItem('fvt_avwap_v1')")) == {"AVGO": [a]}
@@ -62,6 +62,27 @@ def test_measure_draws_both_vwaps_and_keeps_one():
         tap(".pc-week")
         page.wait_for_selector("#pc-setup .pc-svg[aria-label='Weekly price chart']", state="attached")
         assert "weekly ATR range" in loc(".pc-read").inner_text()
+        # a week before the daily bars start: no line from a wrong day; inside their first week: fine
+        ends = """(d => { const m = { wk: true, d: ['2024-12-27', d, '2026-02-06'] }; return [0, 1].map(k => pcMavLines('pc-setup', m, k, 2).map(l => l.d)); })"""
+        first = _ev(page, "_priceCharts['pc-setup'].d[0]")
+        old, inside = _ev(page, ends + "('%s')" % first)
+        assert old == [] and inside[1] == first
+        # the shared picture has no buttons to name the dashed lines, so it has no dashed lines
+        tap(".pc-week")
+        _ev(page, "(() => { const k = pcToolKey('pc-setup'), d = pcModel('pc-setup').d; _pcPin[k] = d[40]; _pcSel[k] = d[60]; rerenderPriceCharts(); })()")
+        assert loc(".pc-mav-line").count() >= 1
+        assert _ev(page, "(() => { const c = pcImageCard('pc-setup'), n = c.querySelectorAll('.pc-mav-line, .pc-mav-row').length; c.remove(); return n; })()") == 0
+    _run(check, _lookup_any)
+
+
+@pytest.mark.functional
+def test_opening_range_label_stays_on_the_screen_early_in_the_day():
+    def check(page, _):
+        _open(page)
+        for npre, n, side in ((30, 42, "right"), (4, 80, "left")):
+            m = f"{{n: {n}, c: Array({n}).fill(108), or: {{h: 110, l: 106, atr: 10, done: true, from: {npre}}}}}"
+            html = _ev(page, f"pcOrTagHtml({m}, p => 50, 160)")
+            assert f'style="{side}:' in html and "0.20 to top, 0.20 to bottom" in html
     _run(check, _lookup_any)
 
 

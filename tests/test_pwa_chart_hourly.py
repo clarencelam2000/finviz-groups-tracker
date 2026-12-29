@@ -26,6 +26,7 @@ def test_21_sessions_carry_the_daily_levels(monkeypatch):
         at, k = b["days"][n]["e"], n - 20
         assert b["c"][at] == daily["c"][k]
         assert x["ema21"][at] == pytest.approx(m["ema21"][k]) and x["sma50"][at] == pytest.approx(m["sma50"][k])
+        assert b["atrs"][at] == pytest.approx(m["atr"][k - 1])     # the ATR before that session, not the newest one
 
 
 def test_pill_draws_it_marks_weeks_and_double_tap_comes_back():
