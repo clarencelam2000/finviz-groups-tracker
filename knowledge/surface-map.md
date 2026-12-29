@@ -12,6 +12,8 @@ was marked on every screen with the stocks you hold, watch or check in the morni
 
 | List | Screen | Today | Lookup | Picks row | Morning | Watchlist | Positions | Task |
 |---|---|---|---|---|---|---|---|---|
+| `character` broke a resisting 50-day | ✅ | ✅ Live edges | ✅ | ✅ | ✅ | ✅ | ✅ | |
+| `character` now support / now resistance | ✅ | ➖ no tested result | ✅ chart | ✅ | ✅ | ✅ | ✅ | CC-VIEWS |
 | `vars` steady or a few big days | ✅ | ➖ not an entry | ✅ | ✅ | ✅ | ✅ | ✅ | |
 | `leader_health` leader in a 15% pullback | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ own card | |
 | `emergence` early leaders | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | |
@@ -47,7 +49,7 @@ on Morning, Watchlist and Positions.
 
 | Read | Beyond the chart | Task |
 |---|---|---|
-| Character change | nowhere yet | CC-SCREEN, CC-VIEWS |
+| Character change | screen (Leaders, Picks, Morning), Lookup card, list line; the 50-day break is a Live edge | CC-VIEWS (Positions alert, counts per industry) |
 | Found and kept VWAPs | nowhere yet | AVWAP-FINDER-MORE |
 | MA tag / undercut, gap zones, RMVP | Picks chips from the evening run; RMVP also on Morning rows and open Picks | |
 | RS line crossing its own 21EMA | nowhere yet | CC-RS |

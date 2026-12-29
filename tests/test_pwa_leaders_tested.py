@@ -1,12 +1,17 @@
 """SCREEN-TESTED-LISTS in the browser: the nightly lists as Leaders switches, saved in a scan, and what a missing list does."""
 import json
+import re
+from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
 from tests.test_pwa_leaders import _padded, _page
 
+ROOT = Path(__file__).resolve().parents[1]
 BLOCKS = {"emergence": {"items": {"AAA": {"p": 5}, "CCC": {"p": 6}, "BBB": {"p": 4}}},
           "fallen": {"items": {}, "armed": {"CCC": {}}},
+          "character": {"date": "2026-12-11", "rules": {"held": 3, "rs": 60, "sessions": 5, "turn": 10}, "broke": {"AAA": {"d": "2026-12-09", "held": 4, "days": 2, "c": 50}},
+                        "turn": {"s50": {"up": {"AAA": 1}, "down": {"CCC": 3}}, "e21": {"up": {}, "down": {}}}},
           "vars": {"date": "2026-12-11", "n": 170, "sessions": 126, "min_rs": 90, "few": 59, "items": {"AAA": [58, 166, 1]}}}
 
 
@@ -60,3 +65,32 @@ def test_a_list_the_template_hides_offers_any_and_a_missing_list_says_so(static_
         assert "no list" in page.inner_text(".today-scan") and "new" not in page.inner_text(".today-scan")
         assert errors == []
         b.close()
+
+
+def test_change_of_character_filters_leaders_and_has_its_card_in_lookup(static_server):
+    with sync_playwright() as p:
+        b, page, errors = _page(p, static_server, {**_padded(), **BLOCKS})
+        page.wait_for_selector(".leader-row")
+        page.click(".leader-mode[data-mode='stocks']")
+        _chip(page, "broke50").click()
+        assert _syms(page) == ["AAA"]
+        _chip(page, "cc_s50_up").click()
+        assert _syms(page) == ["AAA"]
+        _chip(page, "broke50").click()
+        _chip(page, "cc_s50_up").click()
+        _chip(page, "cc_s50_down").click()
+        assert "AAA" not in _syms(page)
+        page.evaluate("__lookupSym('AAA')")
+        page.wait_for_selector(".char-card")
+        t = " ".join(page.inner_text(".char-card").split())
+        assert "had held it down 4 times" in t and "broke above on Dec 9 and is above it now" in t
+        H = json.loads((ROOT / "knowledge/character_change/card_numbers.json").read_text())
+        assert f"+{H['flag']['r']:.2f}R" in t and f"+{H['rest']['r']:.2f}R" in t and f"{H['flag']['n']:,} trades" in t
+        assert "in 9 of 9 years; lost money in 2018, 2021, 2022, 2026" in t
+        assert errors == []
+        b.close()
+
+
+def test_the_stated_numbers_are_the_studys():
+    js = re.search(r"const CC_HISTORY = (.*?);\n", (ROOT / "docs/index.html").read_text())[1]
+    assert json.loads(js) == json.loads((ROOT / "knowledge/character_change/card_numbers.json").read_text())

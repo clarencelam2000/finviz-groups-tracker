@@ -1,6 +1,29 @@
 {
-  "current": "2026.12.29.1",
+  "current": "2026.12.29.2",
   "releases": [
+    {
+      "version": "2026.12.29.2",
+      "date": "2026-12-29",
+      "title": "New list: broke a 50-day that kept holding it down",
+      "tag": "feature",
+      "tab": "today",
+      "go": "#today",
+      "why": "A 50-day that held a stock down 3+ times, then broken: +0.34R a trade over 3,052 trades, other 50-day breaks +0.07R.",
+      "notes": [
+        "Today: a new Live edges list with each stock's entry price and stop; Morning says when the price is hit",
+        "Themes: Leaders filters by it, and by 50-day or 21EMA now support or now resistance in the last 10 sessions; Picks does too",
+        "Lookup: a card with how often the 50-day held the stock down, and the tested results",
+        "Lab: the study. The bearish version, support turned resistance, did not predict weakness"
+      ],
+      "shots": [
+        {
+          "src": "whatsnew/2026-12-29-broke-50-day.webp",
+          "w": 680,
+          "h": 520,
+          "cap": "Today: entry prices from the Dec 28 close"
+        }
+      ]
+    },
     {
       "version": "2026.12.29.1",
       "date": "2026-12-29",

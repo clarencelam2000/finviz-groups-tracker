@@ -12,6 +12,7 @@ Inputs   the leader studies' folder (LG_ROOT, default /mnt/project-files/leader-
          bars, today's radar members, 2016-12-19 to 2026-12-18), next/edges/edge2_live_events.parquet (ex-leader triggers),
          next/edges/edge3_takeoff_members.parquet (industry take-offs); data/research/lab_trades.json (rested legs)
 Rerun    python3 scripts/edge_board_replay.py            # under a minute on 4 cores, needs polars (or pandas + pyarrow)
+         python3 scripts/edge_board_replay.py --only-cc DIR   # just the 50-day break, from saved 10-year charts; keeps the rest
 Check    the last block printed: the same trades without the one-at-a-time rule against each study's own R
 Limits   today's member lists (stocks that died are missing); the early-leader cuts were fitted on 2018-25, so that edge's
          replay is in-sample; rested legs come from the Lab's table (Top 20 by RS, stop within 1 ATR)
@@ -30,6 +31,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import char_read as cr  # noqa: E402
 import edge_board as eb  # noqa: E402
 import leader_edges as le  # noqa: E402
 import leader_health as lh  # noqa: E402
@@ -225,7 +227,61 @@ def run_symbol(a) -> tuple[list, dict]:
     return out, recs
 
 
+def panel_from_bars(folder: Path) -> dict:
+    """The o/h/l/c/v frames from a folder of saved Yahoo charts (theme_radar.py --bars-cache, 10y), for --only."""
+    D = {f.stem: d for f in sorted(folder.glob("*.json")) if (d := tr.bars_from_chart(json.loads(f.read_text()))) is not None}
+    F = {k[0]: pd.DataFrame({s: d[k] for s, d in D.items()}).astype(float) for k in ("open", "high", "low", "close", "volume")}
+    return {k: v.loc[F["c"].notna().sum(axis=1) > len(D) * 0.5] for k, v in F.items()}
+
+
+def broke_50(P, rs) -> list:
+    """Every session a stock broke a 50-day that had been resistance, as char_read.block() lists it that evening (the edge board's `cc`)."""
+    out, pos = [], {d: i for i, d in enumerate(P["c"].index)}
+    dv = (P["c"] * P["v"]).rolling(20, min_periods=20).mean() / 1e6
+    for j, t in enumerate(P["c"].columns):
+        c = P["c"][t].dropna()
+        if len(c) < cr.EMA_MIN_BARS + 20:
+            continue
+        h, l = (P[k][t].reindex(c.index).fillna(c).to_numpy(float) for k in "hl")  # noqa: E741
+        L, vis = cr.lines(h, l, c.to_numpy(float)), []
+        cr.read(h, l, c.to_numpy(float), L["s50"], L["atr"], vis)
+        for v in vis:
+            d = c.index[v["at"]]
+            if (v["side"] > 0 and v["kind"] == "cross" and v["was"] >= cr.MIN_HELD and d >= pd.Timestamp(FIRST) and c.iloc[v["at"]] >= cr.MIN_PX
+                    and dv[t][d] >= cr.MIN_DV_M and rs[t][d] >= cr.BROKE_RS):
+                out.append((pos[d], j, str(v["was"])))
+    return out
+
+
+def only_cc(folder: Path) -> None:
+    """Replay the `cc` edge alone and add it to the stored file; the other edges' numbers stay as they are."""
+    P = panel_from_bars(folder)
+    by: dict[int, dict] = {}
+    for t, j, tag in broke_50(P, tr.rs_rating(P["c"].ffill(limit=5))):
+        by.setdefault(j, {}).setdefault("cc", []).append((t, tag))
+    C = P["c"]
+    starts = np.arange(int(np.searchsorted(C.index.values, np.datetime64(FIRST))), len(C) - 1, STEP)
+    G.update(P={k: P[k].to_numpy(float) for k in "ohlc"}, end=len(C) - 1, starts=starts)
+    with Pool(3) as pool:
+        got = pool.map(run_symbol, sorted(by.items()), chunksize=16)
+    rows = [r for x, _ in got for r in x]
+    b = json.loads(OUT.read_text())
+    b["edges"]["cc"] = summary(rows, "cc", (sum(r["cc"][0] for _, r in got), sum(r["cc"][1] for _, r in got)), starts, C, np.array([d.year for d in C.index]))
+    OUT.write_text(json.dumps(b, separators=(",", ":")) + "\n")
+    print("cc", {k: v for k, v in b["edges"]["cc"].items() if k != "window"})
+
+
+def summary(rows: list, e: str, tot, starts, C, yr) -> dict:
+    X = [r for r in rows if r[0] == e]
+    sigs, done = sum(r[3] for r in X), [r for r in X if r[4] is not None]
+    one = [r for r in done if r[3]]
+    return {"all": stats(done, yr), "one": stats(one, yr), "signals": sigs, "filled": round(len(one) / max(1, sigs), 3),
+            "years": f"{EM_FIRST[:4] if e == 'em' else FIRST[:4]}–{C.index[-1]:%y}", "window": windows(*tot, first_start(starts, C, e)), "tags": {}}
+
+
 def main():
+    if len(sys.argv) == 3 and sys.argv[1] == "--only-cc":
+        return only_cc(Path(sys.argv[2]))
     t0 = time.time()
     P = load_panel()
     C = P["c"]
@@ -264,6 +320,9 @@ def main():
     for e, v in sig.items():
         for t, j, tag in v:
             by.setdefault(j, {}).setdefault(e, []).append((t, tag))
+    sig["cc"] = broke_50(P, rs)
+    for t, j, tag in sig["cc"]:
+        by.setdefault(j, {}).setdefault("cc", []).append((t, tag))
     first = int(np.searchsorted(C.index.values, np.datetime64(FIRST)))
     starts = np.arange(first, len(C) - 1, STEP)
     G.update(P={k: P[k].to_numpy(float) for k in "ohlc"}, end=len(C) - 1, starts=starts)

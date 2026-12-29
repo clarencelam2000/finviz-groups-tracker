@@ -201,10 +201,10 @@ def test_every_edge_block_becomes_a_signal():
               rested={"date": d, "items": {"TRG": {"st": "triggered", "quiet": True}, "FRM": {"st": "forming"}}},
               fallen={"date": d, "items": {"BCK": {"ma200": "2026-12-22"}, "R80": {"ma200": None}}},
               group_slope={"date": d, "takeoff": [{"g": "Ind", "d": "2026-12-22", "top": [["TOP", 90, 91]]}]},
-              reclaims={"date": d, "items": {"OFF": {"ma": "e9"}}})
+              reclaims={"date": d, "items": {"OFF": {"ma": "e9"}}}, character={"date": d, "broke": {"BRK": {"d": "2026-12-22", "held": 4, "days": 2}}, "turn": {}})
     since = eb.log_since(r, "2026-12-23")
     got = {(e, t) for e, t, day, _ in eb.candidates(r)}
-    assert got == {("em", "EM5"), ("st_u", "BOX"), ("st_b", "BOX"), ("lhg", "GRN"), ("lhg", "OLD"), ("lh3", "OLD"), ("rl", "TRG"), ("fl", "BCK"), ("gs", "TOP"), ("rc", "OFF")}
+    assert got == {("em", "EM5"), ("st_u", "BOX"), ("st_b", "BOX"), ("lhg", "GRN"), ("lhg", "OLD"), ("lh3", "OLD"), ("rl", "TRG"), ("fl", "BCK"), ("gs", "TOP"), ("rc", "OFF"), ("cc", "BRK")}
     assert {e for e, _ in got} == set(eb.EDGES) and since == eb.LIVE_FROM
     stale = {**r, "stack": {**r["stack"], "date": "2026-12-23"}}
     assert not any(e.startswith("st") for e, *_ in eb.candidates(stale)), "a block from an earlier night is left out"
@@ -260,3 +260,12 @@ def test_validator_reads_the_log(tmp_path):
 def test_the_nightly_job_runs_it_after_the_radar():
     y = (ROOT / ".github" / "workflows" / "theme_breadth.yml").read_text()
     assert y.index("scripts/theme_radar.py --bars-cache") < y.index("scripts/edge_board.py --bars-cache") < y.index("git add data/themes/")
+
+
+def test_a_strict_rule_counts_an_entry_day_that_also_touched_the_stop():
+    o, h, l, c = ([10, 10, 10, 10.6], [10.5, 10.5, 10.5, 11], [9.5, 9.5, 9.5, 9.4], [10, 10, 10, 10.9])
+    S = {**{k: np.array(v, float) for k, v in zip("ohlc", (o, h, l, c))}, "aw": np.ones(4), "am": np.ones(4), "s50": np.full(4, 9.0)}
+    loose = {"entry": "over", "stop": "prior", "exit": "s50", "look": 1}
+    assert eb.EDGES["cc"]["strict"] and eb.find_fill(S, loose, 2, 3)[-1] == False  # noqa: E712
+    f = eb.find_fill(S, {**loose, "strict": True}, 2, 3)
+    assert f[-1] and eb.walk(S, loose, *f, 3)[2] == "stop"

@@ -56,6 +56,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import leader_edges  # noqa: E402
 import leader_health  # noqa: E402
 import vars_days  # noqa: E402
+import char_read  # noqa: E402
 import yahoo_splits  # noqa: E402
 from price_history import yahoo_symbol  # noqa: E402
 from theme_breadth import (  # noqa: E402
@@ -67,7 +68,7 @@ RADAR_JSON = THEMES_DIR / "radar_recent.json"
 # RADAR_WAVES_JSON — burst counts per basket only (~1/10 the size), so the Today tab's "New burst
 # waves" line doesn't download the full radar file (RADAR-TODAY-SIZE).
 RADAR_WAVES_JSON = THEMES_DIR / "radar_waves.json"
-SCHEMA = 12  # 2: + coverage {symbols, priced}; 3: idx compounds the median daily move (was mean)
+SCHEMA = 13  # 2: + coverage {symbols, priced}; 3: idx compounds the median daily move (was mean)
 #            4: + trend template / RS / 52-week high (LEADERS: name fields rs, tt, h52, nh; counts tt, tt_n, nh)
 #            5: + RS line vs SPY (RS-LINE-RADAR: name field rsl; counts rsl, rslp; waves rsl_names)
 #            6: + close, ATR, ADR% and 9/21 EMA + 50 SMA levels per name (SCREEN-LEVELS: c, atr, adr, e9, e21, s50)
@@ -79,6 +80,7 @@ SCHEMA = 12  # 2: + coverage {symbols, priced}; 3: idx compounds the median dail
 #               `group_slope` (radar_recent.json only: Themes → Ranks reads it there)
 #           11: + VARS days of tonight's RS 90+ names (VARS-DAYS: top-level `vars`, copied to waves; scripts/vars_days.py VD_*)
 #           12: + market cap and VARS-day count per name (SCREEN-MCAP / VARS-ALL: name fields mc, vd)
+#           13: + changes of character (CC-SCREEN: top-level `character`, copied to waves; scripts/char_read.py block())
 
 # ── Prices ──────────────────────────────────────────────────────────────────
 # CHART_URL — Yahoo v8 chart, one symbol, daily OHLCV.
@@ -1319,6 +1321,10 @@ def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.D
         except Exception as e:  # noqa: BLE001
             print(f"::warning::theme_radar: VARS days failed, left out this run: {e!r}")
         try:
+            payload["character"] = char_read.block(C, H, L, V, flags["_rs"], d)
+        except Exception as e:  # noqa: BLE001
+            print(f"::warning::theme_radar: changes of character failed, left out this run: {e!r}")
+        try:
             payload.update(leader_health_block(C, V, bars, flags["_rs"], baskets.get(BASKET_TYPE_INDUSTRY, {}), lh_logged,
                                                generated_at, first_run=lh_first_run))
         except Exception as e:  # noqa: BLE001  (same: never fatal)
@@ -1432,7 +1438,7 @@ def waves_payload(payload: dict) -> dict:
     for k in ("emergence", "fallen"):   # LEADER-EDGES (schema 10); group_slope stays in radar_recent.json
         if payload.get(k) is not None:
             out[k] = payload[k]
-    for k in ("stack", "vars"):
+    for k in ("stack", "vars", "character"):
         if payload.get(k) is not None:
             out[k] = payload[k]
     return out
