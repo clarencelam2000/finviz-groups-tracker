@@ -1,7 +1,7 @@
 {
-  "schema_version": "2.3",
-  "generated_at": "2026-12-29T04:47:38Z",
-  "as_of": "2026-12-28",
+  "schema_version": "2.4",
+  "generated_at": "2026-12-29T20:52:20Z",
+  "as_of": "2026-12-29",
   "session": "eod",
   "data_branch": "claude/elegant-babbage-hlxnfy",
   "row_counts": {
@@ -26,7 +26,8 @@
       "data/picks/history/picks_2026-11.csv",
       "data/picks/history/picks_2026-12.csv"
     ],
-    "picks_latest": "data/picks/picks_latest.csv"
+    "picks_latest": "data/picks/picks_latest.csv",
+    "picks_legacy_latest": "data/picks/picks_legacy_latest.csv"
   },
   "themes": {
     "breadth": "data/themes/breadth.csv",
@@ -40,7 +41,8 @@
   },
   "themes_note": "Per industry and Finviz theme: % of the largest members above SMA(10)/EMA(21) (breadth) and daily counts of bursting, Leading/Lagging, +15% in 10 sessions and volume-surge members (radar, last 130 sessions, arrays aligned with `dates`). Past days use today's member lists (survivorship). radar_recent.json `coverage` gives the share of members priced. basket_etfs.json: per basket the ETFs whose daily moves correlate best (r, beta) and SPY's r, and per ETF the baskets it tracks best.",
   "notes": {
-    "benchmark_snapshots": "One row per (date, ticker) for SPY/QQQ/IWM; filter ticker == 'SPY' for the RS benchmark. Rows backfilled from Yahoo daily closes have perf_* only and every quote-page field blank: SPY 2026-11-04..2026-11-19 and 2026-11-30, QQQ/IWM 2026-09-28..2026-11-19 (collected_at = the 2026-12-11 backfill time). Rows before 2026-09-20 also leave the quote-page fields blank."
+    "benchmark_snapshots": "One row per (date, ticker) for SPY/QQQ/IWM; filter ticker == 'SPY' for the RS benchmark. Rows backfilled from Yahoo daily closes have perf_* only and every quote-page field blank: SPY 2026-11-04..2026-11-19 and 2026-11-30, QQQ/IWM 2026-09-28..2026-11-19 (collected_at = the 2026-12-11 backfill time). Rows before 2026-09-20 also leave the quote-page fields blank.",
+    "picks_latest": "Since selector v10 (2026-12-29) one row per (list, stock): the Top 30 by RS plus that night's tested lists. The industry-group buckets (rotation, leaders, emerging, accel, all_green) are still collected into the history and picks_legacy_latest.csv."
   },
   "config": {
     "atr_bands": {
