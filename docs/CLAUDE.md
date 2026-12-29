@@ -529,7 +529,7 @@ low don't say which came first, so entry and stop both touched are both named. N
 **WATCHLIST-TAB (owner, 2026-12-29):** the tab button reads **Watchlist**; ids, hashes (`#morning/…`) and code keep `morning`. Pane order My list, Tested entries, Picks read. Every app start opens on My list; the pane
 stays put within a session. What's New notes may lead with `Watchlist:` or, in older entries, `Morning:` (both in `RELEASE_NOTE_TABS`). **Renew (WATCH-RENEW):** `watchRenewBtnHtml` puts "↻ Renew to N" on every row that
 would gain mornings and on expired cards; `__watchRenewAll` does the whole list, one PATCH at a time. A failed renew says so.
-**Shared filters:** Picks and Morning filters take the night's tested lists (`tested`, all must hold, `SCREEN_TESTED`) and the `mc` / `vd` ranges; `pickRangesOn()` skips a range the loaded
+**Shared filters:** Picks and Morning filters take the night's tested lists (`tested`, combined by `screenTestedPass`, `SCREEN_TESTED`) and the `mc` / `vd` ranges; `pickRangesOn()` skips a range the loaded
 radar file has no field for.
 
 **Subtabs (morning-subtabs-watchlist).** The tab has two panes, `#morning-subtab-picks`

@@ -51,6 +51,8 @@ def test_w_swaps_to_weeks_reads_weeks_and_back():
         _search(page, "AVGO", "vs 50MA")
         assert asked == []                                  # nothing extra is loaded until W
         daily = _loc(page, ".pc-read").inner_text()
+        _loc(page, ".pc-cc-btn[data-k=ema9]").dispatch_event("click")
+        assert _loc(page, ".pc-ema9").count() == 1
         _loc(page, ".pc-week").dispatch_event("click")
         page.wait_for_selector("#pc-setup .pc-svg[aria-label='Weekly price chart']", state="attached")
         page.wait_for_function("document.querySelector('#pc-setup .pc-rs')")
@@ -58,6 +60,7 @@ def test_w_swaps_to_weeks_reads_weeks_and_back():
         text = _loc(page, "", "pc-setup").inner_text()
         assert "10-week MA" in text and "30-week MA" in text and "40-week MA" in text and "104 weeks" in text
         assert _loc(page, ".pc-w30").count() == 1 and _loc(page, ".pc-cc-btn").count() == 4
+        assert _loc(page, ".pc-ema9").count() == 0                                    # picked on daily, not carried over
         page.evaluate("__chartOverlay('pc-setup','w30')")
         assert _loc(page, ".pc-w30").count() == 0
         _loc(page, ".pc-cc-btn[data-k=w30]").dispatch_event("click")

@@ -321,7 +321,7 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 ## Tested lists as Leaders filters (SCREEN-TESTED-LISTS, 2026-12-28)
 - **Definition:** switches in Themes → Leaders for the radar's nightly lists (`SCREEN_TESTED`), by the same rule as each list's own card.
 - **Counts:** "5 of 14" = 5 of the 14 on the list also pass the rest of the screen. "no list tonight" = that block didn't build; a saved scan using it waits.
-- **User one-liner:** "Tonight's tested lists as filters in Themes → Leaders. Each stock must be on every list you turn on, and pass the rest of the screen."
+- **User one-liner:** "Tonight's tested lists as filters in Themes → Leaders. A stock must be on every list you turn on (the two 50-day steps count as one), and pass the rest."
 
 ## Rank Floor (new — Phase 1, client-side)
 - **Definition:** worst (numerically highest) rank across `rank_month`,
