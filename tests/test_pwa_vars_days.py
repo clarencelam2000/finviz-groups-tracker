@@ -138,3 +138,44 @@ def test_lookup_shows_the_count_alone_outside_the_tested_set():
     low, thin, new = _cards({"radarWaves": None, "radarData": d}, "LOW", "THIN", "NEW")
     assert "55 of the last 126" in low and "this one is RS 62" in low and "%" not in low
     assert "70 of the last 126" in thin and "$20M+ a day" in thin and new == ""
+
+
+# VARS-SWITCH (2026-12-29, radar schema 14): the big-company switch line, the $5B+ top-third sort and mark, and the Lookup line.
+SWITCH = {"date": "2026-12-11", "state": "fading", "mega": 2.98, "p_mega": 0.822, "mega_names": 2053, "fast": -0.23, "p_fast": 0.343,
+          "lists": 13, "floor_m": 5000, "mega_low": 0.333, "fast_on": 0.0, "n_big": 2, "big": {"BBB": 3, "AAA": 1}}
+
+
+def test_big_company_switch_line_sort_and_mark(static_server):
+    with sync_playwright() as p:
+        b, page, errors = _page(p, static_server, {**_padded(), "vars": VARS, "vars_switch": SWITCH})
+        page.wait_for_selector(".leader-row")
+        page.click(".leader-mode[data-mode='stocks']")
+        assert page.get_attribute(".vars-switch", "data-state") == "fading"
+        t = page.inner_text(".vars-switch")
+        assert "Fading" in t and "82nd of its past" in t and "−0.2 pts" in t and "2.7 points" in t and "12.7 since 2024" in t
+        assert page.locator(".leader-bigtop").count() == 1                   # the mark shows in RS order too
+        page.click(".leader-by[data-by='big']")
+        assert _syms(page) == ["BBB"] and "(1 of 2)" in page.inner_text(".leader-big-note")
+        assert json.loads(page.evaluate("localStorage.getItem('fvt_leaders_prefs_v1')"))["by"] == "big" and errors == []
+        b.close()
+
+
+def test_without_the_switch_there_is_no_big_sort(static_server):
+    with sync_playwright() as p:
+        b, page, errors = _page(p, static_server, {**_padded(), "vars": VARS})
+        page.wait_for_selector(".leader-row")
+        page.evaluate("localStorage.setItem('fvt_leaders_prefs_v1', JSON.stringify({mode: 'stocks', by: 'big'}))")
+        page.reload(wait_until="domcontentloaded")
+        page.click('.tab-btn[data-tab="themes"]')
+        page.wait_for_selector(".leader-stock")
+        assert _syms(page) == ["AAA", "DDD", "BBB"] and page.locator(".vars-switch, .leader-by[data-by='big'], .leader-bigtop").count() == 0
+        assert errors == []
+        b.close()
+
+
+def test_lookup_card_names_the_third_and_the_switch():
+    top, low = _cards({"radarWaves": {"vars": VARS, "vars_switch": SWITCH}, "radarData": None}, "BBB", "AAA")
+    assert "Top third" in top and "of tonight's 2 $5B+ RS 90+ stocks" in top and 'data-state="fading"' in top
+    assert "Bottom third" in low
+    alone, = _cards({"radarWaves": {"vars": VARS}, "radarData": None}, "BBB")
+    assert "vars-switch" not in alone and "vars-big" not in alone

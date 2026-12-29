@@ -16,6 +16,7 @@ was marked on every screen with the stocks you hold, watch or check in the morni
 | `character` `w30`: back over the 30-week | ✅ | ✅ Live edges | ✅ | ✅ | ✅ | ✅ | ✅ | |
 | `character` now support / now resistance | ✅ (50-day: step 2 of the two-step row, with its result) | ➖ no result at RS 60+ | ✅ chart | ✅ | ✅ | ✅ | ✅ | CC-VIEWS |
 | `vars` steady or a few big days | ✅ | ➖ not an entry | ✅ | ✅ | ✅ | ✅ | ✅ | |
+| `vars_switch` big-company edge on / fading / off, $5B+ top third (VARS-SWITCH) | ✅ ($5B+ top third list; Leaders sort, ▲ mark, switch line) | ✅ switch line under the Billboard | ✅ VARS days card | ✅ | ✅ | ✅ | ✅ | |
 | `leader_health` leader in a 15% pullback | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ own card | |
 | `emergence` early leaders | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | |
 | `fallen` ex-leader comebacks | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | |

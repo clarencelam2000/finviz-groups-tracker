@@ -1520,6 +1520,15 @@
     // few = the fixed low line (radar `vars.few`) against the other RS 90+ names (checks_redflag.csv).
     const VARS_DAYS_HISTORY = { x: [-3.9, -2.4, -1.0, -0.4, 1.7], dn: [30, 26, 25, 23, 21],
       few: { dn: 34, x: -4.2, restDn: 23, restX: -0.6, years: '22 of 24' }, years: '18 of 24' };
+    // VARS_SWITCH_HISTORY (VARS-SWITCH, 2026-12-29; knowledge/vars-switch-2026-12.md, scripts/vars_rs/switch_state.py; the rules are OURS):
+    // $5B+ RS 90+ names, top third by VARS days minus the bottom third, next 126 sessions vs QQQ in points, by the night's state (gap, gap
+    // before 2024 / since), and the top third's breaks (prior-day high, prior-day low stop, 50-day exit) in R since 2024 (top vs bottom).
+    // share = % of sessions 2003–26 in that state. sleeve = 12 names × 2.5% beside QQQ, 20% stop: a year, 2003–26 / before 2024 / 2024–26.
+    const VARS_SWITCH_HISTORY = {
+      on: { gap: 5.0, gapOld: 1.4, gapNew: 19.6, top: 0.71, bottom: -0.48, share: 48 },
+      fading: { gap: 2.7, gapOld: 2.3, gapNew: 12.7, top: 0.76, bottom: -0.08, share: 31 },
+      off: { gap: -1.6, gapOld: -1.6, gapNew: null, top: -0.37, bottom: -0.30, share: 8 },
+      sleeve: { all: 17.6, old: 15.0, recent: 37.8, qqq: 15.6, qqqOld: 15.0, qqqRecent: 19.3, dd: -54.6, qqqDd: -53.4 } };
 
     // Thresholds for the Rotation view (regime_short_long column).
     const REGIME_THRESHOLD = 0.15;   // |regime| > this → Emerging or Fading bucket (Momentum tab Rotation view only; vs Mkt uses rsQuadrant)
@@ -1897,6 +1906,9 @@
         { id: 'vars_days', label: 'VARS days', tabs: ['lookup', 'themes'],
           oneLiner: "Of the last 126 sessions, on how many the stock's move in its own ATRs beat SPY's move in SPY's ATRs. Ranked among tonight's RS 90+ stocks.",
           detail: ["Example: a stock up 10% with a 20% ATR moved 0.5 ATR. SPY up 2% with a 1% ATR moved 2. Not a VARS day, though plain RS calls it one.", "RS 90+ stocks, 2003–26, next 126 sessions vs QQQ: most VARS days +1.7%, fewest −3.9%; 21% vs 30% fell 30%+. The top third led in 18 of 24 years.", "Amber = RS from a few big days: 59 or fewer of 126. From 71 up the return falls back. Rank and results: RS 90+, $5+, $20M+ a day only."] },
+        { id: 'vars_switch', label: 'Big-company VARS switch', tabs: ['themes', 'lookup'],
+          oneLiner: "Whether sorting $5B+ RS 90+ stocks by VARS days is paying right now: on, fading or off, from mega-cap leadership and the sort's own last results.",
+          detail: ["Mega-cap lead: big companies' 126-session return, weighted by size, minus the average stock's, against its 2003–26 history. Its low third counts against.", "Fast record: $5B+ RS 90+ lists of 66–126 sessions ago, top third by VARS days minus bottom, next 63 sessions. Above 0 counts for.", "On = both for, fading = one, off = neither. Top minus bottom third over 126 sessions: on +5.0 pts, fading +2.7, off −1.6. Our rules."] },
         { id: 'ind_first', label: '#1 in industry', tabs: ['picks'],
           oneLiner: "The highest RS score among its Finviz industry's largest stocks ($1B+, up to 40), marked on stocks in the radar's RS Top 30.",
           detail: ["RS top 10 = also among the 10 strongest of that Top 30, by the unrounded 3/6/9/12-month score that breaks ties at 99.", "Top 30 21EMA undercuts, 2018–26 (21EMA rising, within 4 ATR of the 50MA, stop ≤ 1 ATR): #1 +0.91R a trade, the rest −0.15R. With RS top 10 +1.27R; top 10 but not #1 −0.38R; #1 ranked 11–30 +0.64R.", "Not shown off the list: it didn't beat the same day's others there."] },
@@ -3652,7 +3664,9 @@
       if (!el) return;
       billboardEnsure(() => { if (state.tab === 'today') renderTodayBillboard(); });
       const open = !!el.querySelector('.billboard-failed[open]');   // Today re-renders often: keep the fold as it was
-      el.innerHTML = billboardHtml(billboardCtx());
+      const vsw = varsSwitchData();   // VARS-SWITCH: the big-company edge's state sits with the market reads
+      if (state.radarWaves === null) loadRadarWaves().then(() => { if (state.tab === 'today') renderTodayBillboard(); });
+      el.innerHTML = billboardHtml(billboardCtx()) + (vsw && vsw.state ? `<div class="today-vars-switch mb-3">${varsSwitchLineHtml(vsw)}</div>` : '');
       if (open && el.querySelector('.billboard-failed')) el.querySelector('.billboard-failed').open = true;
       _wireBillboard(el);
     }
@@ -7414,7 +7428,7 @@
         if (['industry', 'theme'].includes(p.kind)) L.kind = p.kind;
         if (['groups', 'stocks'].includes(p.mode)) L.mode = p.mode;
         if (['count', 'share', 'rising'].includes(p.sort)) L.sort = p.sort;
-        if (['rs', 'vars', 'cap', 'capup'].includes(p.by)) L.by = p.by;
+        if (['rs', 'vars', 'big', 'cap', 'capup'].includes(p.by)) L.by = p.by;
         if (LEADERS_BACKS.includes(p.back)) L.back = p.back;
         if (['list', 'heat'].includes(p.view)) L.view = p.view;
         if (p.scr && typeof p.scr === 'object') L.scr = normalizeLeaderScr(p.scr);
@@ -7607,10 +7621,12 @@
       const members = radarMemberIndex(data);
       const allNames = Object.keys(data.names || {});
       // VARS-DAYS: Stocks can be sorted by VARS days (`by`), from the same file as the rows (waves can be a night older); a radar without them keeps RS order.
-      const vd = data.vars && data.vars.items ? data.vars : null, byVars = !!vd && st.mode === 'stocks' && st.by === 'vars';
+      const vd = data.vars && data.vars.items ? data.vars : null, vsw = varsSwitchData(data);
+      const byBig = !!vd && !!vsw && !!vsw.n_big && st.mode === 'stocks' && st.by === 'big', byVars = !!vd && st.mode === 'stocks' && (st.by === 'vars' || byBig);
       const capOk = (data.name_fields || []).includes('mc'), byCap = capOk && st.mode === 'stocks' && (st.by === 'cap' || st.by === 'capup');
       let passing = allNames.map(sym => ({ sym, f: radarName(data, sym) }))
         .filter(x => x.f && leaderPass(x.f, eff)).sort((a, z) => (z.f.rs ?? -1) - (a.f.rs ?? -1) || a.sym.localeCompare(z.sym));
+      if (byBig) passing = passing.filter(x => varsBigThird(vsw, x.sym) === 3);   // VARS-SWITCH: the tested $5B+ top third only
       if (byVars) passing = varsSorted(passing, vd);
       if (byCap) passing = capSorted(passing, st.by === 'capup');
       // Finviz's caps fill in as its pages come round: say how many have none, whenever the number decides what is shown.
@@ -7632,11 +7648,12 @@
         const shown = st.showAll ? passing : passing.slice(0, LEADERS_STOCKS_MAX);
         const m40Col = mom40Available(data) && !byVars && !byCap;   // one spare column on a phone: VARS or market cap takes it while it's the sort
         const H = VARS_DAYS_HISTORY;
-        const byNow = byVars ? 'vars' : byCap ? st.by : 'rs';
+        const byNow = byBig ? 'big' : byVars ? 'vars' : byCap ? st.by : 'rs';
         const byBtn = (k, label, on = byNow === k) => `<button class="leader-by tap px-3 min-h-[40px] rounded text-xs font-medium ${on ? 'bg-slate-600 text-white' : 'text-slate-400'}" aria-pressed="${on}" data-by="${k}">${label}</button>`;
-        const byBar = vd || capOk ? `<div class="flex flex-wrap items-center gap-1 mb-1"><span class="text-[10px] text-slate-500 mr-1">Sort</span>${byBtn('rs', 'RS')}${vd ? byBtn('vars', 'VARS days') + guideInfoBtn('vars_days') : ''}${capOk ? byBtn(byNow === 'cap' ? 'capup' : 'cap', `Market cap${byCap ? (st.by === 'capup' ? ' ↑' : ' ↓') : ''}`, byCap) : ''}</div>${byVars ? `<div class="leader-vars-note text-[0.68rem] text-slate-400 leading-snug mb-1.5">Of the last ${vd.sessions} sessions, how many beat SPY in ATRs. RS 90+ stocks in the top fifth made ${_vdPct(H.x[4])} vs QQQ over the next 126 sessions, the bottom fifth ${_vdPct(H.x[0])}. For choosing which leader to hold, not when to buy.${(data.name_fields || []).includes('vd') ? ' Grey counts are stocks that result doesn\'t cover (RS under 90, under $5 or under $20M a day).' : ''}</div>` : ''}` : '';
+        const byBar = vd || capOk ? `<div class="flex flex-wrap items-center gap-1 mb-1"><span class="text-[10px] text-slate-500 mr-1">Sort</span>${byBtn('rs', 'RS')}${vd ? byBtn('vars', 'VARS days') + guideInfoBtn('vars_days') : ''}${vd && vsw && vsw.n_big ? byBtn('big', '$5B+ top third') : ''}${capOk ? byBtn(byNow === 'cap' ? 'capup' : 'cap', `Market cap${byCap ? (st.by === 'capup' ? ' ↑' : ' ↓') : ''}`, byCap) : ''}</div>${byVars ? `<div class="leader-vars-note text-[0.68rem] text-slate-400 leading-snug mb-1.5">Of the last ${vd.sessions} sessions, how many beat SPY in ATRs. RS 90+ stocks in the top fifth made ${_vdPct(H.x[4])} vs QQQ over the next 126 sessions, the bottom fifth ${_vdPct(H.x[0])}. For choosing which leader to hold, not when to buy.${(data.name_fields || []).includes('vd') ? ' Grey counts are stocks that result doesn\'t cover (RS under 90, under $5 or under $20M a day).' : ''}</div>` : ''}` : '';
+        const vsLine = vsw ? varsSwitchLineHtml(vsw, 'mb-2') + (byBig ? `<div class="leader-big-note text-[0.68rem] text-slate-400 leading-snug mb-1.5">$5B+ RS 90+ stocks in the top third by VARS days tonight (${Object.values(vsw.big).filter(v => v === 3).length} of ${vsw.n_big}), most days first. As a 12-name sleeve of 2.5% slices beside QQQ: ${VARS_SWITCH_HISTORY.sleeve.all}% a year vs QQQ ${VARS_SWITCH_HISTORY.sleeve.qqq}% (2003–26), level before 2024. A hold list, not an entry signal.</div>` : '') : '';
         body = `<div class="rounded-xl bg-slate-800 border border-slate-700 p-3">
-            ${byBar}<div class="flex text-[10px] text-slate-500 uppercase tracking-wide gap-2 pb-1 border-b border-slate-700"><span class="w-14">Stock</span><span class="w-8 text-right">RS</span><span class="w-8 text-right">/8</span><span class="w-12 text-right">Off high</span>${m40Col ? '<span class="w-9 text-right" title="Rank of close ÷ 40-day average among stocks above their 50-day, within 20% of the 52-week closing high and $15M+/day">M40</span>' : ''}${byVars ? '<span class="w-9 text-right">VARS</span>' : ''}${byCap ? '<span class="w-12 text-right">Cap</span>' : ''}<span class="flex-1">Industry · themes</span></div>
+            ${vsLine}${byBar}<div class="flex text-[10px] text-slate-500 uppercase tracking-wide gap-2 pb-1 border-b border-slate-700"><span class="w-14">Stock</span><span class="w-8 text-right">RS</span><span class="w-8 text-right">/8</span><span class="w-12 text-right">Off high</span>${m40Col ? '<span class="w-9 text-right" title="Rank of close ÷ 40-day average among stocks above their 50-day, within 20% of the 52-week closing high and $15M+/day">M40</span>' : ''}${byVars ? '<span class="w-9 text-right">VARS</span>' : ''}${byCap ? '<span class="w-12 text-right">Cap</span>' : ''}<span class="flex-1">Industry · themes</span></div>
             ${shown.map(({ sym, f }) => {
               const m = members[sym] || { industry: [], theme: [] }, vi = varsItem(vd, sym);
               const grp = [...m.industry.map(g => `<button class="leader-grp text-left [overflow-wrap:anywhere] text-sky-300" data-kind="industry" data-name="${escapeHtml(g)}">${escapeHtml(g)}</button>`),
@@ -7651,7 +7668,7 @@
                   ${m40Col ? `<span class="leader-m40 w-9 text-right text-xs ${Number.isInteger(f.m40r) && f.m40r <= MOM40_CHIP_MAX_RANK ? 'text-violet-300' : 'text-slate-500'}">${Number.isInteger(f.m40r) ? '#' + f.m40r : '—'}</span>` : ''}
                   ${byVars ? `<span class="leader-vars w-9 text-right text-xs ${vi ? 'text-slate-100' : 'text-slate-500'}">${vi ? vi.days : f.vd ?? '—'}</span>` : ''}
                   ${byCap ? `<span class="leader-mcap w-12 text-right text-xs ${typeof f.mc === 'number' ? 'text-slate-100' : 'text-slate-600'}">${capText(f.mc)}</span>` : ''}
-                  <span class="flex-1 min-w-0 text-[0.68rem] leading-snug">${vi && vi.few ? `<span class="leader-few block text-amber-300">${VARS_FEW_TEXT} · ${vi.days} of ${vd.sessions}</span>` : ''}${testedText(f)}${grp || '<span class="text-slate-600">—</span>'}</span>
+                  <span class="flex-1 min-w-0 text-[0.68rem] leading-snug">${vi && vi.few ? `<span class="leader-few block text-amber-300">${VARS_FEW_TEXT} · ${vi.days} of ${vd.sessions}</span>` : ''}${varsBigThird(vsw, sym) === 3 ? '<span class="leader-bigtop block text-sky-300">▲ $5B+ top third by VARS days</span>' : ''}${testedText(f)}${grp || '<span class="text-slate-600">—</span>'}</span>
                 </div>`;
             }).join('')}
             ${shown.length < passing.length ? `<button class="leader-more w-full text-xs text-sky-400 pt-2">Show all ${passing.length}</button>` : ''}
@@ -16920,6 +16937,7 @@
       ownmv: { g: 't', label: 'Moves on its own', src: 'stack', pick: b => Object.keys(b.names || {}).filter(s => b.names[s].l === 'own') },
       steady: { g: 'v', label: 'Steadiest fifth', src: 'vars', pick: b => Object.keys(b.items || {}).filter(s => b.items[s][2] === 5) },
       few: { g: 'v', label: 'A few big days', src: 'vars', pick: b => Object.keys(b.items || {}).filter(s => b.items[s][0] <= b.few) },
+      bigtop: { g: 'v', label: '$5B+ top third', src: 'vars_switch', pick: b => Object.keys(b.big || {}).filter(s => b.big[s] === 3) },
     };
     const SCREEN_TESTED_ROWS = { e: 'Tested lists', b: '50-day was resistance (either)', c: 'Changed in 10 sessions', t: 'Top 30 by RS', v: 'VARS days' };
     // CC-TWO-STEP (owner yes 2026-12-29): row 'b' is one bullish change seen at two stages, so picking both means either;
@@ -20302,6 +20320,25 @@
     }
     // ── VARS days (VARS-DAYS, 2026-12-28) ── radar `vars` {date, n, sessions, few, items: {ticker: [days, rank, fifth]}}: RS 90+ names only.
     function varsData() { const ok = d => d && d.vars && d.vars.items ? d.vars : null; return ok(state.radarWaves) || ok(state.radarData); }
+    // VARS-SWITCH (2026-12-29, radar schema 14) ── radar `vars_switch` {date, state, mega, p_mega, fast, p_fast, lists, big: {ticker: 3|2|1}}.
+    function varsSwitchData(data) { const ok = d => d && d.vars_switch && d.vars_switch.big ? d.vars_switch : null; return data ? ok(data) : ok(state.radarWaves) || ok(state.radarData); }
+    const VS_WORD = { on: 'On', fading: 'Fading', off: 'Off' };
+    const VS_TONE = { on: 'bg-emerald-800 text-emerald-100', fading: 'bg-amber-800 text-amber-100', off: 'bg-rose-900 text-rose-100' };
+    const _vsPct = p => typeof p === 'number' ? `${Math.round(p * 100)}${(n => n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th')(Math.round(p * 100))}` : '—';
+    const _vsPts = v => typeof v === 'number' ? `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}` : '—';
+    // One line for Leaders and the Lookup card: the state, its two reads, and what the top third did in that state.
+    function varsSwitchLineHtml(vs, cls = '') {
+      if (!vs || !vs.state) return '';
+      const H = VARS_SWITCH_HISTORY[vs.state], megaOk = vs.p_mega >= vs.mega_low, fastOk = vs.fast > vs.fast_on;
+      return `<div class="vars-switch ${cls} rounded-lg bg-slate-900/60 border border-slate-700 px-2 py-1.5 text-[0.68rem] leading-snug" data-state="${vs.state}">
+          <div class="flex items-center gap-1.5 flex-wrap"><span class="font-semibold text-slate-200">Big-company VARS edge ${guideInfoBtn('vars_switch')}</span>
+            <span class="vars-switch-state text-[0.6rem] px-1.5 py-0.5 rounded font-bold ${VS_TONE[vs.state]}">${VS_WORD[vs.state]}</span>
+            <span class="text-slate-500">${_rlDay(vs.date)} close</span></div>
+          <div class="text-slate-300 mt-0.5"><span class="${megaOk ? 'text-emerald-300' : 'text-rose-300'}">Mega-cap lead ${_vsPts(vs.mega)} pts, ${_vsPct(vs.p_mega)} of its past</span> · <span class="${fastOk ? 'text-emerald-300' : 'text-rose-300'}">fast record ${_vsPts(vs.fast)} pts${Math.abs(vs.fast) < 2 ? ', near the line' : ''}</span></div>
+          <div class="text-slate-400 mt-0.5">${vs.state === 'off' ? `When off, the $5B+ top third by VARS days trailed the bottom third by ${Math.abs(H.gap).toFixed(1)} points over 126 sessions` : `When ${vs.state}, the $5B+ top third by VARS days beat the bottom third by ${H.gap.toFixed(1)} points over 126 sessions (${H.gapNew.toFixed(1)} since 2024, ${H.gapOld.toFixed(1)} before)`}. <button class="tap underline text-sky-300" onclick="event.stopPropagation();openLab('vars-switch')">Lab →</button></div>
+        </div>`;
+    }
+    function varsBigThird(vs, ticker) { const v = vs && vs.big ? vs.big[String(ticker || '').toUpperCase().replace(/\./g, '-')] : null; return v || 0; }
     // CC-SCREEN (2026-12-29): the night's changes of character (scripts/char_read.py block(), radar schema 13). CC_HISTORY =
     // knowledge/character_change/card_numbers.json (a test checks they're equal): buying over the prior day's high within 5 sessions of the break,
     // stop at that day's low, out on a close under the 50-day. flag = the 50-day had held it down 3+ times, rest = it hadn't; hot = the same at RS 90+.
@@ -20381,6 +20418,8 @@
       }));
       if (v && v.few) add('vars', `${VARS_FEW_TEXT} (${v.days} of ${varsData().sessions})`);
       else if (v && v.fifth === 5) add('vars', `steadiest fifth of RS 90+ (${v.days} of ${varsData().sessions})`);
+      const vsw = varsSwitchData();   // VARS-SWITCH: the tested $5B+ top third, with tonight's state
+      if (varsBigThird(vsw, ticker) === 3) add('bigtop', `▲ $5B+ top third by VARS days${vsw.state ? `, edge ${vsw.state}` : ''}`);
       if (ns) add('shares', `◫ new shares ${_grPct(ns.sh)}`);
       return out;
     }
@@ -20435,6 +20474,7 @@
           <div class="text-slate-400 mt-1.5 mb-1">RS 90+ stocks by VARS days: next 126 sessions vs QQQ, and how many fell 30%+</div>
           <div class="grid grid-cols-5 gap-1">${cells}</div>
           <div class="text-slate-400 mt-1 leading-snug">Tested for which leader to hold for months. It showed no proven gain on entries, and on the RS Top 30 entries did worse with more VARS days.</div>
+          ${(vs => { const b = varsBigThird(vs, ticker); return b ? `<div class="vars-big mt-1.5 text-slate-300 leading-snug">${b === 3 ? '<b class="text-sky-300">▲ Top third</b>' : b === 1 ? '<b>Bottom third</b>' : '<b>Middle third</b>'} of tonight's ${vs.n_big} $5B+ RS 90+ stocks by VARS days.</div>${varsSwitchLineHtml(vs, 'mt-1')}` : ''; })(varsSwitchData())}
           <div class="text-[0.6rem] text-slate-500 mt-1">Backtest 2003–26, $1B+ stocks as they were; most that were bought or closed before late 2024 are missing. Past results, not a forecast. ${_rlDay(vd.date)} close. <button class="tap underline" onclick="event.stopPropagation();openLab('vars-days')">Full study → Lab</button></div>
         </div>`;
     }
