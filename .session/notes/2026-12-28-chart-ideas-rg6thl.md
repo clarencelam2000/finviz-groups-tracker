@@ -47,3 +47,6 @@ Next: owner's answer on PICKS-FROM-LISTS, MORNING-TESTED-LIVE, BREADTH200-EDGES.
 **PICKS-FROM-LISTS (selector v10, release 2026.12.29.7).** Owner: "Switch the nightly picks list yes as you recommend … move the legacy stuff to a legacy sub tab", unhooked
 from Mornings. Picks = Top 30 by RS + eight tested lists, built by `collect_picks.py --lists` right after the radar. Dry run on Dec 28: 109 of 109 stocks came back, 129 rows. Old buckets still
 collected, only Legacy → Old picks reads them. Next: PICKS-LISTS-LIVE (first real night ~18:00 ET, then the next 10:05 read).
+
+**2026-12-29, later:** BREADTH200-EDGES parked at the owner's word. New idea QUICK-TESTS written up in `planning/quick-tests.md` (counts only,
+no results). Next: his answer on the trade rule, then build. Still open: PICKS-LISTS-LIVE after ~6 pm ET, and the Dec 30 10:05 read.
