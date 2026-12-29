@@ -60,7 +60,7 @@ Movers, Momentum, Strength and vs Mkt share the Legacy tab, last in the row.
 | Themes | Inside each group: how many of its stocks are bursting, surging on volume or trending, and what share is above its averages. |
 | AI | A plain-English daily rotation briefing. |
 | Lookup | Type any ticker — see if its group is a tailwind or headwind. |
-| Picks | Daily stock picks inside leading groups, scored and ranked so the strongest setups surface first. |
+| Picks | The Top 30 by RS plus the night's tested lists, with a Focus ranking. |
 | Morning | How the open treated yesterday's picks and your watchlist, read at 10:05 and 3:30 ET. |
 | Positions | Your logged trades: stop, risk and P&L, updated each evening. Sign-in required. |
 | Lab | Backtest findings on 10 years of daily bars. Research only: past results, not advice. |

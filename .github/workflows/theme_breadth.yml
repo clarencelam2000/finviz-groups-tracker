@@ -33,8 +33,8 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
 jobs:
   breadth:
-    # On workflow_run, only after a successful picks run (a failed one means a bad data day).
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    # Also after a failed picks run: that one collects the old buckets only, and tonight's Picks list is built here.
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' || github.event.workflow_run.conclusion == 'failure'
     runs-on: ubuntu-22.04
     timeout-minutes: 45
     steps:
@@ -78,6 +78,21 @@ jobs:
         if: steps.radar.outcome == 'success'
         continue-on-error: true
         run: python scripts/edge_board.py --bars-cache "$RUNNER_TEMP/bars2y"
+      - name: Picks list (Top 30 by RS + tonight's tested lists)
+        id: picks
+        # PICKS-FROM-LISTS: names from the radar file just written, quotes from the Finviz screener by ticker -> the picks history,
+        # data/picks/picks_latest.csv and the per-stock ATRP / RMVP / trend files the app, Focus, the 10:05 read and the brief use.
+        # A blocked scrape keeps last night's list (red step, job continues); the freshness check opens an issue if it stays old.
+        if: steps.radar.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          PICKS_PAGE_DELAY: "3"
+        run: python scripts/collect_picks.py --lists
+      - name: Agent feed
+        if: steps.picks.outcome == 'success'
+        continue-on-error: true
+        run: python scripts/build_signals.py
       - name: Sales growth from SEC filings
         # GROWTH-LIST: asks data.sec.gov which listed companies filed a newer quarter and re-reads only those (a handful on
         # most evenings, up to ~400 in earnings season) -> derived data/themes/growth_facts.json. No contact email needed: only
@@ -120,7 +135,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/themes/ data/market/ data/research/
+          git add data/themes/ data/market/ data/research/ data/picks/ data/api/
           git diff --cached --quiet || git commit -m "data: industry and market breadth $(TZ=America/New_York date +%Y-%m-%d)"
           git pull --rebase
           git push

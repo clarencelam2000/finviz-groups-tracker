@@ -43,3 +43,7 @@ Next: EDGE-STRICT-STOP, then PICKS-FROM-LISTS (numbers to the owner first).
 **Ex-leaders restated, Picks buckets measured (EDGE-STRICT-STOP, PICKS-FROM-LISTS; release 2026.12.29.6):** #763 merged and live; its review found the study counted stocks without a 200-day as below it, so the
 market ladder was restated before merge (under 35% +0.72R vs +0.22R). `fl` is now `strict` (+0.25R). Picks: `knowledge/picks-buckets-2026-12.md`. Don't change the selector until the owner says so.
 Next: owner's answer on PICKS-FROM-LISTS, MORNING-TESTED-LIVE, BREADTH200-EDGES. A wait loop with `pgrep -f NAME` matches its own command line: use the background task's own notice instead.
+
+**PICKS-FROM-LISTS (selector v10, release 2026.12.29.7).** Owner: "Switch the nightly picks list yes as you recommend … move the legacy stuff to a legacy sub tab", unhooked
+from Mornings. Picks = Top 30 by RS + eight tested lists, built by `collect_picks.py --lists` right after the radar. Dry run on Dec 28: 109 of 109 stocks came back, 129 rows. Old buckets still
+collected, only Legacy → Old picks reads them. Next: PICKS-LISTS-LIVE (first real night ~18:00 ET, then the next 10:05 read).

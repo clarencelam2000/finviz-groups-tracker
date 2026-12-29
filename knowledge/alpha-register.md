@@ -54,7 +54,7 @@ and that every dated study is listed. R = a trade under the study's exits, next 
 
 | Finding | R | Beside | Study | Script | What the app has now | Task |
 |---|---|---|---|---|---|---|
-| The tested lists beat the nightly industry buckets as places to buy (one same trade, 2018–26) | against the same night's stocks: Top 30 by RS +0.17R, resisting 50-day +0.27R, 30-week +0.42R | industry buckets −0.02R | `picks-buckets-2026-12.md` | `analyze_picks_buckets.py` | Lists on Today and Tested entries; the Picks file is still built from the buckets | PICKS-FROM-LISTS |
+| The tested lists beat the nightly industry buckets as places to buy (one same trade, 2018–26) | against the same night's stocks: Top 30 by RS +0.17R, resisting 50-day +0.27R, 30-week +0.42R | industry buckets −0.02R | `picks-buckets-2026-12.md` | `analyze_picks_buckets.py` | Picks is built from these lists (a section each, with the result); also Today and Tested entries. Old buckets: Legacy → Old picks | PICKS-LISTS-LIVE |
 | Low near a gap zone without testing it | −0.01R | +0.54R | `gap-zones-study-2026-12.md` | `analyze_gap_zones.py` | The ▭ chip, no result | GAP-NEAR-CARD |
 | Follow-through day only, no uptrend | −0.27R | +0.54R | `buried-findings-2026-12.md` | `check_buried_findings.py` | An amber line, no result | BILLBOARD-FTD-ONLY |
 | Also top 20 by close ÷ 40-day average | +1.18R | +0.26R | `stockbee-momentum-rank-2026-12.md` | `analyze_momentum_rank.py` | The M40 chip, no result | M40-RESULT |

@@ -40,11 +40,10 @@ def test_drawer_describes_the_screener_filters_actually_sent():
 
 
 def test_drawer_describes_the_list_filter_actually_applied():
-    # The copy says: above 50-day OR above 200-day OR 20-day above 50-day.
-    assert "const passes = (!isNaN(sma50) && sma50 > 0)" in HTML
-    assert "(!isNaN(sma200) && sma200 > 0)" in HTML
-    assert "(!isNaN(sma50) && !isNaN(sma20) && sma50 > sma20)" in HTML
-    assert "price above 50d or 200d MA, or 20d above 50d" in HTML
+    # PICKS-FROM-LISTS: the list shows every Picks name in the group, whatever its size or trend.
+    assert "if (!passesPicksAllFilter(r)) continue;" in HTML
+    assert "Top 30 by RS + tonight's tested lists" in HTML
+    assert "the Top 30 by RS and every tested list, any size" in HTML
 
 
 def test_market_cap_in_copy_comes_from_the_constant():

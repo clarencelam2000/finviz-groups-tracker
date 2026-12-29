@@ -915,12 +915,11 @@ def rested_legs(names: dict[str, list], fields: list[str], bars: dict[str, pd.Da
 # RECLAIM-CARD (2026-12-23, owner yes; study knowledge/reclaim-study-2026-12.md): stocks that slipped off the Top RS
 # list and close back above a short average. The list ranks the radar's stocks as Picks' Top RS bucket does (same pre-filter
 # as mom_ranks, RS rating, ties by $ volume) but WITHOUT the $2B floor and Finviz filters Picks adds, so 7-11 of 30 names
-# differ a night; main() drops names that are in tonight's Picks Top RS (drop_picks). Definitions are the study's (scripts/analyze_entries_exits.py --app-list), so
+# differ a night. Definitions are the study's (scripts/analyze_entries_exits.py --app-list), so
 # changing one means rerunning it.
 #   RC_LIST_N        = picks_config.TOP_RS_SLOTS: the list a stock must have been on
 #   RC_LIST_SESSIONS   on that list on any of this many evenings before the reclaim, and not on the last one
 #   RC_MAX_UNDER       closes under the average before it: 1 to this (11-20 under the 9EMA did worse than the baseline; under the 21EMA they didn't, on 866 trades)
-PICKS_LATEST_CSV = THEMES_DIR.parent / "picks" / "picks_latest.csv"
 RC_LIST_N = 30
 RC_LIST_SESSIONS = 25
 RC_MAX_UNDER = 10
@@ -1131,14 +1130,6 @@ def stack(C: pd.DataFrame, H: pd.DataFrame, L: pd.DataFrame, flags: dict, indust
                      "last_on": None if end is None else {"start": day(begin), "end": day(end)}},
             "rules": {"list_n": RC_LIST_N, "top": RC_FIRST_TOP, "with": RC_WITH_CORR, "own": RC_OWN_CORR, "sessions": RC_OWN_SESSIONS,
                       "share": RC_SIGN_SHARE, "ext_max_atr": RL_EXT_MAX_ATR}}
-
-
-def drop_picks(block: dict | None, picks: pd.DataFrame) -> dict | None:
-    """PURE. `reclaims` without the stocks in the Picks Top RS bucket of the same date: they haven't slipped off the list the owner sees."""
-    if not block or picks.empty:
-        return block
-    on = {yahoo_symbol(t) for t in picks[(picks["date"] == block["date"]) & (picks["list_category"] == "top_rs")]["ticker"]}
-    return {**block, **{k: {t: v for t, v in block[k].items() if t not in on} for k in ("items", "watch")}}
 
 
 def rested_signal_rows(rested: dict | None, existing: set, logged_at: str | None) -> list[list]:
@@ -1556,11 +1547,6 @@ def main(argv=None) -> int:
     if not payload["dates"]:
         print("::error::theme_radar: no session left after dropping thin ones; keeping the old radar files")
         return 1
-    try:
-        if payload.get("reclaims"):
-            payload["reclaims"] = drop_picks(payload["reclaims"], pd.read_csv(PICKS_LATEST_CSV, usecols=["date", "list_category", "ticker"], dtype=str))
-    except (OSError, ValueError) as e:
-        print(f"::warning::theme_radar: Picks list not read, reclaim list kept whole: {e!r}")
     latest = payload["dates"][-1] if payload["dates"] else "-"
     for btype, bs in payload["baskets"].items():
         hot = sorted(((v["burst"][-1], k) for k, v in bs.items()), reverse=True)[:5]

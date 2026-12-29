@@ -1,4 +1,6 @@
 name: Daily Picks Scrape
+# PICKS-FROM-LISTS (2026-12-29): this run collects the OLD industry buckets only (history + picks_legacy_latest.csv, Legacy tab).
+# The Picks list itself is built after the radar: theme_breadth.yml, step "Picks list".
 # Stage-2 stock-picks scraper (Phase 2 of planning/stock-picks-from-leading-groups.md).
 # Selects leading groups from data/industries/deltas.csv and logs individual stock
 # rows into data/picks/history/picks_YYYY-MM.csv (monthly, PICKS-CSV-SIZE #455). Runs on Azure IPs (GitHub Actions) — Cloudflare
