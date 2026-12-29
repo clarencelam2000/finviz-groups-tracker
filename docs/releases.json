@@ -1,18 +1,29 @@
 {
-  "current": "2026.12.28.5",
+  "current": "2026.12.28.6",
   "releases": [
     {
-      "version": "2026.12.28.5",
+      "version": "2026.12.28.6",
       "date": "2026-12-28",
-      "title": "Charts: ranges in ATRs, VWAPs while you measure",
+      "title": "Charts: VWAP finder, and ranges in ATRs",
       "tag": "feature",
       "tab": "lookup",
-      "why": "See how big a candle or an opening range is for that stock, and who is up or down since a turn.",
-      "go": "#lookup/NVDA",
+      "why": "See which average prices the stock keeps turning at, and how big a move is for it.",
+      "go": "#lookup/IONQ",
       "notes": [
+        "Charts: ⚓ Find VWAPs offers lines from the main base high, its low, and the days price turned at most; + keeps one",
+        "Charts: tap a found VWAP to see each visit on the chart: a dot held, a ring broke",
+        "Charts: a VWAP kept from more than a year ago is now drawn, from up to 5 years of prices",
         "Charts: slide to any candle to read its high to low in ATRs, beside H and L (weekly ATRs on W)",
         "Charts: on 1D the opening range box shows its width in ATRs, and how far price is above it, below it or from each edge",
         "Charts: Measure draws the average price paid since the stretch's high day and low day; + keeps one, ⚓ hides both"
+      ],
+      "shots": [
+        {
+          "src": "whatsnew/2026-12-28-vwap-finder.webp",
+          "w": 680,
+          "h": 1280,
+          "cap": "IONQ: the VWAP from its base high, each visit marked"
+        }
       ]
     },
     {

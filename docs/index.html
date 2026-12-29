@@ -1889,6 +1889,9 @@
         { id: 'avwap', label: 'Anchored VWAP (⚓)', tabs: ['lookup', 'picks'],
           oneLiner: "The average price paid for the stock since a day you pick, such as earnings, a gap or a low. Close above it = the average buyer since then is up; below it = down.",
           detail: ["On any chart: tap a day, tap Measure, then ⚓ VWAP. The line stays on that stock, on every range, until you tap its ✕. Up to 3 per stock.", "While you Measure, dashed lines start at the stretch's high and low days; + keeps one.", "Worked out from daily bars: each day counts at (high + low + close) ÷ 3, weighted by its volume. A platform that uses minute bars can differ a little, most on the anchor day."] },
+        { id: 'avwap_find', label: 'Find VWAPs (⚓)', tabs: ['lookup', 'picks'],
+          oneLiner: "Anchored VWAPs from the stock's main base high, that base's low, and the swing days whose line price turned at most often. Tap one to see each visit; + keeps it.",
+          detail: ["Base high = the highest high of the last 504 sessions with no close over it for 40+ sessions, else the last one closed over. Base low = the low after it.", "Visit = within 0.25 ATR of the line. Held = then closed 1 ATR away on the same side. Broke = 3 closes in a row past it, or one 1 ATR past.", "Counts are the past only, picked from many lines; not tested as a sign of what the next visit does."] },
         { id: 'ma_tag', label: 'MA tag / U&R', tabs: ['lookup', 'picks'],
           oneLiner: "Small triangle = a day that reached the 21EMA (blue) or 50MA (amber), even trading under it, and closed above. Big = the same after 1+ closes below (undercut and rally).",
           detail: ["Tag: low no more than 0.25 ATR above the MA (it may dip under), close above it. Faint = touched from above, solid = traded under. Your Oct 5 spec without its low-at-or-above-the-MA rule.", "U&R: depth = deepest low under the MA over those days and the reclaim day, in ATR; stop = that low − 0.1 ATR. A gap back above that never reaches the zone doesn't count. Tap a day to read it."] },
@@ -12363,6 +12366,7 @@
       (m.rsDiv || []).forEach(w => { w.on = w.kind === 'old' && _pcPair[pcToolKey(chartId)] === pcPairKey(m, w); });
       const pairLv = chartId && m.rs && !m5 ? pcPairLevels(m) : [];
       pcAvwapSet(m, chartId, opts.symbol);
+      const avf = pcAvfSet(m, chartId, opts);
       const rs = chartId && m.rs && !m5 ? m.rs : null, rsNh = rs ? m.rsNh : null, rsLead = rs ? m.rsLead : null;
       // RESTED-LEG: a live setup on this symbol adds its leg / rest boxes and, unless the caller
       // passed its own levels (a position's entry and stop), the trigger / exit lines.
@@ -12561,9 +12565,9 @@
           <div class="pc-plot relative mt-1 select-none" style="touch-action:pan-y;padding-right:${PC_GUTTER_REM}rem" data-chart="${escapeHtml(chartId)}">
             <div class="relative">
               <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="pc-svg w-full block" style="height:var(--pc-h,${plotPx}px)" aria-label="${m.hr ? '1-hour' : m.d5 ? '15-minute' : m5 ? '5-minute' : wk ? 'Weekly' : 'Daily'} price chart">
-                ${m5 ? pcDaySvg(m, bars, y, line) : ''}${since && ovp.since && since.k > m.from && since.k < m.to ? `<rect class="pc-since text-slate-200" x="${(since.k - m.from) * 10}" y="0" width="${(m.n - since.k + m.from) * 10}" height="${H}" fill="currentColor" fill-opacity="0.07"/>` : ''}${rlSvg}${gapSvg}${line(m.sma200, 'text-violet-400/80')}${line(m.sma50, 'text-amber-400/80')}${line(m.ema21, 'text-sky-400/80')}${ovp.ema9 ? line(m.ema9, 'pc-ema9 text-pink-400/80') : ''}${m.av.map(a => line(a.arr, `pc-av ${a.cls}`)).join('')}<g class="pc-mav"></g>${lvLines}${pivSvg}${candles}${stSvg}${pairLv.map(l => `<line class="pc-pair-lv ${l.cls}" data-side="${l.side}" x1="${l.i * 10 + 5}" x2="${l.end === null ? W : l.end * 10 + 5}" y1="${y(l.p)}" y2="${y(l.p)}" stroke="currentColor" stroke-opacity="0.7" stroke-width="1" stroke-dasharray="1 3" vector-effect="non-scaling-stroke"/>`).join('')}${rs ? (m.rsDiv || []).map(w => pcDivLine(w, w.sa, w.sb, m.c, y)).join('') : ''}${PC_SWING_LINE('p')}
+                ${m5 ? pcDaySvg(m, bars, y, line) : ''}${since && ovp.since && since.k > m.from && since.k < m.to ? `<rect class="pc-since text-slate-200" x="${(since.k - m.from) * 10}" y="0" width="${(m.n - since.k + m.from) * 10}" height="${H}" fill="currentColor" fill-opacity="0.07"/>` : ''}${rlSvg}${gapSvg}${line(m.sma200, 'text-violet-400/80')}${line(m.sma50, 'text-amber-400/80')}${line(m.ema21, 'text-sky-400/80')}${ovp.ema9 ? line(m.ema9, 'pc-ema9 text-pink-400/80') : ''}${m.av.map(a => line(a.arr, `pc-av ${a.cls}`)).join('')}${pcAvfSvg(avf, m, line)}<g class="pc-mav"></g>${lvLines}${pivSvg}${candles}${stSvg}${pairLv.map(l => `<line class="pc-pair-lv ${l.cls}" data-side="${l.side}" x1="${l.i * 10 + 5}" x2="${l.end === null ? W : l.end * 10 + 5}" y1="${y(l.p)}" y2="${y(l.p)}" stroke="currentColor" stroke-opacity="0.7" stroke-width="1" stroke-dasharray="1 3" vector-effect="non-scaling-stroke"/>`).join('')}${rs ? (m.rsDiv || []).map(w => pcDivLine(w, w.sa, w.sb, m.c, y)).join('') : ''}${PC_SWING_LINE('p')}
               </svg>
-<div class="pc-fib absolute inset-0 pointer-events-none"></div>${axisLeft}${lvTags}${pairTags}${rlTags}${pivTags}${m5 ? pcOrTagHtml(m, y, plotPx) : ''}${tagMarks}${extDots}${pcWatchMarkHtml(m, y)}${pcEarnMarkHtml(m)}${pcStoryLayerHtml(m, m.story, y, lo, hi, !rulerSt)}${rulerSt ? pcRulerLayerHtml(rulerSt, lo, hi) : ''}
+<div class="pc-fib absolute inset-0 pointer-events-none"></div>${axisLeft}${lvTags}${pairTags}${rlTags}${pivTags}${m5 ? pcOrTagHtml(m, y, plotPx) : ''}${tagMarks}${pcAvfDotsHtml(avf, m, y)}${extDots}${pcWatchMarkHtml(m, y)}${pcEarnMarkHtml(m)}${pcStoryLayerHtml(m, m.story, y, lo, hi, !rulerSt)}${rulerSt ? pcRulerLayerHtml(rulerSt, lo, hi) : ''}
               ${gutterTags}<span class="pc-cur-price hidden absolute text-[0.55rem] leading-[0.75rem] px-0.5 rounded-sm pointer-events-none tabular-nums bg-slate-600 text-white z-10" data-lo="${lo}" data-span="${span}" data-pad="${pad}" data-h="${H}" style="right:-${PC_GUTTER_REM}rem"></span>
             </div>
             <svg viewBox="0 0 ${W} 20" preserveAspectRatio="none" class="w-full h-5 block" aria-hidden="true">${vols}</svg>
@@ -12586,12 +12590,13 @@
             ${tog('ext', ovp.ext, 'text-yellow-300', '● ' + EXT50_DOT_ATR + '+ ATR', 'ext50_dot', !m.ext50.some(e => e !== null && e >= EXT50_DOT_ATR))}`}
             ${(!wk && !m5) || htf || wEntry || earn || has(m.ema9) ? `<button type="button" class="pc-lines rounded border px-1 border-slate-500 bg-slate-800/70 text-slate-200" aria-expanded="${ovp.open}" title="${ovp.open ? 'Hide the line switches' : 'Turn lines on or off'}" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'open')">☰ Lines ${ovp.open ? '▴' : '▾'}</button>` : ''}
             ${pcAvwapLegendHtml(chartId, m)}
+            ${opts.symbol && !opts.lab ? `<button type="button" class="pc-avf-btn tap touch-manipulation rounded border px-1 ${avf ? 'bg-slate-600 border-slate-400 text-white' : 'border-slate-500 bg-slate-800/70 text-slate-200'}" aria-expanded="${!!avf}" title="Find the anchored VWAPs price reacted to" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__pcAvfOpen(this.dataset.chart)">⚓ Find VWAPs ${avf ? '▴' : '▾'}</button>` : ''}
             ${rs ? ovToggle(chartId, 'rsTall', ovp.rsTall, 'text-teal-300', '▤ Tall RS') : ''}${m5 ? '' : ovToggle(chartId, 'rsi', ovp.rsi, 'text-fuchsia-300', `▤ RSI`) + ovToggle(chartId, 'macd', ovp.macd, 'text-sky-300', `▤ MACD`)}
             ${pcVolLegendHtml(m)}
             <button type="button" class="pc-img-btn tap rounded border px-1 border-slate-500 bg-slate-800/70 text-slate-200" title="Save or share this chart as a picture" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__pcImage(this.dataset.chart)">⇩ Image</button>
             <span class="ml-auto">${wkNote ? `<span class="pc-week-note text-amber-300">${wkNote}</span> · ` : ''}${m.d5 ? `${m.days.length} sessions, ${m.hr ? '1-hour' : '15-min'} bars, ET` : m5 ? `${_setupFmtD(bars.day)}, 5-min bars, ET` : `${m.n} ${wk ? 'weeks' : 'sessions'}`}${m.chg === null ? '' : ` · <span class="${perfColor(m.chg)}">${m.chg > 0 ? '+' : ''}${m.chg.toFixed(1)}%</span>`} <span class="pc-hint">· slide to read ${pcUnitDay(m)}s${_pcRuler[toolKey] || _pcArm[toolKey] ? '' : ` · double-tap: ${pcDoubleTapKey(chartId)}`}</span></span>
           </div>
-          ${ec && ovp.edge ? pcEdgeHtml(ec) : ''}
+          ${pcAvfHtml(chartId, avf, m)}${ec && ovp.edge ? pcEdgeHtml(ec) : ''}
         </div>`;
     }
 
@@ -12897,7 +12902,9 @@
     // The anchors on this chart: m.av = [{ d, cls, arr: value per bar, far: anchored before the bars }]. A week shows its last
     // day's value; 1D / 5D show each day's (today's through now).
     function pcAvwapSet(m, chartId, symbol) {
-      const daily = _priceCharts[chartId];
+      let daily = _priceCharts[chartId];
+      // A line kept from the finder can start before the chart's year: the older prices load once for it.
+      if (daily && !_pcReplay && !(_priceChartOpts[chartId] || {}).lab && pcAvwapDays(symbol).some(d => d < daily.d[0])) daily = pcDeepBench(symbol, daily);
       m.av = !symbol || !daily ? [] : pcAvwapDays(symbol).map((d, i) => {
         const x = avwapSeries(daily, d), arr = avwapOnBars(x, m.d);
         return { d, cls: PC_AVWAP_CLS[i % PC_AVWAP_CLS.length], arr, far: !x };
@@ -12964,6 +12971,142 @@
       const on = chartOverlayPrefs().mav;
       return `<div class="pc-mav-row flex items-center gap-1 mt-1.5 min-h-[36px]" onclick="event.stopPropagation()"><button type="button" class="pc-mav-tog tap touch-manipulation px-2 min-h-[32px] rounded-lg border text-[0.7rem] ${on ? 'bg-amber-500/15 text-amber-200 border-amber-500/60' : 'bg-slate-800 text-slate-400 border-slate-600 line-through'}" aria-pressed="${on}" aria-label="VWAPs from the measured high and low" title="VWAPs from the measured high and low" data-chart="${escapeHtml(chartId)}" onclick="__chartOverlay(this.dataset.chart,'mav')">⚓</button><span class="pc-mav-ends flex items-center gap-1"></span></div>`;
     }
+    // AVWAP-FINDER (owner idea, 2026-12-28): ⚓ Find VWAPs tries every swing high and low as an anchor and offers the
+    // stretch's base high, that base's low, and the lines price reacted to most. No claim that they hold next time.
+    // PC_AVF_BARS — sessions of anchors tried. PC_AVF_SWING — bars each side a swing must beat. PC_AVF_BASE — sessions a
+    // high must go without a close above it to be a base high. PC_AVF_TAG — a visit starts this close (ATR), like the MA
+    // tags. PC_AVF_AWAY — it held once price closes this far (ATR) back on its side. PC_AVF_FORGIVE — closes in a row past
+    // the line it may take first. PC_AVF_REACH — a "most held" line must be this near price (ATR). PC_AVF_MIN_HELD — and
+    // have held this often. PC_AVF_MAX — lines offered. PC_AVF_CLS — their colours.
+    const PC_AVF_BARS = 504;
+    const PC_AVF_SWING = 5;
+    const PC_AVF_BASE = 40;
+    const PC_AVF_TAG = 0.25;
+    const PC_AVF_AWAY = 1;
+    const PC_AVF_FORGIVE = 2;
+    const PC_AVF_REACH = 6;
+    const PC_AVF_MIN_HELD = 3;
+    const PC_AVF_MAX = 4;
+    const PC_AVF_CLS = ['text-rose-300', 'text-teal-300', 'text-yellow-200', 'text-cyan-300'];
+    // pure: every visit of price to a line, from bar `from` on: { i, side: 1 came from above | -1 from below, held }.
+    // A visit starts within PC_AVF_TAG ATR; it held when price closes PC_AVF_AWAY ATR off on the side it came from, and
+    // broke after more than PC_AVF_FORGIVE closes in a row past the line, or one PC_AVF_AWAY ATR past it.
+    function avwapVisits(b, atr, line, from) {
+      const out = [];
+      let side = 0, at = -1, past = 0;
+      for (let i = from; i < b.c.length; i++) {
+        const a = atr[i], v = line[i];
+        if (!(a > 0) || !(v > 0)) continue;
+        const off = (b.c[i] - v) / a;
+        if (at < 0) {
+          if (!side) { if (Math.abs(off) >= 0.5) side = Math.sign(off); continue; }
+          if ((side > 0 ? b.l[i] - v : v - b.h[i]) / a > PC_AVF_TAG) continue;
+          at = i; past = 0;
+        }
+        past = off * side < 0 ? past + 1 : 0;
+        if (off * side >= PC_AVF_AWAY) { out.push({ i: at, side, held: true }); at = -1; }
+        else if (past > PC_AVF_FORGIVE || off * side <= -PC_AVF_AWAY) { out.push({ i: at, side, held: false }); at = -1; side = -side; }
+      }
+      return out;
+    }
+    // pure: swing highs and lows of the last PC_AVF_BARS sessions; a high's `end` = the first close over it (null: none yet).
+    function avwapSwings(b) {
+      const n = b.c.length, out = [];
+      for (let i = Math.max(1, n - PC_AVF_BARS); i < n - PC_AVF_SWING; i++) {
+        const a = Math.max(0, i - PC_AVF_SWING), z = i + PC_AVF_SWING + 1;
+        if (b.h[i] >= Math.max(...b.h.slice(a, z))) {
+          let k = i + 1;
+          while (k < n && b.c[k] <= b.h[i]) k++;
+          out.push({ i, kind: 'high', end: k < n ? k : null });
+        }
+        if (b.l[i] <= Math.min(...b.l.slice(a, z))) out.push({ i, kind: 'low' });
+      }
+      return out;
+    }
+    // pure: the base high: the highest one still standing after PC_AVF_BASE sessions, else the one closed over last.
+    function avwapBaseHigh(b, swings) {
+      const n = b.c.length, hs = swings.filter(s => s.kind === 'high' && (s.end === null ? n - 1 : s.end) - s.i >= PC_AVF_BASE);
+      const up = hs.filter(s => s.end === null), by = (list, f) => list.reduce((x, s) => (x === null || f(s) > f(x) ? s : x), null);
+      return by(up, s => b.h[s.i]) || by(hs, s => s.end);
+    }
+    // pure: the lines worth a look on these daily bars, newest facts included: [{ slot, kind, d, end, line, now, dist,
+    // visits, held, broke }]. dist = how far the last close is over the line, in ATRs.
+    function avwapFind(b) {
+      const n = b.c.length, hlc = _barsHLC(b), atr = _wilderAtrSeries(hlc.h, hlc.l, b.c), a1 = atr[n - 1];
+      if (n < 60 || !(a1 > 0)) return [];
+      const read = (s, slot) => {
+        const x = avwapSeries(b, b.d[s.i]);
+        if (!x) return null;
+        const line = b.d.map(d => x[d] ?? null), visits = avwapVisits(b, atr, line, s.i + 3), held = visits.filter(v => v.held);
+        return { slot, kind: s.kind, d: b.d[s.i], end: s.end == null ? null : b.d[s.end], stood: s.kind === 'high' ? (s.end === null ? n - 1 : s.end) - s.i : null, line, now: line[n - 1], dist: (b.c[n - 1] - line[n - 1]) / a1,
+          visits, held: held.length, broke: visits.length - held.length, both: held.some(v => v.side > 0) && held.some(v => v.side < 0) };
+      };
+      const swings = avwapSwings(b), top = avwapBaseHigh(b, swings), out = [];
+      if (top) {
+        out.push(read(top, 'high'));
+        let k = top.i + 1;
+        for (let j = k; j <= (top.end === null ? n - 1 : top.end); j++) if (b.l[j] < b.l[k]) k = j;
+        if (n - 1 - k >= PC_AVF_SWING) out.push(read({ i: k, kind: 'low' }, 'low'));
+      }
+      const got = out.filter(Boolean), score = x => x.held - x.broke + (x.both ? 1 : 0);
+      const rest = swings.map(s => read(s, 'held')).filter(x => x && x.held >= PC_AVF_MIN_HELD && x.held > x.broke && Math.abs(x.dist) <= PC_AVF_REACH);
+      rest.sort((x, y) => score(y) - score(x) || y.held - x.held);
+      for (const x of rest) {
+        if (got.length >= PC_AVF_MAX) break;
+        if (!got.some(g => g.d === x.d || Math.abs(g.now - x.now) < 0.5 * a1)) got.push(x);
+      }
+      return got;
+    }
+    // Open per chart, in memory: tool key → { sel: the anchor day picked }.
+    const _pcAvf = {};
+    const _pcAvfMemo = new WeakMap();
+    window.__pcAvfOpen = function (chartId) {
+      const k = pcToolKey(chartId);
+      if (_pcAvf[k]) delete _pcAvf[k]; else _pcAvf[k] = { sel: null };
+      rerenderPriceCharts();
+    };
+    window.__pcAvfPick = function (chartId, d) {
+      const s = _pcAvf[pcToolKey(chartId)];
+      if (s) s.sel = d;
+      rerenderPriceCharts();
+    };
+    // What the finder shows on this chart: null when closed. Replay: only the bars up to its day.
+    function pcAvfSet(m, chartId, opts) {
+      const s = _pcAvf[pcToolKey(chartId)];
+      if (!s || !opts.symbol || opts.lab) return null;
+      const live = _priceCharts[chartId], b = opts.replay ? live : pcDeepBench(opts.symbol, live);
+      if (!opts.replay && (_deepCache[opts.symbol] || {}).status === 'loading') return { loading: true, items: [] };
+      if (!_pcAvfMemo.has(b)) _pcAvfMemo.set(b, avwapFind(b));
+      const items = _pcAvfMemo.get(b).map((x, j) => ({ ...x, cls: PC_AVF_CLS[j], arr: avwapOnBars(Object.fromEntries(b.d.map((d, q) => [d, x.line[q]]).filter(e => e[1] !== null)), m.d), days: x.visits.map(v => ({ ...v, d: b.d[v.i] })) }));
+      const sel = items.some(x => x.d === s.sel) ? s.sel : (items[0] || {}).d;
+      return { items, sel, from: b.d[0], price: b.c[b.c.length - 1] };
+    }
+    function pcAvfSvg(f, m, line) {
+      if (!f) return '';
+      const kept = (m.av || []).map(a => a.d);
+      return f.items.filter(x => !kept.includes(x.d)).map(x => `<g class="pc-avf-line" data-d="${x.d}" stroke-dasharray="${x.d === f.sel ? '7 3' : '2 4'}" opacity="${x.d === f.sel ? 1 : 0.6}">${line(x.arr, x.cls)}</g>`).join('');
+    }
+    // The picked line's visits on the chart: a full dot = held, a ring = broke. Not on intraday candles.
+    function pcAvfDotsHtml(f, m, y) {
+      const x = f && !m.m5 ? f.items.find(q => q.d === f.sel) : null;
+      return !x ? '' : x.days.map(v => {
+        const i = pcDayIx(m, v.d), t = i < 0 || !(x.arr[i] > 0) ? -1 : +y(x.arr[i]);
+        return t < 0 || t > 100 ? '' : `<span class="pc-avf-dot absolute rounded-full border-2 border-current pointer-events-none ${x.cls} ${v.held ? 'bg-current' : 'bg-slate-900'}" data-held="${v.held}" style="width:7px;height:7px;left:calc(${((i + 0.5) / m.n * 100).toFixed(2)}% - 3.5px);top:calc(${t.toFixed(1)}% - 3.5px)"></span>`;
+      }).join('');
+    }
+    function pcAvfHtml(chartId, f, m) {
+      if (!f) return '';
+      const id = escapeHtml(chartId), kept = (m.av || []).map(a => a.d);
+      const name = x => x.slot === 'high' ? 'Base high' : x.slot === 'low' ? 'Base low' : `Most held, from the ${x.kind}`;
+      const why = x => x.slot === 'high' ? (x.end ? `closed over ${pcAvwapDay(x.end)}, after ${x.stood} sessions` : `no close over it in ${x.stood} sessions`) : '';
+      const rows = f.items.map(x => {
+        const on = x.d === f.sel, k = kept.includes(x.d);
+        return `<div class="pc-avf-row flex items-stretch gap-1.5"><button type="button" class="pc-avf-pick touch-manipulation flex-1 min-w-0 min-h-[40px] text-left px-2 py-1 rounded-lg border leading-snug ${on ? 'bg-slate-700 border-slate-400' : 'bg-slate-800 border-slate-700'}" aria-pressed="${on}" data-chart="${id}" data-d="${escapeHtml(x.d)}" onclick="__pcAvfPick(this.dataset.chart,this.dataset.d)"><span class="font-semibold ${x.cls}">${name(x)} ${pcAvwapDay(x.d)}</span> <span class="text-slate-200 tabular-nums">$${x.now.toFixed(2)}</span> <span class="text-slate-400 tabular-nums">· ${Math.abs(x.dist).toFixed(1)} ATR ${x.dist >= 0 ? 'under' : 'over'} price · held ${x.held}, broke ${x.broke}${x.both ? ' · both support and resistance' : ''}${why(x) ? ` · ${why(x)}` : ''}</span></button>
+            <button type="button" class="pc-avf-keep touch-manipulation shrink-0 w-11 min-h-[40px] rounded-lg border text-base ${k ? 'bg-slate-600 border-slate-400 text-white' : 'bg-slate-800 border-slate-600 text-slate-200'}" aria-pressed="${k}" aria-label="${k ? 'Remove' : 'Keep'} the VWAP from ${pcAvwapDay(x.d)}" data-chart="${id}" data-d="${escapeHtml(x.d)}" onclick="__pcAvwap(this.dataset.chart,this.dataset.d)">${k ? '✓' : '+'}</button></div>`;
+      }).join('');
+      const note = f.loading ? 'Loading older prices…' : !rows ? 'No base high and no line that held 3 times yet.' : `${m.m5 ? '' : 'Dot = held, ring = broke. '}+ keeps a line. Prices from ${pcAvwapDay(f.from)}.`;
+      return `<div class="pc-avf mt-1.5 pt-1.5 border-t border-slate-700/60 text-[0.68rem] space-y-1.5" onclick="event.stopPropagation()">${rows}<div class="text-slate-500">${note} ${guideInfoBtn('avwap_find')}</div></div>`;
+    }
     function pcAvwapDay(d) { return `${_setupFmtD(d)}${d.slice(0, 4) === etClock().date.slice(0, 4) ? '' : `/${d.slice(2, 4)}`}`; }
     function pcAvwapReadHtml(m, i) {
       return (m.av || []).filter(a => a.arr[i] > 0).map(a => ` <span class="pc-av-read ${a.cls}">· ⚓${pcAvwapDay(a.d)} VWAP ${a.arr[i].toFixed(2)} (${pcSigned((m.c[i] / a.arr[i] - 1) * 100, 1)}%)</span>`).join('');
@@ -12985,7 +13128,7 @@
       const src = document.getElementById(chartId), o = _priceChartOpts[chartId] || {}, m = pcModel(chartId);
       if (!src || !m) return null;
       const card = document.createElement('div'), c = src.cloneNode(true), last = m.d[m.n - 1].slice(0, 10);
-      c.querySelectorAll('.pc-pairs > .flex, .pc-tools, .pc-mav-row, .pc-lines, .pc-img-btn, .pc-hint, .guide-info, .pc-head > .float-right, [aria-pressed="false"]').forEach(x => x.remove());
+      c.querySelectorAll('.pc-pairs > .flex, .pc-tools, .pc-mav-row, .pc-avf-btn, .pc-avf-keep, .pc-lines, .pc-img-btn, .pc-hint, .guide-info, .pc-head > .float-right, [aria-pressed="false"]').forEach(x => x.remove());
       [c, ...c.querySelectorAll('[id]')].forEach(x => x.removeAttribute('id'));
       c.querySelectorAll('.pc-mav-line').forEach(x => x.remove());   // their labels are the buttons
       c.querySelectorAll('.pc-av-x').forEach(x => { x.textContent = x.textContent.replace(' ✕', ''); });

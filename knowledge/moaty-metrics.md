@@ -923,8 +923,16 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 - **Formula:** from the anchor day on, Σ((high + low + close) ÷ 3 × volume) ÷ Σ volume, on daily bars
   (`avwapSeries` in `docs/index.html`). A week shows its last day's value; 1D / 5D / 1H each day's.
 - **Limits:** daily bars, so the anchor day counts whole; a minute-bar VWAP differs a little. Kept on the device, up to 3 per stock.
-  An anchor older than the chart's year of daily bars can't be drawn and says so.
+  An anchor older than the chart's year of daily bars loads the older prices once (up to 5 years).
 - **User one-liner:** "The average price paid for the stock since a day you pick, such as earnings, a gap or a low. Close above it = the average buyer since then is up; below it = down."
+
+## Find VWAPs on the price chart (AVWAP-FINDER, 2026-12-28)
+- **Formula:** every swing high and low (5 bars each side) of the last 504 sessions is tried as an anchor (`avwapFind` in
+  `docs/index.html`). Offered: the base high (highest high with no close over it for 40+ sessions, else the last one closed over), the
+  lowest day after it, then up to 2 lines by held − broke (+1 if both support and resistance) that held 3+ times, more than they broke,
+  within 6 ATR of price and 0.5 ATR apart. A visit = within 0.25 ATR; held = a close 1 ATR back; broke = 3 closes in a row past, or one 1 ATR past.
+- **Limits:** picked from about 60 lines a stock, so some look good by luck. Not tested as a prediction.
+- **User one-liner:** "Anchored VWAPs from the stock's main base high, that base's low, and the swing days whose line price turned at most often. Tap one to see each visit; + keeps it."
 
 ## Gap zones on the price chart + Picks gap chip (DRENDEL-GAPS, 2026-12-18; DRENDEL-SPEC rewrite)
 - **Source:** the owner's spec distilled from Nick Drendel's own teaching ("Mastering Unfilled Gaps")
