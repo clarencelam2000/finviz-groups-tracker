@@ -113,5 +113,22 @@ def test_row_marks_and_switch_on_the_chart():
         tap(".pc-lines")
         tap(".pc-ov-cc")
         assert loc(".pc-cc").count() == 0 and loc(".pc-cc-mark").count() == 0
-        assert _ev(page, "charReads({ ..._priceCharts['pc-setup'], tf: 'w' })") == []
+        assert _ev(page, "charReads({ ..._priceCharts['pc-setup'], tf: '5' })") == []             # not on 5-minute bars
+    _run(check, _lookup_any)
+
+
+@pytest.mark.functional
+def test_weekly_reads_its_own_averages_in_weeks():
+    def check(page, _):
+        _open(page)
+        # 60 flat weeks at 100, three rallies into the averages that fail, a break, a retest that holds; the last week isn't over
+        c = [100 + (i % 2) * 0.5 for i in range(60)] + [97, 96, 99.2, 96.5, 98.8, 96, 98.4, 95.5, 99, 101, 102, 103, 104, 103, 100.4, 103, 105]
+        got = _ev(page, f"""(c => {{ const d0 = Date.UTC(2025, 0, 10), b = {{ tf: 'w', c, o: c, h: c.map(x => x + .3), l: c.map(x => x - .3), v: c.map(() => 1), d: c.map((_, i) => new Date(d0 + i * 6048e5).toISOString().slice(0, 10)) }};
+          const open = Date.parse(b.d.at(-1) + 'T15:00:00Z'), r = charReads(b, open), x = r.find(q => q.r.dir > 0);
+          return {{ keys: r.map(q => q.key), n: x.line.length, stage: x.r.stage, dir: x.r.dir, short: charShort(x.r, 'week'), n2: charReads({{ ...b }}, open + 864e5)[0].line.length }}; }})({json.dumps(c)})""")
+        assert got["keys"] == ["w10", "w21", "w30", "w40"] and got["n"] == len(c) - 1 and got["n2"] == len(c)
+        assert got["dir"] == 1 and got["stage"] in ("broke", "changed") and "week" in got["short"] and "day" not in got["short"]
+        # five weeks past the line and straight back is a failed weekly break (8), 30 daily sessions wouldn't be
+        up = json.dumps(_RES + [101.5] * 7 + [98.5, 98])
+        assert _ev(page, f"(c => {{ const b = {{ c, h: c, l: c }}, L = c.map(() => 100), A = c.map(() => 1); return [charRead(b, L, A, 8, 4).stage, charRead(b, L, A, 5, 4).stage]; }})({up})") == ["failed", None]
     _run(check, _lookup_any)

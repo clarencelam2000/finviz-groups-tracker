@@ -321,7 +321,7 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 ## Tested lists as Leaders filters (SCREEN-TESTED-LISTS, 2026-12-28)
 - **Definition:** switches in Themes → Leaders for the radar's nightly lists (`SCREEN_TESTED`), by the same rule as each list's own card.
 - **Counts:** "5 of 14" = 5 of the 14 on the list also pass the rest of the screen. "no list tonight" = that block didn't build; a saved scan using it waits.
-- **User one-liner:** "Tonight's tested lists as filters in Themes → Leaders. Each stock must be on every list you turn on, and pass the rest of the screen."
+- **User one-liner:** "Tonight's tested lists as filters in Themes → Leaders. A stock must be on every list you turn on (the two 50-day steps count as one), and pass the rest."
 
 ## Rank Floor (new — Phase 1, client-side)
 - **Definition:** worst (numerically highest) rank across `rank_month`,
@@ -941,7 +941,8 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   9EMA +0.39 and +0.11; 50SMA +0.50 and +0.56. Tested as trades in `knowledge/character-change-study-2026-12.md`: a 50-day that had held a stock
   down 3+ times and is broken made +0.34R against +0.07R for other 50-day breaks; the bearish change didn't predict weakness.
 - **On lists (CC-SCREEN, 2026-12-29):** the same read for every radar stock each night (`scripts/char_read.py` `block()`, radar `character`).
-- **Limits:** reads the chart's daily bars, so a stretch older than that shows a "+". 
+- **Weekly (CC-WEEK, 2026-12-29):** on W the same rules on weekly closes and weekly ATRs, for the 10, 30 and 40-week MA and 21-week EMA; failed = back across within 8 weeks.
+- **Limits:** reads the chart's own bars, so a stretch older than that shows a "+". 
 - **User one-liner:** "An average that price respected from one side breaks, then holds from the other: resistance becomes support (▲) or support becomes resistance (▼)."
 
 ## Find VWAPs on the price chart (AVWAP-FINDER, 2026-12-28)

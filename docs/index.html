@@ -1902,7 +1902,7 @@
           detail: ["On any chart: tap a day, tap Measure, then ⚓ VWAP. The line stays on that stock, on every range, until you tap its ✕. Up to 3 per stock.", "While you Measure, dashed lines start at the stretch's high and low days; + keeps one.", "Worked out from daily bars: each day counts at (high + low + close) ÷ 3, weighted by its volume. A platform that uses minute bars can differ a little, most on the anchor day."] },
         { id: 'character_change', label: 'Character change (◆)', tabs: ['lookup', 'picks'],
           oneLiner: "An average that price respected from one side breaks, then holds from the other: resistance becomes support (▲) or support becomes resistance (▼).",
-          detail: ["Respected = 3+ visits held. A visit = within 0.25 ATR of the average; held = then a close 0.5 ATR away on the same side.", "Broke = 2 closes in a row past it. Now support or resistance = the first visit that holds from the new side. Failed = back across within 20 sessions.", "◈ = broke a 50-day that had held it down 3+ times, RS 60+, last 5 sessions. Tested: results in Lookup."] },
+          detail: ["Respected = 3+ visits held. Visit = within 0.25 ATR of the average; held = then a close 0.5 ATR away on the same side.", "Broke = 2 closes in a row past it. Now support or resistance = the first visit that holds from the new side. Failed = back across within 20 sessions. On W, the same in weeks (failed: 8).", "◈ = broke a 50-day that held it down 3+ times, RS 60+, last 5 sessions. Results in Lookup."] },
         { id: 'avwap_find', label: 'Find VWAPs (⚓)', tabs: ['lookup', 'picks'],
           oneLiner: "Anchored VWAPs from the stock's main base high, that base's low, and the swing days whose line price turned at most often. Tap one to see each visit; + keeps it.",
           detail: ["Base high = the highest high of the last 504 sessions with no close over it for 40+ sessions, else the last one closed over. Base low = the low after it.", "Visit = within 0.25 ATR of the line. Held = then closed 1 ATR away on the same side. Broke = 3 closes in a row past it, or one 1 ATR past.", "Counts are the past only, picked from many lines; not tested as a sign of what the next visit does."] },
@@ -1946,7 +1946,7 @@
           oneLiner: "Your own limits: distance from the 9 or 21 EMA or the 10, 20, 50 or 200 SMA in ATRs or %, plus radar ranges, lists and last-bar facts. Save a Leaders screen as a scan.",
           detail: ["(Price − MA) ÷ ATR, or % from the MA; below = negative. Leaders use the radar's last close. Picks: Finviz 20/50 SMA, the rest from the radar, 9/21 EMA rolled one session to the card's price if needed.", "Leading = above the 50 and 150 EMA, Lagging = below both. Last bar: inside day, NR7 (narrowest of 7), 10 > 21 > 50 > 200.", "New in a scan = not in it when you last opened it on an earlier radar day. Kept on this device."] },
         { id: 'tested_lists', label: 'Tested lists (Leaders filters)', tabs: ['themes'],
-          oneLiner: "Tonight's tested lists as filters in Themes → Leaders. Each stock must be on every list you turn on, and pass the rest of the screen.",
+          oneLiner: "Tonight's tested lists as filters in Themes → Leaders. A stock must be on every list you turn on (the two 50-day steps count as one), and pass the rest.",
           detail: ["5 of 14: 14 on the list, 5 pass your whole screen. Won back half: of a 15% drop, with RS 70+. Health +3: the top score.", "Crossed 200-day: ex-leaders that closed over it in the last 10 sessions; some are under it again. Nearest under: the 40 closest from below.", "Results are on each list's card in Today or Lookup. A saved scan's 🔔 tells you in the evening when a new name matches."] },
         { id: 'lookup_themes', label: 'Finviz themes (Lookup)', tabs: ['lookup'],
           oneLiner: "The Finviz themes this stock belongs to, and what share of each theme's stocks is above its 21EMA today.",
@@ -7188,7 +7188,7 @@
       if (screenRangeCount(scr.rr) && !screenRangePass(scr.rr, f)) return false;
       if (!screenListPass(scr.lists, f)) return false;
       if (!screenFlagPass(scr.flags, f)) return false;
-      if (!(scr.tested || []).every(k => f.on && f.on[k])) return false;
+      if (!screenTestedPass(scr.tested, f.on)) return false;
       return true;
     }
     // Pure: the screen with everything an older radar file can't answer switched off (not cleared,
@@ -7526,14 +7526,15 @@
       const scansRow = `<div class="leader-scans flex items-center gap-1 flex-wrap mt-2 pt-2 border-t border-slate-700 text-[10px] text-slate-500"><span class="mr-1">Saved scans:</span>${scanChips || '<span>none yet</span>'}${canSaveScan ? '<button class="px-2 py-0.5 text-[11px] rounded-full border border-slate-600 text-sky-300" onclick="__leaderScan(\'save\')">+ Save this screen</button>' : ''}</div>`;
       // List counts: names passing everything else, split by Martin Luk's list.
       // Flag counts: names passing everything else that have each last-bar fact.
-      const noList = { ...eff, lists: [] }, noFlags = { ...eff, flags: [] }, tested = radarTested(data);
+      const noList = { ...eff, lists: [] }, noFlags = { ...eff, flags: [] }, noSteps = { ...eff, tested: (eff.tested || []).filter(k => !screenTestedStep(k)) }, tested = radarTested(data);
       const listCounts = {}, flagCounts = {}, testedCounts = {};
       const countList = leaderAnyOn(noList), countFlags = levelsOk && leaderAnyOn(noFlags);
       Object.keys(data.names || {}).forEach(sym => {
         const f = radarName(data, sym);
         if (!f) return;
-        // Each chip: what turning it on (or having it on) leaves, next to the size of its list.
-        if (leaderPass(f, eff)) Object.keys(f.on).forEach(k => { testedCounts[k] = (testedCounts[k] || 0) + 1; });
+        // Each chip: what turning it on (or having it on) leaves, next to the size of its list. A step of the either-row: what it brings.
+        const pass = leaderPass(f, eff), step = pass || leaderPass(f, noSteps);
+        if (step) Object.keys(f.on).forEach(k => { if (pass || screenTestedStep(k)) testedCounts[k] = (testedCounts[k] || 0) + 1; });
         if (countList && f.list && leaderPass(f, noList)) listCounts[f.list] = (listCounts[f.list] || 0) + 1;
         if (countFlags && leaderPass(f, noFlags)) Object.keys(SCREEN_FLAGS).forEach(k => { if (f[k] === 1) flagCounts[k] = (flagCounts[k] || 0) + 1; });
       });
@@ -7582,8 +7583,8 @@
       const eligibleAll = allNames.filter(sym => leaderEligible(radarName(data, sym), eff)).length;
       const headline = `<div class="leader-count text-[11px] text-slate-400 mb-2">${anyOn ? `<span class="text-slate-100 font-semibold">${passing.length.toLocaleString()}</span> of ${eligibleAll.toLocaleString()} stocks pass` : 'Pick at least one screen.'} · the radar's $1B+ industry and theme members</div>`;
       let body = '';
-      const anyTt = { ...eff, ttMin: 0 }, ttHides = !passing.length && (eff.tested || []).length && eff.ttMin ? allNames.filter(sym => leaderPass(radarName(data, sym), anyTt)).length : 0;
-      const hint = ttHides ? `<div class="leader-tested-hint text-[0.72rem] text-slate-300 mb-2">${ttHides} match without Trend template ≥ ${eff.ttMin}/8. <button class="tap touch-manipulation px-2 min-h-[32px] rounded border border-slate-500 text-sky-300" onclick="__leaderAnyTemplate()">Set template to Any</button></div>` : '';
+      const anyTt = { ...eff, ttMin: 0 }, ttHides = (eff.tested || []).length && eff.ttMin ? allNames.filter(sym => leaderPass(radarName(data, sym), anyTt)).length - passing.length : 0;
+      const hint = ttHides ? `<div class="leader-tested-hint text-[0.72rem] text-slate-300 mb-2">${ttHides}${passing.length ? ' more' : ''} match without Trend template ≥ ${eff.ttMin}/8. <button class="tap touch-manipulation px-2 min-h-[32px] rounded border border-slate-500 text-sky-300" onclick="__leaderAnyTemplate()">Set template to Any</button></div>` : '';
       // CHART-FLIP-MORE: Stocks → every passing stock by RS; By group → the groups' passing stocks in the list's order.
       let leaderFlip = '';
       if (!anyOn) body = '';
@@ -10976,12 +10977,13 @@
     // tapped again or the app is reopened. Weekly bars (5 years, dated by each week's last session)
     // come from the worker's /bars?tf=w, one small fetch per symbol, only once W is on.
     // PRICE_CHART_WEEK_RANGES / _DEFAULT — W's range pills, in weeks (5Y = everything sent).
-    // PC_WEEK_MAS — [short, long] simple averages in weeks: 10 and 40 ≈ the daily 50 and 200.
+    // PC_WEEK_MAS — [short, long, middle] simple averages in weeks: 10 and 40 ≈ the daily 50 and 200; 30 ≈ the 150-day
+    // (Weinstein's stage line; owner ask 2026-12-29), its own switch in ☰ Lines (`w30`).
     // PC_WEEK_EMA_MIN — weeks of history before the 9 / 21-week EMAs draw (2 × 21, so the first
     // close no longer weighs on them; the daily 63 would hide them on names listed for a year).
     const PRICE_CHART_WEEK_RANGES = [{ key: '1Y', n: 52 }, { key: '2Y', n: 104 }, { key: '5Y', n: 262 }];
     const PRICE_CHART_WEEK_DEFAULT = '2Y';
-    const PC_WEEK_MAS = [10, 40];
+    const PC_WEEK_MAS = [10, 40, 30];
     const PC_WEEK_EMA_MIN = 42;
     const _pcWeek = { on: false, range: PRICE_CHART_WEEK_DEFAULT };
     const _weekCache = {};     // symbol → { status: 'loading'|'ok'|'error', bars }
@@ -11963,8 +11965,8 @@
     }
     function chartOverlayPrefs() {
       // CHART-IND: ema9 / rsi / macd start off (opt-in), ext dots start on.
-      try { const p = JSON.parse(localStorage.getItem(CHART_OVERLAYS_KEY) || '{}'); return { pivots: p.pivots !== false, tags: p.tags !== false, gaps: p.gaps !== false, ema9: p.ema9 === true, ext: p.ext !== false, watch: p.watch !== false, edge: p.edge !== false, since: p.since !== false, earn: p.earn !== false, rsTall: p.rsTall === true, fib: p.fib !== false, mav: p.mav !== false, cc: p.cc !== false, rsi: p.rsi === true, macd: p.macd === true, open: p.open === true }; }
-      catch (_) { return { pivots: true, tags: true, gaps: true, ema9: false, ext: true, watch: true, edge: true, since: true, earn: true, rsTall: false, fib: true, mav: true, cc: true, rsi: false, macd: false, open: false }; }
+      try { const p = JSON.parse(localStorage.getItem(CHART_OVERLAYS_KEY) || '{}'); return { pivots: p.pivots !== false, tags: p.tags !== false, gaps: p.gaps !== false, ema9: p.ema9 === true, ext: p.ext !== false, watch: p.watch !== false, edge: p.edge !== false, since: p.since !== false, earn: p.earn !== false, rsTall: p.rsTall === true, fib: p.fib !== false, mav: p.mav !== false, w30: p.w30 !== false, cc: p.cc !== false, rsi: p.rsi === true, macd: p.macd === true, open: p.open === true }; }
+      catch (_) { return { pivots: true, tags: true, gaps: true, ema9: false, ext: true, watch: true, edge: true, since: true, earn: true, rsTall: false, fib: true, mav: true, w30: true, cc: true, rsi: false, macd: false, open: false }; }
     }
     // CHART-LEGEND-FOLD (2026-12-22): `open` = the line switches are showing (☰ Lines), for every
     // chart, kept per device; starts folded.
@@ -12067,7 +12069,7 @@
       const wk = bars.tf === 'w', eMin = wk ? PC_WEEK_EMA_MIN : SETUP_EMA_MIN_BARS, [mid, long] = wk ? PC_WEEK_MAS : [50, 200];
       const ema = _setupEmaSeries(c, 21, eMin);
       const d = bars.d || [], o = bars.o || [], h = bars.h || [], l = bars.l || [], v = bars.v || [];
-      const m = { d: [], o: [], h: [], l: [], c: [], v: [], pct: [], ema9: [], ema21: [], sma50: [], sma200: [], ext50: [], atr: [], atrIn: [], rsi: [], macd: [], macdSig: [], macdHist: [] };
+      const m = { d: [], o: [], h: [], l: [], c: [], v: [], pct: [], ema9: [], ema21: [], sma50: [], sma200: [], sma30w: [], ext50: [], atr: [], atrIn: [], rsi: [], macd: [], macdSig: [], macdHist: [] };
       const ema9 = _setupEmaSeries(c, 9, eMin), hlc = _barsHLC(bars);
       const atrS = _wilderAtrSeries(hlc.h, hlc.l, c), ext50 = ext50Series(hlc.h, hlc.l, c), rsi = rsiSeries(c), md = macdSeries(c);
       for (let i = from; i < to; i++) {
@@ -12076,11 +12078,11 @@
         m.o.push(o[i] ?? ci); m.h.push(Math.max(h[i] ?? ci, ci, o[i] ?? ci)); m.l.push(Math.min(l[i] ?? ci, ci, o[i] ?? ci));
         m.v.push(v[i] > 0 ? v[i] : 0);
         m.pct.push(i > 0 && c[i - 1] ? (ci / c[i - 1] - 1) * 100 : null);
-        m.ema21.push(ema[i]); m.sma50.push(_setupSma(c, mid, i)); m.sma200.push(_setupSma(c, long, i));
+        m.ema21.push(ema[i]); m.sma50.push(_setupSma(c, mid, i)); m.sma200.push(_setupSma(c, long, i)); if (wk) m.sma30w.push(_setupSma(c, PC_WEEK_MAS[2], i));
         m.ema9.push(ema9[i]); m.ext50.push(wk ? null : ext50[i]); m.atr.push(atrS[i]); m.atrIn.push(i > 0 ? atrS[i - 1] : null); m.rsi.push(rsi[i]);
         m.macd.push(md.macd[i]); m.macdSig.push(md.signal[i]); m.macdHist.push(md.hist[i]);
       }
-      const mas = [...m.ema21, ...m.sma50, ...m.sma200].filter(x => x !== null && x !== undefined && Number.isFinite(x));
+      const mas = [...m.ema21, ...m.sma50, ...m.sma200, ...m.sma30w].filter(x => x !== null && x !== undefined && Number.isFinite(x));
       const bLo = Math.min(...m.l), bHi = Math.max(...m.h);
       const slack = zoom || n <= PC_CLOSE_SESSIONS ? (bHi - bLo) * PC_CLOSE_MA_SLACK : Infinity;
       const ys = [bLo, bHi, ...mas.filter(x => x >= bLo - slack && x <= bHi + slack)];
@@ -12176,7 +12178,7 @@
       m.vol = pcVolume(bars, m);
       m.volOpen = pcBarOpen(m.d[m.n - 1], m.wk, ((m.wk ? _weekCache : _barsCache)[symbol] || {}).at);
       m.tagsAt = {};
-      m.cc = charReads(m.past ? pcCut(bars, bars.d[m.to - 1]) : bars, (_barsCache[symbol] || {}).at); m.allDays = bars.d;
+      m.cc = charReads(m.past ? pcCut(bars, bars.d[m.to - 1]) : bars, ((m.wk ? _weekCache : _barsCache)[symbol] || {}).at); m.allDays = bars.d;
       const ov = pcOverlaysAt(m, bars);
       ov.tags.forEach(t => { if (t.i >= m.from && t.i < m.to) (m.tagsAt[t.i - m.from] = m.tagsAt[t.i - m.from] || []).push(t); });
       // From all the bars drawn from (in Replay: up to the day shown), also when zoomed into the past.
@@ -12547,6 +12549,7 @@
       // Folded: a line that is on keeps its key as plain text, one that is off (or has nothing on
       // this chart: `empty`) isn't listed. ☰ Lines opens the switches with their ⓘ.
       const tog = (key, on, cls, label, guideId, empty) => ovp.open ? ovToggle(chartId, key, on, cls, label, guideId) : on && !empty ? `<span class="pc-key ${cls}">${label}</span>` : '';
+      const ccTog = tog('cc', ovp.cc, 'text-slate-200', '◆ Character', 'character_change', !(m.cc || []).some(q => !q.quiet && q.r.dir));
       const lastY = +y(m.c[last]);
       const fmtP = x => pcTag(x, m5);
       // DRENDEL-GAPS: boxes from the gap bar to the right edge; green = support (tested up gap),
@@ -12637,7 +12640,7 @@
           <div class="pc-plot relative mt-1 select-none" style="touch-action:pan-y;padding-right:${PC_GUTTER_REM}rem" data-chart="${escapeHtml(chartId)}">
             <div class="relative">
               <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="pc-svg w-full block" style="height:var(--pc-h,${plotPx}px)" aria-label="${m.hr ? '1-hour' : m.d5 ? '15-minute' : m5 ? '5-minute' : wk ? 'Weekly' : 'Daily'} price chart">
-                ${m5 ? pcDaySvg(m, bars, y, line) : ''}${since && ovp.since && since.k > m.from && since.k < m.to ? `<rect class="pc-since text-slate-200" x="${(since.k - m.from) * 10}" y="0" width="${(m.n - since.k + m.from) * 10}" height="${H}" fill="currentColor" fill-opacity="0.07"/>` : ''}${rlSvg}${gapSvg}${line(m.sma200, 'text-violet-400/80')}${line(m.sma50, 'text-amber-400/80')}${line(m.ema21, 'text-sky-400/80')}${ovp.ema9 || (ovp.cc && _pcCc[toolKey] === 'ema9' && (m.cc || []).length) ? line(m.ema9, 'pc-ema9 text-pink-400/80') : ''}${m.av.map(a => line(a.arr, `pc-av ${a.cls}`)).join('')}${pcAvfSvg(avf, m, line)}<g class="pc-mav"></g>${lvLines}${pivSvg}${candles}${stSvg}${pairLv.map(l => `<line class="pc-pair-lv ${l.cls}" data-side="${l.side}" x1="${l.i * 10 + 5}" x2="${l.end === null ? W : l.end * 10 + 5}" y1="${y(l.p)}" y2="${y(l.p)}" stroke="currentColor" stroke-opacity="0.7" stroke-width="1" stroke-dasharray="1 3" vector-effect="non-scaling-stroke"/>`).join('')}${rs ? (m.rsDiv || []).map(w => pcDivLine(w, w.sa, w.sb, m.c, y)).join('') : ''}${PC_SWING_LINE('p')}
+                ${m5 ? pcDaySvg(m, bars, y, line) : ''}${since && ovp.since && since.k > m.from && since.k < m.to ? `<rect class="pc-since text-slate-200" x="${(since.k - m.from) * 10}" y="0" width="${(m.n - since.k + m.from) * 10}" height="${H}" fill="currentColor" fill-opacity="0.07"/>` : ''}${rlSvg}${gapSvg}${line(m.sma200, 'text-violet-400/80')}${wk && (ovp.w30 || (ovp.cc && _pcCc[toolKey] === 'w30')) ? line(m.sma30w, 'pc-w30 text-lime-400/80') : ''}${line(m.sma50, 'text-amber-400/80')}${line(m.ema21, 'text-sky-400/80')}${ovp.ema9 || (ovp.cc && !wk && _pcCc[toolKey] === 'ema9' && (m.cc || []).length) ? line(m.ema9, 'pc-ema9 text-pink-400/80') : ''}${m.av.map(a => line(a.arr, `pc-av ${a.cls}`)).join('')}${pcAvfSvg(avf, m, line)}<g class="pc-mav"></g>${lvLines}${pivSvg}${candles}${stSvg}${pairLv.map(l => `<line class="pc-pair-lv ${l.cls}" data-side="${l.side}" x1="${l.i * 10 + 5}" x2="${l.end === null ? W : l.end * 10 + 5}" y1="${y(l.p)}" y2="${y(l.p)}" stroke="currentColor" stroke-opacity="0.7" stroke-width="1" stroke-dasharray="1 3" vector-effect="non-scaling-stroke"/>`).join('')}${rs ? (m.rsDiv || []).map(w => pcDivLine(w, w.sa, w.sb, m.c, y)).join('') : ''}${PC_SWING_LINE('p')}
               </svg>
 <div class="pc-fib absolute inset-0 pointer-events-none"></div>${axisLeft}${lvTags}${pairTags}${rlTags}${pivTags}${m5 ? pcOrTagHtml(m, y, plotPx) : ''}${tagMarks}${ovp.cc ? pcCharMarksHtml(chartId, m, m.cc || [], y) : ''}${pcAvfDotsHtml(avf, m, y)}${extDots}${pcWatchMarkHtml(m, y)}${pcEarnMarkHtml(m)}${pcStoryLayerHtml(m, m.story, y, lo, hi, !rulerSt)}${rulerSt ? pcRulerLayerHtml(rulerSt, lo, hi) : ''}
               ${gutterTags}<span class="pc-cur-price hidden absolute text-[0.55rem] leading-[0.75rem] px-0.5 rounded-sm pointer-events-none tabular-nums bg-slate-600 text-white z-10" data-lo="${lo}" data-span="${span}" data-pad="${pad}" data-h="${H}" style="right:-${PC_GUTTER_REM}rem"></span>
@@ -12650,18 +12653,18 @@
           </div>
           ${wk && !(_barsCache[opts.symbol] || {}).brk ? barsBreakNote(_weekCache[opts.symbol], true) : ''}${rs ? pcPairsHtml(chartId, m, opts.symbol || 'stock') : ''}${pcToolsHtml(chartId, m)}
           <div class="pc-legend flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6rem] text-slate-500 mt-1">
-            ${m5 ? pcDayLegendHtml(bars) + (htf ? '<span class="pc-daily-leg text-slate-300 font-semibold">Daily:</span>' : '') : ''}${has(m.ema21) ? `<span class="text-sky-400/90">— ${wk ? '21-week EMA' : '21EMA'}${maOff(m.ema21)}</span>` : ''}${has(m.sma50) ? `<span class="text-amber-400/90">— ${wk ? `${PC_WEEK_MAS[0]}-week MA` : '50MA'}${maOff(m.sma50)}</span>` : ''}${has(m.sma200) ? `<span class="text-violet-400/90">— ${wk ? `${PC_WEEK_MAS[1]}-week MA` : '200MA'}${maOff(m.sma200)}</span>` : ''}${has(m.ema9) ? tog('ema9', ovp.ema9, 'text-pink-400', wk ? '— 9-week EMA' : m5 ? `— 9EMA${maOff(m.ema9)}` : '— 9EMA') : ''}${rs ? `<span class="text-teal-300/90">— RS line ${ovp.open ? guideInfoBtn('rs_line') : ''}</span>${m.rsBn ? `<span class="pc-bn-leg text-slate-300/80">— ${escapeHtml(m.rsBench.t)}</span>` : ''}` : ''}${wEntry ? tog('watch', ovp.watch, 'text-white', '★ Watchlist', null, wAt < 0) : ''}${ec ? tog('edge', ovp.edge, 'text-emerald-300', '◎ Tested entries', 'live_edges') : ''}${since ? tog('since', ovp.since, 'pc-since-leg text-slate-200', ovp.open ? '▒ Last looked' : `▒ Last looked ${_setupFmtD(since.day)}: ${pcSigned(since.pct, 1)}% since that close`) : ''}${earn ? tog('earn', ovp.earn, 'pc-earn-leg text-violet-300', ovp.open ? 'E Earnings' : pcEarnText(earn, barsLastIsOpen(earn.react)), 'earnings_proximity') : ''}
+            ${m5 ? pcDayLegendHtml(bars) + (htf ? '<span class="pc-daily-leg text-slate-300 font-semibold">Daily:</span>' : '') : ''}${has(m.ema21) ? `<span class="text-sky-400/90">— ${wk ? '21-week EMA' : '21EMA'}${maOff(m.ema21)}</span>` : ''}${has(m.sma50) ? `<span class="text-amber-400/90">— ${wk ? `${PC_WEEK_MAS[0]}-week MA` : '50MA'}${maOff(m.sma50)}</span>` : ''}${has(m.sma200) ? `<span class="text-violet-400/90">— ${wk ? `${PC_WEEK_MAS[1]}-week MA` : '200MA'}${maOff(m.sma200)}</span>` : ''}${wk && has(m.sma30w) ? tog('w30', ovp.w30, 'text-lime-400', `— ${PC_WEEK_MAS[2]}-week MA${maOff(m.sma30w)}`) : ''}${has(m.ema9) ? tog('ema9', ovp.ema9, 'text-pink-400', wk ? '— 9-week EMA' : m5 ? `— 9EMA${maOff(m.ema9)}` : '— 9EMA') : ''}${rs ? `<span class="text-teal-300/90">— RS line ${ovp.open ? guideInfoBtn('rs_line') : ''}</span>${m.rsBn ? `<span class="pc-bn-leg text-slate-300/80">— ${escapeHtml(m.rsBench.t)}</span>` : ''}` : ''}${wEntry ? tog('watch', ovp.watch, 'text-white', '★ Watchlist', null, wAt < 0) : ''}${ec ? tog('edge', ovp.edge, 'text-emerald-300', '◎ Tested entries', 'live_edges') : ''}${since ? tog('since', ovp.since, 'pc-since-leg text-slate-200', ovp.open ? '▒ Last looked' : `▒ Last looked ${_setupFmtD(since.day)}: ${pcSigned(since.pct, 1)}% since that close`) : ''}${earn ? tog('earn', ovp.earn, 'pc-earn-leg text-violet-300', ovp.open ? 'E Earnings' : pcEarnText(earn, barsLastIsOpen(earn.react)), 'earnings_proximity') : ''}
             ${m.zoom ? farLv.map(l => `<span class="pc-far-lv ${l.cls || 'text-slate-300'}">${escapeHtml(l.label)} ${l.p.toFixed(2)} ${l.p > m.hi ? '↑' : '↓'}</span>`).join('') : ''}${m5 ? farLv.map(l => `<span class="pc-far-lv ${l.cls || 'text-slate-300'}">${escapeHtml(l.label)} ${l.p.toFixed(2)} ${l.p > m.hi ? '↑' : '↓'}</span>`).join('')
               + (htf ? tog('pivots', ovp.pivots, 'text-blue-400', `━ RMVP${ovp.pivots && !htf.rmvp.length ? ': none' : ''}${htf.rmvpPrior ? ' (last close)' : ''}`, 'rmvp', !dayPiv.length)
                 + tog('tags', ovp.tags, 'text-sky-300', htf.tags.length ? `▴ ${bars.day === etClock().date ? 'Today' : _setupFmtD(bars.day)}: ${htf.tags.map(t => (t.kind === 'ur' ? 'U&amp;R ' : '') + MA_TAG_LABEL[t.ma] + (t.kind === 'ur' ? '' : t.under ? ' undercut' : ' tag')).join(', ')}${htf.tags[0].soFar ? ' so far' : ''}` : '▴ MA tags', 'ma_tag', !htf.tags.length)
                 + tog('gaps', ovp.gaps, 'text-emerald-300', `▭ Gaps${ovp.gaps && !gz.length ? ': none near' : ''}`, 'gap_zones', true)
                 // The two nearest zones by date and price: the day they came from isn't on this chart to slide to.
-                + gz.slice(0, 2).map(g => `<span class="pc-gap-leg ${GAP_CLS[g.role]}">Gap ${g.dir} ${_setupFmtD(g.day)} ${g.bottom.toFixed(2)}–${g.top.toFixed(2)}</span>`).join('') : '') : wk ? '' : `${tog('pivots', ovp.pivots, 'text-blue-400', '━ RMVP', 'rmvp', !piv.length)}
+                + gz.slice(0, 2).map(g => `<span class="pc-gap-leg ${GAP_CLS[g.role]}">Gap ${g.dir} ${_setupFmtD(g.day)} ${g.bottom.toFixed(2)}–${g.top.toFixed(2)}</span>`).join('') : '') : wk ? ccTog : `${tog('pivots', ovp.pivots, 'text-blue-400', '━ RMVP', 'rmvp', !piv.length)}
             ${tog('tags', ovp.tags, 'text-sky-300', '▴ MA tags', 'ma_tag', !Object.keys(m.tagsAt).length)}
             ${tog('gaps', ovp.gaps, 'text-emerald-300', '▭ Gaps', 'gap_zones', !gz.length)}
-            ${tog('cc', ovp.cc, 'text-slate-200', '◆ Character', 'character_change', !(m.cc || []).some(q => q.key !== 'ema9' && q.r.dir))}
+            ${ccTog}
             ${tog('ext', ovp.ext, 'text-yellow-300', '● ' + EXT50_DOT_ATR + '+ ATR', 'ext50_dot', !m.ext50.some(e => e !== null && e >= EXT50_DOT_ATR))}`}
-            ${(!wk && !m5) || htf || wEntry || earn || has(m.ema9) ? `<button type="button" class="pc-lines rounded border px-1 border-slate-500 bg-slate-800/70 text-slate-200" aria-expanded="${ovp.open}" title="${ovp.open ? 'Hide the line switches' : 'Turn lines on or off'}" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'open')">☰ Lines ${ovp.open ? '▴' : '▾'}</button>` : ''}
+            ${(!wk && !m5) || htf || wEntry || earn || has(m.ema9) || (wk && has(m.sma30w)) ? `<button type="button" class="pc-lines rounded border px-1 border-slate-500 bg-slate-800/70 text-slate-200" aria-expanded="${ovp.open}" title="${ovp.open ? 'Hide the line switches' : 'Turn lines on or off'}" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'open')">☰ Lines ${ovp.open ? '▴' : '▾'}</button>` : ''}
             ${pcAvwapLegendHtml(chartId, m)}
             ${opts.symbol && !opts.lab ? `<button type="button" class="pc-avf-btn tap touch-manipulation min-h-[32px] rounded border px-2 ${avf ? 'bg-slate-600 border-slate-400 text-white' : 'border-slate-500 bg-slate-800/70 text-slate-200'}" aria-expanded="${!!avf}" title="Find the anchored VWAPs price reacted to" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__pcAvfOpen(this.dataset.chart)">⚓ Find VWAPs ${avf ? '▴' : '▾'}</button>` : ''}
             ${rs ? ovToggle(chartId, 'rsTall', ovp.rsTall, 'text-teal-300', '▤ Tall RS') : ''}${m5 ? '' : ovToggle(chartId, 'rsi', ovp.rsi, 'text-fuchsia-300', `▤ RSI`) + ovToggle(chartId, 'macd', ovp.macd, 'text-sky-300', `▤ MACD`)}
@@ -13133,7 +13136,7 @@
     }
     // CHARACTER-CHANGE (owner idea, stages and names his, 2026-12-28): an average price respected for a while breaks, and price then
     // respects it from the other side. Bullish: resistance → broke above → now support. Bearish: support → broke below → now
-    // resistance. Straight back across = a failed break (a failed break below is an undercut and reclaim). Daily bars only.
+    // resistance. Straight back across = a failed break (a failed break below is an undercut and reclaim). Daily and weekly bars.
     // PC_CC_CROSS — closes in a row past the average that count as a cross. PC_CC_TAG — a visit: within this many ATR (the MA-tag
     // buffer). PC_CC_AWAY — a visit held once a close is this many ATR off the line again; after a cross price must also get this
     // far away before a visit counts. PC_CC_MIN_HELD — visits held that make a line respected. PC_CC_FAIL — back across within this
@@ -13144,12 +13147,18 @@
     const PC_CC_MIN_HELD = 3;
     const PC_CC_FAIL = 20;
     const PC_CC_FAIL_SHOW = 10;
-    const PC_CC_MAS = [['ema9', '9EMA'], ['ema21', '21EMA'], ['sma50', '50MA']];
+    // [key, name, quiet]: a quiet average marks the chart only once tapped, so lines that run close together don't double up.
+    const PC_CC_MAS = [['ema9', '9EMA', true], ['ema21', '21EMA'], ['sma50', '50MA']];
+    // CC-WEEK (owner, 2026-12-29): the same stages on weekly closes and weekly ATRs. PC_CC_WEEK_FAIL — weeks a break has to last
+    // (20 sessions is 4 weeks, too few closes to judge; the study's FAIL_W). PC_CC_WEEK_FAIL_SHOW — weeks a failed break stays named.
+    const PC_CC_WEEK_FAIL = 8;
+    const PC_CC_WEEK_FAIL_SHOW = 4;
+    const PC_CC_WEEK_MAS = [['w10', '10-week'], ['w21', '21-week EMA', true], ['w30', '30-week'], ['w40', '40-week', true]];
     // pure: { stage: 'broke'|'changed'|'failed'|'respected'|null, dir: 1 bullish / -1 bearish / 0, side, days on this side, held: [bar…],
     // role: days the respect on this side has run (through one failed break), first (that stretch starts at the first bar read),
     // was: the side before { side, days, held, first }, from (first close on this side), cross, change, events: [{ k, i, at, dir }] }.
     // i = the bar it happened on (a cross: its first close past the line), at = the close that settled it.
-    function charRead(b, line, atr) {
+    function charRead(b, line, atr, failN = PC_CC_FAIL, showN = PC_CC_FAIL_SHOW) {
       const ev = [], N = b.c.length;
       let run = null, was = null, stage = null, dir = 0, cnt = 0, tag = -1, left = false, fails = 0, fresh = 0, cross = -1, change = -1;
       for (let i = 0; i < N; i++) {
@@ -13160,7 +13169,7 @@
         if (cnt >= PC_CC_CROSS) {
           const old = run, start = i - cnt + 1, broken = stage === 'broke' || stage === 'changed';
           cnt = 0; tag = -1; left = Math.abs(off) >= PC_CC_AWAY; change = -1; cross = start; dir = side;
-          if (broken && start - old.from <= PC_CC_FAIL) {
+          if (broken && start - old.from <= failN) {
             // The old respect goes on through one failed break (base = where it began); the second in a row ends it.
             fails++; fresh = 0; stage = 'failed';
             run = fails >= 2 ? { side, from: start, base: start, held: [], first: false } : { side, from: start, base: was.base, held: was.held, first: was.first };
@@ -13178,7 +13187,7 @@
           } else { was = null; stage = null; dir = 0; cross = -1; fails = 0; }
           continue;
         }
-        if (stage === 'failed' && i - cross >= PC_CC_FAIL_SHOW) { stage = null; dir = 0; cross = -1; }
+        if (stage === 'failed' && i - cross >= showN) { stage = null; dir = 0; cross = -1; }
         if (!left) { left = off * run.side >= PC_CC_AWAY; continue; }
         if (tag < 0 && (run.side > 0 ? b.l[i] - line[i] : line[i] - b.h[i]) / atr[i] <= PC_CC_TAG) tag = i;
         if (tag >= 0 && off * run.side >= PC_CC_AWAY) {
@@ -13192,35 +13201,38 @@
       return { stage, dir, side: run.side, from: run.from, days: N - run.from, role: N - run.base, first: run.first, held: run.held, was, cross, change, events: ev };
     }
     const _pcCcMemo = new WeakMap();
-    // One read per average for a daily chart; none on weekly or intraday. A bar still trading is left out.
+    // One read per average for a daily or weekly chart; none intraday. A bar still trading, or a week not over, is left out.
     // openAt: when the prices were fetched, so a 3pm bar isn't taken for a close after 4pm.
     function charReads(bars, openAt) {
       const N = (bars && bars.c || []).length;
-      if (!N || bars.tf) return [];
-      const open = pcBarOpen((bars.d || [])[N - 1], false, openAt), had = _pcCcMemo.get(bars);
+      const wk = bars && bars.tf === 'w';
+      if (!N || (bars.tf && !wk)) return [];
+      const open = pcBarOpen((bars.d || [])[N - 1], wk, openAt), had = _pcCcMemo.get(bars);
       if (had && had.open === open) return had.out;
       const n = open ? N - 1 : N, x = _barsHLC(bars), b = { h: x.h.slice(0, n), l: x.l.slice(0, n), c: bars.c.slice(0, n) }, atr = _wilderAtrSeries(b.h, b.l, b.c);
-      const of = { ema9: _setupEmaSeries(b.c, 9, SETUP_EMA_MIN_BARS), ema21: _setupEmaSeries(b.c, 21, SETUP_EMA_MIN_BARS), sma50: b.c.map((_, i) => _setupSma(b.c, 50, i)) };
-      const out = PC_CC_MAS.map(([key, name]) => ({ key, name, line: of[key], r: charRead(b, of[key], atr) })).filter(q => q.r);
+      const sma = k => b.c.map((_, i) => _setupSma(b.c, k, i));
+      const of = wk ? { w10: sma(PC_WEEK_MAS[0]), w21: _setupEmaSeries(b.c, 21, PC_WEEK_EMA_MIN), w30: sma(PC_WEEK_MAS[2]), w40: sma(PC_WEEK_MAS[1]) }
+        : { ema9: _setupEmaSeries(b.c, 9, SETUP_EMA_MIN_BARS), ema21: _setupEmaSeries(b.c, 21, SETUP_EMA_MIN_BARS), sma50: sma(50) };
+      const out = (wk ? PC_CC_WEEK_MAS : PC_CC_MAS).map(([key, name, quiet]) => ({ key, name, quiet, line: of[key], r: wk ? charRead(b, of[key], atr, PC_CC_WEEK_FAIL, PC_CC_WEEK_FAIL_SHOW) : charRead(b, of[key], atr) })).filter(q => q.r);
       _pcCcMemo.set(bars, { open, out });
       return out;
     }
     // pure: "12 days"; "12+ days" when the stretch starts at the first bar read, so it may be longer.
-    const charDays = (n, first) => `${n}${first ? '+' : ''} day${n === 1 && !first ? '' : 's'}`;
+    const charDays = (n, first, unit = 'day') => `${n}${first ? '+' : ''} ${unit}${n === 1 && !first ? '' : 's'}`;
     // pure: the short words on the button, e.g. "now support · 12 days".
-    function charShort(r) {
-      const side = r.side > 0 ? 'above' : 'below', role = r.side > 0 ? 'support' : 'resistance', d = charDays(r.days, r.first && r.role === r.days);
+    function charShort(r, unit = 'day') {
+      const side = r.side > 0 ? 'above' : 'below', role = r.side > 0 ? 'support' : 'resistance', d = charDays(r.days, r.first && r.role === r.days, unit);
       return r.stage === 'changed' ? `now ${role} · ${d}` : r.stage === 'broke' ? `broke ${side} · ${d}`
-        : r.stage === 'failed' ? `failed break ${r.side > 0 ? 'below' : 'above'} · ${d} back` : r.stage === 'respected' ? `${role} · ${charDays(r.role, r.first)}` : `${d} ${side}`;
+        : r.stage === 'failed' ? `failed break ${r.side > 0 ? 'below' : 'above'} · ${d} back` : r.stage === 'respected' ? `${role} · ${charDays(r.role, r.first, unit)}` : `${d} ${side}`;
     }
     // pure: the full sentence. day(i) names a bar.
-    function charLong(name, r, day) {
-      const role = s => (s > 0 ? 'support' : 'resistance'), side = r.side > 0 ? 'above' : 'below', n = r.held.length, d = charDays(r.days, r.first && r.role === r.days);
+    function charLong(name, r, day, unit = 'day') {
+      const role = s => (s > 0 ? 'support' : 'resistance'), side = r.side > 0 ? 'above' : 'below', n = r.held.length, d = charDays(r.days, r.first && r.role === r.days, unit);
       const list = l => `${l.length}×: ${l.length > 6 ? '… ' : ''}${l.slice(-6).map(day).join(', ')}`;
       const held = n ? ` Held as ${role(r.side)} ${list(r.held)}.` : ` Not yet held as ${role(r.side)}.`;
-      if (r.stage === 'changed' || r.stage === 'broke') return `${name}: ${r.stage === 'changed' ? `now ${role(r.side)}` : `broke ${side}`}. ${d} ${side}, since ${day(r.cross)}, after ${charDays(r.was.days, r.was.first)} as ${role(r.was.side)} (held ${list(r.was.held)}).${held}`;
+      if (r.stage === 'changed' || r.stage === 'broke') return `${name}: ${r.stage === 'changed' ? `now ${role(r.side)}` : `broke ${side}`}. ${d} ${side}, since ${day(r.cross)}, after ${charDays(r.was.days, r.was.first, unit)} as ${role(r.was.side)} (held ${list(r.was.held)}).${held}`;
       if (r.stage === 'failed') return `${name}: failed break ${r.side > 0 ? 'below' : 'above'}, back ${side} since ${day(r.cross)}.${held}`;
-      if (r.stage === 'respected') return `${name}: ${role(r.side)} for ${charDays(r.role, r.first)}${r.role > r.days ? `, with a failed break before ${day(r.from)}` : ''}.${held}`;
+      if (r.stage === 'respected') return `${name}: ${role(r.side)} for ${charDays(r.role, r.first, unit)}${r.role > r.days ? `, with a failed break before ${day(r.from)}` : ''}.${held}`;
       return `${name}: ${d} ${side}.${held}`;
     }
     const CHAR_CLS = r => (r.dir > 0 ? 'text-emerald-300 border-emerald-500/50' : r.dir < 0 ? 'text-rose-300 border-rose-500/50' : 'text-slate-300 border-slate-600');
@@ -13232,13 +13244,13 @@
     };
     function pcCharHtml(chartId, m, reads) {
       if (!reads.length) return '';
-      const pick = _pcCc[pcToolKey(chartId)], day = i => _setupFmtD(m.allDays[i]), on = reads.find(q => q.key === pick);
-      return `<div class="pc-cc mt-1.5 pt-1.5 border-t border-slate-700/60 text-[0.68rem]" onclick="event.stopPropagation()"><div class="flex flex-wrap items-center gap-1.5">${reads.map(({ key, name, r }) => `<button type="button" class="pc-cc-btn touch-manipulation min-h-[36px] px-2 rounded-lg border text-left leading-tight ${CHAR_CLS(r)} ${pick === key ? 'bg-slate-700' : 'bg-slate-800'}" data-chart="${escapeHtml(chartId)}" data-k="${key}" aria-pressed="${pick === key}" onclick="event.stopPropagation();__pcCharPick(this.dataset.chart,this.dataset.k)">${r.dir > 0 ? '▲ ' : r.dir < 0 ? '▼ ' : ''}<b>${name}</b> ${charShort(r)}</button>`).join('')}${guideInfoBtn('character_change')}</div>${on ? `<div class="pc-cc-more text-slate-300 mt-1.5 leading-snug">${charLong(on.name, on.r, day)}</div>` : ''}</div>`;
+      const pick = _pcCc[pcToolKey(chartId)], unit = m.wk ? 'week' : 'day', day = i => _setupFmtD(m.allDays[i]) + (m.wk ? `/${m.allDays[i].slice(2, 4)}` : ''), on = reads.find(q => q.key === pick);
+      return `<div class="pc-cc mt-1.5 pt-1.5 border-t border-slate-700/60 text-[0.68rem]" onclick="event.stopPropagation()"><div class="flex flex-wrap items-center gap-1.5">${reads.map(({ key, name, r }) => `<button type="button" class="pc-cc-btn touch-manipulation min-h-[36px] px-2 rounded-lg border text-left leading-tight ${CHAR_CLS(r)} ${pick === key ? 'bg-slate-700' : 'bg-slate-800'}" data-chart="${escapeHtml(chartId)}" data-k="${key}" aria-pressed="${pick === key}" onclick="event.stopPropagation();__pcCharPick(this.dataset.chart,this.dataset.k)">${r.dir > 0 ? '▲ ' : r.dir < 0 ? '▼ ' : ''}<b>${name}</b> ${charShort(r, unit)}</button>`).join('')}${guideInfoBtn('character_change')}</div>${on ? `<div class="pc-cc-more text-slate-300 mt-1.5 leading-snug">${charLong(on.name, on.r, day, unit)}</div>` : ''}</div>`;
     }
     // On the chart: ◆ where the 21EMA or 50MA broke or changed (the current one only); the tapped average also shows a dot per visit held.
     function pcCharMarksHtml(chartId, m, reads, y) {
       const pick = _pcCc[pcToolKey(chartId)];
-      return reads.filter(q => q.key === pick || (q.key !== 'ema9' && q.r.dir)).map(({ key, line, r }) => {
+      return reads.filter(q => q.key === pick || (!q.quiet && q.r.dir && (q.key !== 'w30' || chartOverlayPrefs().w30))).map(({ key, line, r }) => {
         const at = (i, html, cls) => {
           const k = i - m.from, t = i < m.from || i >= m.to || !(line[i] > 0) ? -1 : +y(line[i]);
           return t < 0 || t > 100 ? '' : `<span class="${cls} absolute pointer-events-none leading-none" style="left:${((k + 0.5) / m.n * 100).toFixed(2)}%;top:${t.toFixed(1)}%;transform:translate(-50%,-50%)">${html}</span>`;
@@ -16729,7 +16741,7 @@
     const SCREEN_LISTS = { L: 'Leading', M: 'Mediocre', G: 'Lagging' };
     // SCREEN-TESTED-LISTS (SURFACE-AUDIT, 2026-12-28): the night's tested lists as switches in Leaders, so a scan and its evening
     // alert can use them. src = the radar block; pick(block) = the tickers on it, by the same rule as that list's own card.
-    // g = the row it sits in: 'e' lists with a tested entry, 'c' changes of character (CC-SCREEN), 't' reads of the Top 30 by RS, 'v' VARS days.
+    // g = the row it sits in: 'e' lists with a tested entry, 'b' the two stages of a bullish 50-day change (`pill` = its words there), 'c' other changes of character (CC-SCREEN), 't' reads of the Top 30 by RS, 'v' VARS days.
     const SCREEN_TESTED = {
       early: { g: 'e', label: '⇡ Early leader', src: 'emergence', pick: b => Object.keys(b.items || {}).filter(s => b.items[s].p >= 5) },
       won: { g: 'e', label: 'Won back half', src: 'leader_health', pick: b => Object.keys(b.items || {}).filter(s => leaderHealthComeback(b.items[s])) },
@@ -16738,16 +16750,24 @@
       armed: { g: 'e', label: '↺ Nearest under 200-day', src: 'fallen', pick: b => Object.keys(b.armed || {}) },
       rested: { g: 'e', label: 'Rested leg', src: 'rested', pick: b => Object.keys(b.items || {}).filter(s => b.items[s].st !== 'running') },
       reclaim: { g: 'e', label: '↩ Off-list reclaim', src: 'reclaims', pick: b => Object.keys(b.items || {}) },
-      broke50: { g: 'e', label: '◈ Broke a resisting 50-day', src: 'character', pick: b => Object.keys(b.broke || {}) },
+      broke50: { g: 'b', label: '◈ Broke a resisting 50-day', pill: '1 · Broke above', src: 'character', pick: b => Object.keys(b.broke || {}) },
       ...Object.fromEntries([['s50', '50-day'], ['e21', '21EMA']].flatMap(([ma, name]) => [['up', 'support'], ['down', 'resistance']].map(([d, role]) =>
-        [`cc_${ma}_${d}`, { g: 'c', label: `${name} now ${role}`, src: 'character', pick: b => Object.keys((((b.turn || {})[ma]) || {})[d] || {}) }]))),
+        [`cc_${ma}_${d}`, { ...(ma === 's50' && d === 'up' ? { g: 'b', pill: '2 · Now support' } : { g: 'c' }), label: `${name} now ${role}`, src: 'character', pick: b => Object.keys((((b.turn || {})[ma]) || {})[d] || {}) }]))),
       ind1: { g: 't', label: '#1 in industry', src: 'stack', pick: b => Object.keys(b.names || {}).filter(s => (b.names[s].p || '').startsWith('lead')) },
       withspy: { g: 't', label: 'Moves with SPY', src: 'stack', pick: b => Object.keys(b.names || {}).filter(s => b.names[s].l === 'with') },
       ownmv: { g: 't', label: 'Moves on its own', src: 'stack', pick: b => Object.keys(b.names || {}).filter(s => b.names[s].l === 'own') },
       steady: { g: 'v', label: 'Steadiest fifth', src: 'vars', pick: b => Object.keys(b.items || {}).filter(s => b.items[s][2] === 5) },
       few: { g: 'v', label: 'A few big days', src: 'vars', pick: b => Object.keys(b.items || {}).filter(s => b.items[s][0] <= b.few) },
     };
-    const SCREEN_TESTED_ROWS = { e: 'Tested lists', c: 'Changed in 10 sessions', t: 'Top 30 by RS', v: 'VARS days' };
+    const SCREEN_TESTED_ROWS = { e: 'Tested lists', b: '50-day was resistance (either)', c: 'Changed in 10 sessions', t: 'Top 30 by RS', v: 'VARS days' };
+    // CC-TWO-STEP (owner yes 2026-12-29): row 'b' is one bullish change seen at two stages, so picking both means either;
+    // every other tested list must hold, and so must the row itself.
+    const SCREEN_TESTED_EITHER = 'b';
+    function screenTestedStep(k) { return (SCREEN_TESTED[k] || {}).g === SCREEN_TESTED_EITHER; }
+    function screenTestedPass(keys, on) {
+      const ks = keys || [], either = ks.filter(screenTestedStep);
+      return ks.every(k => either.includes(k) || !!(on && on[k])) && (!either.length || either.some(k => !!(on && on[k])));
+    }
     const SCREEN_FLAGS = { stk: '10 > 21 > 50 > 200', ins: 'Inside day', nr7: 'NR7' };
     // Saved scans (SCREEN-SCANS): named Leaders screens kept on this device. Each remembers the
     // names it matched on the last radar date you looked, so its chip can say "N new".
@@ -16950,12 +16970,19 @@
         return `<button class="px-2 py-0.5 text-[11px] rounded-full font-medium ${on ? 'bg-sky-800 text-sky-100' : 'bg-slate-700 text-slate-400'}" data-flag="${k}" onclick="window.${fn}('flags','${k}',null,null)">${SCREEN_FLAGS[k]}${c}</button>`;
       }).join('')}</div>`;
     }
+    // What each stage did in the 10-year study (knowledge/character-change-study-2026-12.md), beside its own baseline.
+    // Step 2's figures: first hold from above bought at that close, RS 90+; ledger row "wait for the first hold".
+    const CC_STEP2 = { r: 0.67, rest: 0.07, n: 345 };
+    function twoStepNoteHtml() {
+      const H = CC_HISTORY, R = v => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(2)}R`;
+      return `<div class="scr-two-step text-[0.68rem] text-slate-300 leading-snug">1: closed over a 50-day that had held it down 3+ times, in the last 5 sessions, RS 60+. Tested <b>${R(H.flag.r)}</b> a trade vs ${R(H.rest.r)} for other 50-day breaks.<br>2: then came back to it and held, in the last 10 sessions. Bought at that close: <b>${R(CC_STEP2.r)}</b> vs ${R(CC_STEP2.rest)} for first holds of other 50-days, both at RS 90+ (${CC_STEP2.n} trades); at RS 60+ no better.</div>`;
+    }
     // counts: names on the list that also pass the rest of the screen; tested = radarTested(data) for the list sizes.
     function screenTestedChipsHtml(on, fn, counts, tested) {
       return Object.entries(SCREEN_TESTED_ROWS).map(([g, title]) => `<div class="scr-tested flex items-center gap-1 flex-wrap"><span class="mr-1 text-[10px] text-slate-500">${title}${g === 'e' ? ' ' + guideInfoBtn('tested_lists') : ''}</span>${Object.entries(SCREEN_TESTED).filter(([, q]) => q.g === g).map(([k, q]) => {
         const lit = (on || []).includes(k), n = tested.n[k], none = tested.missing.includes(k);
-        return `<button class="scr-tested-btn tap touch-manipulation px-2 min-h-[32px] text-[11px] rounded-full font-medium ${lit ? 'bg-emerald-700 text-white' : none ? 'bg-slate-800 text-slate-500' : 'bg-slate-700 text-slate-300'}" aria-pressed="${lit}" data-tested="${k}" onclick="window.${fn}('tested','${k}',null,null)">${q.label} <span class="${lit ? '' : 'text-slate-400'}">${none ? 'no list tonight' : counts ? `${counts[k] || 0} of ${n}` : n}</span></button>`;
-      }).join('')}</div>`).join('');
+        return `<button class="scr-tested-btn tap touch-manipulation px-2 min-h-[32px] text-[11px] rounded-full font-medium ${lit ? 'bg-emerald-700 text-white' : none ? 'bg-slate-800 text-slate-500' : 'bg-slate-700 text-slate-300'}" aria-pressed="${lit}" data-tested="${k}" onclick="window.${fn}('tested','${k}',null,null)">${q.pill || q.label} <span class="${lit ? '' : 'text-slate-400'}">${none ? 'no list tonight' : counts ? `${counts[k] || 0} of ${n}` : n}</span></button>`;
+      }).join('')}</div>${g === SCREEN_TESTED_EITHER && (on || []).some(k => SCREEN_TESTED[k].g === g) ? twoStepNoteHtml() : ''}`).join('');
     }
     // Pure: apply one input change to a screen object (Picks filters or a Leaders screen).
     // group 'ext' / 'rr' set one bound or the unit; 'lists' / 'flags' toggle one key. Returns a new object.
@@ -17023,7 +17050,7 @@
         rr: normalizeScreenRanges(p.rr, PICK_RANGE_KEYS),
         lists: normalizeScreenLists(p.lists),
         flags: normalizeScreenFlags(p.flags),
-        tested: screenKeyList(p.tested, SCREEN_TESTED),   // the night's tested lists, all must hold (as on Leaders)
+        tested: screenKeyList(p.tested, SCREEN_TESTED),   // the night's tested lists, combined by screenTestedPass (as on Leaders)
         minFocus: num(p.minFocus),
         priceMin: num(p.priceMin), priceMax: num(p.priceMax), maxOffHigh: num(p.maxOffHigh),
         sectors: strs(p.sectors),   // not checked against the taxonomy: it may not be loaded yet
@@ -17154,7 +17181,7 @@
       }
       if (screenRangeCount(f.rr) || f.lists.length || f.flags.length || f.tested.length) {
         const n = pickRadarName(r.Ticker || r.ticker);
-        if (!n || !f.tested.every(k => n.on[k]) || !screenRangePass(pickRangesOn(f.rr), n) || !screenListPass(f.lists, n) || !screenFlagPass(f.flags, n)) return false;
+        if (!n || !screenTestedPass(f.tested, n.on) || !screenRangePass(pickRangesOn(f.rr), n) || !screenListPass(f.lists, n) || !screenFlagPass(f.flags, n)) return false;
       }
       if (f.minFocus != null) {
         if (focusScore == null || isNaN(focusScore) || focusScore * 100 < f.minFocus) return false;

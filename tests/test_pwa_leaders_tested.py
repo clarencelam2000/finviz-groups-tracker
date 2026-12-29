@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BLOCKS = {"emergence": {"items": {"AAA": {"p": 5}, "CCC": {"p": 6}, "BBB": {"p": 4}}},
           "fallen": {"items": {}, "armed": {"CCC": {}}},
           "character": {"date": "2026-12-11", "rules": {"held": 3, "rs": 60, "sessions": 5, "turn": 10}, "broke": {"AAA": {"d": "2026-12-09", "held": 4, "days": 2, "c": 50}},
-                        "turn": {"s50": {"up": {"AAA": 1}, "down": {"CCC": 3}}, "e21": {"up": {}, "down": {}}}},
+                        "turn": {"s50": {"up": {"BBB": 1}, "down": {"CCC": 3}}, "e21": {"up": {}, "down": {}}}},
           "vars": {"date": "2026-12-11", "n": 170, "sessions": 126, "min_rs": 90, "few": 59, "items": {"AAA": [58, 166, 1]}}}
 
 
@@ -78,10 +78,14 @@ def test_change_of_character_filters_leaders_and_has_its_card_in_lookup(static_s
         page.click(".leader-mode[data-mode='stocks']")
         _chip(page, "broke50").click()
         assert _syms(page) == ["AAA"]
+        assert _chip(page, "cc_s50_up").inner_text().split()[-3:] == ["1", "of", "1"]                # what the second step brings, not what's already shown
         _chip(page, "cc_s50_up").click()
-        assert _syms(page) == ["AAA"]
+        assert sorted(_syms(page)) == ["AAA", "BBB"]                           # either stage
+        note = page.inner_text(".scr-two-step")
+        assert "+0.34R" in note and "+0.67R" in note and "345 trades" in note
         _chip(page, "broke50").click()
         _chip(page, "cc_s50_up").click()
+        assert page.locator(".scr-two-step").count() == 0
         _chip(page, "cc_s50_down").click()
         assert "AAA" not in _syms(page)
         page.evaluate("__lookupSym('AAA')")
