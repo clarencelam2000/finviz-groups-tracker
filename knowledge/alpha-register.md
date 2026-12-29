@@ -122,6 +122,9 @@ and that every dated study is listed. R = a trade under the study's exits, next 
 | Crowding: 6+ names from the stock's industry on the Top 30 | dropped −0.40 to −0.58R; kept +0.16 to +0.42R; total R up 10–32% | all triggers +0.11 to +0.36R | `narrow-net-2026-12.md` | `narrow_net/batch.py` | Nothing | NARROW-NET-CARD |
 | The four dated cuts together (3-month move, crowding, same-day industry triggers, RSI(21) on breaks) | +0.47 to +0.91R on 20–31% of triggers; account $5B 2015–26 +13.2% a year | all +0.11 to +0.36R; −2.9% a year; QQQ 18.0% | `narrow-net-2026-12.md` | `narrow_net/account2.py` | Nothing | NARROW-NET-CARD |
 | Walk-forward ML ranker of the day's dated triggers, top pick | +0.50 to +0.60R (2008–14), +0.28 to +0.39R (2015–26) | all +0.09 to +0.28R | `narrow-net-2026-12.md` | `narrow_net/account2.py` | Nothing | NARROW-NET-RANK |
+| Market zone: net new 52-week highs (10-day average) between 0.32% and 10.45% of $1B+ names (picked on 2003–14 days) | dated breaks +0.23R vs −0.14R, undercuts +0.41R vs −0.03R ($5B); total R on breaks 121–274%; beat every month-shuffle on 3 of 4 lists | outside the band | `narrow-net-2026-12.md` (round 3) | `narrow_net/r3_eval.py`, `r3_stack.py` | Nothing | NARROW-NET-ZONE |
+| On the four-cut list: #1 in its industry by RS, and 63%+ of the industry above its 50-day | breaks +0.85R, undercuts +1.07R ($5B, 10–14% of triggers), 21–22 of 24 years | four cuts alone +0.52R, +0.61R | `narrow-net-2026-12.md` (round 3) | `narrow_net/r3_stack.py` | "#1 in industry" chip (today's names), no group health | NARROW-NET-CARD |
+| Four cuts + #1 + healthy group + market zone as an account ($5B, 10 slots, 0.5% risk) | 13.9% a year (−28%) 2008–14, 26.0% (−35%) 2015–26 | QQQ 11.9% (−49%), 18.0% (−35%); four cuts alone −6.9%, +17.0% | `narrow-net-2026-12.md` (round 3) | `narrow_net/r3_account.py` | Nothing | NARROW-NET-ZONE |
 
 ## Tested, nothing here to act on
 
