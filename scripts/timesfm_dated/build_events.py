@@ -1,8 +1,8 @@
 """build_events.py — TimesFM dated retest (TFM-DATED, 2026-12-29). Every cutoff here is OURS unless marked "his".
 
-Builds, on the dated $1B+ panel (early-leaders/code/build_wide_panel.py; 4,020 US names 2001-2026, members by market cap
+Builds, on the dated $1B+ panel (scripts/early_leaders_hold/build_wide_panel.py; 4,020 US names 2001-2026, members by market cap
 on each date), every entry event, its plain features, its trade outcomes under several exits and two stops, and the
-context windows TimesFM needs (written separately by make_contexts.py).
+context windows TimesFM needs (written separately by make_jobs.py).
 
 Universe on a date (ours): market cap >= $1B on that date (where no share count exists, 50-day dollar volume >= $20M stands in),
 50-day average dollar volume >= $20M, price printed that day >= $5, SPY/QQQ/IWM excluded.
@@ -16,6 +16,8 @@ Entries (definitions ours, ported from PR 738 rounds 2-4):
   tag21             RS >= 80; |low - EMA21| <= 0.25 ATR, close > EMA21, >= 16 of prior 20 closes above EMA21, EMA21 above its value 5 sessions back. Cooldown 20.
   early             early-leader points >= 3 (app rule, signals.py), scanned every 5 sessions, cooldown 20; bought next session over
                     the scan day's high (fill max(open, high)) if it trades through within 5 sessions.
+Timing (rule 21): every feature below is read at the entry day's close. For lb*_pdh and early, which fill during the day, that
+close comes after the fill: use the prior-close versions in review/ before choosing a trade (TFM-DATED timing check).
 Stops (his): stop_a = entry-day low - 0.1 ATR; stop_b = prior-day low - 0.1 ATR.
 R = (exit - entry - 0.04 ATR) / (entry - stop). Stop checked first each day; a gap through fills at the open.
 Exits (initial stop always live, 120-session cap): chand3 (close < highest close since entry - 3 ATR14), a50 / a21 (close below

@@ -473,6 +473,22 @@ pessimistically and as ground truth when the data isn't perfect (paraphrased). T
   a junior session can do it with this rule and `scripts/timesfm_dated/build_events.py` as the worked example. The backlog is
   sprint DATED-PANEL-ALL.
 
+### 21. Read every input before the fill (ours, 2026-12-29, after a second-reader review of TFM-DATED)
+
+Entries that fill during the day (prior-day-high breaks, early-leader buys over a high, any buy-stop) must be judged only on
+inputs known before the order: the prior session's close and earlier, plus the fill price and a stop that is already known
+(the prior-day low). The entry day's close, low and volume come after the fill. TFM-DATED broke this first time round: its pick
+score, "above the 50SMA at entry", the day-3 TimesFM add-on and the +5R "fast bounce" card all used a close that came after the
+decision, and each lost most or all of its edge when read at the prior close or at the decision close
+(`knowledge/timesfm-dated-2026-12.md`, "Timing check"). Rules (ours):
+- A study saves prior-close versions of its features for intraday-fill entries and says, per feature, which close it uses.
+- A read used for a decision made at a close (keep, add, take profit at day 3 or at +5R) measures the rest of the trade from that
+  close, not from the entry or the touch level.
+- A tight stop taken from the entry day's low is the owner's stop rule and fine as the outcome, but not as an input to choose
+  the trade before the fill.
+- A close-filled entry (U&R, breakout, 21EMA tag, all "buy the close") may use that day's close.
+Sprint ENTRY-DAY-AUDIT checks the earlier studies for the same slip.
+
 ### Where findings go: the setup ledger
 
 Every tested entry/exit/market combination goes into **`knowledge/setup-ledger.md`**: one row,

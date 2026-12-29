@@ -23,8 +23,8 @@ for lab,m in [('touch day 1-5 (window starts before entry)',d.touch5<=5),('touch
     yy=[]
     for y,gy in g.groupby('year'):
         a=gy[gy.r5<0].rem; b=gy[gy.r5>=0].rem
-        if len(a)>=15: yy.append((int(y),round(cap(b)-cap(a),2)))
-    out[lab]['years_up_minus_down_cap']=yy
+        if len(a)>=15: yy.append((int(y),round(b.mean()-a.mean(),2)))
+    out[lab]['years_up_minus_down']=yy
     out[lab]['years_right']=f"{sum(v>0 for _,v in yy)} of {len(yy)}"
     for sl,mm in [('2016-26',g.year>=2016),('10B+',g.mcap>=10e9)]:
         gg=g[mm]; out[lab][sl]={'down':st(gg[gg.r5<0].rem),'up':st(gg[gg.r5>=0].rem)}
