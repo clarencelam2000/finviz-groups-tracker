@@ -9,7 +9,7 @@ the past, scored W sessions later, for every fifth evening and each length in ed
 is the scoreboard's usual range, so trades that cluster in the same weeks widen it as they widen the live one.
 
 Inputs   the leader studies' folder (LG_ROOT, default /mnt/project-files/leader-greens): panel/{o,h,l,c,v}.parquet (daily Yahoo
-         bars, today's radar members, 2016-12-19 to 2026-12-18), next/edges/edge2_live_events.parquet (ex-leader triggers),
+         bars, today's radar members, 2016-12-19 to 2026-12-18), (ex-leader triggers come from the bars since 2026-12-29),
          next/edges/edge3_takeoff_members.parquet (industry take-offs); data/research/lab_trades.json (rested legs)
 Rerun    python3 scripts/edge_board_replay.py            # under a minute on 4 cores, needs polars (or pandas + pyarrow)
          python3 scripts/edge_board_replay.py --only cc,w30 DIR   # just these edges (cc, w30, fl), from saved 10-year charts; keeps the rest

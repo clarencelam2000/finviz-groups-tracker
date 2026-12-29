@@ -26,7 +26,7 @@ Every signal counted, as the studies did. R = profit or loss divided by the firs
 | Leader pullback, 3+ green flags | first dip under a prior low that trades back | +0.80R | +0.80R (2,521) | +0.81R (2,375), 32% won | +1.24 / +0.61 |
 | Leader pullback, health +3 | the same dip, next session | +1.09R | +1.12R (8,222) | +0.99R (3,405), 17% won | +1.48 / +0.78 |
 | Rested leg | close back over the line, stop at the low | +3.27R (522) | +2.96R (497) | +1.90R (326), 16% won | +3.24 / +1.11 |
-| Ex-leader back over the 200-day | next prior-day-high break, prior low | +0.32R | +0.25R (1,077) | +0.25R (1,076), 23% won | +0.61 / +0.09 |
+| Ex-leader back over the 200-day | next prior-day-high break, prior low | +0.25R (restated 2026-12-29) | +0.25R (1,077) | +0.25R (1,076), 23% won | +0.61 / +0.09 |
 | Off the RS Top 30, coming back | the close back over the average | +0.25R | +0.25R (10,022) | +0.20R (7,408), 23% won | +0.38 / +0.05 |
 | Industry take-off, top 3 | next prior-day-high break | −0.12R | −0.12R (687) | −0.12R (686), 16% won | −0.15 / −0.10 |
 

@@ -26,3 +26,9 @@ def test_a_new_trade_needs_the_last_one_sold_and_a_close_over_the_50_day():
     S, end = _rise(drop=100)
     assert [t for t, _ in pb.one_at_a_time(S, np.array([70, 80, 99, 105, 110]), end)] == [70]
     assert pb.one_at_a_time(S, np.array([105]), end) == []
+
+
+def test_every_day_counts_each_listed_night():
+    S, end = _rise()
+    got = pb.every_day(S, np.arange(70, 75), end)
+    assert [t for t, _ in got] == [70, 71, 72, 73, 74] and got[0][1] == pb.one_at_a_time(S, np.array([70]), end)[0][1]
