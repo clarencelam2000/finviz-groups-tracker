@@ -11,7 +11,7 @@
       "notes": [
         "Charts: on daily candles the 9EMA, 21EMA and 50MA each say days above or below, and whether price has respected them",
         "Charts: the stages are resistance, broke above, now support (▲), and the same downward (▼); a cross straight back is a failed break",
-        "Tap an average to see every visit on the chart; ◆ marks the break and the change",
+        "Tap an average to see the visits it held on the chart; ◆ marks the latest break and the change",
         "Slide to a past day to read a break or change that happened then"
       ],
       "go": "#lookup/IONQ"

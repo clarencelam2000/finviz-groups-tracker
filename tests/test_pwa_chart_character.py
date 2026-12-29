@@ -27,7 +27,7 @@ def test_stages_both_ways():
         r = _read(page, _RES + [101])
         assert r["stage"] == "respected" and r["side"] == -1                                   # one close over it isn't a cross
         r = _read(page, _RES + _UP)
-        assert (r["stage"], r["dir"], r["days"], r["cross"]) == ("broke", 1, 2, 8)
+        assert (r["stage"], r["dir"], r["days"], r["cross"]) == ("broke", 1, 2, 7)
         assert r["was"]["days"] == 7 and r["was"]["held"] == [1, 3, 5]
         r = _read(page, _RES + _UP + [100.1, 101])
         assert (r["stage"], r["dir"], r["change"], r["held"]) == ("changed", 1, 10, [9])
@@ -48,6 +48,14 @@ def test_failed_breaks():
         assert (r["stage"], r["dir"], r["side"], r["held"]) == ("failed", -1, -1, [1, 3, 5])   # the old respect goes on
         r = _read(page, _RES + _UP + [99, 98] + _UP)
         assert r["stage"] == "broke" and r["was"]["days"] == 11                                # days and visits cover the same stretch
+        assert r["was"]["first"] is True                                                       # that stretch goes back to the first bar
+        gap = [99] + [98] * 12
+        assert _read(page, _RES + _UP + gap + _UP)["stage"] == "broke"
+        assert _read(page, _RES + _UP + gap + _UP + gap + _UP)["stage"] is None                # in a row, however long after
+        again = [99.9, 98] * 3
+        assert _read(page, _RES + _UP + gap + again + _UP + gap + _UP)["stage"] == "broke"     # respected afresh in between
+        r = _read(page, _RES + _UP + [100.1, 101] + [99, 98])
+        assert (r["stage"], r["dir"], r["held"]) == ("failed", -1, [1, 3, 5])                  # also after a first retest held
         r = _read(page, _RES + _UP + [99, 98] + _UP + [99, 98] + _UP)
         assert r["stage"] is None                                                              # two failed in a row: it isn't respected any more
         r = _read(page, _RES + _UP + [99, 98] + [98] * 12)
@@ -63,10 +71,12 @@ def test_words():
         _open(page)
         say = lambda closes: _ev(page, f"(c => {{ const b = {{ c, h: c, l: c }}, r = charRead(b, c.map(() => 100), c.map(() => 1)); return [charShort(r), charLong('50MA', r, i => 'd' + i)]; }})({json.dumps(closes)})")
         assert say(_RES + _UP + [100.1, 101]) == ["now support · 4 days",
-            "50MA: now support, 4 days above, after 7 days as resistance (held 3×: d1, d3, d5). Broke above d8. Held as support 1×: d9."]
+            "50MA: now support. 4 days above, since d7, after 7+ days as resistance (held 3×: d1, d3, d5). Held as support 1×: d9."]
         assert say(_RES + _UP)[0] == "broke above · 2 days"
         assert say(_RES + _UP + [99, 98]) == ["failed break above · 2 days back", "50MA: failed break above, back below since d9. Held as resistance 3×: d1, d3, d5."]
-        assert say([98])[0] == "1+ day below"                                                  # as far back as the prices go
+        assert say(_RES + _UP + [99] + [98] * 12) == ["resistance · 22+ days",
+            "50MA: resistance for 22+ days, with a failed break before d9. Held as resistance 3×: d1, d3, d5."]
+        assert say([98])[0] == "1+ days below"                                                  # as far back as the prices go
     _run(check, _lookup_any)
 
 
@@ -91,8 +101,15 @@ def test_row_marks_and_switch_on_the_chart():
         assert "pc-cc-read" in ev
         tap(f".pc-cc-btn[data-k={key}]")
         assert loc(".pc-cc-dot").count() == 0
-        # a bar still trading has no close yet
-        assert _ev(page, "(() => { const b = { ..._priceCharts['pc-setup'] }; barsLastIsOpen = () => true; return charReads(b)[0].line.length; })()") == len(c) - 1
+        tap(".pc-cc-btn[data-k=ema9]")
+        assert loc(".pc-ema9").count() == 1                                                    # its line is drawn while it's picked
+        tap(".pc-cc-btn[data-k=ema9]")
+        assert loc(".pc-ema9").count() == 0
+        # zoomed into the past: what was known on the view's last day
+        past = _ev(page, "(() => { const b = _priceCharts['pc-setup'], m = priceChartView(b, 30, 'AVGO', 88); return m.cc.map(q => [q.line.length, ...q.r.events.map(e => e.at)]); })()")
+        assert past and all(max(x) <= 88 for x in past)
+        # a bar still trading when it was fetched has no close yet
+        assert _ev(page, "(() => { const b = { ..._priceCharts['pc-setup'] }; b.d = [...b.d.slice(0, -1), '2026-12-28']; return ['2026-12-28T20:00:00Z', '2026-12-28T22:00:00Z'].map(t => charReads(b, Date.parse(t))[0].line.length); })()") == [len(c) - 1, len(c)]
         tap(".pc-lines")
         tap(".pc-ov-cc")
         assert loc(".pc-cc").count() == 0 and loc(".pc-cc-mark").count() == 0

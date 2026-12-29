@@ -53,11 +53,11 @@
        outrank Tailwind's one-class utilities (block, py-0.5), so these win whatever the order.
        .tap is the opt-in class for one-off buttons and pill links. */
     button.why-link, button.ai-brief-label, button.market-strip-open, button.chart-flip-btn,
-    .pc-avf-sel polyline { stroke-width: 2.4; }
     button.pc-range, button.pc-lines, button.pc-ov, button.tape-cell-clear, .tap { min-height: 24px; min-width: 24px; display: inline-flex; align-items: center; justify-content: center; column-gap: 0.25em; }
     /* A fixed min-width replaces a flex item's auto minimum, so without this a row of these
        (Morning's bucket jump links) shrinks them until the labels overlap. */
     .tap, button.pc-range, button.chart-flip-btn, button.market-strip-open, button.ai-brief-label { flex-shrink: 0; }
+    .pc-avf-sel polyline { stroke-width: 2.4; }
     /* Chart tools sit under a sliding thumb, so they get the ruler handles' height. */
     button.pc-tool, button.pc-rl-chip, button.pc-rl-use { min-height: 32px; }
     button.pc-nudge { min-width: 36px; font-size: 1rem; }
@@ -1892,7 +1892,7 @@
           detail: ["On any chart: tap a day, tap Measure, then ⚓ VWAP. The line stays on that stock, on every range, until you tap its ✕. Up to 3 per stock.", "While you Measure, dashed lines start at the stretch's high and low days; + keeps one.", "Worked out from daily bars: each day counts at (high + low + close) ÷ 3, weighted by its volume. A platform that uses minute bars can differ a little, most on the anchor day."] },
         { id: 'character_change', label: 'Character change (◆)', tabs: ['lookup', 'picks'],
           oneLiner: "An average that price respected from one side breaks, then holds from the other: resistance becomes support (▲) or support becomes resistance (▼).",
-          detail: ["Respected = 3+ visits held. A visit = within 0.25 ATR of the average; held = then a close 0.5 ATR away on the same side.", "Broke = 2 closes in a row past it. Now support or resistance = the first visit that holds from the new side. Failed = back across within 20 sessions.", "Shown for the 9EMA, 21EMA and 50MA on daily charts. What happened, not a tested signal."] },
+          detail: ["Respected = 3+ visits held. A visit = within 0.25 ATR of the average; held = then a close 0.5 ATR away on the same side.", "Broke = 2 closes in a row past it. Now support or resistance = the first visit that holds from the new side. Failed = back across within 20 sessions of the break; two in a row end the old respect.", "Shown for the 9EMA, 21EMA and 50MA on daily charts. What happened, not a tested signal."] },
         { id: 'avwap_find', label: 'Find VWAPs (⚓)', tabs: ['lookup', 'picks'],
           oneLiner: "Anchored VWAPs from the stock's main base high, that base's low, and the swing days whose line price turned at most often. Tap one to see each visit; + keeps it.",
           detail: ["Base high = the highest high of the last 504 sessions with no close over it for 40+ sessions, else the last one closed over. Base low = the low after it.", "Visit = within 0.25 ATR of the line. Held = then closed 1 ATR away on the same side. Broke = 3 closes in a row past it, or one 1 ATR past.", "Counts are the past only, picked from many lines; not tested as a sign of what the next visit does."] },
@@ -12110,7 +12110,7 @@
       m.vol = pcVolume(bars, m);
       m.volOpen = pcBarOpen(m.d[m.n - 1], m.wk, ((m.wk ? _weekCache : _barsCache)[symbol] || {}).at);
       m.tagsAt = {};
-      m.cc = charReads(bars); m.allDays = bars.d;
+      m.cc = charReads(m.past ? pcCut(bars, bars.d[m.to - 1]) : bars, (_barsCache[symbol] || {}).at); m.allDays = bars.d;
       const ov = pcOverlaysAt(m, bars);
       ov.tags.forEach(t => { if (t.i >= m.from && t.i < m.to) (m.tagsAt[t.i - m.from] = m.tagsAt[t.i - m.from] || []).push(t); });
       // From all the bars drawn from (in Replay: up to the day shown), also when zoomed into the past.
@@ -12571,7 +12571,7 @@
           <div class="pc-plot relative mt-1 select-none" style="touch-action:pan-y;padding-right:${PC_GUTTER_REM}rem" data-chart="${escapeHtml(chartId)}">
             <div class="relative">
               <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="pc-svg w-full block" style="height:var(--pc-h,${plotPx}px)" aria-label="${m.hr ? '1-hour' : m.d5 ? '15-minute' : m5 ? '5-minute' : wk ? 'Weekly' : 'Daily'} price chart">
-                ${m5 ? pcDaySvg(m, bars, y, line) : ''}${since && ovp.since && since.k > m.from && since.k < m.to ? `<rect class="pc-since text-slate-200" x="${(since.k - m.from) * 10}" y="0" width="${(m.n - since.k + m.from) * 10}" height="${H}" fill="currentColor" fill-opacity="0.07"/>` : ''}${rlSvg}${gapSvg}${line(m.sma200, 'text-violet-400/80')}${line(m.sma50, 'text-amber-400/80')}${line(m.ema21, 'text-sky-400/80')}${ovp.ema9 ? line(m.ema9, 'pc-ema9 text-pink-400/80') : ''}${m.av.map(a => line(a.arr, `pc-av ${a.cls}`)).join('')}${pcAvfSvg(avf, m, line)}<g class="pc-mav"></g>${lvLines}${pivSvg}${candles}${stSvg}${pairLv.map(l => `<line class="pc-pair-lv ${l.cls}" data-side="${l.side}" x1="${l.i * 10 + 5}" x2="${l.end === null ? W : l.end * 10 + 5}" y1="${y(l.p)}" y2="${y(l.p)}" stroke="currentColor" stroke-opacity="0.7" stroke-width="1" stroke-dasharray="1 3" vector-effect="non-scaling-stroke"/>`).join('')}${rs ? (m.rsDiv || []).map(w => pcDivLine(w, w.sa, w.sb, m.c, y)).join('') : ''}${PC_SWING_LINE('p')}
+                ${m5 ? pcDaySvg(m, bars, y, line) : ''}${since && ovp.since && since.k > m.from && since.k < m.to ? `<rect class="pc-since text-slate-200" x="${(since.k - m.from) * 10}" y="0" width="${(m.n - since.k + m.from) * 10}" height="${H}" fill="currentColor" fill-opacity="0.07"/>` : ''}${rlSvg}${gapSvg}${line(m.sma200, 'text-violet-400/80')}${line(m.sma50, 'text-amber-400/80')}${line(m.ema21, 'text-sky-400/80')}${ovp.ema9 || (ovp.cc && _pcCc[toolKey] === 'ema9' && (m.cc || []).length) ? line(m.ema9, 'pc-ema9 text-pink-400/80') : ''}${m.av.map(a => line(a.arr, `pc-av ${a.cls}`)).join('')}${pcAvfSvg(avf, m, line)}<g class="pc-mav"></g>${lvLines}${pivSvg}${candles}${stSvg}${pairLv.map(l => `<line class="pc-pair-lv ${l.cls}" data-side="${l.side}" x1="${l.i * 10 + 5}" x2="${l.end === null ? W : l.end * 10 + 5}" y1="${y(l.p)}" y2="${y(l.p)}" stroke="currentColor" stroke-opacity="0.7" stroke-width="1" stroke-dasharray="1 3" vector-effect="non-scaling-stroke"/>`).join('')}${rs ? (m.rsDiv || []).map(w => pcDivLine(w, w.sa, w.sb, m.c, y)).join('') : ''}${PC_SWING_LINE('p')}
               </svg>
 <div class="pc-fib absolute inset-0 pointer-events-none"></div>${axisLeft}${lvTags}${pairTags}${rlTags}${pivTags}${m5 ? pcOrTagHtml(m, y, plotPx) : ''}${tagMarks}${ovp.cc ? pcCharMarksHtml(chartId, m, m.cc || [], y) : ''}${pcAvfDotsHtml(avf, m, y)}${extDots}${pcWatchMarkHtml(m, y)}${pcEarnMarkHtml(m)}${pcStoryLayerHtml(m, m.story, y, lo, hi, !rulerSt)}${rulerSt ? pcRulerLayerHtml(rulerSt, lo, hi) : ''}
               ${gutterTags}<span class="pc-cur-price hidden absolute text-[0.55rem] leading-[0.75rem] px-0.5 rounded-sm pointer-events-none tabular-nums bg-slate-600 text-white z-10" data-lo="${lo}" data-span="${span}" data-pad="${pad}" data-h="${H}" style="right:-${PC_GUTTER_REM}rem"></span>
@@ -13079,55 +13079,59 @@
     const PC_CC_FAIL = 20;
     const PC_CC_FAIL_SHOW = 10;
     const PC_CC_MAS = [['ema9', '9EMA'], ['ema21', '21EMA'], ['sma50', '50MA']];
-    // pure: { stage: 'broke'|'changed'|'failed'|'respected'|null, dir: 1 bullish / -1 bearish / 0, side, days on this side, first (the
-    // side goes back to the first bar read), held: [bar…] on this side, was: { side, days, held }, cross, change, events: [{ k, i, dir }] }.
+    // pure: { stage: 'broke'|'changed'|'failed'|'respected'|null, dir: 1 bullish / -1 bearish / 0, side, days on this side, held: [bar…],
+    // role: days the respect on this side has run (through one failed break), first (that stretch starts at the first bar read),
+    // was: the side before { side, days, held, first }, from (first close on this side), cross, change, events: [{ k, i, at, dir }] }.
+    // i = the bar it happened on (a cross: its first close past the line), at = the close that settled it.
     function charRead(b, line, atr) {
       const ev = [], N = b.c.length;
-      let run = null, was = null, stage = null, dir = 0, cnt = 0, at = -1, left = false, fails = 0, cross = -1, change = -1, back = -1, first = true;
+      let run = null, was = null, stage = null, dir = 0, cnt = 0, tag = -1, left = false, fails = 0, fresh = 0, cross = -1, change = -1;
       for (let i = 0; i < N; i++) {
         if (!(atr[i] > 0) || !(line[i] > 0)) continue;
         const off = (b.c[i] - line[i]) / atr[i], side = off >= 0 ? 1 : -1;
-        if (!run) { run = { side, from: i, base: i, held: [] }; left = Math.abs(off) >= PC_CC_AWAY; continue; }
+        if (!run) { run = { side, from: i, base: i, held: [], first: true }; left = Math.abs(off) >= PC_CC_AWAY; continue; }
         cnt = side === run.side ? 0 : cnt + 1;
         if (cnt >= PC_CC_CROSS) {
-          const old = run, start = i - cnt + 1;
-          cnt = 0; at = -1; left = Math.abs(off) >= PC_CC_AWAY; back = -1; change = -1; first = false;
-          if (stage === 'broke' && start - old.from <= PC_CC_FAIL) {
-            fails++; dir = side; stage = 'failed'; back = start; cross = i;
-            ev.push({ k: 'failed', i, dir });
-            // The old respect goes on through one failed break: base = where that stretch began.
-            run = { side, from: start, base: fails >= 2 ? start : was.base, held: fails >= 2 ? [] : was.held };
+          const old = run, start = i - cnt + 1, broken = stage === 'broke' || stage === 'changed';
+          cnt = 0; tag = -1; left = Math.abs(off) >= PC_CC_AWAY; change = -1; cross = start; dir = side;
+          if (broken && start - old.from <= PC_CC_FAIL) {
+            // The old respect goes on through one failed break (base = where it began); the second in a row ends it.
+            fails++; fresh = 0; stage = 'failed';
+            run = fails >= 2 ? { side, from: start, base: start, held: [], first: false } : { side, from: start, base: was.base, held: was.held, first: was.first };
             if (fails >= 2) fails = 0;
             was = null;
+            ev.push({ k: 'failed', i: start, at: i, dir });
             continue;
           }
-          if (stage !== 'failed') fails = 0;
-          run = { side, from: start, base: start, held: [] };
+          if (broken) fails = 0;
+          run = { side, from: start, base: start, held: [], first: false };
           if (old.held.length >= PC_CC_MIN_HELD) {
-            was = { side: old.side, base: old.base, days: start - old.base, held: old.held };
-            stage = 'broke'; dir = side; cross = i;
-            ev.push({ k: 'broke', i, dir });
-          } else { was = null; stage = null; dir = 0; cross = -1; }
+            was = { side: old.side, base: old.base, days: start - old.base, held: old.held, first: old.first };
+            stage = 'broke';
+            ev.push({ k: 'broke', i: start, at: i, dir });
+          } else { was = null; stage = null; dir = 0; cross = -1; fails = 0; }
           continue;
         }
-        if (stage === 'failed' && i - cross >= PC_CC_FAIL_SHOW) { stage = null; dir = 0; }
+        if (stage === 'failed' && i - cross >= PC_CC_FAIL_SHOW) { stage = null; dir = 0; cross = -1; }
         if (!left) { left = off * run.side >= PC_CC_AWAY; continue; }
-        if (at < 0 && (run.side > 0 ? b.l[i] - line[i] : line[i] - b.h[i]) / atr[i] <= PC_CC_TAG) at = i;
-        if (at >= 0 && off * run.side >= PC_CC_AWAY) {
-          run.held = [...run.held, at]; at = -1;
-          if (stage === 'broke') { stage = 'changed'; change = i; fails = 0; ev.push({ k: 'changed', i, dir: run.side }); }
+        if (tag < 0 && (run.side > 0 ? b.l[i] - line[i] : line[i] - b.h[i]) / atr[i] <= PC_CC_TAG) tag = i;
+        if (tag >= 0 && off * run.side >= PC_CC_AWAY) {
+          run.held = [...run.held, tag]; tag = -1;
+          if (stage === 'broke') { stage = 'changed'; change = i; ev.push({ k: 'changed', i, at: i, dir: run.side }); }
+          else if (!was && ++fresh >= PC_CC_MIN_HELD) fails = 0;   // respected afresh since the failed break
         }
       }
       if (!run) return null;
       if (!stage && run.held.length >= PC_CC_MIN_HELD) stage = 'respected';
-      return { stage, dir, side: run.side, days: N - run.from, first, held: run.held, was, cross, change, back, events: ev };
+      return { stage, dir, side: run.side, from: run.from, days: N - run.from, role: N - run.base, first: run.first, held: run.held, was, cross, change, events: ev };
     }
     const _pcCcMemo = new WeakMap();
     // One read per average for a daily chart; none on weekly or intraday. A bar still trading is left out.
-    function charReads(bars) {
+    // openAt: when the prices were fetched, so a 3pm bar isn't taken for a close after 4pm.
+    function charReads(bars, openAt) {
       const N = (bars && bars.c || []).length;
       if (!N || bars.tf) return [];
-      const open = barsLastIsOpen((bars.d || [])[N - 1]), had = _pcCcMemo.get(bars);
+      const open = pcBarOpen((bars.d || [])[N - 1], false, openAt), had = _pcCcMemo.get(bars);
       if (had && had.open === open) return had.out;
       const n = open ? N - 1 : N, x = _barsHLC(bars), b = { h: x.h.slice(0, n), l: x.l.slice(0, n), c: bars.c.slice(0, n) }, atr = _wilderAtrSeries(b.h, b.l, b.c);
       const of = { ema9: _setupEmaSeries(b.c, 9, SETUP_EMA_MIN_BARS), ema21: _setupEmaSeries(b.c, 21, SETUP_EMA_MIN_BARS), sma50: b.c.map((_, i) => _setupSma(b.c, 50, i)) };
@@ -13135,21 +13139,23 @@
       _pcCcMemo.set(bars, { open, out });
       return out;
     }
-    const charDays = (r, n = r.days) => `${n}${r.first ? '+' : ''} day${n === 1 ? '' : 's'}`;
+    // pure: "12 days"; "12+ days" when the stretch starts at the first bar read, so it may be longer.
+    const charDays = (n, first) => `${n}${first ? '+' : ''} day${n === 1 && !first ? '' : 's'}`;
     // pure: the short words on the button, e.g. "now support · 12 days".
     function charShort(r) {
-      const side = r.side > 0 ? 'above' : 'below', role = r.side > 0 ? 'support' : 'resistance';
-      return r.stage === 'changed' ? `now ${role} · ${charDays(r)}` : r.stage === 'broke' ? `broke ${side} · ${charDays(r)}`
-        : r.stage === 'failed' ? `failed break ${r.side > 0 ? 'below' : 'above'} · ${charDays(r)} back` : r.stage === 'respected' ? `${role} · ${charDays(r)}` : `${charDays(r)} ${side}`;
+      const side = r.side > 0 ? 'above' : 'below', role = r.side > 0 ? 'support' : 'resistance', d = charDays(r.days, r.first && r.role === r.days);
+      return r.stage === 'changed' ? `now ${role} · ${d}` : r.stage === 'broke' ? `broke ${side} · ${d}`
+        : r.stage === 'failed' ? `failed break ${r.side > 0 ? 'below' : 'above'} · ${d} back` : r.stage === 'respected' ? `${role} · ${charDays(r.role, r.first)}` : `${d} ${side}`;
     }
     // pure: the full sentence. day(i) names a bar.
     function charLong(name, r, day) {
-      const role = s => (s > 0 ? 'support' : 'resistance'), side = r.side > 0 ? 'above' : 'below', on = l => l.slice(-6).map(day).join(', '), n = r.held.length;
-      const held = n ? ` Held as ${role(r.side)} ${n}×: ${n > 6 ? '… ' : ''}${on(r.held)}.` : '';
-      if (r.stage === 'changed' || r.stage === 'broke') return `${name}: ${r.stage === 'changed' ? `now ${role(r.side)}` : `broke ${side}`}, ${charDays(r)} ${side}, after ${r.was.days} days as ${role(r.was.side)} (held ${r.was.held.length}×: ${r.was.held.length > 6 ? '… ' : ''}${on(r.was.held)}). Broke ${side} ${day(r.cross)}.`
-        + (r.stage === 'changed' ? held : ` Not yet held as ${role(r.side)}.`);
-      if (r.stage === 'failed') return `${name}: failed break ${r.side > 0 ? 'below' : 'above'}, back ${side} since ${day(r.back)}.${held}`;
-      return `${name}: ${charDays(r)} ${side}.${held || ` Not yet held as ${role(r.side)}.`}`;
+      const role = s => (s > 0 ? 'support' : 'resistance'), side = r.side > 0 ? 'above' : 'below', n = r.held.length, d = charDays(r.days, r.first && r.role === r.days);
+      const list = l => `${l.length}×: ${l.length > 6 ? '… ' : ''}${l.slice(-6).map(day).join(', ')}`;
+      const held = n ? ` Held as ${role(r.side)} ${list(r.held)}.` : ` Not yet held as ${role(r.side)}.`;
+      if (r.stage === 'changed' || r.stage === 'broke') return `${name}: ${r.stage === 'changed' ? `now ${role(r.side)}` : `broke ${side}`}. ${d} ${side}, since ${day(r.cross)}, after ${charDays(r.was.days, r.was.first)} as ${role(r.was.side)} (held ${list(r.was.held)}).${held}`;
+      if (r.stage === 'failed') return `${name}: failed break ${r.side > 0 ? 'below' : 'above'}, back ${side} since ${day(r.cross)}.${held}`;
+      if (r.stage === 'respected') return `${name}: ${role(r.side)} for ${charDays(r.role, r.first)}${r.role > r.days ? `, with a failed break before ${day(r.from)}` : ''}.${held}`;
+      return `${name}: ${d} ${side}.${held}`;
     }
     const CHAR_CLS = r => (r.dir > 0 ? 'text-emerald-300 border-emerald-500/50' : r.dir < 0 ? 'text-rose-300 border-rose-500/50' : 'text-slate-300 border-slate-600');
     const _pcCc = {};   // tool key → the average tapped, in memory
