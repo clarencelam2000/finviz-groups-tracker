@@ -263,3 +263,26 @@ def test_renew_sits_on_the_row_and_renews_the_whole_list(server):
         page.locator(".watch-renew-all").dispatch_event("click")
         wait_until(page, lambda: len(sent) == 3)
         b.close()
+
+
+def test_renew_all_says_so_when_one_name_does_not_save(server):
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        b = p.chromium.launch(headless=True)
+        page = b.new_page(viewport={"width": 390, "height": 844})
+        rows = [_entry(1, "AXON"), _entry(3, "AMD")]
+        _setup(page, rows=rows, patch_capture=[])
+        _open_watchlist(page)
+
+        def patch(route):
+            if route.request.method != "PATCH":
+                return route.fallback()
+            if route.request.url.endswith("/3"):
+                return route.fulfill(status=500, body="{}")
+            rows[0]["sessions_remaining"] = 20          # saved: only AMD is still short of its full count
+            return route.fallback()
+        page.route(re.compile(r"/watchlist/\d+$"), patch)
+        page.locator(".watch-renew-all").dispatch_event("click")
+        page.wait_for_function("(document.querySelector('.watch-renew-all') || {}).textContent === 'Some not saved, try again'")
+        assert page.locator(".watch-row[data-ticker='AXON'] .watch-renew").count() == 0
+        b.close()

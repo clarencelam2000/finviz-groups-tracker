@@ -796,7 +796,8 @@
       return 'push';
     }
 
-    function navPush(hash) {
+    // replace: this screen turned out to be another view (a Lab link whose file was still loading), so no extra Back step.
+    function navPush(hash, replace) {
       if (_navRouting) return;
       const route = navParse(hash);
       if (!route) return; // e.g. "nvda tsla" typed in Lookup: Back couldn't replay it, so no entry
@@ -805,8 +806,9 @@
       if (route.tab === 'lookup' && hash !== '#lookup' && state.tab !== 'lookup') return;
       // location.hash is '' on a fresh start: compare against the screen we know we're on, so
       // tapping the tab already shown adds no entry.
-      const step = navStep(location.hash || _navCurrent, hash);
+      let step = navStep(location.hash || _navCurrent, hash);
       if (!step) return;
+      if (replace) step = 'replace';
       const i = step === 'replace' ? _navIndex : _navIndex + 1;
       try {
         history[step === 'replace' ? 'replaceState' : 'pushState']({ nav: hash, navI: i }, '', hash);
@@ -26499,7 +26501,7 @@
       const watchFlip = chartFlipDeckButton('watchlist', allOrdered.map(watchFlipItem), 'Watchlist');
       const copyAll = active.length ? `<button class="tap text-[0.65rem] px-2 py-0.5 rounded bg-slate-700 text-slate-300" title="All lists in TradingView's import format (###List,TICKER,…)" data-t="${escapeHtml(watchCopyAllText(groups))}" onclick="__watchCopy(this)">Copy all</button>` : '';
       const canRenew = active.filter(watchCanRenew).length, allErr = _watchRenewErr === 'all';
-      const renewAll = canRenew > 1 ? `<button type="button" class="watch-renew-all tap touch-manipulation text-[0.65rem] px-2 py-0.5 rounded bg-slate-700 ${allErr ? 'text-amber-300' : 'text-slate-300'}" ${_watchRenewBusy ? 'disabled' : ''} title="Every name back to its list's full count" onclick="__watchRenewAll()">${_watchRenewBusy ? 'Renewing…' : allErr ? 'Some not saved, try again' : `↻ Renew all ${canRenew}`}</button>` : '';
+      const renewAll = canRenew > 1 || (allErr && canRenew) ? `<button type="button" class="watch-renew-all tap touch-manipulation text-[0.65rem] px-2 py-0.5 rounded bg-slate-700 ${allErr ? 'text-amber-300' : 'text-slate-300'}" ${_watchRenewBusy ? 'disabled' : ''} title="Every name back to its list's full count" onclick="__watchRenewAll()">${_watchRenewBusy ? 'Renewing…' : allErr ? 'Some not saved, try again' : `↻ Renew all ${canRenew}`}</button>` : '';
       el.innerHTML = head + (watchFlip || renewAll ? `<div class="flex flex-wrap items-center gap-2 mb-3">${watchFlip}${copyAll}${renewAll}</div>` : '') + `<div class="watch-tiers">${activeHtml}</div>` + expiredHtml + removedHtml;
     }
 
@@ -26783,7 +26785,8 @@
           <button onclick="watchEditLevel('${escapeHtml(entry.ticker)}','${entry.level_type || ''}',${entry.level_value != null ? entry.level_value : 'null'})" class="text-slate-300 hover:text-slate-100">Edit level & note</button>
           <button onclick="watchRemove('${entry.id}')" class="text-red-400 hover:text-red-300">Remove</button>
         </div>` : '';
-      return `${watchRenewBtnHtml(entry)}<button onclick="__toggleWatchMenu('${entry.id}')" class="text-slate-500 hover:text-slate-300 text-[17px] leading-none px-1.5">⋯</button>${menu}`;
+      // An active row already has Renew beside its mornings left.
+      return `${entry.status === 'expired' ? watchRenewBtnHtml(entry) : ''}<button onclick="__toggleWatchMenu('${entry.id}')" class="text-slate-500 hover:text-slate-300 text-[17px] leading-none px-1.5">⋯</button>${menu}`;
     }
 
     // Find a watch ticker's public status row in morningData (WATCHLIST-PUB-LOOKUP, 2026-09-04).
@@ -27653,6 +27656,7 @@
       jumpTo(() => {
         toPane();
         if (document.querySelector('#lab-content .lab-pane:not(.hidden)')?.dataset.pane !== state.labTab) labPaintTab();
+        if (state.tab === 'lab') navPush(navTabHash('lab'), true);
         const d = document.getElementById('lab-' + id);
         if (d && !d.open) d.open = true;
         return d;

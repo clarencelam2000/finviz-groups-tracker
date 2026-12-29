@@ -122,6 +122,13 @@ def test_sub_tabs_sort_findings_and_a_link_opens_the_right_one():
             assert page.evaluate(shown) == ["A leader"]
             page.go_back()
             page.wait_for_function("document.querySelector('.lab-pane:not(.hidden)').dataset.pane === 'entries'")
+            page.reload(wait_until="domcontentloaded")                  # lab.json not loaded yet: the link still gets its own address
+            page.evaluate("switchTab('today', true)")
+            page.evaluate("openLab('lead')")
+            page.wait_for_function("location.hash === '#lab/leaders'")
+            page.go_back()
+            page.wait_for_function("location.hash !== '#lab/leaders'")
+            assert page.evaluate("location.hash") == "#today"               # one Back step, not two
             assert not errors, errors
             b.close()
     finally:
