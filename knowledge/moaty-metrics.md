@@ -1089,6 +1089,11 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 - **Display:** Lookup card with the five tested fifths, Themes → Leaders → Stocks sort and column, and the amber "RS from a few big days" mark. Numbers: `VARS_DAYS_HISTORY`. Research: `knowledge/vars-rs-2026-12.md` (Lab section `vars-days`).
 - **User one-liner:** "Of the last 126 sessions, on how many the stock's move in its own ATRs beat SPY's move in SPY's ATRs. Ranked among tonight's RS 90+ stocks."
 
+## Big-company VARS switch (VARS-SWITCH, 2026-12-29)
+- **Source:** `scripts/vars_switch.py` (constants `VS_*`), radar schema 14: top-level `vars_switch` {date, state, mega, p_mega, mega_names, fast, p_fast, lists, floor_m, mega_low, fast_on, n_big, big: {ticker: 3/2/1}}, copied to `radar_waves.json`; each night appended to `data/themes/vars_switch.csv`. Percentiles against `data/themes/vars_switch_history.csv` (the study's weekly rows 2003–26). `big` = $5B+ RS 90+ names (VARS days' gates) by third of VARS days.
+- **Display:** a line on Themes → Leaders → Stocks and in Lookup's VARS days card, the `$5B+ top third` sort (that third only), the ▲ mark on Leaders rows, the Screen list `$5B+ top third`. Numbers: `VARS_SWITCH_HISTORY`. Research: `knowledge/vars-switch-2026-12.md` (Lab section `vars-switch`).
+- **User one-liner:** "Whether sorting $5B+ RS 90+ stocks by VARS days is paying right now: on, fading or off, from mega-cap leadership and the sort's own last results."
+
 ## RS Top 30, where the R was (STACKED-EDGES, 2026-12-24)
 - **Source:** radar `stack` (`scripts/theme_radar.py stack()`): place in industry and on the list by unrounded `rs_score`, 60-session correlation with SPY, tomorrow's lines. R per box = `STACK_GRID` in `docs/index.html`, from `knowledge/entries_exits/stacked_edges.md`.
 - **Display:** Today map, one ▦ chip on Picks / Morning / Watch, card in an open Picks row and Lookup, chart deck best box first. Research: `knowledge/stacked-edges-study-2026-12.md`.

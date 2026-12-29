@@ -3379,6 +3379,61 @@
    ]
   },
   {
+   "id": "vars-switch",
+   "topic": "leaders",
+   "added": "2026-12-29",
+   "batch": "Leader green flags",
+   "title": "Big-company VARS: the top third, and when it's on",
+   "callout": "Among **$5B+ RS 90+ stocks**, the top third by VARS days beat the bottom third by **19.6 points** over the next 126 sessions since 2024, when big companies were leading the market. Held as a **12-name sleeve of 2.5% slices** beside QQQ, it made **17.6% a year vs 15.6%**, 2003–26. It **turns off when mega-cap leadership is weak**, and its fast record says it **faded in October 2026**; since late November it flips between on and fading.",
+   "kpis": [
+    {
+     "label": "Top minus bottom third, next 126 sessions",
+     "value": "+19.6 pts",
+     "sub": "when on, since 2024 (+1.4 before)"
+    },
+    {
+     "label": "Top third's breaks since 2024",
+     "value": "+0.71R vs −0.48R",
+     "sub": "top vs bottom third, when on"
+    },
+    {
+     "label": "12-name sleeve beside QQQ",
+     "value": "17.6% vs 15.6%",
+     "sub": "a year, 2003–26; level before 2024"
+    },
+    {
+     "label": "Sessions on / fading / off",
+     "value": "48 / 31 / 8%",
+     "sub": "2003–26; the rest before the reads had 3 years of history"
+    }
+   ],
+   "chart": {
+    "type": "bar",
+    "title": "Top third minus bottom third by VARS days, $5B+ RS 90+, next 126 sessions (points), by the switch",
+    "labels": [
+     "On",
+     "Fading",
+     "Off"
+    ],
+    "values": [
+     5.0,
+     2.7,
+     -1.6
+    ],
+    "unit": " pts"
+   },
+   "paras": [
+    "**What it is:** each night, $5B+ RS 90+ stocks ranked by VARS days (sessions of the last 126 on which they beat SPY in their own ATRs). The top third is marked ▲ on Leaders and in Lookup, and Leaders → Stocks → **$5B+ top third** lists only them.",
+    "**Why it can pay:** in a market carried by big companies, the funds that carry it buy the same large leaders day after day, and that steady buying is what VARS days counts. When the average stock leads instead, the steady big leaders get sold to pay for the rest, and the sort stops working.",
+    "**The switch:** two reads. Mega-cap lead = the 126-session return of $1B+ stocks weighted by size, minus the average stock's, against its own 2003–26 history. Fast record = what the sort itself made on the lists of 66 to 126 sessions ago. **On** = mega-cap lead not in its low third and the fast record above 0; **fading** = one of the two; **off** = neither. Mega-cap lead works as a floor, not a dial: in the lowest fifth of its past the top third trailed the bottom by 2.4 points, and in the other four fifths it led by 3.5 to 4.5, with no steady climb from one fifth to the next.",
+    "**How to capture it:** while on, hold your leaders from the top third and let the bottom third go; add slices of 2.5% (your 0.5% risk with a 20% stop), up to 12 names, out when RS drops under 80 or VARS days under 60. While fading, keep the holds but add fewer. While off, the sort has no edge; fall back to QQQ and plain RS.",
+    "**What it isn't:** a market-timing or top signal. Gating the sleeve by the switch changed little (17.7% a year on only vs 17.6% always), because the switch says which leaders to own, not whether to own stocks. The fade before tops was tested and is too rare to trust yet: tracked as VARS-FADE-WATCH."
+   ],
+   "notes": [
+    "Dated $1B+ panel with companies that left, 2003–26; caps from dated share counts. The thirds, the switch, its lines and the sleeve are our rules. Before 2024 the top and bottom thirds were about level; most of the edge is 2024–26. Study: knowledge/vars-switch-2026-12.md, scripts/vars_rs/switch_state.py."
+   ]
+  },
+  {
    "id": "week30",
    "topic": "entries",
    "added": "2026-12-29",

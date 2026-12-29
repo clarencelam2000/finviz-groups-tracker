@@ -1,6 +1,37 @@
 {
-  "current": "2026.12.29.7",
+  "current": "2026.12.29.8",
   "releases": [
+    {
+      "version": "2026.12.29.8",
+      "date": "2026-12-29",
+      "title": "Leaders: big-company VARS switch, market cap, tested lists",
+      "tag": "feature",
+      "tab": "themes",
+      "go": "#themes/leaders",
+      "why": "Among $5B+ RS 90+ stocks, the top third by VARS days beat the bottom third by 19.6 points in 6 months when on, since 2024. A line says when it is on.",
+      "notes": [
+        "Today, Themes, Lookup: a line says if the big-company VARS edge is on, fading or off, from mega-cap leadership and its own last lists",
+        "Themes: Leaders sorts by the $5B+ top third by VARS days and marks it ▲; when on it beat the bottom third by 5.0 points in 126 sessions",
+        "Themes: Leaders filters by market cap and by tonight's tested lists, such as Early leader; save a mix and its 🔔 works in the evening",
+        "Morning, Positions: a line on each stock (Watchlist too) names the tested lists it is on, ▲ $5B+ top third too; tap it for its Lookup cards",
+        "Lookup, Themes: every stock has a VARS count of 126 sessions; RS 90+ get a rank, a fifth (+1.7% most, −3.9% fewest) and amber at 59 or under",
+        "Lab: the VARS study and the big-company switch, 2003–26, and where they didn't help. Every night is logged from now on"
+      ],
+      "shots": [
+        {
+          "src": "whatsnew/2026-12-28-tested-lists.webp",
+          "w": 780,
+          "h": 1688,
+          "cap": "Leaders: tonight’s early leaders, filtered"
+        },
+        {
+          "src": "whatsnew/2026-12-28-vars-days.webp",
+          "w": 680,
+          "h": 530,
+          "cap": "A leader that beat SPY on 77 of 126 sessions, #2 of 170"
+        }
+      ]
+    },
     {
       "version": "2026.12.29.7",
       "date": "2026-12-29",
@@ -58,37 +89,6 @@
         "Watchlist: Focus, Ready and unsorted names stay 20 mornings, Later 42. Names already there keep their count until renewed",
         "Watchlist: ↻ Renew is on each row, and Renew all does the whole list. It used to hide under Details, then ⋯",
         "Lab: findings now sit on sub-tabs, newest first: Tonight, Entries & exits, Leaders, Market & groups and Model book"
-      ]
-    },
-    {
-      "version": "2026.12.29",
-      "date": "2026-12-29",
-      "title": "Leaders: market cap, tested lists, and marks on your stocks",
-      "tag": "feature",
-      "tab": "themes",
-      "go": "#themes/leaders",
-      "why": "Compare RS 90+ stocks by how steadily they beat SPY: over 23 years the steadiest fifth beat the least steady by 5.6 points in 6 months.",
-      "notes": [
-        "Themes: Leaders filters by market cap ($B, min and max) and sorts by it, largest or smallest first",
-        "Themes: Leaders filters by tonight's tested lists, such as Early leader or Moves with SPY; save a mix and its 🔔 works in the evening",
-        "Morning, Positions: a line on each stock (Watchlist too) names the tested lists it is on; tap it for its Lookup cards",
-        "Lookup: how many of 126 sessions a stock beat SPY in ATRs, its RS 90+ rank, and its fifth's result: +1.7% vs QQQ (most), −3.9% (fewest)",
-        "Lookup, Themes: every stock now has a VARS count, and Leaders sorts by it. RS 90+ only: amber = 59 or fewer; 34% of them fell 30%+ vs 23%",
-        "Lab: the VARS study, 2003–26, and where it didn't help. Every night is logged from now on"
-      ],
-      "shots": [
-        {
-          "src": "whatsnew/2026-12-28-tested-lists.webp",
-          "w": 780,
-          "h": 1688,
-          "cap": "Leaders: tonight’s early leaders, filtered"
-        },
-        {
-          "src": "whatsnew/2026-12-28-vars-days.webp",
-          "w": 680,
-          "h": 530,
-          "cap": "A leader that beat SPY on 77 of 126 sessions, #2 of 170"
-        }
       ]
     },
     {
