@@ -18,6 +18,7 @@ Status: CHART-ATR-READ, CHART-OR-ATR and MEASURE-AVWAP built (release 2026.12.28
 - #754, #755 merged; #755 checked live. LIST-MARKS built (release 2026.12.28.9): one line from `listMarks()` on Morning, Watchlist and Positions, tap opens Lookup.
 - #756 merged and checked live. SCREEN-MCAP + VARS-ALL built (release 2026.12.29, radar schema 12). Finviz answered 403 after 50 quick screener pages from the cloud, so the seed is
   the 1,000 largest plus caps already in the Picks history; the scheduled refreshes fill the rest. Don't bulk-download the screener.
-- Next: PICKS-MORNING-RETHINK, then the CC-* follow-ups.
+- PICKS-MORNING-RETHINK built (release 2026.12.29.1): tested lists, cap and VARS as Picks/Morning filters; Morning → Tested entries reads last night's Live edges at 10:05 and 3:30
+  (tested on made-up quotes; the first real read is the next session's). Next: the CC-* follow-ups.
 - My CSS line in #752 split the 24 px hit-box rule, so four small buttons shrank to 16-17 px live until #753. `pwa_smoke.js` listed them only as
   warnings (23 vs 3) under "all clear": compare the warning count, not just the last line. Test added.
