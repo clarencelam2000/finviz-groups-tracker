@@ -817,6 +817,7 @@ These constants control when visual indicators appear or change state. All are n
 | `LAB_CAPTION` | "Backtests on 10 years of daily bars. Research only: past results, not advice." | PWA Lab tab: fixed caption under the title on every load (not from lab.json). |
 | `LAB_WRAP_CHARS` | 40 | PWA Lab tab: a table cell longer than this many characters wraps instead of widening the table. |
 | `LAB_TRADES_URL` / `LAB_LIVE_URL` | `data/research/lab_trades.json` / `lab_live.json` | PWA Lab tab (LAB-LIVE, 2026-12-23): the trades behind the findings (10 years) and the newest ones + tonight's list, both from `scripts/lab_trades.py`; loaded when the Lab opens. |
+| `LAB_TABS` / `LAB_NEWEST` | 5 sub-tabs / `4` | Lab tab (LAB-TABS, 2026-12-29): sub-tabs a finding's `topic` in `lab.json` picks; newest findings linked from Tonight. |
 | `LAB_ROWS` / `LAB_RECENT` / `LAB_NOW_MAX` / `LAB_THIN_N` | `5` / `10` / `8` / `30` | Lab tab: trades listed before "More"; sessions back that count as "entered lately"; names shown before "All"; a cutoff box with fewer trades than this is dim. Display only. |
 | `LAB_CHART_BEFORE` / `LAB_CHART_AFTER` / `LAB_VIEW_BEFORE` | `430` / `45` / `45` | Lab trade charts: calendar days fetched before the entry / after the exit (with a 120-session trade, stay under the worker's `WINDOW_MAX_DAYS`), and sessions before the entry in the first view. |
 | `LAB_CK` / `LAB_TB` / `LAB_SLIP_ATR` | see code / see code / `0.02` | Lab tab: the checklist, tiebreaks and slippage as studied; must equal `CK` / `TB` in `scripts/lab_trades.py` and `SLIPPAGE_ATR` (tested). |
@@ -922,11 +923,11 @@ These constants control when visual indicators appear or change state. All are n
 | `ARIEL_ATR_PCT_CEIL_SOFT` | `9.0` | Ariel match: above this ATR/Price % the daily-move gate is excluded entirely (too volatile). |
 | `ARIEL_GROWTH_MIN_FULL` | `25` | Ariel match: EPS YoY TTM AND Sales YoY TTM must each be at or above this % for the growth gate to fully qualify. |
 | `ARIEL_GROWTH_MIN_SOFT` | `15` | Ariel match: soft-qualify floor for EPS YoY TTM AND Sales YoY TTM — either metric below this fails the growth gate outright. |
-| `WATCHLIST_TTL_SESSIONS` | `10` | Personal watchlist (WS5 §8b): display-only mirror of the worker's `WATCHLIST_TTL_SESSIONS` — drives the watch card's "N mornings left" readout. The worker (`worker-positions`) owns the real `sessions_remaining` counter; see its README for the source-of-truth constant. |
+| `WATCHLIST_TTL_SESSIONS` | `20` | Personal watchlist (WS5 §8b): display-only mirror of the worker's `WATCHLIST_TTL_SESSIONS` — drives the watch card's "N mornings left" readout. The worker (`worker-positions`) owns the real `sessions_remaining` counter; see its README for the source-of-truth constant. |
 | `WATCHLIST_EXPIRING_AT` | `1` | Personal watchlist: `sessions_remaining <=` this shows the amber "expiring" cue on a watch card's footer. |
 | `WATCHLIST_GAUGE_PAD` | `0.08` | Personal watchlist: fraction of the price domain padded on each end of a watch card's levels gauge, so end markers aren't clipped. |
 | `WATCH_TIERS` | Focus / Ready / Later | Watchlist lists (WATCH-TIERS, 2026-12-20; `docs/index.html`): id, label, hint, flipper key (1/2/3) and colours. Ids must match the worker's `WATCH_TIERS` (test `tests/test_pwa_watch_tiers.py`). |
-| `WATCH_TIER_TTL` | `{focus: 10, ready: 10, later: 21}` | Mornings a watch entry stays per list. Display mirror of the worker's `WATCH_TIER_TTL`, which owns the real countdown; putting a name on a list restarts its count. |
+| `WATCH_TIER_TTL` | `{focus: 20, ready: 20, later: 42}` | Mornings a watch entry stays per list. Display mirror of the worker's `WATCH_TIER_TTL`, which owns the real countdown; putting a name on a list restarts its count. |
 | `WATCH_NOTE_MAX` | `140` | Max characters of a watch note. Mirror of the worker's `WATCH_NOTE_MAX` (the worker rejects longer). |
 | `WATCH_PREFS_KEY` | `fvt_watch_prefs_v1` | localStorage: which watchlist sections are folded (`{closed:[tier ids]}`). |
 | `WATCH_BARS_MAX` | `40` | Watchlist "since added": most watched tickers whose daily bars are loaded (plus SPY) per app session. |

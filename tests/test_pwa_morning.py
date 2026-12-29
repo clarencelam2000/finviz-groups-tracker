@@ -89,6 +89,7 @@ def _open_morning_tab(page, morning_body: str, bench=None):
     page.goto(f"http://localhost:{PORT}/", wait_until="domcontentloaded")
     wait_app_ready(page)
     page.click("[data-tab='morning']")
+    page.locator("#morning-subtab-btn-picks").dispatch_event("click")
     _wait_morning_rendered(page)
 
 
@@ -276,6 +277,7 @@ def _open_morning_with_picks(page, morning_body: str, picks_body: str):
     page.goto(f"http://localhost:{PORT}/", wait_until="domcontentloaded")
     wait_app_ready(page)
     page.click("[data-tab='morning']")
+    page.locator("#morning-subtab-btn-picks").dispatch_event("click")
     _wait_morning_rendered(page)
 
 

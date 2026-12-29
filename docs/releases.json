@@ -1,6 +1,21 @@
 {
-  "current": "2026.12.29.2",
+  "current": "2026.12.29.3",
   "releases": [
+    {
+      "version": "2026.12.29.3",
+      "date": "2026-12-29",
+      "title": "Watchlist gets the tab, and names stay twice as long",
+      "tag": "improvement",
+      "tab": "morning",
+      "go": "#morning/watchlist",
+      "why": "Your own list opens first; the 10:05 and 3:30 reads still land on it.",
+      "notes": [
+        "Watchlist: the Morning tab is now called Watchlist and opens on your list; Tested entries and the Picks read sit beside it",
+        "Watchlist: Focus, Ready and unsorted names stay 20 mornings, Later 42. Names already there keep their count until renewed",
+        "Watchlist: ↻ Renew is on each row, and Renew all does the whole list. It used to hide under Details, then ⋯",
+        "Lab: findings now sit on sub-tabs, newest first: Tonight, Entries & exits, Leaders, Market & groups and Model book"
+      ]
+    },
     {
       "version": "2026.12.29.2",
       "date": "2026-12-29",

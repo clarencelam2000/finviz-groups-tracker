@@ -70,6 +70,10 @@ def test_a_list_the_template_hides_offers_any_and_a_missing_list_says_so(static_
 def test_change_of_character_filters_leaders_and_has_its_card_in_lookup(static_server):
     with sync_playwright() as p:
         b, page, errors = _page(p, static_server, {**_padded(), **BLOCKS})
+        # without this the checkout's own nightly waves file, with the real list, wins over the made-up one
+        page.route("**/radar_waves.json", lambda r: r.fulfill(status=404, body=""))
+        page.reload(wait_until="domcontentloaded")
+        page.click('.tab-btn[data-tab="themes"]')
         page.wait_for_selector(".leader-row")
         page.click(".leader-mode[data-mode='stocks']")
         _chip(page, "broke50").click()

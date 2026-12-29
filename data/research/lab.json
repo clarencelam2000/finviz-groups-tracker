@@ -10,7 +10,7 @@
  ],
  "sections": [
   {
-   "id": "headline",
+   "id": "headline", "topic": "entries",
    "title": "Round 4 in one screen",
    "added": "2026-12-17",
    "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
@@ -75,7 +75,7 @@
    }
   },
   {
-   "id": "chase3r",
+   "id": "chase3r", "topic": "entries",
    "title": "Chasing 3R+ (round 5)",
    "added": "2026-12-17",
    "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
@@ -219,7 +219,7 @@
    }
   },
   {
-   "id": "market",
+   "id": "market", "topic": "market",
    "title": "The market you're buying into",
    "added": "2026-12-17",
    "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
@@ -354,7 +354,7 @@
    }
   },
   {
-   "id": "checklist",
+   "id": "checklist", "topic": "entries",
    "title": "The six-point checklist, and what splits 6/6 from 6/6",
    "added": "2026-12-17",
    "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
@@ -498,7 +498,7 @@
    }
   },
   {
-   "id": "years",
+   "id": "years", "topic": "entries",
    "title": "Year by year: where the R came from",
    "added": "2026-12-17",
    "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
@@ -633,7 +633,7 @@
    }
   },
   {
-   "id": "topn",
+   "id": "topn", "topic": "leaders",
    "title": "How many Top RS names?",
    "added": "2026-12-17",
    "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
@@ -684,7 +684,7 @@
    }
   },
   {
-   "id": "build",
+   "id": "build", "topic": "entries",
    "title": "Adding the checks one at a time (both market) · round 3, every trigger counted",
    "added": "2026-12-17",
    "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
@@ -776,7 +776,7 @@
    "notes": []
   },
   {
-   "id": "mono",
+   "id": "mono", "topic": "entries",
    "title": "Does each split move in one direction? (both market, R/trade per bin) · round 3, every trigger counted",
    "added": "2026-12-17",
    "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
@@ -822,7 +822,7 @@
    ]
   },
   {
-   "id": "webster",
+   "id": "webster", "topic": "market",
    "title": "Webster follow-through states as market rules · round 3, every trigger counted",
    "added": "2026-12-17",
    "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
@@ -919,7 +919,7 @@
    ]
   },
   {
-   "id": "overlay",
+   "id": "overlay", "topic": "market",
    "title": "Selling everything when the market turns (both market) · round 3, every trigger counted",
    "added": "2026-12-17",
    "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
@@ -991,7 +991,7 @@
    "notes": []
   },
   {
-   "id": "throttle",
+   "id": "throttle", "topic": "entries",
    "title": "Cutting size after losses (both market) · round 3, every trigger counted",
    "added": "2026-12-17",
    "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
@@ -1063,7 +1063,7 @@
    ]
   },
   {
-   "id": "pullback",
+   "id": "pullback", "topic": "entries",
    "title": "First pullbacks (any market) · round 3, every trigger counted",
    "added": "2026-12-17",
    "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
@@ -1180,7 +1180,7 @@
    }
   },
   {
-   "id": "groups",
+   "id": "groups", "topic": "market",
    "title": "Participation and ranks: what 10 years of bars showed",
    "added": "2026-12-18",
    "batch": "Groups and themes: Participation, Ranks, group strength as trades",
@@ -1344,7 +1344,7 @@
    ]
   },
   {
-   "id": "groups_ev",
+   "id": "groups_ev", "topic": "market",
    "title": "Strong groups as trades: R per trade, 10 years",
    "added": "2026-12-18",
    "batch": "Groups and themes: Participation, Ranks, group strength as trades",
@@ -1567,7 +1567,7 @@
    ]
   },
   {
-   "id": "gaps",
+   "id": "gaps", "topic": "entries",
    "title": "Gap zones (Drendel gaps): entries, stops and context, 10 years",
    "added": "2026-12-18",
    "batch": "Gap zones (Drendel gaps)",
@@ -1738,7 +1738,7 @@
    }
   },
   {
-   "id": "stockbee",
+   "id": "stockbee", "topic": "leaders",
    "title": "Stockbee's momentum ranking (close ÷ its 40-day average) on top of Top RS",
    "added": "2026-12-19",
    "batch": "Stockbee momentum ranking",
@@ -1920,7 +1920,7 @@
    }
   },
   {
-   "id": "stockbee-rested",
+   "id": "stockbee-rested", "topic": "entries",
    "title": "Rested leg: a big 40-day move, a few quiet days, volume drying up",
    "added": "2026-12-20",
    "batch": "Stockbee momentum ranking",
@@ -2094,7 +2094,7 @@
    }
   },
   {
-   "id": "stockbee-v2",
+   "id": "stockbee-v2", "topic": "entries",
    "title": "Stockbee v2 and the metrics harness: what held up",
    "added": "2026-12-20",
    "batch": "Stockbee momentum ranking",
@@ -2195,7 +2195,7 @@
    ]
   },
   {
-   "id": "market-breadth",
+   "id": "market-breadth", "topic": "market",
    "title": "Market breadth: Nasdaq-100 washouts, and overheat rechecked on the app's list",
    "added": "2026-12-21",
    "batch": "Market breadth",
@@ -2334,7 +2334,7 @@
    }
   },
   {
-   "id": "divergence",
+   "id": "divergence", "topic": "entries",
    "added": "2026-12-23",
    "batch": "Divergence",
    "title": "RSI, MACD and PPO divergences: do they matter?",
@@ -2430,7 +2430,7 @@
    ]
   },
   {
-   "id": "reclaim-watch",
+   "id": "reclaim-watch", "topic": "entries",
    "added": "2026-12-23",
    "batch": "Entries and exits",
    "title": "Buy the cross or the close, and stocks that slipped off the list",
@@ -2497,7 +2497,7 @@
    ]
   },
   {
-   "id": "entries-exits",
+   "id": "entries-exits", "topic": "entries",
    "added": "2026-12-23",
    "batch": "Entries and exits",
    "title": "Late reclaims, and every entry and exit on the charts",
@@ -2619,7 +2619,7 @@
    ]
   },
   {
-   "id": "rank-volume",
+   "id": "rank-volume", "topic": "leaders",
    "added": "2026-12-24",
    "batch": "Entries and exits",
    "title": "#1 in its industry, RS rank and dollar volume",
@@ -2682,7 +2682,7 @@
    ]
   },
   {
-   "id": "stacked-edges",
+   "id": "stacked-edges", "topic": "leaders",
    "added": "2026-12-24",
    "batch": "Entries and exits",
    "title": "Stacked edges: #1 in industry, RS top 10, moves with SPY",
@@ -2781,7 +2781,7 @@
    ]
   },
   {
-   "id": "leader-greens",
+   "id": "leader-greens", "topic": "leaders",
    "title": "Leader green flags: a top RS leader's 15% pullback",
    "added": "2026-12-24",
    "batch": "Leader green flags",
@@ -2906,7 +2906,7 @@
    ]
   },
   {
-   "id": "leader-health-score",
+   "id": "leader-health-score", "topic": "leaders",
    "title": "Leader health score: a leader's 15% pullback, re-read every close",
    "added": "2026-12-24",
    "batch": "Leader green flags",
@@ -3052,7 +3052,7 @@
    ]
   },
   {
-   "id": "model-book",
+   "id": "model-book", "topic": "book",
    "title": "Model book: 3,176 leader runs, 1995–2026",
    "added": "2026-12-24",
    "batch": "Leader green flags",
@@ -3087,7 +3087,7 @@
    ]
   },
   {
-   "id": "leader-edges",
+   "id": "leader-edges", "topic": "leaders",
    "title": "Leader edges: early emergence, ex-leader comebacks, group 200-day trend",
    "added": "2026-12-24",
    "batch": "Leader green flags",
@@ -3203,7 +3203,7 @@
    ]
   },
   {
-   "id": "leader-fundamentals",
+   "id": "leader-fundamentals", "topic": "leaders",
    "title": "Sales growth finds future leaders before price does",
    "added": "2026-12-25",
    "batch": "Leader green flags",
@@ -3322,7 +3322,7 @@
    ]
   },
   {
-   "id": "vars-days",
+   "id": "vars-days", "topic": "leaders",
    "added": "2026-12-28",
    "batch": "Leader green flags",
    "title": "VARS days: which RS 90+ leaders keep going",
@@ -3379,7 +3379,7 @@
    ]
   },
   {
-   "id": "character",
+   "id": "character", "topic": "entries",
    "added": "2026-12-29",
    "batch": "Leader green flags",
    "title": "Character change: breaking a 50-day that held it down",

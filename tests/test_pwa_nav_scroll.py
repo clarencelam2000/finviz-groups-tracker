@@ -111,7 +111,7 @@ def test_legacy_tab_groups_the_old_tabs():
         with sync_playwright() as p:
             b, page, errors = _open(p, server.port)
             labels = page.eval_on_selector_all("#tab-bar button", "bs => bs.map(b => b.textContent.trim())")
-            assert labels == ["Today", "Themes", "AI", "Lookup", "Picks", "Morning", "Positions", "Lab", "Legacy"]
+            assert labels == ["Today", "Themes", "AI", "Lookup", "Picks", "Watchlist", "Positions", "Lab", "Legacy"]
             assert not page.is_visible("#legacy-bar")
             page.click("#legacy-tab")
             assert _where(page) == ["#movers", "movers"] and page.is_visible("#legacy-bar")
