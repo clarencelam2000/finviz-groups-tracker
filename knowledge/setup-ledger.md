@@ -336,6 +336,11 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 295 | same as 293, and a 50-day that had held it down 3+ times broke in the 10 sessions before | same | none | none | close < 50SMA | any | 261 | +1.40 (without +0.39) | 27 | 7.9 | −1.0 | 7.7% | +1.53 / +1.33 | [cw] |
 | 296 | same as 288 | same | none | none | close < 50SMA | under 35% of stocks above their 200-day | 722 | +0.72 (other 50-day breaks +0.31) | 27 | 5.5 | −1.0 | 4.2% | +1.45 / +0.27 | [cw] |
 | 297 | same as 288 | same | none | none | close < 50SMA | 65%+ of stocks above their 200-day | 499 | +0.26 (−0.08) | 18 | 5.8 | −1.0 | 3.0% | −0.07 / +0.58 | [cw] |
+| 288 | RS 90+ $5B+ on the day, top third by VARS days | next session's prior-day-high break | none | prior-day-low stop | close < 50SMA | any | 58,909 | +0.12 (bottom third −0.12; 2024–26 +0.71 vs −0.41) | 19 | 4.93 | −1.01 | 2.3% | +0.03 / +0.15 | [vb] |
+| 289 | same | undercut and rally of the prior low, bought at the close | none | 0.1 ATR under the day's low | close < 50SMA | any | 22,183 | +0.26 (bottom third −0.02; 2024–26 +0.92 vs −0.42) | 19 | 6.01 | −1.06 | 3.0% | +0.18 / +0.30 | [vb] |
+| 290 | RS 90+ $10B+ on the day, top third by VARS days | next session's prior-day-high break | none | prior-day-low stop | close < 50SMA | any | 36,728 | +0.10 (bottom third −0.16; 2024–26 +0.58 vs −0.55) | 19 | 4.82 | −1.01 | 2.4% | +0.05 / +0.13 | [vb] |
+| 291 | Calm (volatility fifths 1–2) clean sales growers | undercut and rally of the prior low, bought at the close | none | 0.1 ATR under the day's low | close < 50SMA | any | 8,043 | +0.12 (other calm +0.01) | 27 | 3.09 | −0.97 | 2.0% | +0.45 / +0.05 | [cg] |
+| 292 | same | next session's prior-day-high break | none | prior-day-low stop | close < 50SMA | any | 19,617 | +0.02 (other calm −0.08) | 25 | 2.97 | −0.94 | 1.6% | +0.29 / −0.03 | [cg] |
 
 Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-sources/tune.py`,
 `tune_results.csv`). [b] same doc § Round 2 (`knowledge/picks-sources/exits.py` + `cuts*.py`,
@@ -354,6 +359,8 @@ Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-s
 [cc] `knowledge/character-change-study-2026-12.md` (rows 288–292; `scripts/analyze_char_change.py entries`, `broke`). Halves are 2018–21 / 2022–26. Rows 288–290: a day touching entry and stop counts as stopped (not counting them, row 288 is +0.46 vs +0.20). Row 292's stop is known only at the entry day's close.
 [pb] `knowledge/picks-buckets-2026-12.md` (`scripts/analyze_picks_buckets.py`); [fs] `scripts/analyze_fallen_strict.py`. Halves 2018–21 / 2022–26.
 [cw] `knowledge/weekly-character-study-2026-12.md` (rows 293–297; `scripts/analyze_char_week.py back`, `early`). Halves are 2018–21 / 2022–26; a day touching entry and stop counts as stopped.
+[vb] `knowledge/vars-bigcap-account-2026-12.md` (rows 288–290; `scripts/vars_rs/bigcap_entries.py`). Halves are 2003–14 / 2015–26. Every night a name is on the list is a trade; accounts are in the doc.
+[cg] `knowledge/calm-growers-2026-12.md` (rows 291–292; `scripts/leader_greens/fundamentals/calm_growers.py`). 2011–26; halves are 2011–17 / 2018–26. Sales read 105 days after the quarter's end.
 [fe] `knowledge/leader-fundamentals-2026-12.md` (rows 276–280; `scripts/leader_greens/fundamentals/`, tables `knowledge/leader_greens/fundamentals/`). 276–279 `dated.py`, 280 `early_list.py`. Sales known 105 days after the calendar quarter; 0.02 ATR slippage a side. Rows 269–275 are in open PRs.
 
 ## Definitions

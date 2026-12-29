@@ -1,0 +1,109 @@
+switch,setup,era,bucket,top,bottom,gap,n
+mega,pl,2003-23,low third,-0.218,0.021,-0.239,7385
+mega,pl,2003-23,middle,-0.105,-0.098,-0.007,11091
+mega,pl,2003-23,high third,-0.032,-0.065,0.032,24440
+mega,pl,2024-26,low third,0.158,-0.162,0.32,873
+mega,pl,2024-26,middle,-0.05,-0.713,0.663,3892
+mega,pl,2024-26,high third,1.116,-0.305,1.421,8324
+mega,ur,2003-23,low third,-0.242,0.215,-0.457,2845
+mega,ur,2003-23,middle,0.022,0.062,-0.04,4212
+mega,ur,2003-23,high third,0.139,-0.004,0.143,9283
+mega,ur,2024-26,low third,0.252,-0.076,0.328,388
+mega,ur,2024-26,middle,-0.076,-0.648,0.572,1493
+mega,ur,2024-26,high third,1.508,-0.353,1.861,2979
+top10,pl,2003-23,low third,-0.183,-0.103,-0.079,11466
+top10,pl,2003-23,middle,0.147,0.096,0.051,11812
+top10,pl,2003-23,high third,-0.163,-0.125,-0.038,19638
+top10,pl,2024-26,low third,,,,0
+top10,pl,2024-26,middle,,,,0
+top10,pl,2024-26,high third,0.705,-0.415,1.121,13089
+top10,ur,2003-23,low third,-0.087,0.074,-0.161,4351
+top10,ur,2003-23,middle,0.376,0.243,0.133,4473
+top10,ur,2003-23,high third,-0.08,-0.074,-0.007,7516
+top10,ur,2024-26,low third,,,,0
+top10,ur,2024-26,middle,,,,0
+top10,ur,2024-26,high third,0.921,-0.424,1.344,4860
+rate,pl,2003-23,low third,-0.103,0.012,-0.115,19313
+rate,pl,2003-23,middle,-0.081,-0.018,-0.063,8298
+rate,pl,2003-23,high third,-0.059,-0.168,0.11,15305
+rate,pl,2024-26,low third,,,,0
+rate,pl,2024-26,middle,,,,0
+rate,pl,2024-26,high third,0.705,-0.415,1.121,13089
+rate,ur,2003-23,low third,-0.008,0.146,-0.153,7330
+rate,ur,2003-23,middle,0.108,0.142,-0.033,3212
+rate,ur,2003-23,high third,0.07,-0.119,0.189,5798
+rate,ur,2024-26,low third,,,,0
+rate,ur,2024-26,middle,,,,0
+rate,ur,2024-26,high third,0.921,-0.424,1.344,4860
+disp,pl,2003-23,low third,-0.119,-0.119,-0.001,7352
+disp,pl,2003-23,middle,0.026,0.005,0.021,15089
+disp,pl,2003-23,high third,-0.15,-0.085,-0.065,20475
+disp,pl,2024-26,low third,,,,0
+disp,pl,2024-26,middle,4.718,0.541,4.176,172
+disp,pl,2024-26,high third,0.652,-0.427,1.079,12917
+disp,ur,2003-23,low third,0.111,0.154,-0.043,2867
+disp,ur,2003-23,middle,0.15,0.147,0.003,5771
+disp,ur,2003-23,high third,-0.063,-0.057,-0.006,7702
+disp,ur,2024-26,low third,,,,0
+disp,ur,2024-26,middle,1.632,-0.185,1.817,54
+disp,ur,2024-26,high third,0.913,-0.426,1.339,4806
+breadth,pl,2003-23,low third,-0.092,-0.09,-0.001,18815
+breadth,pl,2003-23,middle,0.002,0.017,-0.015,16821
+breadth,pl,2003-23,high third,-0.257,-0.152,-0.105,7280
+breadth,pl,2024-26,low third,0.598,-0.092,0.69,4207
+breadth,pl,2024-26,middle,0.749,-0.598,1.347,8427
+breadth,pl,2024-26,high third,0.894,0.116,0.778,455
+breadth,ur,2003-23,low third,0.058,-0.046,0.104,7227
+breadth,ur,2003-23,middle,0.114,0.152,-0.038,6253
+breadth,ur,2003-23,high third,-0.152,0.08,-0.232,2860
+breadth,ur,2024-26,low third,1.532,-0.085,1.616,1573
+breadth,ur,2024-26,middle,0.612,-0.621,1.233,3117
+breadth,ur,2024-26,high third,0.918,0.148,0.77,170
+qqq126,pl,2003-23,low third,-0.175,-0.206,0.032,13110
+qqq126,pl,2003-23,middle,0.04,0.0,0.04,13276
+qqq126,pl,2003-23,high third,-0.109,0.013,-0.122,16530
+qqq126,pl,2024-26,low third,1.246,0.003,1.243,2997
+qqq126,pl,2024-26,middle,1.039,0.027,1.012,4081
+qqq126,pl,2024-26,high third,0.209,-0.922,1.132,6011
+qqq126,ur,2003-23,low third,-0.025,-0.028,0.002,5031
+qqq126,ur,2003-23,middle,0.13,0.088,0.041,4898
+qqq126,ur,2003-23,high third,0.03,0.085,-0.055,6411
+qqq126,ur,2024-26,low third,1.897,-0.014,1.912,1100
+qqq126,ur,2024-26,middle,0.98,0.084,0.896,1561
+qqq126,ur,2024-26,high third,0.39,-0.943,1.334,2199
+trail,pl,2003-23,low third,-0.041,0.125,-0.166,15961
+trail,pl,2003-23,middle,-0.122,-0.258,0.135,15007
+trail,pl,2003-23,high third,-0.074,-0.053,-0.02,11316
+trail,pl,2024-26,low third,,,,0
+trail,pl,2024-26,middle,-0.235,-0.625,0.391,880
+trail,pl,2024-26,high third,0.773,-0.4,1.173,12209
+trail,ur,2003-23,low third,0.037,0.254,-0.218,6078
+trail,ur,2003-23,middle,-0.018,-0.12,0.101,5593
+trail,ur,2003-23,high third,0.156,-0.014,0.169,4447
+trail,ur,2024-26,low third,,,,0
+trail,ur,2024-26,middle,-0.117,-0.468,0.351,339
+trail,ur,2024-26,high third,0.999,-0.42,1.419,4521
+trail63,pl,2003-23,low third,-0.023,-0.084,0.061,13296
+trail63,pl,2003-23,middle,0.037,0.036,0.001,16361
+trail63,pl,2003-23,high third,-0.297,-0.163,-0.134,12922
+trail63,pl,2024-26,low third,0.946,0.022,0.924,999
+trail63,pl,2024-26,middle,0.734,-1.097,1.831,1519
+trail63,pl,2024-26,high third,0.678,-0.359,1.038,10571
+trail63,ur,2003-23,low third,0.077,-0.121,0.198,4869
+trail63,ur,2003-23,middle,0.143,0.219,-0.076,6162
+trail63,ur,2003-23,high third,-0.098,-0.012,-0.085,5196
+trail63,ur,2024-26,low third,0.56,0.064,0.495,414
+trail63,ur,2024-26,middle,1.579,-1.393,2.972,506
+trail63,ur,2024-26,high third,0.874,-0.346,1.22,3940
+nlead,pl,2003-23,low third,0.1,0.394,-0.294,533
+nlead,pl,2003-23,middle,-0.002,0.056,-0.058,3635
+nlead,pl,2003-23,high third,-0.093,-0.075,-0.018,38748
+nlead,pl,2024-26,low third,,,,0
+nlead,pl,2024-26,middle,,,,0
+nlead,pl,2024-26,high third,0.705,-0.415,1.121,13089
+nlead,ur,2003-23,low third,0.203,0.213,-0.009,234
+nlead,ur,2003-23,middle,0.22,0.219,0.001,1412
+nlead,ur,2003-23,high third,0.023,0.034,-0.011,14694
+nlead,ur,2024-26,low third,,,,0
+nlead,ur,2024-26,middle,,,,0
+nlead,ur,2024-26,high third,0.921,-0.424,1.344,4860
