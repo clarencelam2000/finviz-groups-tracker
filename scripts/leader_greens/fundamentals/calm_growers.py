@@ -182,3 +182,14 @@ for k in ("cg", "cr", "qcg", "hg", "ag", "ar"):
     rows.append(dict(account=f"basket: {names_l[k]}", **s))
     print(f"basket {names_l[k]:<40} {s['cagr']:6.1f} dd {s['dd']:6.1f} mar {s['mar']:.2f} vsQQQ {s['excess']:+5.1f} yrs {s['yrs_ahead']} no2020 {s['no2020']:5.1f} 18-26 {s['2018-26']:5.1f}", flush=True)
 pd.DataFrame(rows).to_csv(VOUT / "calm_accounts.csv", index=False)
+
+# equal-weighted liquid $1B+ universe against QQQ, 2011-26 (owner's doc question: why does QQQ beat these lists?)
+Ru = np.zeros_like(Cc)
+Ru[1:] = np.clip(np.nan_to_num(Cc[1:] / np.where(Cc[:-1] > 0, Cc[:-1], np.nan) - 1), -0.95, 5)
+uni = np.asarray(feat("liq")) & ~np.isin(np.array(names), ["SPY", "QQQ", "IWM"])[None, :]
+ew = np.zeros(T)
+for i in range(a0, T):
+    ew[i] = Ru[i, uni[i - 1]].mean()
+s_ew = BA.stats(np.cumprod(1 + ew[a0:]), Dd, qe)
+print("equal-weighted liquid $1B+ universe", round(s_ew["cagr"], 1), "dd", round(s_ew["dd"], 1), "vs QQQ", round(s_ew["excess"], 1), flush=True)
+pd.DataFrame([dict(account="equal-weighted liquid $1B+ universe, daily", **s_ew)]).to_csv(VOUT / "calm_universe.csv", index=False)

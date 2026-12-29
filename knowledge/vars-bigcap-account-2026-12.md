@@ -86,9 +86,9 @@ On the same top third, full account: selling on a close under the 50-day (7.9% a
 1. Each night, RS 90+ names worth $5B+: sort by VARS days (Leaders tab, PR 743). The top third is the buy list; under 60 of 126 is a no.
 2. On his setups, take the top third's breaks and undercuts first (+0.71R and +0.92R in 2024–26, against −0.41R and −0.42R for the bottom third).
 3. As money: 2.5% slices of the top 8 to 12, a 20% stop under the entry (0.5% risk), the rest in QQQ; sell when RS drops under 80 or VARS days under 60.
-4. **Know when it stops:** the nightly VARS log (`data/themes/vars_days.csv`, sprint VARS-DAYS-LIVE) can score the top against the bottom third forward. When that gap closes, the 2024–26 regime is over.
+4. **Know when it stops:** `vars-regime-2026-12.md` (Dec 29): mega-cap leadership switches it on in both eras, and its fast record says it has faded since mid-2026.
 
-What the app doesn't show yet: the $5B floor, the top-third mark among $5B+ names, and this result by era (sprint **VARS-SLEEVE**). What turns the edge on is untested (sprint **VARS-REGIME**).
+What the app doesn't show yet: the $5B floor, the top-third mark among $5B+ names, and this result by era (sprint **VARS-SLEEVE**). What turns the edge on: `vars-regime-2026-12.md`.
 
 ## What it doesn't prove
 
