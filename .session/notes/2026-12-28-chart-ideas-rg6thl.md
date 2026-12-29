@@ -7,4 +7,5 @@ Status: CHART-ATR-READ, CHART-OR-ATR and MEASURE-AVWAP built (release 2026.12.28
 - Owner on AVWAPs: build it and show him, no entries in R yet; he is wary of our criteria limiting us.
 - SURFACE-AUDIT added (owner): every read against every place it could show; VARS-SCREEN is its first gap.
 - Candle range uses the ATR before the candle; weekly candles use weekly ATRs, because daily bars don't reach back as far as the weekly chart.
-- Next: the finder with IONQ 2025 as its example, then character change.
+- AVWAP-FINDER built (release 2026.12.28.6): on IONQ cut at 2025-03-20, 05-12 and 08-21 it picks the 2025-01-07 high.
+- Next: character change (stages Resistance, Broke above, Now support and the mirror), then SURFACE-AUDIT.
