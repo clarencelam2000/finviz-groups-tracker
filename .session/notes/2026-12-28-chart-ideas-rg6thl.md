@@ -12,6 +12,7 @@ Status: CHART-ATR-READ, CHART-OR-ATR and MEASURE-AVWAP built (release 2026.12.28
   away and come back. AVGO's 50MA was crossed and re-crossed eight times in 2026, so two failed breaks in a row end the old respect, and
   "failed" only counts within 20 sessions. First look against
   any day (+0.29 ATR over 20 sessions): 21EMA bullish change +0.48, bearish +0.25; the 50MA shows no split. Lead for CC-STUDY.
-- Next: SURFACE-AUDIT, then the CC-* follow-ups.
+- #751, #752, #753 merged and checked live. SURFACE-AUDIT done: `knowledge/surface-map.md`. No nightly tested list can be screened, saved or alerted on.
+- Next: SCREEN-TESTED-LISTS, LIST-MARKS, then the CC-* follow-ups.
 - My CSS line in #752 split the 24 px hit-box rule, so four small buttons shrank to 16-17 px live until #753. `pwa_smoke.js` listed them only as
   warnings (23 vs 3) under "all clear": compare the warning count, not just the last line. Test added.
