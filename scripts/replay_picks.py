@@ -43,6 +43,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import picks_store  # noqa: E402
+from picks_config import is_unhooked_row  # noqa: E402
 
 BASE_DIR = Path(__file__).parent.parent
 # Monthly picks history dir (PICKS-CSV-SIZE, #455); read via picks_store, which also
@@ -303,6 +304,8 @@ def normalize_inv(series: pd.Series, min_pool: int) -> pd.Series:
 
 def _load_and_filter_to_date(target_date: str) -> pd.DataFrame:
     df = picks_store.load_date_df(PICKS_CSV, target_date)
+    if len(df) and "selector_version" in df.columns:   # PICKS-FROM-LISTS: the old buckets aren't that day's Picks list
+        df = df[[not is_unhooked_row(c, v) for c, v in zip(df["list_category"], df["selector_version"])]]
     if len(df) == 0:
         if target_date < PICKS_PIPELINE_START_DATE:
             raise ValueError(
@@ -465,6 +468,10 @@ def _replay_focus(df: pd.DataFrame, p: dict, as_of: dt.date, group_pct: dict = N
         # v9 (EMRG-15): shared all-industry percentile; Rotation groups take the
         # better of sustained-strength and regime percentile. Mirrors computeFocusScores.
         rotation_groups = set(df.loc[df["list_category"] == "rotation", "group"])
+        top_n = p["focus_score"]["components"]["group"].get("rotation_groups_top_n")
+        if top_n:   # v11: no rotation rows any more; the same groups from their definition (top N by regime_short_long)
+            regs = sorted(((r, g) for g, (_, r) in group_pct.items() if not pd.isna(r)), key=lambda x: -x[0])
+            rotation_groups = {g for _, g in regs[:top_n]}
 
         def _g(group):
             g = group_pct.get(group)
@@ -541,7 +548,10 @@ def replay(date: str = None, view: str = "all", methodology_version: str = None,
     methodology = load_methodology(date, override=methodology_version)
     p = methodology["params"]
 
-    df = _apply_base_filter(df, p)
+    if view == "all" and p["base_filter"].get("all_view") == "volatility_floor":   # v11
+        df = df[passes_volatility_floor(df, p["base_filter"]["volatility_floor"])].copy()
+    else:
+        df = _apply_base_filter(df, p)
 
     if view == "all":
         out = _replay_all(df, p)

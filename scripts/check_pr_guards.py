@@ -41,6 +41,7 @@ GROUND_TRUTH_PATTERNS = [
     re.compile(r"^data/[^/]+/deltas\.csv$"),
     re.compile(r"^data/picks/history/picks_\d{4}-\d{2}\.csv$"),
     re.compile(r"^data/picks/picks_latest\.csv$"),
+    re.compile(r"^data/picks/picks_legacy_latest\.csv$"),  # same columns, old buckets (PICKS-FROM-LISTS)
     re.compile(r"^data/picks/sessions/[^/]+\.csv$"),
     re.compile(r"^data/themes/breadth\.csv$"),  # THEME-BREADTH, owner-approved new file 2026-12-10
 ]

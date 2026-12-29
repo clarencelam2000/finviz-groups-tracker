@@ -45,8 +45,8 @@ def _page(p, port, lab_route):
 def test_lab_is_the_last_tab_before_legacy():
     html = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
     bar = re.findall(r'class="tab-btn[^"]*" data-tab="([a-z]+)"', html)
-    # LEGACY-TAB: the four old tabs' buttons sit in #legacy-bar, after the tab bar.
-    assert bar[-6:] == ["positions", "lab", "movers", "momentum", "strength", "vsmarket"]
+    # LEGACY-TAB: the old tabs' buttons sit in #legacy-bar, after the tab bar.
+    assert bar[-7:] == ["positions", "lab", "movers", "momentum", "strength", "vsmarket", "oldpicks"]
     assert html.index('data-tab="lab"') < html.index('id="legacy-tab"') < html.index('id="legacy-bar"')
 
 

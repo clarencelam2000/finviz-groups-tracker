@@ -31,6 +31,7 @@ import probe_picks  # noqa: E402  (reuse _parse_table, PAGE_SIZE, SCREENER_READY
 import replay_picks  # noqa: E402  (reuse the server-side Focus reconstruction — issue #293)
 import session_config  # noqa: E402
 import picks_store  # noqa: E402  (monthly picks history — PICKS-CSV-SIZE, #455)
+from picks_config import is_unhooked_row  # noqa: E402
 from collect import NYSE_HOLIDAYS, _is_trading_day  # noqa: E402  (reuse holiday table only — NOT trading_date's rollback)
 import price_history  # noqa: E402  (21EMA reclaim reference — BARS-P1)
 from pick_status import (  # noqa: E402
@@ -163,6 +164,9 @@ MORNING_BATCH_SIZE = 50
 # (in-code here + README § Configurable parameters + scripts/CLAUDE.md § WS3 morning status).
 MORNING_FOCUS_TOP_N = 100
 MORNING_FOCUS_SCORE_FLOOR = 0.3
+# MORNING_LIST_MAX (PICKS-FROM-LISTS, 2026-12-29): the read covers the whole Picks list (~100 names since the industry buckets
+# left it), Focus names first; this caps it on a very wide night.
+MORNING_LIST_MAX = 150
 
 # How stale picks_latest.csv is allowed to be (in trading sessions) before the
 # morning run refuses to tag setups against it (ADR-013 Decision 4 stale-input guard).
@@ -517,6 +521,15 @@ def post_watchlist_tick(worker_url: str, token: str, date: str) -> "dict | None"
         return None
 
 
+def order_pick_levels(focus_tickers, pick_levels, cap=MORNING_LIST_MAX):
+    """Focus names first, then the rest of the Picks list (under $5B, under the 50-day, extended), one level per stock, up
+    to `cap` (PICKS-FROM-LISTS). A stock on several lists keeps its first one: rows come Top 30 by RS first."""
+    by_ticker = {}
+    for lvl in pick_levels:
+        by_ticker.setdefault(lvl["ticker"], lvl)
+    return [by_ticker[t] for t in dict.fromkeys(list(focus_tickers) + list(by_ticker)) if t in by_ticker][:cap]
+
+
 def select_focus_universe(focus_df, top_n=MORNING_FOCUS_TOP_N,
                           floor=MORNING_FOCUS_SCORE_FLOOR) -> list:
     """Return the ordered ticker list to scrape from a replay Focus view (issue #293).
@@ -572,7 +585,7 @@ def select_reference_picks(latest_rows: list, history_path, today_str: str) -> t
     best_date, best_rows = None, []
     for r in _iter(history_path):
         d = r.get("date")
-        if not d or d >= today_str:
+        if not d or d >= today_str or is_unhooked_row(r.get("list_category"), r.get("selector_version")):
             continue
         if best_date is None or d > best_date:
             best_date, best_rows = d, [r]
@@ -956,8 +969,7 @@ def main() -> None:
         sys.exit(1)
 
     focus_tickers = select_focus_universe(focus_df)
-    levels_by_ticker = {lvl["ticker"]: lvl for lvl in pick_levels}
-    pick_levels = [levels_by_ticker[t] for t in focus_tickers if t in levels_by_ticker]
+    pick_levels = order_pick_levels(focus_tickers, pick_levels)
 
     # P2 watchlist union (WS5 §8b build brief §4d) — done BEFORE the emptiness guard
     # below on purpose: a watch item rides the morning scrape independently of whether

@@ -80,6 +80,6 @@ Check figures: `long` prints Top 30 RS 64,375 signals at +0.11R; `real` prints a
 ## Where each finding goes
 | Finding | Result | Verdict | Where in the app | Told the owner |
 |---|---|---|---|---|
-| Industry buckets as a place to buy | −0.02R against the same night's stocks (2018–26); real Picks −0.03R | no better than any stock | nothing yet: replacing them changes what is collected each night, the owner's call (PICKS-FROM-LISTS) | chat 2026-12-29 |
-| Tested lists with the same trade | +0.17R to +0.42R better than the same night's stocks | ahead in both halves | already on Today, Tested entries, Leaders, Lookup | chat 2026-12-29 |
+| Industry buckets as a place to buy | −0.02R against the same night's stocks (2018–26); real Picks −0.03R | no better than any stock | moved to Legacy → Old picks (owner yes 2026-12-29); nothing else reads them | chat 2026-12-29 |
+| Tested lists with the same trade | +0.17R to +0.42R better than the same night's stocks | ahead in both halves | Picks is now built from them (selector v10); also on Today, Tested entries, Leaders, Lookup | chat 2026-12-29 |
 | Focus score | first 100 −0.50R vs all picks −0.54R | sorts nothing here, six months only | none | chat 2026-12-29 |

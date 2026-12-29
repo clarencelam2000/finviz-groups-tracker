@@ -1,17 +1,19 @@
 {
-  "current": "2026.12.29.6",
+  "current": "2026.12.29.7",
   "releases": [
     {
-      "version": "2026.12.29.6",
+      "version": "2026.12.29.7",
       "date": "2026-12-29",
-      "title": "Morning: last night's tested entries, read at 10:05",
+      "title": "Picks is now the Top 30 and tonight's tested lists",
       "tag": "feature",
-      "tab": "morning",
-      "go": "#morning/tested",
-      "why": "Of the 118 stocks on the Dec 28 tested lists, only 43 were in Picks. Morning now follows all that have an entry price.",
+      "tab": "picks",
+      "go": "#picks/all",
+      "why": "The old industry picks did no better than any stock the same night. The Top 30 by RS did 0.17R a trade better, the 30-week list 0.42R.",
       "notes": [
-        "Morning: Tested entries lists every Live edges stock, its entry price, and whether it's been hit, at about 10:05 am and 3:30 pm ET",
-        "Morning: Watchlist comes first, and the tab opens on the view you used last",
+        "Picks: one section per list, Top 30 by RS first, each with its rule and tested result. Starts with tonight's update",
+        "Picks: small names on a list now show; Focus ★ keeps its own rules, $5B+ included",
+        "Watchlist: the 10:05 and 3:30 reads cover the whole new list, Focus names first",
+        "App: Legacy has a new Old picks view with Rotation, Leaders and the rest. No other screen reads them now",
         "Picks, Morning: filter by tonight's tested lists, market cap and VARS days (Filters → 21EMA distance, ranges, lists)",
         "Today: ex-leader comebacks now read +0.25R a trade, was +0.32R; a day that hits both entry and stop now counts as stopped"
       ]
@@ -50,6 +52,8 @@
       "go": "#morning/watchlist",
       "why": "Your own list opens first; the 10:05 and 3:30 reads still land on it.",
       "notes": [
+        "Morning: Tested entries lists every Live edges stock, its entry price, and whether it's been hit, at about 10:05 am and 3:30 pm ET",
+        "Morning: Watchlist comes first, and the tab opens on the view you used last",
         "Watchlist: the Morning tab is now called Watchlist and opens on your list; Tested entries and the Picks read sit beside it",
         "Watchlist: Focus, Ready and unsorted names stay 20 mornings, Later 42. Names already there keep their count until renewed",
         "Watchlist: ↻ Renew is on each row, and Renew all does the whole list. It used to hide under Details, then ⋯",
