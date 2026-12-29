@@ -1,6 +1,21 @@
 {
-  "current": "2026.12.28.6",
+  "current": "2026.12.28.7",
   "releases": [
+    {
+      "version": "2026.12.28.7",
+      "date": "2026-12-28",
+      "title": "Charts: when an average changes character",
+      "tag": "feature",
+      "tab": "lookup",
+      "why": "See when resistance turns into support, or support into resistance, without counting days by hand.",
+      "notes": [
+        "Charts: on daily candles the 9EMA, 21EMA and 50MA each say days above or below, and whether price has respected them",
+        "Charts: the stages are resistance, broke above, now support (▲), and the same downward (▼); a cross straight back is a failed break",
+        "Tap an average to see every visit on the chart; ◆ marks the break and the change",
+        "Slide to a past day to read a break or change that happened then"
+      ],
+      "go": "#lookup/IONQ"
+    },
     {
       "version": "2026.12.28.6",
       "date": "2026-12-28",
