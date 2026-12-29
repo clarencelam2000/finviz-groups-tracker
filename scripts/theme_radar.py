@@ -56,6 +56,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import leader_edges  # noqa: E402
 import leader_health  # noqa: E402
 import vars_days  # noqa: E402
+import vars_switch  # noqa: E402
 import char_read  # noqa: E402
 import yahoo_splits  # noqa: E402
 from price_history import yahoo_symbol  # noqa: E402
@@ -68,7 +69,7 @@ RADAR_JSON = THEMES_DIR / "radar_recent.json"
 # RADAR_WAVES_JSON — burst counts per basket only (~1/10 the size), so the Today tab's "New burst
 # waves" line doesn't download the full radar file (RADAR-TODAY-SIZE).
 RADAR_WAVES_JSON = THEMES_DIR / "radar_waves.json"
-SCHEMA = 13  # 2: + coverage {symbols, priced}; 3: idx compounds the median daily move (was mean)
+SCHEMA = 14  # 2: + coverage {symbols, priced}; 3: idx compounds the median daily move (was mean)
 #            4: + trend template / RS / 52-week high (LEADERS: name fields rs, tt, h52, nh; counts tt, tt_n, nh)
 #            5: + RS line vs SPY (RS-LINE-RADAR: name field rsl; counts rsl, rslp; waves rsl_names)
 #            6: + close, ATR, ADR% and 9/21 EMA + 50 SMA levels per name (SCREEN-LEVELS: c, atr, adr, e9, e21, s50)
@@ -81,6 +82,7 @@ SCHEMA = 13  # 2: + coverage {symbols, priced}; 3: idx compounds the median dail
 #           11: + VARS days of tonight's RS 90+ names (VARS-DAYS: top-level `vars`, copied to waves; scripts/vars_days.py VD_*)
 #           12: + market cap and VARS-day count per name (SCREEN-MCAP / VARS-ALL: name fields mc, vd)
 #           13: + changes of character (CC-SCREEN: top-level `character`, copied to waves; scripts/char_read.py block())
+#           14: + the big-company VARS switch and $5B+ thirds (VARS-SWITCH: top-level `vars_switch`, copied to waves; scripts/vars_switch.py VS_*)
 
 # ── Prices ──────────────────────────────────────────────────────────────────
 # CHART_URL — Yahoo v8 chart, one symbol, daily OHLCV.
@@ -1321,6 +1323,12 @@ def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.D
         except Exception as e:  # noqa: BLE001
             print(f"::warning::theme_radar: VARS days failed, left out this run: {e!r}")
         try:
+            vs = vars_switch.block(C, H, L, V, flags["_rs"], mc, bench, d, vars_switch.load_history())
+            if vs:
+                payload["vars_switch"] = vs
+        except Exception as e:  # noqa: BLE001
+            print(f"::warning::theme_radar: VARS switch failed, left out this run: {e!r}")
+        try:
             payload["character"] = char_read.block(C, H, L, V, flags["_rs"], d)
         except Exception as e:  # noqa: BLE001
             print(f"::warning::theme_radar: changes of character failed, left out this run: {e!r}")
@@ -1438,7 +1446,7 @@ def waves_payload(payload: dict) -> dict:
     for k in ("emergence", "fallen"):   # LEADER-EDGES (schema 10); group_slope stays in radar_recent.json
         if payload.get(k) is not None:
             out[k] = payload[k]
-    for k in ("stack", "vars", "character"):
+    for k in ("stack", "vars", "vars_switch", "character"):
         if payload.get(k) is not None:
             out[k] = payload[k]
     return out
@@ -1591,6 +1599,10 @@ def main(argv=None) -> int:
     vd, i_rs = payload.get("vars"), NAME_FIELDS.index("rs")
     n_vd = vars_days.append_log(vd, {t: v[i_rs] for t, v in payload["names"].items()})
     print(f"VARS days on {(vd or {}).get('date')}: {(vd or {}).get('n')} RS 90+ names ranked; {n_vd} logged")
+    vs = payload.get("vars_switch") or {}
+    n_vs = vars_switch.append_log(payload.get("vars_switch"))
+    print(f"VARS switch on {vs.get('date')}: {vs.get('state')} (mega {vs.get('mega')}, {vs.get('p_mega')} of its past; fast {vs.get('fast')}); "
+          f"{vs.get('n_big')} $5B+ names; {n_vs} logged")
     return 0
 
 
