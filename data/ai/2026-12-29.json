@@ -1,0 +1,89 @@
+{
+  "date": "2026-12-29",
+  "generated_at": "2026-12-29T20:54:12Z",
+  "model": "gemini-3.8-flash",
+  "input_signature": "35d5873fb9bfd8e3015a00a903afd9d27099d14f54bc73e884c67ee147d4590d",
+  "sectors": {
+    "note": "**TL;DR:** Defensive sectors are rotating into leadership while Technology fades, leaving Energy as the lone all-green group despite internal stability warnings.\n\nMarket breadth remains exceptionally narrow with only 1 of 11 sectors holding an all-green profile. A clear defensive rotation is underway as Consumer Defensive and Utilities gain ground in the rankings, joining Healthcare near the top of the board.\n\nConversely, growth and cyclical profiles are under pressure. Technology fell 2 spots over the past 5 sessions to rank 4, while Basic Materials, Financial, and Communication Services languish among the lowest momentum scores across the market.\n\n## Strength\n- Only 1 of 11 sectors is all-green across all timeframes (week, month, quarter, half, YTD): Energy.\n- Momentum leadership is concentrated in Energy (0.850), Consumer Defensive (0.750), and Healthcare (0.650).\n- Real Estate (0.633) and Utilities (0.550) round out the top momentum tier.\n\n## Movers & Momentum\n- Consumer Defensive gained +2 spots over the last 5 sessions, reaching rank 2 with a 0.75 momentum score.\n- Utilities also improved, climbing +1 spot to rank 7 (momentum 0.55).\n- Technology led 5-session declines, dropping -2 spots to rank 4 with a subdued momentum score of 0.367.\n- Basic Materials dropped -1 spot to rank 8, posting the weakest momentum score across all sectors at 0.200.\n\n## Divergences\n- Energy is flagged as a fragile all-green sector, exhibiting unstable rank behavior with an agreement score of just 0.48.\n- Technology holds a top-half YTD rank (rank 4) but exhibits laggard-tier momentum (0.367), reflecting a sharp disconnect between year-to-date performance and current trend strength.",
+    "rotation_phase": {
+      "label": "Defensive",
+      "reasoning": "Consumer Defensive and Healthcare are leading alongside Real Estate and Utilities while cyclicals lag, showing classic risk-off leadership despite residual Energy strength."
+    },
+    "rotation_map": "- OUT: Technology -> IN: Consumer Defensive - Growth leadership is taking profits (Technology down 2 spots, wk=-1.6%) in favor of classic defensive safety (Consumer Defensive up 2 spots, wk=+2.0%).\n- OUT: Basic Materials -> IN: Utilities - Capital is exiting cyclical value (Basic Materials down 1 spot, mo=-2.6%) and reallocating to defensive yield (Utilities up 1 spot, wk=+1.8%).",
+    "watchlist": "- Energy - Watch for follow-through on the fresh RS cross vs SPY; confirmed by relative strength holding above its signal line alongside net buying volume, while invalidation occurs if RS immediately rolls back beneath the benchmark.\n- Real Estate - Monitor the new RS cross for early-stage rotation; confirmed if RS sustains its positive flip with price outperforming SPY on any broader market dip, whereas a break back into negative relative strength invalidates the setup.",
+    "risk_radar": {
+      "relative_strength": "Energy and Real Estate are genuinely leading the S&P 500, both posting an rs_score of 1.00 and rs_confirmed of 1.00 while beating SPY across 6/6 timeframes, with both sectors also registering fresh RS crosses that just turned positive versus SPY. Healthcare, Industrials, and Consumer Defensive also outpace SPY on 5/6 timeframes with an rs_score of 0.83, though their lower rs_confirmed of 0.28 indicates less directional consistency.",
+      "risks": "- Energy exhibits a fragile all-green setup, where despite beating SPY across 6/6 timeframes (rs_score 1.00), it suffers from an unstable rank with a low rank agreement of 0.48.\n- Healthcare, Industrials, and Consumer Defensive demonstrate fading setup quality, as their strong rs_score of 0.83 sharply diverges from a weak rs_confirmed of 0.28, signaling poor directional consistency despite beating SPY on 5/6 timeframes."
+    },
+    "signatures": {
+      "note": "6a4a6a49ed2ace9a",
+      "rotation_phase": "1418b568b2532308",
+      "rotation_map": "cafbe3ce32ea816f",
+      "watchlist": "08dc503ec1a5d8fd",
+      "risk_radar": "89822fd2b0224b67"
+    },
+    "checks": {
+      "note": {
+        "figures": 29,
+        "unmatched": []
+      },
+      "rotation_phase": {
+        "figures": 0,
+        "unmatched": []
+      },
+      "rotation_map": {
+        "figures": 8,
+        "unmatched": []
+      },
+      "watchlist": {
+        "figures": 0,
+        "unmatched": []
+      },
+      "risk_radar": {
+        "figures": 16,
+        "unmatched": []
+      }
+    }
+  },
+  "industries": {
+    "brief": "- **Tape:** Trending up; 10-session SPY gained +5.5%. SPY sits 1.8% above its 20MA and just below its 50MA/200MA; QQQ sits above its 20MA/50MA.\n- **Participation:** 61% of the largest stocks sit above their 21EMA, up from 47% five sessions earlier.\n- **Leadership:** Industrials features prominently across Rotation and Sustained lists with Consulting Services, Farm & Heavy Construction Machinery, and Security & Protection Services alongside Healthcare's Medical Distribution.\n- **Picks:** On 2026-12-28, Focus names clustered in Software - Application and Medical Distribution. The top Focus tickers are SPOT, VRSK, and FROG.\n- **Watch:** Thermal Coal and Business Equipment & Supplies posted positive 1-week moves against negative 1-month returns. No top Focus names have earnings or stretch past 3 ATR.",
+    "note": "**TL;DR:** Defensive healthcare and energy infrastructure dominate sustained momentum, while a sharp five-day retreat across semiconductors and hardware signals near-term tech exhaustion.\n\nMarket breadth remains selective, with 21 of 144 groups holding all-green status across all measured timeframes. Leadership is anchored by Medical Distribution (momentum 0.913), Marine Shipping (0.874), and energy segments like Oil & Gas Refining & Marketing (0.861) and Midstream (0.831). Concurrently, REIT - Healthcare Facilities, Broadcasting, Consulting Services, and Auto & Truck Dealerships continue to demonstrate sustained strength across 1-, 3-, and 6-month horizons.\n\nA rapid rotation into consumer staples and defensives is underway, led by Beverages - Wineries & Distilleries surging 48 spots to rank 57, alongside gains in Confectioners (+10 to rank 45) and Reinsurance (+9 to rank 23). Conversely, technology hardware and cyclicals are unwinding quickly: Semiconductor Equipment & Materials fell 19 spots (rank 32, momentum 0.33), Semiconductors dropped 17 spots (rank 64, momentum 0.33), and Electronic Components shed 14 spots (rank 51, momentum 0.38). \n\n## Strength\n- **All-Green Leadership:** 21 industry groups maintain positive performance across week, month, quarter, half, and YTD windows, led by Medical Distribution (momentum 0.913), Marine Shipping (0.874), Steel (0.840), and Oil & Gas Midstream (0.831).\n- **Healthcare Tenacity:** Medical-related groups show broad, persistent strength, including Medical Care Facilities (momentum 0.82) and REIT - Healthcare Facilities (momentum 0.83), with the latter also holding a top-36 rank across 1-, 3-, and 6-month periods.\n- **Top Absolute Momentum:** Oil & Gas Refining & Marketing holds the #1 YTD rank with an exceptional 0.861 momentum score, followed closely by Marine Shipping (#5 YTD, 0.874) and Steel (#7 YTD, 0.840).\n\n## Movers & Momentum\n- **Staples Surge:** Beverages - Wineries & Distilleries logged the largest short-term jump, gaining +48 spots to rank 57 (momentum 0.60), supported by Confectioners (+10 to rank 45) and Tobacco (+7 to rank 39).\n- **Tech Hardware Retreat:** Selling pressure accelerated across the tech complex, with Semiconductor Equipment & Materials dropping -19 spots to rank 32 and Semiconductors falling -17 spots to rank 64, both carrying weak 0.33 momentum scores.\n- **Severe Momentum Laggards:** Metals and retail continue to anchor the bottom, with Pharmaceutical Retailers (0.051 momentum, rank 143 YTD), Silver (0.063 momentum, rank 135 YTD), and Other Precious Metals & Mining (0.089 momentum, rank 138 YTD) remaining severely depressed.\n\n## Divergences\n- **Momentum Fading:** Despite high historical scores, short-term rank erosion is appearing in Diagnostics & Research (momentum 0.73, -4 spots in 5d), Health Information Services (momentum 0.69, -3 spots), and Consumer Electronics (momentum 0.63, -4 spots).\n- **Emerging Turnarounds:** Packaging & Containers jumped +8 spots over the past 5 sessions despite a lower 0.47 momentum score, while Real Estate - Development gained +3 spots from a deeply compressed 0.14 momentum level.\n- **Financial & Consumer Rebounds:** Insurance - Life advanced +5 spots in 5 days (momentum 0.43) and Recreational Vehicles rose +3 spots (momentum 0.38), indicating early-stage positioning before momentum metrics fully inflect.",
+    "rotation_map": "Outflows:\n- Semiconductor Equipment & Materials: slipped 19 spots with a -4.9% weekly decline and regime falling to -0.04\n- Semiconductors: down 17 spots on a -4.0% weekly drop despite positive monthly momentum (mo=+2.6%)\n- Electronic Components: fell 14 spots with a -2.5% weekly return\n- Copper: down 13 spots following a -1.5% weekly loss and -3.3% monthly decline\n- Electrical Equipment & Parts: lost 13 spots despite strong monthly gains (mo=+9.4%) as weekly performance lagged at -2.9%\n\nInflows:\n- Beverages - Wineries & Distilleries: surged 48 spots behind a +0.9% week, reversing out of a deeply negative regime (-0.48)\n- Confectioners: gained 10 spots with a +3.6% weekly advance despite lagging rs_slope (-0.904)\n- Coking Coal: jumped 9 spots, demonstrating strength across horizons (wk=+5.1%, mo=+4.8%, regime=+0.47)\n- Insurance - Reinsurance: rose 9 spots on a +3.5% weekly rebound from monthly weakness (mo=-6.4%)\n- Luxury Goods: climbed 8 spots with an RS-cross-up, supported by solid weekly (+5.7%) and monthly (+1.6%) gains with regime at +0.28",
+    "watchlist": "- Credit Services - Watch for follow-through on the RS cross trigger where relative strength against SPY just flipped positive; confirmed by continued outperformance versus the benchmark, invalidated if RS slips back below zero.\n- Oil & Gas Refining & Marketing - Watch the RS new high trigger as relative strength prints a fresh 20-session peak; confirmed by price expansion on volume matching the RS lead, invalidated by an immediate failure to hold above the prior 20-session RS high.\n- Software - Infrastructure - Watch the RS new high trigger signaling ongoing leadership with RS at a 20-session high; confirmed by sustained relative strength gains over the broader market, invalidated if relative strength quickly rolls over and breaks the 20-session high support level.\n- Insurance - Life - Watch the emerging trigger with a +5 rank change over 5 days and positive acceleration (+0.14); confirmed if momentum clears above the 0.50 threshold with persistent rank gains, invalidated if acceleration flips negative and halts the rank climb.",
+    "risk_radar": {
+      "relative_strength": "Steel, Security & Protection Services, REIT - Healthcare Facilities, Rental & Leasing Services, REIT - Specialty, and Marine Shipping are decisively outperforming the S&P 500, each posting an rs_score of 1.00 and rs_confirmed of 1.00 while beating SPY across 6/6 timeframes. Additionally, 20-session RS new highs were achieved by Oil & Gas Refining & Marketing, Software - Infrastructure, and Utilities - Independent Power Producers, with positive RS crosses emerging in groups including Credit Services, Financial Data & Stock Exchanges, and Oil & Gas Integrated.",
+      "risks": "- Internet Retail demonstrates fading momentum at 0.62 alongside a rank drop of -5 over 5 days.\n- Diagnostics & Research exhibits a deteriorating setup, with high momentum of 0.73 failing to prevent a rank decline of -4 over 5 days.\n- Consumer Electronics is losing ground with a rank change of -4 over 5 days despite a 0.63 momentum reading.\n- Health Information Services and Household & Personal Products reflect slipping leadership, with ranks falling -3 and -2 over 5 days against momentum figures of 0.69 and 0.67, respectively."
+    },
+    "signatures": {
+      "brief": "a370a403f7008189",
+      "note": "b38ab4d6bed7599d",
+      "rotation_map": "47fe233042f07d7d",
+      "watchlist": "428b418d4a08be6e",
+      "risk_radar": "c6ab12246bdd3b84"
+    },
+    "checks": {
+      "brief": {
+        "figures": 17,
+        "unmatched": []
+      },
+      "note": {
+        "figures": 76,
+        "unmatched": []
+      },
+      "rotation_map": {
+        "figures": 31,
+        "unmatched": []
+      },
+      "watchlist": {
+        "figures": 8,
+        "unmatched": [
+          "0.50"
+        ]
+      },
+      "risk_radar": {
+        "figures": 19,
+        "unmatched": []
+      }
+    }
+  }
+}
