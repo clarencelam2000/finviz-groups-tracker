@@ -464,6 +464,7 @@ def test_refresh_subthemes_writes_a_slice(tmp_path, monkeypatch):
 
     class FakeFetcher:
         mode = "http"
+        caps: dict = {}
 
         def get(self, url):
             calls.append(url)
@@ -515,3 +516,29 @@ def test_fetch_theme_lists_challenge_page_is_a_failure():
 
     out, failed = tb.fetch_theme_lists(get, sleep=lambda s: None)
     assert "Autonomous Systems" in failed and "Autonomous Systems" not in out
+
+
+# ── Market caps (SCREEN-MCAP) ───────────────────────────────────────────────
+def test_fetcher_collects_caps_from_every_page(monkeypatch):
+    page = '"rows":[{"text":{"ticker":"BRK.B","type":"stock"},"numbers":{"marketCap":1060000.4}},{"text":{"ticker":"X","type":"stock"},"numbers":{}}]'
+    f = tb.PageFetcher()
+    monkeypatch.setattr(f, "_get", lambda url: page)
+    assert f.get("u") == page and f.caps == {"BRK-B": 1060000.4}
+    monkeypatch.setattr(tb, "parse_screener_rows", lambda p: 1 / 0)
+    assert f.get("u") == page   # a page still comes back when its caps can't be read
+
+
+def test_cap_session_is_the_last_settled_day():
+    assert tb.cap_session(tb.datetime(2026, 12, 28, 22, 0)) == "2026-12-28"
+    assert tb.cap_session(tb.datetime(2026, 12, 29, 0, 4)) == "2026-12-28"
+    assert tb.cap_session(tb.datetime(2026, 12, 29, 15, 59)) == "2026-12-28"
+
+
+def test_save_caps_keeps_stocks_it_did_not_see(tmp_path):
+    p = tmp_path / "caps.json"
+    assert tb.save_caps({}, tb.datetime(2026, 12, 1, 22), p) == 0 and not p.exists()
+    tb.save_caps({"A": 100.4, "B": 50}, tb.datetime(2026, 12, 1, 22), p)
+    tb.save_caps({"A": 120}, tb.datetime(2026, 12, 8, 22), p)
+    assert json.loads(p.read_text())["caps"] == {"A": [120, "2026-12-08"], "B": [50, "2026-12-01"]}
+    p.write_text("broken")
+    assert tb.save_caps({"A": 1}, tb.datetime(2026, 12, 8, 22), p) == 0 and p.read_text() == "broken"
