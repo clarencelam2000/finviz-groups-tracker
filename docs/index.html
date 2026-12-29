@@ -643,6 +643,7 @@
     // the full radar file. Same shape for radarFacts(); written by the same script run.
     const RADAR_WAVES_URL = `${BASE}/themes/radar_waves.json`;
     // EDGE-BOARD (2026-12-25): tonight's tested edges in one list and their live record (scripts/edge_board.py, after the radar).
+    const QUICK_TESTS_URL = `${BASE}/themes/quick_tests.json`;
     const EDGE_BOARD_URL = `${BASE}/themes/edge_board.json`;
     const GROWTH_LIST_URL = `${BASE}/themes/growth_list.json`;
     // BASKET-ETF (2026-12-15): closest-tracking ETFs per industry / Finviz theme, by correlation of
@@ -1944,6 +1945,9 @@
         { id: 'avwap_find', label: 'Find VWAPs (⚓)', tabs: ['lookup', 'picks'],
           oneLiner: "Anchored VWAPs from the stock's main base high, that base's low, and the swing days whose line price turned at most often. Tap one to see each visit; + keeps it.",
           detail: ["Base high = the highest high of the last 504 sessions with no close over it for 40+ sessions, else the last one closed over. Base low = the low after it.", "Visit = within 0.25 ATR of the line. Held = then closed 1 ATR away on the same side. Broke = 3 closes in a row past it, or one 1 ATR past.", "Counts are the past only, picked from many lines; not tested as a sign of what the next visit does."] },
+        { id: 'quick_tests', label: 'Quick tests (⚡)', tabs: ['lookup', 'picks'],
+          oneLiner: "How ten common triggers did on this stock over the past 1 or 5 years, by one trade rule, beside the same trigger on all liquid stocks and buying on any day.",
+          detail: ["Every trade: bought at the signal day's close, stop at that day's low or the prior day's, sold at the first close under the 50MA once it has closed above it. 0.02 ATR lost on each side, 120 sessions at most.", "One stock's year is a handful of trades: read its row beside all stocks and any day.", "All stocks = $1B+ and $20M+ a day now, so delisted ones are missing. Whether last year's best trigger stays best: not tested."] },
         { id: 'ma_tag', label: 'MA tag / U&R', tabs: ['lookup', 'picks'],
           oneLiner: "Small triangle = a day that reached the 21EMA (blue) or 50MA (amber), even trading under it, and closed above. Big = the same after 1+ closes below (undercut and rally).",
           detail: ["Tag: low no more than 0.25 ATR above the MA (it may dip under), close above it. Faint = touched from above, solid = traded under. Your Oct 5 spec without its low-at-or-above-the-MA rule.", "U&R: depth = deepest low under the MA over those days and the reclaim day, in ATR; stop = that low − 0.1 ATR. A gap back above that never reaches the zone doesn't count. Tap a day to read it."] },
@@ -12490,7 +12494,7 @@
       (m.rsDiv || []).forEach(w => { w.on = w.kind === 'old' && _pcPair[pcToolKey(chartId)] === pcPairKey(m, w); });
       const pairLv = chartId && m.rs && !m5 ? pcPairLevels(m) : [];
       pcAvwapSet(m, chartId, opts.symbol);
-      const avf = pcAvfSet(m, chartId, opts);
+      const avf = pcAvfSet(m, chartId, opts), qt = pcQtSet(m, chartId, opts);
       const rs = chartId && m.rs && !m5 ? m.rs : null, rsNh = rs ? m.rsNh : null, rsLead = rs ? m.rsLead : null;
       // RESTED-LEG: a live setup on this symbol adds its leg / rest boxes and, unless the caller
       // passed its own levels (a position's entry and stop), the trigger / exit lines.
@@ -12692,7 +12696,7 @@
               <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="pc-svg w-full block" style="height:var(--pc-h,${plotPx}px)" aria-label="${m.hr ? '1-hour' : m.d5 ? '15-minute' : m5 ? '5-minute' : wk ? 'Weekly' : 'Daily'} price chart">
                 ${m5 ? pcDaySvg(m, bars, y, line) : ''}${since && ovp.since && since.k > m.from && since.k < m.to ? `<rect class="pc-since text-slate-200" x="${(since.k - m.from) * 10}" y="0" width="${(m.n - since.k + m.from) * 10}" height="${H}" fill="currentColor" fill-opacity="0.07"/>` : ''}${rlSvg}${gapSvg}${line(m.sma200, 'text-violet-400/80')}${wk && (ovp.w30 || (ovp.cc && _pcCc[toolKey] === 'w30')) ? line(m.sma30w, 'pc-w30 text-lime-400/80') : ''}${line(m.sma50, 'text-amber-400/80')}${line(m.ema21, 'text-sky-400/80')}${ovp.ema9 || (ovp.cc && !wk && _pcCc[toolKey] === 'ema9' && (m.cc || []).length) ? line(m.ema9, 'pc-ema9 text-pink-400/80') : ''}${m.av.map(a => line(a.arr, `pc-av ${a.cls}`)).join('')}${pcAvfSvg(avf, m, line)}<g class="pc-mav"></g>${lvLines}${pivSvg}${candles}${stSvg}${pairLv.map(l => `<line class="pc-pair-lv ${l.cls}" data-side="${l.side}" x1="${l.i * 10 + 5}" x2="${l.end === null ? W : l.end * 10 + 5}" y1="${y(l.p)}" y2="${y(l.p)}" stroke="currentColor" stroke-opacity="0.7" stroke-width="1" stroke-dasharray="1 3" vector-effect="non-scaling-stroke"/>`).join('')}${rs ? (m.rsDiv || []).map(w => pcDivLine(w, w.sa, w.sb, m.c, y)).join('') : ''}${PC_SWING_LINE('p')}
               </svg>
-<div class="pc-fib absolute inset-0 pointer-events-none"></div>${axisLeft}${lvTags}${pairTags}${rlTags}${pivTags}${m5 ? pcOrTagHtml(m, y, plotPx) : ''}${tagMarks}${ovp.cc ? pcCharMarksHtml(chartId, m, m.cc || [], y) : ''}${pcAvfDotsHtml(avf, m, y)}${extDots}${pcWatchMarkHtml(m, y)}${pcEarnMarkHtml(m)}${pcStoryLayerHtml(m, m.story, y, lo, hi, !rulerSt)}${rulerSt ? pcRulerLayerHtml(rulerSt, lo, hi) : ''}
+<div class="pc-fib absolute inset-0 pointer-events-none"></div>${axisLeft}${lvTags}${pairTags}${rlTags}${pivTags}${m5 ? pcOrTagHtml(m, y, plotPx) : ''}${tagMarks}${ovp.cc ? pcCharMarksHtml(chartId, m, m.cc || [], y) : ''}${pcQtDotsHtml(qt, m, y)}${pcAvfDotsHtml(avf, m, y)}${extDots}${pcWatchMarkHtml(m, y)}${pcEarnMarkHtml(m)}${pcStoryLayerHtml(m, m.story, y, lo, hi, !rulerSt)}${rulerSt ? pcRulerLayerHtml(rulerSt, lo, hi) : ''}
               ${gutterTags}<span class="pc-cur-price hidden absolute text-[0.55rem] leading-[0.75rem] px-0.5 rounded-sm pointer-events-none tabular-nums bg-slate-600 text-white z-10" data-lo="${lo}" data-span="${span}" data-pad="${pad}" data-h="${H}" style="right:-${PC_GUTTER_REM}rem"></span>
             </div>
             <svg viewBox="0 0 ${W} 20" preserveAspectRatio="none" class="w-full h-5 block" aria-hidden="true">${vols}</svg>
@@ -12716,13 +12720,13 @@
             ${tog('ext', ovp.ext, 'text-yellow-300', '● ' + EXT50_DOT_ATR + '+ ATR', 'ext50_dot', !m.ext50.some(e => e !== null && e >= EXT50_DOT_ATR))}`}
             ${(!wk && !m5) || htf || wEntry || earn || has(m.ema9) || (wk && has(m.sma30w)) ? `<button type="button" class="pc-lines rounded border px-1 border-slate-500 bg-slate-800/70 text-slate-200" aria-expanded="${ovp.open}" title="${ovp.open ? 'Hide the line switches' : 'Turn lines on or off'}" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'open')">☰ Lines ${ovp.open ? '▴' : '▾'}</button>` : ''}
             ${pcAvwapLegendHtml(chartId, m)}
-            ${opts.symbol && !opts.lab ? `<button type="button" class="pc-avf-btn tap touch-manipulation min-h-[32px] rounded border px-2 ${avf ? 'bg-slate-600 border-slate-400 text-white' : 'border-slate-500 bg-slate-800/70 text-slate-200'}" aria-expanded="${!!avf}" title="Find the anchored VWAPs price reacted to" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__pcAvfOpen(this.dataset.chart)">⚓ Find VWAPs ${avf ? '▴' : '▾'}</button>` : ''}
+            ${opts.symbol && !opts.lab ? `<button type="button" class="pc-avf-btn tap touch-manipulation min-h-[32px] rounded border px-2 ${avf ? 'bg-slate-600 border-slate-400 text-white' : 'border-slate-500 bg-slate-800/70 text-slate-200'}" aria-expanded="${!!avf}" title="Find the anchored VWAPs price reacted to" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__pcAvfOpen(this.dataset.chart)">⚓ Find VWAPs ${avf ? '▴' : '▾'}</button>` : ''}${qt ? `<button type="button" class="pc-qt-btn tap touch-manipulation min-h-[32px] rounded border px-2 ${qt.p || qt.loading ? 'bg-slate-600 border-slate-400 text-white' : 'border-slate-500 bg-slate-800/70 text-slate-200'}" aria-expanded="${!!(qt.p || qt.loading)}" title="How common triggers did on this stock" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__pcQtOpen(this.dataset.chart)">⚡ Quick tests${qt.fresh.length ? ` · ${qt.fresh.length} new` : ''} ${qt.p || qt.loading ? '▴' : '▾'}</button>` : ''}
             ${rs ? ovToggle(chartId, 'rsTall', ovp.rsTall, 'text-teal-300', '▤ Tall RS') : ''}${m5 ? '' : ovToggle(chartId, 'rsi', ovp.rsi, 'text-fuchsia-300', `▤ RSI`) + ovToggle(chartId, 'macd', ovp.macd, 'text-sky-300', `▤ MACD`)}
             ${pcVolLegendHtml(m)}
             <button type="button" class="pc-img-btn tap rounded border px-1 border-slate-500 bg-slate-800/70 text-slate-200" title="Save or share this chart as a picture" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__pcImage(this.dataset.chart)">⇩ Image</button>
             <span class="ml-auto">${wkNote ? `<span class="pc-week-note text-amber-300">${wkNote}</span> · ` : ''}${m.d5 ? `${m.days.length} sessions, ${m.hr ? '1-hour' : '15-min'} bars, ET` : m5 ? `${_setupFmtD(bars.day)}, 5-min bars, ET` : `${m.n} ${wk ? 'weeks' : 'sessions'}`}${m.chg === null ? '' : ` · <span class="${perfColor(m.chg)}">${m.chg > 0 ? '+' : ''}${m.chg.toFixed(1)}%</span>`} <span class="pc-hint">· slide to read ${pcUnitDay(m)}s${_pcRuler[toolKey] || _pcArm[toolKey] ? '' : ` · double-tap: ${pcDoubleTapKey(chartId)}`}</span></span>
           </div>
-          ${ovp.cc ? pcCharHtml(chartId, m, m.cc || []) : ''}${pcAvfHtml(chartId, avf, m, lo, hi)}${ec && ovp.edge ? pcEdgeHtml(ec) : ''}
+          ${ovp.cc ? pcCharHtml(chartId, m, m.cc || []) : ''}${pcAvfHtml(chartId, avf, m, lo, hi)}${pcQtHtml(chartId, qt)}${ec && ovp.edge ? pcEdgeHtml(ec) : ''}
         </div>`;
     }
 
@@ -13315,6 +13319,141 @@
     function pcCharReadHtml(m, i) {
       return (m.cc || []).map(({ name, r }) => r.events.filter(e => e.i === m.from + i).map(e => ` <span class="pc-cc-read ${e.dir > 0 ? 'text-emerald-300' : 'text-rose-300'}">· ${e.dir > 0 ? '▲' : '▼'} ${name} ${e.k === 'changed' ? `now ${e.dir > 0 ? 'support' : 'resistance'}` : e.k === 'broke' ? `broke ${e.dir > 0 ? 'above' : 'below'}` : `failed break ${e.dir > 0 ? 'below' : 'above'}`}</span>`).join('')).join('');
     }
+    // ── QUICK-TESTS core (owner idea, 2026-12-29; planning/quick-tests.md) ─────────────────────
+    // What common triggers did on a stock, by one trade rule for all of them: buy the signal day's close, stop at that day's
+    // low (or the prior day's, if lower: his ask), sell at the first close under the 50MA once the price has closed above it.
+    // scripts/quick_tests.js lifts this block word for word for the all-stocks numbers, so both sides run the same code.
+    // QT_SESSIONS: sessions in a year. QT_SLIP: ATR lost on each side (= SLIPPAGE_ATR of the studies). QT_HOLD: longest hold
+    // (= PC_NEXT_MAX). QT_RECLAIM: closes under the 9EMA before a reclaim counts (entries-exits study).
+    const QT_SESSIONS = 252, QT_SLIP = 0.02, QT_HOLD = 120, QT_RECLAIM = [4, 10];
+    const QT_TRIGGERS = [
+      ['macd', 'MACD over its signal line'], ['e9_21', '9EMA over 21EMA'], ['e21_50', '21EMA over 50MA'], ['s50_200', '50MA over 200MA'],
+      ['rs21', 'RS line over its 21EMA'], ['u21', '21EMA undercut, closed back above'], ['u50', '50MA undercut, closed back above'],
+      ['r9', 'Back over the 9EMA after 4 to 10 closes under'], ['c50', 'Close back over the 50MA'], ['rsi50', 'RSI back over 50'],
+    ];
+    // pure: finished daily bars + SPY's → { c, h, l, o, d, atr, s50, sig: { trigger: [bar…] }, ready: { trigger: first bar it can fire, −1 = never } }.
+    function qtRead(bars, spy) {
+      const { h, l, c } = _barsHLC(bars), N = c.length, o = c.map((x, i) => (bars.o || [])[i] ?? x);
+      const E = n => _setupEmaSeries(c, n, SETUP_EMA_MIN_BARS), S = n => { let t = 0; return c.map((x, i) => { t += x - (i >= n ? c[i - n] : 0); return i + 1 >= n ? t / n : null; }); };
+      const e9 = E(9), e21 = E(21), s50 = S(50), s200 = S(200), md = macdSeries(c), rsi = rsiSeries(c), rl = spy ? rsLineSeries(bars, spy) : null, re = rl ? rsLineEma(rl.rs) : null;
+      const sig = Object.fromEntries(QT_TRIGGERS.map(t => [t[0], []]));
+      const ok = v => v !== null && v !== undefined;
+      const over = (a, b, i) => ok(a[i]) && ok(b[i]) && ok(a[i - 1]) && ok(b[i - 1]) && a[i] > b[i] && a[i - 1] <= b[i - 1];
+      const dip = (m, i) => ok(m[i]) && ok(m[i - 1]) && c[i - 1] > m[i - 1] && l[i] < m[i] && c[i] > m[i];
+      const from = (...a) => { const i = c.findIndex((_, q) => a.every(x => ok(x[q]))); return i < 0 || i + 1 >= N ? -1 : i + 1; };
+      const ready = { macd: from(md.macd, md.signal), e9_21: from(e9, e21), e21_50: from(e21, s50), s50_200: from(s50, s200), rs21: rl ? from(rl.rs, re) : -1, u21: from(e21), u50: from(s50), r9: from(e9), c50: from(s50), rsi50: from(rsi) };
+      let under = 0;
+      for (let i = 1; i < N; i++) {
+        if (over(md.macd, md.signal, i)) sig.macd.push(i);
+        if (over(e9, e21, i)) sig.e9_21.push(i);
+        if (over(e21, s50, i)) sig.e21_50.push(i);
+        if (over(s50, s200, i)) sig.s50_200.push(i);
+        if (rl && over(rl.rs, re, i)) sig.rs21.push(i);
+        if (dip(e21, i)) sig.u21.push(i);
+        if (dip(s50, i)) sig.u50.push(i);
+        if (over(c, s50, i)) sig.c50.push(i);
+        if (ok(rsi[i - 1]) && rsi[i] > 50 && rsi[i - 1] <= 50) sig.rsi50.push(i);
+        if (ok(e9[i])) { if (c[i] < e9[i]) under++; else { if (under >= QT_RECLAIM[0] && under <= QT_RECLAIM[1]) sig.r9.push(i); under = 0; } }
+      }
+      return { d: bars.d, o, h, l, c, atr: _wilderAtrSeries(h, l, c), s50, sig, ready };
+    }
+    // pure: the trade from bar i. stop 'day' = that day's low, 'pdl' = the lower of it and the prior day's.
+    // → { i, k, r, how: 'stop' | 'ma' | 'end' | 'now' } or null (no room for a stop, or no session since).
+    function qtTrade(x, i, stop) {
+      const a = x.atr[i], N = x.c.length, s = stop === 'pdl' && i ? Math.min(x.l[i], x.l[i - 1]) : x.l[i];
+      if (!(a > 0) || !(x.c[i] > s) || i >= N - 1) return null;
+      const slip = QT_SLIP * a, e = x.c[i] + slip, risk = e - s + slip, end = Math.min(N - 1, i + QT_HOLD);
+      const out = (how, k, p) => ({ i, k, how, r: (p - slip - e) / risk });
+      let armed = x.s50[i] !== null && x.c[i] > x.s50[i];
+      for (let k = i + 1; k <= end; k++) {
+        if (x.l[k] <= s) return out('stop', k, Math.min(x.o[k], s));
+        const m = x.s50[k];
+        if (m === null) continue;
+        if (x.c[k] > m) armed = true; else if (armed && x.c[k] < m) return out('ma', k, x.c[k]);
+      }
+      return out(end - i === QT_HOLD ? 'end' : 'now', end, x.c[end]);
+    }
+    // pure: trades → [trades, won, sum of R, still open, sum of the winners' R]. Sums add up across stocks. An open trade counts at its last close.
+    function qtSum(ts) {
+      return ts.reduce((s, t) => (t ? [s[0] + 1, s[1] + (t.r > 0), s[2] + t.r, s[3] + (t.how === 'now'), s[4] + Math.max(0, t.r)] : s), [0, 0, 0, 0, 0]);
+    }
+    // pure: every trigger's signals from bar `from` on, as trades; 'any' = a buy at every close.
+    function qtTrades(x, from, stop) {
+      const out = Object.fromEntries(QT_TRIGGERS.map(([id]) => [id, x.sig[id].filter(i => i >= from).map(i => qtTrade(x, i, stop))]));
+      out.any = x.c.map((_, i) => (i >= from ? qtTrade(x, i, stop) : null));
+      return out;
+    }
+    // ── end QUICK-TESTS core
+
+    // QT_NEW: a trigger that fired within this many finished sessions is "new". QT_FEW: under this many trades the row says so.
+    // QT_PREFS_KEY: the stop and the years picked, kept on this device.
+    const QT_NEW = 3, QT_FEW = 10, QT_PREFS_KEY = 'fvt_quick_tests_v1';
+    const _pcQt = {}, _qtMemo = new WeakMap();   // open charts: tool key → { sel: the trigger picked }
+    function qtPrefs() { try { const p = JSON.parse(localStorage.getItem(QT_PREFS_KEY) || '{}'); return { stop: p.stop === 'pdl' ? 'pdl' : 'day', yrs: p.yrs === 5 ? 5 : 1 }; } catch (_) { return { stop: 'day', yrs: 1 }; } }
+    window.__pcQtOpen = function (chartId) { const k = pcToolKey(chartId); if (_pcQt[k]) delete _pcQt[k]; else _pcQt[k] = { sel: null }; rerenderPriceCharts(); };
+    window.__pcQtPick = function (chartId, id) { const s = _pcQt[pcToolKey(chartId)]; if (s) s.sel = s.sel === id ? null : id; rerenderPriceCharts(); };
+    window.__pcQtSet = function (key, v) { try { localStorage.setItem(QT_PREFS_KEY, JSON.stringify({ ...qtPrefs(), [key]: key === 'yrs' ? +v : v })); } catch (_) {} rerenderPriceCharts(); };
+    let _qtLoading = null;
+    function loadQuickTests() {
+      if (state.quickTests || _qtLoading) return;
+      _qtLoading = fetchSide(QUICK_TESTS_URL).then(r => (r.ok ? r.json() : null)).then(j => { if (j && j.schema === 1) { state.quickTests = j; lateRedraw(); } }).catch(() => {}).finally(() => { if (state.quickTests) _qtLoading = null; else setTimeout(() => { _qtLoading = null; }, BARS_RETRY_MS); });
+    }
+    // Finished sessions only; memoised per bars object.
+    // `at` = when the bars were read: a day read before its close stays unfinished, even once the clock has passed it.
+    function qtFor(all, spy, at) {
+      const open = barsLastIsOpen(all.d[all.d.length - 1], new Date(at || Date.now())), had = _qtMemo.get(all);
+      if (had && had.open === open && had.spy === spy) return had.x;
+      const b = open ? Object.fromEntries(['d', 'o', 'h', 'l', 'c', 'v'].map(k => [k, (all[k] || []).slice(0, -1)])) : all, x = qtRead(b, spy);
+      _qtMemo.set(all, { open, spy, x });
+      return x;
+    }
+    // What the button and panel show on this chart; null where there is none (weekly, intraday, replay, Lab).
+    function pcQtSet(m, chartId, opts) {
+      const live = _priceCharts[chartId], sym = opts.symbol;
+      if (!sym || opts.lab || opts.replay || m.wk || m.m5 || !live || live.d.length < 2) return null;
+      const spyNow = ((_barsCache.SPY || {}).bars) || null, s = _pcQt[pcToolKey(chartId)], own = sym === 'SPY', at = (_barsCache[sym] || {}).at;
+      const x0 = qtFor(live, own ? null : spyNow, at), isNew = x => QT_TRIGGERS.filter(([id]) => (x.sig[id].slice(-1)[0] ?? -99) >= x.c.length - QT_NEW).map(t => t[0]);
+      if (!s) return { fresh: isNew(x0) };
+      loadQuickTests();
+      const all = pcDeepBench(sym, live), spy = own || !spyNow ? null : pcDeepBench('SPY', spyNow), wait = [sym, own ? null : 'SPY'].map(t => _deepCache[t]).filter(e => e && e.status === 'loading');
+      wait.forEach(e => { if (!e.qt) { e.qt = true; e.p.then(lateRedraw); } });
+      if (wait.length) return { fresh: isNew(x0), loading: true };
+      const p = qtPrefs(), x = qtFor(all, spy, at), from = Math.max(0, x.c.length - QT_SESSIONS * p.yrs);
+      return { fresh: isNew(x), p, x, from, noSpy: !own && !spy, sel: s.sel, trades: qtTrades(x, from, p.stop) };
+    }
+    const qtR = v => `<span class="${v >= 0.005 ? 'text-emerald-300' : v <= -0.005 ? 'text-red-300' : 'text-slate-300'}">${pcSigned(v, 2)}R</span>`;
+    // pure: '10 trades · 40% won · +0.35R each'
+    function qtLine(s) {
+      return !s || !s[0] ? 'no trades' : `${s[0].toLocaleString('en-US')} trade${s[0] === 1 ? '' : 's'} · ${Math.round(s[1] / s[0] * 100)}% won · ${qtR(s[2] / s[0])} each`;
+    }
+    function pcQtHtml(chartId, q) {
+      if (!q || (!q.p && !q.loading)) return '';
+      const id = escapeHtml(chartId), sym = (_priceChartOpts[chartId] || {}).symbol;
+      if (q.loading) return `<div class="pc-qt mt-1.5 pt-1.5 border-t border-slate-700/60 text-[0.68rem] text-slate-400">Loading older prices…</div>`;
+      const all = state.quickTests && ((state.quickTests.years || {})[q.p.yrs] || {}), base = all && (all[q.p.stop] || {}), last = q.x.c.length - 1;
+      const pill = (key, v, label) => `<button type="button" class="pc-qt-set tap touch-manipulation min-h-[32px] rounded border px-2 ${q.p[key] === v ? 'bg-slate-600 border-slate-400 text-white' : 'bg-slate-800 border-slate-600 text-slate-300'}" aria-pressed="${q.p[key] === v}" data-k="${key}" data-v="${v}" onclick="__pcQtSet(this.dataset.k,this.dataset.v)">${label}</button>`;
+      const vs = k => (base && base[k] && base[k][0] ? qtR(base[k][2] / base[k][0]) : '<span class="text-slate-500">not loaded</span>');
+      const rows = QT_TRIGGERS.filter(([k]) => !(k === 'rs21' && sym === 'SPY')).map(([k, name]) => {
+        const ts = q.trades[k].filter(Boolean), s = qtSum(ts), on = q.sel === k, at = q.x.sig[k].slice(-1)[0], ago = at === undefined ? null : last - at;
+        const r0 = q.x.ready[k], since = r0 > q.from ? ` <span class="pc-qt-since text-slate-500">(since ${pcAvwapDay(q.x.d[r0])})</span>` : '';
+        const more = !on || !s[0] ? '' : `<span class="pc-qt-more block text-slate-300">${s[1] ? `Average win ${pcSigned(s[4] / s[1], 1)}R` : 'No winner'}${s[0] > s[1] ? `, average loss ${pcSigned((s[2] - s[4]) / (s[0] - s[1]), 1)}R` : ''}${s[3] ? ` · ${s[3]} still open, counted at the last close` : ''}. Newest: ${ts.slice(-4).reverse().map(t => `${pcAvwapDay(q.x.d[t.i])} ${pcSigned(t.r, 1)}R`).join(', ')}</span>`;
+        return `<button type="button" class="pc-qt-row touch-manipulation block w-full min-h-[44px] text-left px-2 py-1 rounded-lg border leading-snug ${on ? 'bg-slate-700 border-slate-400' : 'bg-slate-800 border-slate-700'}" aria-pressed="${on}" data-chart="${id}" data-k="${k}" onclick="__pcQtPick(this.dataset.chart,this.dataset.k)">
+          <span class="font-semibold text-slate-100">${name}</span>${ago !== null && ago < QT_NEW ? ` <span class="pc-qt-new text-sky-300">· fired ${pcAvwapDay(q.x.d[at])}</span>` : ''}
+          <span class="block text-slate-300 tabular-nums">${k === 'rs21' && q.noSpy ? "SPY's prices didn't load" : r0 < 0 ? 'not enough prices yet' : qtLine(s)}${since}${s[0] && s[0] < QT_FEW ? ' <span class="text-slate-500">(few)</span>' : ''} <span class="text-slate-400">· all stocks ${vs(k)}</span></span>${more}</button>`;
+      }).join('');
+      return `<div class="pc-qt mt-1.5 pt-1.5 border-t border-slate-700/60 text-[0.68rem] space-y-1.5" onclick="event.stopPropagation()">
+        <div class="flex flex-wrap items-center gap-1.5"><span class="text-slate-400">Past</span>${pill('yrs', 1, '1 year')}${pill('yrs', 5, '5 years')}<span class="text-slate-400 ml-1">Stop</span>${pill('stop', 'day', "Day's low")}${pill('stop', 'pdl', "Prior day's low")}</div>
+        <div class="pc-qt-any text-slate-300 tabular-nums">Buying ${escapeHtml(sym)} on any day: ${qtR((s => (s[0] ? s[2] / s[0] : 0))(qtSum(q.trades.any)))} each · all stocks ${vs('any')}</div>${rows}
+        <div class="pc-qt-note text-slate-500">Bought at the signal day's close, stop at ${q.p.stop === 'pdl' ? "the prior day's low (that day's own if lower)" : "that day's low"}, sold at the first close under the 50MA once it has closed above it. Signals since ${pcAvwapDay(q.x.d[q.from])}.${all && all.to ? ` All stocks: ${all.stocks.toLocaleString('en-US')} ($1B+, trading $20M+ a day), to ${pcAvwapDay(all.to)}.` : ''} ${guideInfoBtn('quick_tests')}</div></div>`;
+    }
+    // The picked trigger's signals on the chart, under each day's low: green = made money, red = lost, hollow = still open.
+    function pcQtDotsHtml(q, m, y) {
+      if (!q || !q.sel || !q.trades) return '';
+      return q.trades[q.sel].filter(Boolean).map(t => {
+        const i = pcDayIx(m, q.x.d[t.i]), top = i < 0 ? -1 : Math.min(96, +y(m.l[i]) + 2);
+        return top < 0 ? '' : `<span class="pc-qt-dot absolute rounded-full border-2 border-current pointer-events-none ${t.r > 0 ? 'text-emerald-300' : 'text-red-300'} ${t.how === 'now' ? 'bg-slate-900' : 'bg-current'}" style="width:9px;height:9px;left:calc(${((i + 0.5) / m.n * 100).toFixed(2)}% - 4.5px);top:${top.toFixed(1)}%"></span>`;
+      }).join('');
+    }
     // Open per chart, in memory: tool key → { sel: the anchor day picked }.
     const _pcAvf = {};
     const _pcAvfMemo = new WeakMap();
@@ -13407,7 +13546,7 @@
       const src = document.getElementById(chartId), o = _priceChartOpts[chartId] || {}, m = pcModel(chartId);
       if (!src || !m) return null;
       const card = document.createElement('div'), c = src.cloneNode(true), last = m.d[m.n - 1].slice(0, 10);
-      c.querySelectorAll('.pc-pairs > .flex, .pc-tools, .pc-mav-row, .pc-avf-btn, .pc-avf-keep, .pc-lines, .pc-img-btn, .pc-hint, .guide-info, .pc-head > .float-right, [aria-pressed="false"]').forEach(x => x.remove());
+      c.querySelectorAll('.pc-pairs > .flex, .pc-tools, .pc-mav-row, .pc-avf-btn, .pc-avf-keep, .pc-qt-btn, .pc-lines, .pc-img-btn, .pc-hint, .guide-info, .pc-head > .float-right, [aria-pressed="false"]').forEach(x => x.remove());
       [c, ...c.querySelectorAll('[id]')].forEach(x => x.removeAttribute('id'));
       c.querySelectorAll('.pc-mav-line, .pc-avf-line:not(.pc-avf-sel), .pc-avf-note').forEach(x => x.remove());   // their labels are the buttons
       c.querySelectorAll('.pc-av-x').forEach(x => { x.textContent = x.textContent.replace(' ✕', ''); });
@@ -13833,7 +13972,7 @@
     const PC_FULL_ID = 'pc-full';
     let _pcFullPx = PC_PLOT_PX, _pcFullFrom = null, _pcFullOverflow = '';
     function pcCopyTools(from, to) {
-      [_pcSel, _pcPin, _pcArm, _pcRuler, _pcZoom, _pcAvf, _pcCc, ...Object.values(_pcPicksAside).flat()].forEach(t => {
+      [_pcSel, _pcPin, _pcArm, _pcRuler, _pcZoom, _pcAvf, _pcQt, _pcCc, ...Object.values(_pcPicksAside).flat()].forEach(t => {
         const v = t[from];
         if (v === undefined) delete t[to]; else t[to] = typeof v === 'object' ? { ...v } : v;
       });
@@ -13893,7 +14032,7 @@
       const el = document.getElementById('chart-full'), it = pcFlipItem();
       if (!it) { if (el && _pcFullFrom === 'pc-flip') __pcFullClose(); return; }   // the list emptied
       if (_flipGrid) { __pcFullClose(); return; }   // Done ▦: the list, with the marked names on top
-      const key = pcFlipKey(), t = it.ticker, tools = [_pcSel, _pcPin, _pcArm, _pcRuler, _pcZoom, _pcAvf, _pcCc, ...Object.values(_pcPicksAside).flat()];
+      const key = pcFlipKey(), t = it.ticker, tools = [_pcSel, _pcPin, _pcArm, _pcRuler, _pcZoom, _pcAvf, _pcQt, _pcCc, ...Object.values(_pcPicksAside).flat()];
       if (el._flipKey !== key) {
         if (_pcReplay) pcReplayEnd();
         const k = pcToolKey(PC_FULL_ID);
@@ -13947,7 +14086,7 @@
       el.remove();
       document.body.style.overflow = _pcFullOverflow;
       if (_priceCharts[from]) { if (_priceCharts[PC_FULL_ID]) pcCopyTools(pcToolKey(PC_FULL_ID), pcToolKey(from)); rerenderPriceCharts(); }
-      [_pcSel, _pcPin, _pcArm, _pcRuler, _pcZoom, _pcAvf, _pcCc, ...Object.values(_pcPicksAside).flat()].forEach(t => { delete t[pcToolKey(PC_FULL_ID)]; });
+      [_pcSel, _pcPin, _pcArm, _pcRuler, _pcZoom, _pcAvf, _pcQt, _pcCc, ...Object.values(_pcPicksAside).flat()].forEach(t => { delete t[pcToolKey(PC_FULL_ID)]; });
       delete _priceCharts[PC_FULL_ID]; delete _pcDrawn[PC_FULL_ID];
     };
     // CHART-DAILY-WEEKLY (owner ask, 2026-12-24): in full screen, + Weekly puts a small weekly chart over the daily one, and + Daily
@@ -14158,7 +14297,7 @@
       const parts = [];
       for (let to = day(live.bars.d[0], PC_DEEP_OVERLAP); parts.length < PC_DEEP_PARTS; to = day(parts[parts.length - 1][0], PC_DEEP_OVERLAP)) parts.push([day(to, -PC_DEEP_DAYS), to]);
       const e = _deepCache[sym] = { status: 'loading' };
-      return e.p = Promise.all(parts.map(([from, to]) => fetch(`${WORKER_URL}/bars?t=${encodeURIComponent(sym)}&from=${from}&to=${to}`).then(r => r.ok ? r.json() : null).then(j => (j && j.from === from && j.bars && j.bars.d.length ? j.bars : null)).catch(() => null))).then(got => {
+      return e.p = Promise.all(parts.map(([from, to]) => fetchSide(`${WORKER_URL}/bars?t=${encodeURIComponent(sym)}&from=${from}&to=${to}`).then(r => r.ok ? r.json() : null).then(j => (j && j.from === from && j.bars && j.bars.d.length ? j.bars : null)).catch(() => null))).then(got => {
         let b = got[0];
         _deepJoin.delete(live.bars);
         for (const x of got.slice(1)) b = b && x ? pcJoinBars(x, b) || b : b;

@@ -55,4 +55,5 @@ on Morning, Watchlist and Positions.
 | Found and kept VWAPs | nowhere yet | AVWAP-FINDER-MORE |
 | MA tag / undercut, gap zones, RMVP | Picks chips from the evening run; RMVP also on Morning rows and open Picks | |
 | RS line crossing its own 21EMA | nowhere yet | CC-RS |
+| Quick tests (ten triggers, 1 or 5 years) | nowhere yet | QUICK-TESTS-MORE |
 | RSI divergence, most-volume days, Fibonacci | ➖ read on the chart | |

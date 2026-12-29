@@ -953,6 +953,13 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 - **Limits:** picked from about 60 lines a stock, so some look good by luck. Not tested as a prediction.
 - **User one-liner:** "Anchored VWAPs from the stock's main base high, that base's low, and the swing days whose line price turned at most often. Tap one to see each visit; + keeps it."
 
+## Quick tests on the price chart (QUICK-TESTS, 2026-12-29)
+- **Formula:** ten triggers (`QT_TRIGGERS` in `docs/index.html`). Every one is bought at its signal day's close; stop at that day's low, or
+  the lower of it and the prior day's; sold at the first close under the 50MA once the price has closed above it, after 120 sessions, or
+  counted at the last close if still open. 0.02 ATR lost on each side. All stocks = the same code on ~1,800 liquid stocks (`scripts/quick_tests.py`).
+- **Limits:** a handful of trades a stock a year. Today's stocks only. Whether last year's best trigger stays best isn't tested.
+- **User one-liner:** "How ten common triggers did on this stock over the past 1 or 5 years, by one trade rule, beside the same trigger on all liquid stocks and buying on any day."
+
 ## Gap zones on the price chart + Picks gap chip (DRENDEL-GAPS, 2026-12-18; DRENDEL-SPEC rewrite)
 - **Source:** the owner's spec distilled from Nick Drendel's own teaching ("Mastering Unfilled Gaps")
   plus the Deepvue "Drendel Gap Indicator" spec (both summarized in `knowledge/gap-zones-study-2026-12.md`
