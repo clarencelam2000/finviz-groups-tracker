@@ -102,7 +102,13 @@ between PR 738 and this run is the exits and the within-month ranking, not the n
   Sprint LEADER-ENTRY-50 tests entries that wait for the 50SMA (`review/entry_50sma_skew_day3.py`).
 - **Survivor list**: on dated 2018–26 trades, names in PR 738's list made +0.59R vs +0.32R for the rest (PDH 15%) and +0.18R vs
   −0.18R (U&R 15%): the hindsight list flatters by about 0.3R a trade. Missing buyouts err the other way and are smaller.
-- **Speed**: TimesFM 2.5 ran at 9 a second because `ForecastConfig` was compiled without `per_core_batch_size` (default 1);
+- **+5R fast bounce, entry or exit?** (`review/plus5r_options.py`) Held, the fast bounces end +4.5R on average but median −1.2R;
+  taking +5R gives +5.0R, half at +5R +4.75R (median +1.9R). Other +5R touches are better held (+5.84R, median +3.0R). On the
+  entry side, PDH breaks closing above the prior week's close made +1.77R vs +0.24R but are 21% of trades and hold only 34% of
+  the 10R+ winners; early leaders closing below last week's close made −0.26R (19% of trades, 9% of 10R+ winners).
+- **Pick score tiers** (`review/pick_score_cuts.py`, live cut, 2016–26, all PDH leader breaks): top 10% +2.97R, top 25% +1.95R,
+  top 40% +1.40R, all +0.60R, every cut ahead 11 of 11 years; a yearly refit lifts early leaders to +1.74R from +1.21R.
+- **Speed**: TimesFM 2.5 ran at 9 a second because `ForecastConfig` was compiled without `per_core_batch_size` (default 1), now set in `run_vm.py`; `make_jobs.py` takes `KINDS=` and shuffles jobs (TFM-RUN-SPEED);
   3.0 ran at about 140 a second at batch 256 on a T4.
 - **BigQuery** (Google pricing page, read 2026-12-29): TimesFM 3.0 in `AI.FORECAST` bills $0.05 per million input and $0.20 per
   million output tokens, one token per data point; 2.5 bills as ordinary BigQuery compute. This batch (~997,000 series × ~256

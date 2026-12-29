@@ -86,7 +86,8 @@ if mode in ("all", "m25"):
     try:
         import timesfm, torch
         m25 = timesfm.TimesFM_2p5_200M_torch.from_pretrained("google/timesfm-2.5-200m-pytorch")
-        m25.compile(timesfm.ForecastConfig(max_context=512, max_horizon=64, normalize_inputs=True, use_continuous_quantile_head=True,
+        # per_core_batch_size: left out in the first run, it defaulted to 1 and ran at 9 forecasts a second (TFM-RUN-SPEED)
+        m25.compile(timesfm.ForecastConfig(max_context=512, max_horizon=64, per_core_batch_size=BS, normalize_inputs=True, use_continuous_quantile_head=True,
                                            force_flip_invariance=True, infer_is_positive=False, fix_quantile_crossing=True))
         log("m25 loaded")
         def p25(M, h):
