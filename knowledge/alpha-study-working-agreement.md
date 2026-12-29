@@ -486,6 +486,8 @@ decision, and each lost most or all of its edge when read at the prior close or 
   close, not from the entry or the touch level.
 - A tight stop taken from the entry day's low is the owner's stop rule and fine as the outcome, but not as an input to choose
   the trade before the fill.
+- Watch inputs hidden inside other inputs: in TFM-DATED the prior-day-low stop width was divided by the entry day's ATR (rank
+  0.99 with the prior-day ATR, so minor, but still the wrong day).
 - A close-filled entry (U&R, breakout, 21EMA tag, all "buy the close") may use that day's close.
 Sprint ENTRY-DAY-AUDIT checks the earlier studies for the same slip.
 

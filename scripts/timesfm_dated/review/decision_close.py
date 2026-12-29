@@ -30,4 +30,10 @@ for nm,col in [('above 50SMA at the prior close','above50_p')]:
     out['pdh_'+nm]={'above':st(pd_[pd_[col]].r_a_chand3),'under':st(pd_[~pd_[col]].r_a_chand3),'share_above':round(float(pd_[col].mean()*100),1)}
     yy=[g[g[col]].r_a_chand3.mean()-g[~g[col]].r_a_chand3.mean() for y,g in pd_.groupby('year')]; out['pdh_'+nm]['years_above_ahead']=f"{sum(np.array(yy)>0)} of {len(yy)}"
 out['pdh_prior close above last week']={'above':st(pd_[pd_.vsweek_p>0].r_a_chand3),'below':st(pd_[pd_.vsweek_p<=0].r_a_chand3)}
+pd_['upw']=pd_.vsweek_p>0
+yy=[g[g.upw].r_a_chand3.mean()-g[~g.upw].r_a_chand3.mean() for y,g in pd_.groupby('year') if g.upw.sum()>=20]
+out['pdh_prior close above last week'].update(share=round(float(pd_.upw.mean()*100),1),years_above_ahead=f"{sum(np.array(yy)>0)} of {len(yy)}",
+    share_of_10R_winners=round(float((pd_[pd_.upw].r_a_chand3>=10).sum()/(pd_.r_a_chand3>=10).sum()*100),1),
+    y2016_26={'above':st(pd_[pd_.upw&(pd_.year>=2016)].r_a_chand3),'below':st(pd_[~pd_.upw&(pd_.year>=2016)].r_a_chand3)},
+    cap10B={'above':st(pd_[pd_.upw&(pd_.mcap>=10e9)].r_a_chand3),'below':st(pd_[~pd_.upw&(pd_.mcap>=10e9)].r_a_chand3)})
 json.dump(out,open(RES+'/decision_close.json','w'),indent=0); print(json.dumps(out,indent=0))

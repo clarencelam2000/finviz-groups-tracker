@@ -1,4 +1,4 @@
-"""Fan skew and q10/median read at the prior close (context ends the day before a prior-day-high or early-leader fill), 68,697 TimesFM 3.0 forecasts on a Colab T4 (TFM-DATED timing check, 2026-12-29). Ours. Inputs: the job file built in the study's Rerun block (PRIORJOBS) and its chunks (PRIORRAW). Writes $REVIEW_OUT/prior_close_skew.json.
+"""Fan skew and q10/median read at the prior close (context ends the day before a prior-day-high or early-leader fill), 68,697 TimesFM 3.0 forecasts on a Colab T4 (TFM-DATED timing check, 2026-12-29). Ours. Inputs: the job file built by review/prior_close_jobs.py (study, Replicate: timing check rerun) (PRIORJOBS) and its chunks (PRIORRAW). Writes $REVIEW_OUT/prior_close_skew.json.
 Run from the repo root: OUT=/tmp/tfmdated/out PANEL=/mnt/project-files/early-leaders/panel REVIEW_OUT=knowledge/timesfm_dated/review python3 -I scripts/timesfm_dated/review/prior_close_skew.py
 """
 import os, glob, json, numpy as np, pandas as pd

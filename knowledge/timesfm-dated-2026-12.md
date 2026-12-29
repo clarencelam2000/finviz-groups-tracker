@@ -17,15 +17,15 @@ Pitch doc: https://claude.ai/artifact/GAkYgCaYut8ybraU4PUX1Q (owner's Claude Doc
 | Fan skew at entry, 15% PDH breaks | +0.84R vs +0.16R, 20/24 years | +0.48R vs +0.36R, not in steps (+0.36/+0.69/+0.54/+0.69/+0.48), 13/24 | `review/prior_close_skew.py` (68,697 forecasts at t−1) |
 | Fan skew at entry, early leaders | +1.02R vs +0.16R, 18/24 | +0.33R vs +0.46R (reversed), 11/24 | same |
 | Fan skew, all PDH breaks | +0.93R vs +0.19R, 23/24 | +0.59R vs +0.37R, 18/24; only the most downside-skewed fifth lags | same |
-| Scared at entry (q10), all PDH | scared ahead | +0.66R vs +0.50R, 13/24 | same |
+| Scared at entry (q10), all PDH | scared ahead | +0.66R vs +0.50R, scared ahead only 11/24 years | same |
 | Day-3 read, best progress quarter | +6.64R vs +5.07R (from entry) | from the day-3 close: −0.11R vs +0.36R (reversed), 10/24 | `review/decision_close.py` |
 | +5R scared median / skew | +1.78R vs +0.31R; +1.83R vs +0.58R (from +5R) | from the touch-day close: +0.47R vs +0.14R; skew +0.36R vs +0.61R (reversed) | same |
 | +5R fast bounce: take +5R | hold +4.5R vs take +5.0R | labelled at the touch: hold +6.38R vs take +5.0R; sell at the touch close +4.42R vs hold +4.50R | `review/plus5r_live_label.py` |
 | PDH break above the 50SMA | +1.03R vs +0.27R (15% PDH), 17/24 | at the prior close, all PDH: +0.67R vs +0.50R, 9/24 | `review/decision_close.py` |
 | Plain pick score, live cut | +1.94R vs +0.59R (PDH 15%), 11/11 | prior-close features + prior-day-low stop: top 25% +0.58R vs +0.60R all PDH | `review/pick_score_prebuy.py` |
 | Pick score as keep/sell at the entry close | — | keep top 25%, sell the rest at that close: +0.55R per entry vs +0.60R holding all | `review/pick_score_close.py` |
-| Prior close above the close 5 sessions before (PDH) | +1.77R vs +0.24R (entry close) | +1.12R vs +0.47R, 14% of breaks, 15/24 years, 2016–26 +1.32R vs +0.48R, $10B+ +0.61R vs +0.35R | inline in `review/decision_close.py` |
-| TimesFM reads on close-filled entries (U&R, breakouts, 21EMA U&R and tags) | — | flat: no read's top fifth beats its bottom in more than 16 of 24 years, none in steps | `analyze.py` doses |
+| Prior close above the close 5 sessions before (PDH) | +1.77R vs +0.24R (entry close) | +1.12R vs +0.47R, 14% of breaks, 15/24 years, 2016–26 +1.32R vs +0.48R, $10B+ +0.61R vs +0.35R | `review/decision_close.py` |
+| TimesFM reads on close-filled entries (U&R, breakouts, 21EMA U&R and tags) | — | small: no read moves more than about 0.3R top vs bottom on plain means; a few reach 17/24 years; one small lead, U&R 15% with a low forecast peak over the first 5 days (`e_logrs256_emax50` bottom fifth +0.20R vs top −0.07R, 20/24 years) | `analyze.py` doses (plain R columns) |
 
 Why the first version fooled us: on a prior-day-high break the fill is intraday. A strong close that day already banks R (the
 stop sits under that day's low) and shifts every close-based read; anything read at that close looks predictive because it
@@ -121,7 +121,7 @@ Plain reads found while competing:
 PR 738's names vs the rest on dated 2018–26: the scared q10 read sorts in neither, so the gap
 between PR 738 and this run is the exits and the within-month ranking, not the names.
 
-## Review checks (owner doc comments, 2026-12-29)
+## Review checks (owner doc comments, 2026-12-29; superseded by the timing check above wherever a read uses the entry-day close of a prior-day-high or early-leader entry, or is measured from +5R rather than the touch-day close)
 
 - **Leader breaks under the 50SMA at entry** (chandelier, plain means): PDH 10% +0.78R above vs +0.29R under (53% above);
   PDH 15% +1.03R vs +0.27R (38% above); PDH 20% +1.30R vs +0.30R (30%); U&R 15% +0.17R vs +0.09R; all breaks +0.54R vs
@@ -167,6 +167,14 @@ colab exec -s tfmd -f launch_vm.py --timeout 60          # runs in the backgroun
 TFMD=/tmp/tfmdated ./sync.sh                              # repeat until all chunks are down; then colab stop -s tfmd
 RAWDIR=/tmp/tfmdated/vm_out python3 -I assemble.py
 VIX=../../knowledge/timesfm_dated/vix_close_2001_2026.csv python3 -I analyze.py && python3 -I extra_checks.py
+```
+
+Timing check rerun (prior-close fan skew, about 8 minutes on a T4):
+```
+OUT=$OUT PRIOR=/tmp/tfmdated/prior python3 -I review/prior_close_jobs.py     # 68,697 jobs; Colab steps in its docstring
+PRIORRAW=/tmp/tfmdated/prior/vm_out PRIORJOBS=/tmp/tfmdated/prior/jobs_prior.parquet python3 -I review/prior_close_skew.py
+python3 -I review/decision_close.py && python3 -I review/pick_score_prebuy.py && python3 -I review/pick_score_close.py
+python3 -I review/plus5r_live_label.py
 ```
 
 `analyze.py` § 8 reads PR 738's round-4 table (`/tmp/tfm4chk/swf.csv.gz`, rebuilt from the frozen round-4 parts in `/mnt/project-files/frozen-research-data/timesfm`) only for the
