@@ -154,7 +154,7 @@ def test_after_hours_chip_levels_column_and_live_row():
             page.locator("#morning-subtab-btn-picks").dispatch_event("click")
             page.wait_for_function("() => { const e = document.querySelector('#lv-ANET'); return e && e.innerText.includes('165.75'); }")
             row = page.inner_text("#lv-ANET")
-            assert "165.75" in row and "\u22122.5%" in row and "AH" in row
+            assert "165.75" in row and "-2.5%" in row and "AH" in row
             assert not errors, errors
             b.close()
     finally:

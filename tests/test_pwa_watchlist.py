@@ -18,7 +18,7 @@ Covered:
   1. Signed out: #watchlist-section shows the "Your watchlist" sign-in prompt, no cards.
   2. Signed in + one active GET /watchlist entry (level_type=above, level_value=144) merged
      with a matching morning_latest.csv watchlist row (status=triggered, price=145.10) ->
-     a watch card renders with ticker, "Triggered" pill, and the violet "Your level" block
+     a watch card renders with ticker, status pill, and the violet "Your level" block
      showing "above 144.00" / "now above".
   3. Add flow: Positions tab -> "＋ Add to watchlist" -> fill #watch-ticker -> click "Above"
      seg -> fill #watch-levelvalue -> click "Watch" -> POST /watchlist body asserted exactly.
@@ -203,7 +203,7 @@ def test_signed_in_watch_card_shows_ticker_pill_and_your_level(server):
 
         html = page.inner_html("#watchlist-section")
         assert "AXON" in html
-        assert "Triggered" in html
+        assert "Over prior high" in html
         assert "Your level" in html
         assert "above 144.00" in html
         assert "now above" in html
@@ -293,7 +293,7 @@ def test_watch_card_finds_real_status_under_a_picks_bucket_tag(server):
 
         html = page.inner_html("#watchlist-section")
         assert "AXON" in html
-        assert "TRIGGERED" in html.upper(), "real status must render despite the non-'watchlist' list_category tag"
+        assert "OVER PRIOR HIGH" in html.upper(), "real status must render despite the non-'watchlist' list_category tag"
         assert "Pending read" not in html
         assert "Reference bar captured" not in html
         assert "Aerospace &amp; Defense" in html, "pub.group renders too, confirming the real row (not just a status string) was found"
