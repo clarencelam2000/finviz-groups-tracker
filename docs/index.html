@@ -1937,7 +1937,7 @@
           detail: ["(Price − MA) ÷ ATR, or % from the MA; below = negative. Leaders use the radar's last close. Picks: Finviz 20/50 SMA, the rest from the radar, 9/21 EMA rolled one session to the card's price if needed.", "Leading = above the 50 and 150 EMA, Lagging = below both. Last bar: inside day, NR7 (narrowest of 7), 10 > 21 > 50 > 200.", "New in a scan = not in it when you last opened it on an earlier radar day. Kept on this device."] },
         { id: 'tested_lists', label: 'Tested lists (Leaders filters)', tabs: ['themes'],
           oneLiner: "Tonight's tested lists as filters in Themes → Leaders. Each stock must be on every list you turn on, and pass the rest of the screen.",
-          detail: ["5 of 14 = 5 also pass the rest of your screen, 14 on the list. Won back half: RS 70+, half of a 15% drop won back. Health +3: the top score in a pullback.", "Nearest under 200-day: the 40 ex-leaders closest to it from below, not triggered yet.", "Results are on each list's card in Today or Lookup. Saved in a scan, its 🔔 tells you in the evening when a new name matches. If a list didn't build that night, the scan waits."] },
+          detail: ["5 of 14: 14 on the list, 5 pass your whole screen. Won back half: of a 15% drop, with RS 70+. Health +3: the top score.", "Crossed 200-day: ex-leaders that closed over it in the last 10 sessions; some are under it again. Nearest under: the 40 closest from below.", "Results are on each list's card in Today or Lookup. A saved scan's 🔔 tells you in the evening when a new name matches."] },
         { id: 'lookup_themes', label: 'Finviz themes (Lookup)', tabs: ['lookup'],
           oneLiner: "The Finviz themes this stock belongs to, and what share of each theme's stocks is above its 21EMA today.",
           detail: ["Themes are Finviz's lists of $1B+ stocks, refreshed weekly. Smallest theme first; tap one to open it on the Radar.","A stock in more than 3 themes (often a mega cap: NVDA is in 17) is listed behind a tap. Theme breadth counts such a stock only in its 2 main themes (★), so one name can't move many themes at once."] },
@@ -16703,7 +16703,7 @@
       early: { g: 'e', label: '⇡ Early leader', src: 'emergence', pick: b => Object.keys(b.items || {}).filter(s => b.items[s].p >= 5) },
       won: { g: 'e', label: 'Won back half', src: 'leader_health', pick: b => Object.keys(b.items || {}).filter(s => leaderHealthComeback(b.items[s])) },
       health3: { g: 'e', label: 'Leader health +3', src: 'leader_health', pick: b => Object.keys(b.items || {}).filter(s => b.items[s].sc >= 3) },
-      back200: { g: 'e', label: '↺ Back over 200-day', src: 'fallen', pick: b => Object.keys(b.items || {}).filter(s => b.items[s].ma200) },
+      back200: { g: 'e', label: '↺ Crossed 200-day', src: 'fallen', pick: b => Object.keys(b.items || {}).filter(s => b.items[s].ma200) },
       armed: { g: 'e', label: '↺ Nearest under 200-day', src: 'fallen', pick: b => Object.keys(b.armed || {}) },
       rested: { g: 'e', label: 'Rested leg', src: 'rested', pick: b => Object.keys(b.items || {}).filter(s => b.items[s].st !== 'running') },
       reclaim: { g: 'e', label: '↩ Off-list reclaim', src: 'reclaims', pick: b => Object.keys(b.items || {}) },
@@ -20075,7 +20075,8 @@
       if (st && st.l === 'own') add('stack', 'moves on its own');
       if (em) add('early', `⇡ early ${em.p}/6${em.p >= 5 ? '' : ', watch'}`);
       if (lh) add('health', `15% pullback${typeof lh.sc === 'number' ? `, health ${_lhSc(lh.sc)}` : ''}${typeof lh.won === 'number' ? `, ${_lhWonPct(lh.won)} won back` : ''}`);
-      if (fl) add('fallen', `↺ ex-leader ${fl.kind === 'armed' ? 'under the 200-day' : fl.it.ma200 ? 'back over the 200-day' : 'back'}`);
+      // ma200 / rs80 are the days it crossed (within 10 sessions), not where it is now: say when it's back under.
+      if (fl) add('fallen', `↺ ex-leader ${fl.kind === 'armed' ? 'under the 200-day' : fl.it.ma200 ? `crossed the 200-day ${_rlDay(fl.it.ma200)}${fl.it.c < fl.it.s200 ? ', under it again' : ''}` : `RS crossed 80 ${_rlDay(fl.it.rs80)}`}`);
       if (rc && rc.items && rc.items[k]) add('reclaim', `↩ back over the ${rc.items[k].ma === 'e9' ? '9EMA' : '21EMA'}`);
       if (v && v.few) add('vars', `${VARS_FEW_TEXT} (${v.days} of ${varsData().sessions})`);
       else if (v && v.fifth === 5) add('vars', `steadiest fifth of RS 90+ (${v.days} of ${varsData().sessions})`);
@@ -20085,13 +20086,14 @@
     function listMarksHtml(ticker, skip) {
       const m = listMarks(ticker, skip);
       if (!m.length) return '';
-      return `<button type="button" class="list-marks tap touch-manipulation block w-full text-left min-h-[32px] py-1 text-[0.72rem] leading-snug text-slate-400" data-sym="${escapeHtml(String(ticker))}" onclick="event.stopPropagation();__lookupSym(this.dataset.sym)">Lists, last close: ${m.map(([k, t]) => `<span class="text-slate-200" data-list="${k}">${escapeHtml(t)}</span>`).join(' · ')} <span class="text-sky-400">›</span></button>`;
+      const day = radarLastDate(state.radarWaves || state.radarData);
+      return `<button type="button" class="list-marks tap touch-manipulation block w-full text-left min-h-[32px] py-1 text-[0.72rem] leading-snug text-slate-400" data-sym="${escapeHtml(String(ticker))}" onclick="event.stopPropagation();__lookupSym(this.dataset.sym)">Lists${day ? `, ${_rlDay(day)} close` : ''}: ${m.map(([k, t]) => `<span class="text-slate-200" data-list="${k}">${escapeHtml(t)}</span>`).join(' · ')} <span class="text-sky-400">›</span></button>`;
     }
     // Picks: the one list its rows had no mark for.
     function varsPickChipHtml(ticker) {
       const v = varsItem(varsData(), ticker);
       if (!v || !(v.few || v.fifth === 5)) return '';
-      return `<span class="pick-vars-chip inline-flex items-center gap-1 text-[0.6rem] leading-none px-2 py-1 rounded-full border font-semibold ml-1 bg-slate-800 border-slate-600 text-slate-300">VARS days ${v.days}: ${v.few ? 'a few big days' : 'steady'}</span>`;
+      return `<span class="pick-vars-chip inline-flex items-center gap-1 text-[0.6rem] leading-none px-2 py-1 rounded-full border font-semibold ml-1 bg-slate-800 border-slate-600 text-slate-300" title="Sessions of the last ${varsData().sessions} on which it beat SPY in its own ATRs (last close). Tap the ticker for the card.">VARS days ${v.days}: ${v.few ? 'a few big days' : 'steady'}</span>`;
     }
     // Pure: Leaders → Stocks rows ([{sym, f}], RS order) by VARS rank; names without a read keep their order after them.
     function varsSorted(rows, vd) {
@@ -26153,6 +26155,7 @@
             ${watchTierBarHtml(t, watchTierOf(entry))}
           </div>
           ${facts.length ? `<div class="watch-row-facts px-3 mt-1 text-[11px] text-slate-400 tabular-nums">${facts.join(' · ')}</div>` : ''}
+          <div class="px-3">${listMarksHtml(t)}</div>
           ${note ? `<div class="watch-note px-3 mt-1 text-[11px] text-slate-300 italic break-words">“${escapeHtml(note)}”</div>` : ''}
           <div class="flex items-center gap-2 px-3 pb-2 pt-1">
             ${!isNaN(left) ? `<span class="text-[10.5px] ${expiring ? 'text-amber-400' : 'text-slate-500'} tabular-nums">${left} morning${left === 1 ? '' : 's'} left</span>` : ''}
@@ -26666,7 +26669,7 @@
       const header = `
         <div class="flex justify-between items-center">
           <span><span class="font-bold text-sm tracking-wide">${escapeHtml(ticker)}</span>${lrChip}${lrPos}${rsLineChipHtml(ticker)}${restedChipHtml(ticker)}${stackData(state.radarWaves) ? stackChipHtml(ticker) : ''} ${grp}</span>${pill}
-        </div>${listMarksHtml(ticker, stackData(state.radarWaves) ? ['stack'] : [])}`;
+        </div>`;
 
       const sessionsLeft = parseInt(entry.sessions_remaining, 10);
       const expiring = !isNaN(sessionsLeft) && sessionsLeft <= WATCHLIST_EXPIRING_AT;
@@ -26874,7 +26877,7 @@
         loadRadarWaves().then(() => { if (state.tab === 'morning') { renderWatchlistSection(); renderMorning(); } });
       }
 
-      if (state.growthList === null) loadGrowthList().then(() => { if (state.growthList && state.tab === 'morning') { renderWatchlistSection(); renderMorning(); } });   // LIST-MARKS: new shares
+      if (state.growthList === null) loadGrowthList().then(() => { if (state.growthList && state.tab === 'morning') { watchSafeRerender(); renderMorning(); } });   // LIST-MARKS: new shares
 
       if (!state.morningViewUserSet) state.morningView = freshestSessionView();
       const view = state.morningView;
