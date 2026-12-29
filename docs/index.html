@@ -162,7 +162,7 @@
     <button class="tab-btn flex-auto shrink-0 px-3 py-2.5 whitespace-nowrap text-slate-400" data-tab="ai">AI</button>
     <button class="tab-btn flex-auto shrink-0 px-3 py-2.5 whitespace-nowrap text-slate-400" data-tab="lookup">Lookup</button>
     <button class="tab-btn flex-auto shrink-0 px-3 py-2.5 whitespace-nowrap text-slate-400" data-tab="picks">Picks</button>
-    <button class="tab-btn flex-auto shrink-0 px-3 py-2.5 whitespace-nowrap text-slate-400" data-tab="morning">Morning</button>
+    <button class="tab-btn flex-auto shrink-0 px-3 py-2.5 whitespace-nowrap text-slate-400" data-tab="morning">Watchlist</button>
     <button class="tab-btn flex-auto shrink-0 px-3 py-2.5 whitespace-nowrap text-slate-400" data-tab="positions">Positions</button>
     <button class="tab-btn flex-auto shrink-0 px-3 py-2.5 whitespace-nowrap text-slate-400" data-tab="lab">Lab</button>
     <!-- LEGACY-TAB: opens the last Movers / Momentum / Strength / vs Mkt view (#legacy-bar). -->
@@ -699,7 +699,7 @@
     const WATCHLIST_API_PATH = '/watchlist';
     // Watchlist display constants (3-places rule: also README § Configurable parameters +
     // docs/CLAUDE.md).
-    const WATCHLIST_TTL_SESSIONS = 10;  // mirror of worker-positions WATCHLIST_TTL_SESSIONS; drives "N mornings left" + expiring cue. Display-only mirror — the worker owns the real counter.
+    const WATCHLIST_TTL_SESSIONS = 20;  // mirror of worker-positions WATCHLIST_TTL_SESSIONS; drives "N mornings left" + expiring cue. Display-only mirror — the worker owns the real counter.
     const WATCHLIST_EXPIRING_AT = 1;    // sessions_remaining <= this => amber "expiring" cue on the card.
     const WATCHLIST_GAUGE_PAD = 0.08;   // fraction of the price domain padded on each end of the levels gauge so end markers aren't clipped.
 
@@ -736,7 +736,8 @@
     const NAV_VIEWS = {
       themes: { key: 'themesView', views: ['radar', 'participation', 'ranks', 'leaders', 'etfs'] },
       picks: { key: 'picksView', views: ['all', 'focus'] },
-      morning: { key: 'morningSubtab', views: ['picks', 'watchlist', 'tested'] },
+      morning: { key: 'morningSubtab', views: ['watchlist', 'tested', 'picks'] },
+      lab: { key: 'labTab', views: ['tonight', 'entries', 'leaders', 'market', 'book'] },
     };
     let _navRouting = false; // true while Back/Forward replays a route: switchTab/doLookup must not push
     let _navCurrent = null;  // hash of the entry on screen (popstate already moved the URL)
@@ -1023,7 +1024,8 @@
       // 'picks' | 'watchlist'; which Morning subtab pane is visible (morning-subtabs-watchlist).
       // Session-only, resets to 'picks' on reload — the picks confirmation read is the tab's
       // primary job, watchlist is the user's opt-in radar.
-      morningSubtab: (() => { try { const v = localStorage.getItem('fvt_morning_pane_v1'); return ['picks', 'watchlist', 'tested'].includes(v) ? v : 'picks'; } catch (_) { return 'picks'; } })(),
+      morningSubtab: 'watchlist',   // WATCHLIST-TAB (owner, 2026-12-29): the app always opens this tab on your list
+      labTab: 'tonight',            // LAB-TABS: a LAB_TABS id; ids listed in NAV_VIEWS.lab
       pickLevelsOpen: false,   // PICK-LEVELS sheet open (session-only)
       pickLevelsAll: false,    // PICK-LEVELS: show every row, not the top PICK_LEVELS_SHOWN
       morningViewUserSet: false,
@@ -1841,7 +1843,7 @@
           detail: ["Peers = the median RS of its industry's other stocks. Sessions at +3 vs −2, 2018–26: new high within 120 sessions 76% vs 18% (all 42%); final top 17% vs 64%.", "Tested entry the next session (prior-day-low U&R, stop 0.1 ATR under that low, exit under the 50-day): +1.09R vs +0.35R a trade. With QQQ under its 200-day, +3 made +0.03R.", "Picked on the same years; the live record is its fresh test. Lab → Leader health score."] },
         { id: 'live_edges', label: 'Live edges', tabs: ['today', 'morning', 'lookup'],
           oneLiner: "Every stock with a tested entry for the next session, in one list by edge: the price it hangs on, what that entry made in testing, and a tap to its card.",
-          detail: ["A stock is listed while its tested entry can still come, or the evening it came. Distance: last close to that price, in ATR. Charts draw most (◎). Morning → Tested entries: the 10:05 and 3:30 read.", "Live record: each signal is logged the evening it's first seen and scored by its tested rules.", "\"Usually\" = the middle 80% of past records just as long, started on every fifth evening since 2018 (early leaders 2020)."] },
+          detail: ["A stock is listed while its tested entry can still come, or the evening it came. Distance: last close to that price, in ATR. Charts draw most (◎). Watchlist → Tested entries: the 10:05 and 3:30 read.", "Live record: each signal is logged the evening it's first seen and scored by its tested rules.", "\"Usually\" = the middle 80% of past records just as long, started on every fifth evening since 2018 (early leaders 2020)."] },
         { id: 'growth_list', label: 'Sales growers', tabs: ['today', 'picks', 'lookup'],
           oneLiner: "Stocks with sales up 25%+ on the year two quarters running and share count up under 10%: quiet ones the price hasn't noticed, and RS 90+ ones in strong industries.",
           detail: ["Quiet (RS 40–89, no RS 90 in 63 sessions, under 4 early-leader points): 4.6% doubled within a year vs 1.8%, 2011–26, ahead in 14 of 15 years.", "RS 90+ in a strong industry (200-day trend ahead of 70–90%): the next prior-day-high break made +1.45R vs +0.57R. A few big winners; could be luck.", "Sales come from SEC filings, read each evening. The cutoffs are ours. Lab → Sales growth."] },
@@ -2117,7 +2119,7 @@
           { label: 'AI',       tab: 'ai',       icon: '🤖', desc: 'A plain-English daily rotation briefing.' },
           { label: 'Lookup',   tab: 'lookup',   icon: '🔍', desc: 'Type any ticker — see if its group is a tailwind or headwind.' },
           { label: 'Picks',    tab: 'picks',    icon: '🎯', desc: 'Daily stock picks inside leading groups, scored and ranked so the strongest setups surface first.' },
-          { label: 'Morning',  tab: 'morning',  icon: '🌅', desc: "How the open treated yesterday's picks and your watchlist, read at 10:05 and 3:30 ET." },
+          { label: 'Watchlist', tab: 'morning', icon: '🌅', desc: "Your stocks, last night's tested entries and Picks, each read at 10:05 and 3:30 ET." },
           { label: 'Positions', tab: 'positions', icon: '📒', desc: 'Your logged trades: stop, risk and P&L, updated each evening. Sign-in required.' },
           { label: 'Lab', tab: 'lab', icon: '🧪', desc: 'Backtest findings on 10 years of daily bars. Research only: past results, not advice.' },
           { label: 'Movers',   tab: 'movers',   icon: '↕️', desc: 'Biggest rank climbers and fallers.' },
@@ -2144,7 +2146,7 @@
       { id: 'ai',       label: 'AI'       },
       { id: 'lookup',   label: 'Lookup'   },
       { id: 'picks',    label: 'Picks'    },
-      { id: 'morning',  label: 'Morning'  },
+      { id: 'morning',  label: 'Watchlist' },
       { id: 'movers',   label: 'Movers'   },
       { id: 'momentum', label: 'Momentum' },
       { id: 'strength',  label: 'Strength' },
@@ -9624,11 +9626,12 @@
       { id: 'lookup', label: 'Lookup', keys: 'search ticker group chart', tab: 'lookup' },
       { id: 'picks', label: 'Picks → All', keys: 'stocks list', tab: 'picks', picks: 'all' },
       { id: 'picks-focus', label: 'Picks → Focus ★', keys: 'best setups score', tab: 'picks', picks: 'focus' },
-      { id: 'morning', label: 'Morning → Picks', keys: '10:05 status triggered pre-close', tab: 'morning', morning: 'picks' },
-      { id: 'morning-watch', label: 'Morning → Watchlist', keys: 'watch levels', tab: 'morning', morning: 'watchlist' },
-      { id: 'morning-tested', label: 'Morning → Tested', keys: 'live edges triggered entries', tab: 'morning', morning: 'tested' },
+      { id: 'morning', label: 'Watchlist → Picks read', keys: 'morning 10:05 status triggered pre-close', tab: 'morning', morning: 'picks' },
+      { id: 'morning-watch', label: 'Watchlist → My list', keys: 'morning watch levels', tab: 'morning', morning: 'watchlist' },
+      { id: 'morning-tested', label: 'Watchlist → Tested entries', keys: 'morning live edges triggered entries', tab: 'morning', morning: 'tested' },
       { id: 'positions', label: 'Positions', keys: 'trades stops risk open', tab: 'positions' },
       { id: 'lab', label: 'Lab', keys: 'backtest research study results expectancy', tab: 'lab' },
+      { id: 'lab-book', label: 'Lab → Model book', keys: 'historical leaders winners runs examples', tab: 'lab', lab: 'book' },
       { id: 'guide', label: 'Guide', keys: 'help glossary metrics explain', hub: 'guide' },
       { id: 'whatsnew', label: "What's New", keys: 'release changes updates', hub: 'whatsnew' },
     ];
@@ -9801,6 +9804,7 @@
       // Set the sub-view first so switchTab pushes one entry (#picks/focus), not two.
       if (s.picks) state.picksView = s.picks;
       if (s.morning) state.morningSubtab = s.morning;
+      if (s.lab) state.labTab = s.lab;
       switchTab(s.tab, true);
       if (s.click) { const b = document.querySelector(s.click); if (b) b.click(); }
       if (s.picks) window.__setPicksView(s.picks);
@@ -24991,7 +24995,7 @@
         el.innerHTML = `
           <div class="flex flex-col items-center text-center py-10 px-4">
             <div class="text-base font-semibold text-slate-100">Track your positions</div>
-            <div class="text-xs text-slate-400 mt-2 max-w-xs">Log a trade from the Morning tab's "I took it" and manage it here. Sign in to sync.</div>
+            <div class="text-xs text-slate-400 mt-2 max-w-xs">Log a trade from the Watchlist tab's "I took it" and manage it here. Sign in to sync.</div>
             <input type="text" name="username" value="positions" autocomplete="username" class="hidden" aria-hidden="true" tabindex="-1" />
             <input id="pos-passphrase" type="password" placeholder="Passphrase" autocomplete="current-password"
                    onkeydown="if(event.key==='Enter'){event.preventDefault();posDoLogin();}"
@@ -25050,7 +25054,7 @@
 
       if (liveRows.length === 0 && graceRows.length === 0 && closingRows.length === 0) {
         el.innerHTML = header + manualEntryHtml() + watchAddHtml()
-          + `<p class="text-slate-400 text-sm text-center py-8">No open positions yet. Tap ＋ Log a trade, or "I took it" on a Morning card.</p>`
+          + `<p class="text-slate-400 text-sm text-center py-8">No open positions yet. Tap ＋ Log a trade, or "I took it" on a Watchlist card.</p>`
           + posWeekDetailsHtml() + closedSection
           + `<div id="pos-alerts" class="mt-4 pt-3 border-t border-slate-800/60"></div>`;
         manualRecompute();
@@ -25724,7 +25728,7 @@
           class="bg-slate-900 border border-sky-500 rounded px-1.5 py-0.5 w-20 text-right text-slate-100 font-semibold tabular-nums text-xs" />` : '';
 
       const errRow = w.error ? `<div class="text-[11px] text-red-400">${escapeHtml(watchAddErrorText(w.error))}</div>` : '';
-      const savedRow = w.saved ? `<div class="text-[11.5px] text-slate-400 bg-sky-500/10 rounded px-3 py-2">Saved to your watchlist — it'll show on the Morning tab each day with a status read, and your level of interest displayed alongside.</div>` : '';
+      const savedRow = w.saved ? `<div class="text-[11.5px] text-slate-400 bg-sky-500/10 rounded px-3 py-2">Saved to your watchlist — it'll show on the Watchlist tab each day with a status read, and your level of interest displayed alongside.</div>` : '';
 
       return `
         <div class="mb-3 bg-slate-900/60 border border-sky-900/50 rounded-lg px-3 py-3 space-y-2.5">
@@ -26052,7 +26056,7 @@
     ];
     // WATCH_TIER_TTL — mornings a name stays on each list (display mirror of worker-positions
     // WATCH_TIER_TTL; the worker owns the real counter). Moving a name to another list restarts it.
-    const WATCH_TIER_TTL = { focus: 10, ready: 10, later: 21 };
+    const WATCH_TIER_TTL = { focus: 20, ready: 20, later: 42 };
     // WATCH_NOTE_MAX — longest "why I'm watching" note (mirror of worker-positions WATCH_NOTE_MAX).
     const WATCH_NOTE_MAX = 140;
     // WATCH_PREFS_KEY — localStorage {closed: [list ids folded]} for the watchlist view.
@@ -26315,7 +26319,7 @@
           <div class="px-3">${listMarksHtml(t)}</div>
           ${note ? `<div class="watch-note px-3 mt-1 text-[11px] text-slate-300 italic break-words">“${escapeHtml(note)}”</div>` : ''}
           <div class="flex items-center gap-2 px-3 pb-2 pt-1">
-            ${!isNaN(left) ? `<span class="text-[10.5px] ${expiring ? 'text-amber-400' : 'text-slate-500'} tabular-nums">${left} morning${left === 1 ? '' : 's'} left</span>` : ''}
+            ${!isNaN(left) ? `<span class="text-[10.5px] ${expiring ? 'text-amber-400' : 'text-slate-500'} tabular-nums">${left} morning${left === 1 ? '' : 's'} left</span>` : ''}${watchRenewBtnHtml(entry)}
             <span class="flex-1"></span>
             <button class="watch-details-btn tap text-[11px] font-semibold text-sky-400" aria-expanded="${open}" onclick="__watchToggleOpen('${tJs}')">${open ? 'Less ▴' : 'Details ▾'}</button>
           </div>
@@ -26494,7 +26498,9 @@
       const allOrdered = [...groups.focus, ...groups.ready, ...groups.later, ...groups.none];
       const watchFlip = chartFlipDeckButton('watchlist', allOrdered.map(watchFlipItem), 'Watchlist');
       const copyAll = active.length ? `<button class="tap text-[0.65rem] px-2 py-0.5 rounded bg-slate-700 text-slate-300" title="All lists in TradingView's import format (###List,TICKER,…)" data-t="${escapeHtml(watchCopyAllText(groups))}" onclick="__watchCopy(this)">Copy all</button>` : '';
-      el.innerHTML = head + (watchFlip ? `<div class="flex items-center gap-2 mb-3">${watchFlip}${copyAll}</div>` : '') + `<div class="watch-tiers">${activeHtml}</div>` + expiredHtml + removedHtml;
+      const canRenew = active.filter(watchCanRenew).length, allErr = _watchRenewErr === 'all';
+      const renewAll = canRenew > 1 ? `<button type="button" class="watch-renew-all tap touch-manipulation text-[0.65rem] px-2 py-0.5 rounded bg-slate-700 ${allErr ? 'text-amber-300' : 'text-slate-300'}" ${_watchRenewBusy ? 'disabled' : ''} title="Every name back to its list's full count" onclick="__watchRenewAll()">${_watchRenewBusy ? 'Renewing…' : allErr ? 'Some not saved, try again' : `↻ Renew all ${canRenew}`}</button>` : '';
+      el.innerHTML = head + (watchFlip || renewAll ? `<div class="flex flex-wrap items-center gap-2 mb-3">${watchFlip}${copyAll}${renewAll}</div>` : '') + `<div class="watch-tiers">${activeHtml}</div>` + expiredHtml + removedHtml;
     }
 
     window.__toggleWatchExpired = function (btn) {
@@ -26682,13 +26688,33 @@
       renderWatchlistSection();
     };
 
-    window.watchRenew = async function (id) {
-      try { await watchPatchApi(id, { renew: true }); } catch (e) { /* best-effort */ }
-      state.watchMenu = null;
-      state.watchlistData = null;
-      await loadWatchlist(true);
+    // WATCH-RENEW (owner, 2026-12-29: "I'm not sure how to tap Renew"): ↻ on the row itself, not only under Details → ⋯.
+    // pure: the mornings a renewed entry gets on its list.
+    function watchFullTtl(entry) { return WATCH_TIER_TTL[watchTierOf(entry)] || WATCHLIST_TTL_SESSIONS; }
+    // pure: renewing would add mornings (an expired name always gains).
+    function watchCanRenew(entry) {
+      const left = parseInt(entry.sessions_remaining, 10);
+      return entry.status === 'expired' || (entry.status === 'active' && !isNaN(left) && left < watchFullTtl(entry));
+    }
+    let _watchRenewBusy = false, _watchRenewErr = null;   // _watchRenewErr: the id (or 'all') whose renew didn't save
+    function watchRenewBtnHtml(entry) {
+      if (!watchCanRenew(entry)) return '';
+      const err = String(_watchRenewErr) === String(entry.id);
+      return `<button type="button" class="watch-renew tap touch-manipulation min-h-[36px] px-2 text-[11px] font-semibold ${err ? 'text-amber-400' : 'text-sky-400'}" ${_watchRenewBusy ? 'disabled' : ''} title="Back to ${watchFullTtl(entry)} mornings" onclick="watchRenew('${entry.id}')">${err ? 'Not saved, try again' : `↻ Renew to ${watchFullTtl(entry)}`}</button>`;
+    }
+    async function watchRenewIds(ids, key) {
+      if (_watchRenewBusy) return;
+      _watchRenewBusy = true; _watchRenewErr = null; state.watchMenu = null;
       renderWatchlistSection();
-    };
+      let bad = 0;
+      for (const id of ids) { try { await watchPatchApi(id, { renew: true }); } catch (e) { bad++; } }
+      _watchRenewBusy = false;
+      if (bad) _watchRenewErr = key;
+      if (bad < ids.length) await loadWatchlist(true);
+      renderWatchlistSection(); renderMorningSubtabs();
+    }
+    window.watchRenew = id => watchRenewIds([id], id);
+    window.__watchRenewAll = () => watchRenewIds((state.watchlistData || []).filter(e => e.status === 'active' && watchCanRenew(e)).map(e => e.id), 'all');
 
     // Kebab "Edit level" reuses the add form (re-POST upserts renew+edit per worker) rather
     // than a bespoke inline level editor — flagged as a minor simplification in the build spec.
@@ -26754,11 +26780,10 @@
       const isOpen = String(state.watchMenu) === String(entry.id);
       const menu = isOpen ? `
         <div class="mt-2 pt-2 border-t border-slate-700 flex justify-end gap-3 text-[11px] font-semibold">
-          <button onclick="watchRenew('${entry.id}')" class="text-sky-400 hover:text-sky-300">Renew</button>
           <button onclick="watchEditLevel('${escapeHtml(entry.ticker)}','${entry.level_type || ''}',${entry.level_value != null ? entry.level_value : 'null'})" class="text-slate-300 hover:text-slate-100">Edit level & note</button>
           <button onclick="watchRemove('${entry.id}')" class="text-red-400 hover:text-red-300">Remove</button>
         </div>` : '';
-      return `<button onclick="__toggleWatchMenu('${entry.id}')" class="text-slate-500 hover:text-slate-300 text-[17px] leading-none px-1.5">⋯</button>${menu}`;
+      return `${watchRenewBtnHtml(entry)}<button onclick="__toggleWatchMenu('${entry.id}')" class="text-slate-500 hover:text-slate-300 text-[17px] leading-none px-1.5">⋯</button>${menu}`;
     }
 
     // Find a watch ticker's public status row in morningData (WATCHLIST-PUB-LOOKUP, 2026-09-04).
@@ -26993,7 +27018,7 @@
     // Statuses that count as "the setup is working" for the pre-close "since AM" delta chip.
     const MORNING_BULLISH_STATUSES = new Set(['triggered', 'reclaim']);
 
-    const MORNING_PANE_KEY = 'fvt_morning_pane_v1';   // the pane last used on this device; the tab opens on it
+    // WATCHLIST-TAB (2026-12-29): the tab reads "Watchlist" and opens on it; its id stays 'morning' (links, push, scroll memory).
     // Morning subtab nav (morning-subtabs-watchlist) — three panes since MORNING-TESTED ("Tested entries"); first two: "Picks" (the ADR-013
     // confirmation read, the tab's primary job) and "Watchlist" (the user's own opt-in radar,
     // previously stacked above the picks list). Segmented-pill pattern, matches the Picks
@@ -27007,7 +27032,7 @@
         const on = state.morningSubtab === v;
         return `<button id="morning-subtab-btn-${v}" class="tap touch-manipulation px-3 min-h-[36px] text-xs rounded-full font-medium ${on ? 'bg-slate-600 text-white' : 'bg-slate-700 text-slate-400'}" onclick="__setMorningSubtab('${v}')">${label}${extra || ''}</button>`;
       };
-      nav.innerHTML = seg('watchlist', 'Watchlist', badge) + seg('tested', 'Tested entries') + seg('picks', 'Picks');
+      nav.innerHTML = seg('watchlist', 'My list', badge) + seg('tested', 'Tested entries') + seg('picks', 'Picks read');
 
       // Re-applied on every call (not just __setMorningSubtab), so a full re-render — e.g. after
       // a data refresh — keeps whichever pane was already selected visible instead of resetting.
@@ -27022,7 +27047,6 @@
 
     window.__setMorningSubtab = function (tab) {
       state.morningSubtab = tab;
-      try { localStorage.setItem(MORNING_PANE_KEY, tab); } catch (_) {}
       renderMorningSubtabs();
       navViewChanged('morning');
     };
@@ -27527,6 +27551,25 @@
       const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m[2] - 1];
       return mon ? `${mon} ${+m[3]}` : '';
     }
+    // LAB-TABS (owner, 2026-12-29: "move model book to own sub tab in Lab?"): each finding's `topic` in lab.json picks its sub-tab.
+    // LAB_TABS — [id, label]; ids = NAV_VIEWS.lab. LAB_NEWEST — findings linked from Tonight. A file with no topics shows one page.
+    const LAB_TABS = [['tonight', 'Tonight'], ['entries', 'Entries & exits'], ['leaders', 'Leaders'], ['market', 'Market & groups'], ['book', 'Model book']];
+    const LAB_NEWEST = 4;
+    // pure: does this file use sub-tabs; which one a finding is on (an unknown topic lands on Entries & exits, never nowhere).
+    function labHasTabs(data) { return !!(data && (data.sections || []).some(x => x && x.topic)); }
+    function labTopic(sec) { return LAB_TABS.some(([k]) => k === (sec && sec.topic)) ? sec.topic : 'entries'; }
+    // pure: newest first, a round's own order kept.
+    function labNewestFirst(sections) { return sections.filter(Boolean).map((x, i) => [x, i]).sort((a, b) => String(b[0].added || '').localeCompare(String(a[0].added || '')) || a[1] - b[1]).map(x => x[0]); }
+    function labTabsHtml() {
+      return `<div id="lab-tabs" class="flex flex-wrap items-center gap-1 mb-3">${LAB_TABS.map(([k, t]) => `<button type="button" data-lab-tab="${k}" class="tap touch-manipulation px-3 min-h-[36px] text-xs rounded-full font-medium ${state.labTab === k ? 'bg-slate-600 text-white' : 'bg-slate-700 text-slate-400'}" aria-pressed="${state.labTab === k}" onclick="__setLabTab('${k}')">${t}</button>`).join('')}</div>`;
+    }
+    function labPaintTab() {
+      const nav = document.getElementById('lab-tabs');
+      if (!nav) return;
+      nav.outerHTML = labTabsHtml();
+      document.querySelectorAll('#lab-content .lab-pane').forEach(p => p.classList.toggle('hidden', p.dataset.pane !== state.labTab));
+      if (state.labTab === 'book') document.querySelectorAll('#lab-content details.lab-section[open]').forEach(d => { if (d.querySelector('.lab-book')) __labBook(true, d); });
+    }
     // Pure (LAB-BATCH): sections → HTML with a heading wherever `batch` changes, so each round of studies reads as its own group.
     function labSectionsHtml(sections) {
       let prev = null;
@@ -27581,7 +27624,7 @@
       const added = labAddedLabel(sec.added);
       const addedChip = added ? ` <span class="lab-added text-[0.6rem] font-normal text-slate-500 whitespace-nowrap">· added ${escapeHtml(added)}</span>` : '';
       return `<details${idAttr} class="lab-section bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 mb-2"${open ? ' open' : ''}>
-        <summary class="cursor-pointer text-sm font-semibold text-slate-100">${escapeHtml(sec.title)}${addedChip}${tr ? `<span class="lab-count hidden" data-sec="${id}"></span>` : ''}</summary>${callout}${kpis}${tr ? `<div id="labt-${id}" class="lab-trades mt-3"></div><div class="text-xs font-semibold text-slate-200 mt-4">The study</div>` : ''}${LAB_TONIGHT[id] ? `<div id="labn-${id}"></div>` : ''}${paras}${chart}${table}${book ? `<div id="labb-${id}" class="lab-book mt-2"></div>` : ''}${examples}${notes}</details>`;
+        <summary class="cursor-pointer text-sm font-semibold text-slate-100">${escapeHtml(sec.title)}${addedChip}${tr ? `<span class="lab-count hidden" data-sec="${id}"></span>` : ''}</summary>${callout}${kpis}${tr ? `<div id="labt-${id}" class="lab-trades mt-3"></div><div class="text-xs font-semibold text-slate-200 mt-4">The study</div>` : ''}${LAB_TONIGHT[id] ? `<div id="labn-${id}"></div>` : ''}${book ? `<div id="labb-${id}" class="lab-book mt-2"></div><div class="text-xs font-semibold text-slate-200 mt-4">How it was built</div>` : ''}${paras}${chart}${table}${examples}${notes}</details>`;
     }
     // Pure: whole file → HTML. false/null/no sections → the "didn't load" state with Retry.
     function labHtml(data) {
@@ -27589,22 +27632,34 @@
         return `<p class="lab-failed text-slate-500 text-sm text-center py-8">Lab results didn't load. <button class="text-sky-400" onclick="window.__labRetry()">Retry</button></p>`;
       }
       const intro = (data.intro || []).map(p => `<p class="text-sm text-slate-300 mt-2">${labInline(p)}</p>`).join('');
-      const secs = labSectionsHtml(data.sections);
-      return `<div class="mb-3"><div class="flex items-baseline justify-between gap-2"><h2 class="text-base font-bold text-slate-100">${escapeHtml(data.title || 'Backtest lab')}</h2>`
+      const tabs = labHasTabs(data), pane = (k, html) => `<div class="lab-pane${state.labTab === k ? '' : ' hidden'}" data-pane="${k}">${html}</div>`;
+      const secs = tabs ? '' : labSectionsHtml(data.sections);
+      const newest = !tabs ? '' : `<div class="lab-newest mt-3"><div class="text-xs font-semibold text-slate-200 mb-1">Newest findings</div>${labNewestFirst(data.sections).slice(0, LAB_NEWEST).map(x => `<button type="button" class="tap touch-manipulation block w-full text-left rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 mb-1.5 min-h-[44px]" onclick="openLab('${escapeHtml(x.id)}')"><span class="text-xs font-semibold text-slate-100">${escapeHtml(x.title)}</span>${x.callout ? `<span class="block text-[0.7rem] text-slate-400 leading-snug mt-0.5">${labInline(x.callout)}</span>` : ''}</button>`).join('')}</div>`;
+      const now = data.sections.some(x => x && x.trades) ? `<div id="lab-now-card" class="mt-3 rounded-lg border border-slate-600 bg-slate-800 px-3 py-2.5">${labNowCardHtml()}</div>${intro ? `<details class="lab-how mt-2 text-sm"><summary class="cursor-pointer text-xs text-slate-400">How these were tested</summary>${intro}</details>` : ''}` : intro;
+      const head = `<div class="flex items-baseline justify-between gap-2"><h2 class="text-base font-bold text-slate-100">${escapeHtml(data.title || 'Backtest lab')}</h2>`
         + `${data.updated ? `<span class="text-xs text-slate-500 whitespace-nowrap">Updated ${escapeHtml(data.updated)}</span>` : ''}</div>`
-        + `<p class="text-xs text-slate-500 mt-1">${escapeHtml(LAB_CAPTION)}</p>`
-        + (data.sections.some(s => s && s.trades) ? `<div id="lab-now-card" class="mt-3 rounded-lg border border-slate-600 bg-slate-800 px-3 py-2.5">${labNowCardHtml()}</div>${intro ? `<details class="lab-how mt-2 text-sm"><summary class="cursor-pointer text-xs text-slate-400">How these were tested</summary>${intro}</details>` : ''}` : intro) + `</div>${secs}`;
+        + `<p class="text-xs text-slate-500 mt-1">${escapeHtml(LAB_CAPTION)}</p>`;
+      if (!tabs) return `<div class="mb-3">${head}${now}</div>${secs}`;
+      return `<div class="mb-3">${head}</div>${labTabsHtml()}${pane('tonight', now + newest)}`
+        + LAB_TABS.slice(1).map(([k]) => pane(k, labSectionsHtml(labNewestFirst(data.sections.filter(x => labTopic(x) === k))))).join('');
     }
     // Deep link: switch to the Lab tab, open section `lab-<id>` and scroll to it (loads lab.json first if needed).
     window.openLab = function (sectionId) {
       const id = String(sectionId || '').replace(/[^A-Za-z0-9_-]/g, '');
+      const toPane = () => { const x = labHasTabs(state.labData) && labSec(id); if (x) state.labTab = labTopic(x); };
+      toPane();
       switchTab('lab', true);   // renderLab() loads lab.json when it isn't here yet
+      navViewChanged('lab');    // already on Lab: the sub-tab it lands on still gets its own back step
       jumpTo(() => {
+        toPane();
+        if (document.querySelector('#lab-content .lab-pane:not(.hidden)')?.dataset.pane !== state.labTab) labPaintTab();
         const d = document.getElementById('lab-' + id);
         if (d && !d.open) d.open = true;
         return d;
       });
     };
+
+    window.__setLabTab = function (k) { state.labTab = k; labPaintTab(); navViewChanged('lab'); };
 
     // ── LAB-LIVE (owner ask 2026-12-23: "click or expand a certain finding and it shows the current and
     // recent stocks meeting that criteria, plus past examples and winners and losers") ───────────────────
@@ -28215,7 +28270,7 @@
       if (book === false) return `<div class="text-xs text-slate-500 mt-2">The model book didn’t load. <button class="text-sky-400" onclick="__labBookRetry()">Retry</button></div>`;
       if (!book) return '<div class="text-xs text-slate-500 mt-2">Loading the model book…</div>';
       const rows = modelBookRows(book, ui), ch = modelBookChoices(book);
-      const sel = (key, val, opts, label) => `<label class="flex items-center gap-1 text-[0.65rem] text-slate-400">${label}<select class="lab-book-${key} bg-slate-900 border border-slate-600 rounded text-[0.7rem] text-slate-200 px-1 py-0.5" onchange="__labBookSet('${key}',this.value)"><option value="">Any</option>${opts.map(o => `<option value="${escapeHtml(String(o))}"${String(o) === String(val) ? ' selected' : ''}>${escapeHtml(String(o))}</option>`).join('')}</select></label>`;
+      const sel = (key, val, opts, label) => `<label class="flex items-center gap-1 text-[0.65rem] text-slate-400 min-w-0">${label}<select class="lab-book-${key} min-w-0 max-w-[13rem] bg-slate-900 border border-slate-600 rounded text-[0.7rem] text-slate-200 px-1 py-0.5" onchange="__labBookSet('${key}',this.value)"><option value="">Any</option>${opts.map(o => `<option value="${escapeHtml(String(o))}"${String(o) === String(val) ? ' selected' : ''}>${escapeHtml(String(o))}</option>`).join('')}</select></label>`;
       const pill = (k, t) => `<button type="button" class="lab-book-sort text-[0.65rem] px-2 py-1 rounded ${ui.sort === k ? 'bg-slate-600 text-white' : 'bg-slate-800 text-slate-400 border border-slate-700'}" onclick="__labBookSet('sort','${k}')">${t}</button>`;
       return `<div class="text-[0.7rem] text-slate-400 mt-2">${book.n.toLocaleString('en-US')} runs, ${book.core.toLocaleString('en-US')} core. Showing <b class="lab-book-count text-slate-200">${rows.length.toLocaleString('en-US')}</b>.</div>
         <div class="flex flex-wrap gap-2 items-center mt-1.5">
@@ -28230,7 +28285,7 @@
     function modelBookPaint(el) { if (el) el.innerHTML = modelBookHtml(_mbook, _mbookUi); }
     function modelBookPaintAll() { document.querySelectorAll('.lab-book').forEach(modelBookPaint); }
     window.__labBook = function (open, el) {
-      if (!open) return;
+      if (!open || (el && el.closest('.lab-pane.hidden'))) return;   // its sub-tab isn't on screen: don't download 3,000 runs
       const box = el && el.querySelector('.lab-book');
       if (_mbook === null && !_mbookP) loadModelBook();
       modelBookPaint(box);
@@ -28597,7 +28652,7 @@
     // of the exact screen). An older app shell ignores all four.
     const RELEASE_TAG_DOT = { feature: 'bg-sky-400', improvement: 'bg-emerald-400', fix: 'bg-amber-400', data: 'bg-slate-400' };
     const RELEASE_NOTE_TABS = { 'Today': 'today', 'Themes': 'themes', 'Movers': 'movers', 'Momentum': 'momentum', 'Strength': 'strength',
-      'vs Mkt': 'vsmarket', 'AI': 'ai', 'Lookup': 'lookup', 'Picks': 'picks', 'Morning': 'morning', 'Positions': 'positions', 'Lab': 'lab' };
+      'vs Mkt': 'vsmarket', 'AI': 'ai', 'Lookup': 'lookup', 'Picks': 'picks', 'Morning': 'morning', 'Watchlist': 'morning', 'Positions': 'positions', 'Lab': 'lab' };
     // Tags that aren't tabs. A value is where a tap goes ('chart' = a stock's chart, 'guide' = the
     // Guide); '' = a plain grey tag.
     const RELEASE_NOTE_AREAS = { 'Charts': 'chart', 'Guide': 'guide', "What's New": '', 'App': '', 'Fixes': '' };

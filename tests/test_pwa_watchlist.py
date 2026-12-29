@@ -24,7 +24,7 @@ Covered:
      seg -> fill #watch-levelvalue -> click "Watch" -> POST /watchlist body asserted exactly.
   4. Gauge toggle: levels are hidden by default ("▸ Show levels"); clicking flips to
      "▾ Hide levels" and renders the panel.
-  5. Morning subtabs: the tab defaults to the Picks pane; clicking "Watchlist" reveals
+  5. Watchlist sub-tabs: the tab opens on your own list; clicking "Picks read" reveals
      #watchlist-section and hides #morning-list.
 
 Run with Playwright installed:
@@ -320,7 +320,7 @@ def test_add_to_watchlist_flow_posts_correct_payload(server):
         page.wait_for_selector("#watch-levelvalue")
         page.fill("#watch-levelvalue", "410.5")
 
-        page.locator("button:has-text('Watch')").dispatch_event("click")
+        page.locator("button:text-is('Watch')").dispatch_event("click")
         wait_until(page, lambda: len(capture) == 1)
 
         assert len(capture) == 1, "expected exactly one POST /watchlist"
@@ -417,7 +417,7 @@ def test_remove_sends_patch_not_delete(server):
         browser.close()
 
 
-def test_morning_subtabs_default_picks_switch_to_watchlist(server):
+def test_the_tab_opens_on_your_list_and_switches_to_the_picks_read(server):
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
@@ -426,17 +426,15 @@ def test_morning_subtabs_default_picks_switch_to_watchlist(server):
         _mock_worker(page, watchlist_rows=[WATCH_ENTRY])
         _boot(page, signed_in=True)
         page.click("[data-tab='morning']")
-        page.wait_for_selector("#morning-subtab-picks:not(.hidden)")
+        page.wait_for_selector("#morning-subtab-watchlist:not(.hidden)")
 
         picks_pane = page.locator("#morning-subtab-picks")
         watch_pane = page.locator("#morning-subtab-watchlist")
-        assert "hidden" not in (picks_pane.get_attribute("class") or "")
-        assert "hidden" in (watch_pane.get_attribute("class") or "")
-
-        page.locator("#morning-subtab-btn-watchlist").dispatch_event("click")
-        page.wait_for_selector("#morning-subtab-watchlist:not(.hidden)")
-
         assert "hidden" in (picks_pane.get_attribute("class") or "")
         assert "hidden" not in (watch_pane.get_attribute("class") or "")
-        assert "AXON" in page.inner_html("#watchlist-section")
+        wait_html(page, "#watchlist-section", "AXON")
+
+        page.locator("#morning-subtab-btn-picks").dispatch_event("click")
+        page.wait_for_selector("#morning-subtab-picks:not(.hidden)")
+        assert "hidden" in (watch_pane.get_attribute("class") or "")
         browser.close()

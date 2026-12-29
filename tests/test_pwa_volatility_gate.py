@@ -216,6 +216,7 @@ class TestVolatilityGateMorning:
         page.goto(f"http://localhost:{self.PORT}/", wait_until="domcontentloaded")
         wait_app_ready(page)
         page.click("[data-tab='morning']")
+        page.locator("#morning-subtab-btn-picks").dispatch_event("click")
 
     def test_below_floor_card_excluded_from_morning(self):
         from playwright.sync_api import sync_playwright

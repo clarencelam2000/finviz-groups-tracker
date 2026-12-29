@@ -27,3 +27,8 @@ Status: CHART-ATR-READ, CHART-OR-ATR and MEASURE-AVWAP built (release 2026.12.28
 Leaders and Picks, Lookup card, list line. Study `knowledge/character-change-study-2026-12.md`: a 50-day that held a stock down 3+ times, then broken, +0.34R vs
 +0.07R (a day touching entry and stop counts as stopped); the bearish change is no warning. `edge_board_replay.py --only-cc DIR` adds this edge without the leader-greens folder (not mounted in this session, so
 the other edges' replay was left alone). First names from the Dec 28 close: SNOW, DXCM waiting, OPLN entered. Next: CC-EARLY-TAPE, CC-VIEWS, MORNING-TESTED-LIVE.
+
+**Watchlist tab, Renew, Lab sub-tabs (WATCH-TAB, LAB-TABS; release 2026.12.29.3):** #760 merged and checked live. The Morning tab now reads Watchlist (ids and `#morning` links unchanged)
+and always opens on the owner's own list; TTL 20 / 42 lives in `worker-positions/src/watchlist.js` with a mirror in the PWA; names already on the list keep their count until renewed ("Renew all").
+Every new lab.json section needs a `topic`. `test_pwa_leaders_tested.py` read the checkout's real waves file and broke once the nightly run wrote `character`: tests with made-up radar lists must
+also stub `radar_waves.json`. Next: CC-TWO-STEP, then the weekly study with CC-EARLY-TAPE, EDGE-STRICT-STOP, PICKS-FROM-LISTS numbers.

@@ -259,6 +259,9 @@ def check_lab_trades_shape(label, obj):
     return errs
 
 
+LAB_TOPICS = ("entries", "leaders", "market", "book")   # = LAB_TABS in docs/index.html, less Tonight
+
+
 def check_lab_shape(label, obj):
     """LAB-TAB: data/research/lab.json (the Lab tab's file) must have sections[] with a title each,
     and any table must have cols[] and rows[][] no wider than cols. LAB-V2 (schema 2) keys are
@@ -284,6 +287,9 @@ def check_lab_shape(label, obj):
             errs.append(f"{w}.added must be YYYY-MM-DD")
         if "batch" in sec and not isinstance(sec["batch"], str):
             errs.append(f"{w}.batch must be a string")
+        # LAB-TABS: which Lab sub-tab it sits on. Once any section has one, all need it (the app shows a stray one under entries).
+        if any("topic" in s for s in secs if isinstance(s, dict)) and sec.get("topic") not in LAB_TOPICS:
+            errs.append(f"{w}.topic must be one of {', '.join(LAB_TOPICS)}")
         # MODEL-BOOK-LAB: `book: true` = the section lists data/research/model_book.json (needs an id).
         if "book" in sec and (sec["book"] is not True or not sec.get("id")):
             errs.append(f"{w}.book must be true, on a section with an id")

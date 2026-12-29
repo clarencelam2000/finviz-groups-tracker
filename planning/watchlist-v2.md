@@ -61,7 +61,7 @@ SELECT json_extract(meta,'$.from_watch.tier') AS tier, COUNT(*) FROM positions
 
 ## Decisions made without the owner (say if any is wrong)
 
-- **Later = 21 mornings, Focus/Ready = 10.** "This month" ≈ 21 sessions. Changing a list restarts
+- **Since 2026-12-29 (owner): Later = 42 mornings, Focus/Ready = 20.** Before: 21 and 10. "This month" ≈ 21 sessions. Changing a list restarts
   the count, so moving Later → Focus gives 10 fresh mornings.
 - **Tapping the lit list un-sorts the name** (back to "Not sorted"), rather than doing nothing.
 - **No auto-moving between lists.** The app never promotes or demotes a name (facts only, no

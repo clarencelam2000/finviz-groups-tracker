@@ -69,7 +69,7 @@ def test_lab_renders_sections_table_and_escapes():
             assert page.locator(".lab-table tbody tr").count() == 2
             assert "2,002" in page.inner_text(".lab-table")
             assert "A note" in txt
-            assert page.evaluate("() => location.hash") == "#lab"
+            assert page.evaluate("() => location.hash") == "#lab/tonight"
             assert not errors, errors
             b.close()
     finally:
@@ -95,6 +95,33 @@ def test_lab_failed_load_shows_retry_then_recovers():
             page.click(".lab-failed button")
             page.wait_for_selector("details.lab-section")
             assert page.locator(".lab-failed").count() == 0
+            assert not errors, errors
+            b.close()
+    finally:
+        server.terminate()
+
+
+def test_sub_tabs_sort_findings_and_a_link_opens_the_right_one():
+    lab = {"sections": [
+        {"id": "old", "title": "Old entry", "topic": "entries", "added": "2026-12-01", "paras": ["p"]},
+        {"id": "new", "title": "New entry", "topic": "entries", "added": "2026-12-20", "paras": ["p"]},
+        {"id": "lead", "title": "A leader", "topic": "leaders", "added": "2026-12-10", "paras": ["p"]}]}
+    server = start_static_server(ROOT / "docs")
+    try:
+        with sync_playwright() as p:
+            b, page, errors = _page(p, server.port, lambda r: r.fulfill(body=json.dumps(lab), content_type="application/json"))
+            page.click("[data-tab='lab']")
+            page.wait_for_selector("#lab-tabs")
+            assert page.evaluate("() => location.hash") == "#lab/tonight"
+            assert "New entry" in page.inner_text(".lab-newest button >> nth=0")
+            page.locator("[data-lab-tab='entries']").dispatch_event("click")
+            shown = "[...document.querySelectorAll('.lab-pane:not(.hidden) summary')].map(x => x.textContent.split(' ·')[0])"
+            assert page.evaluate(shown) == ["New entry", "Old entry"]
+            page.evaluate("openLab('lead')")
+            page.wait_for_function("location.hash === '#lab/leaders'")
+            assert page.evaluate(shown) == ["A leader"]
+            page.go_back()
+            page.wait_for_function("document.querySelector('.lab-pane:not(.hidden)').dataset.pane === 'entries'")
             assert not errors, errors
             b.close()
     finally:

@@ -88,6 +88,7 @@ def test_took_strip_shows_on_morning_and_hide_is_shared(server):
         _mock_worker(page, positions_rows=[])
         _boot(page, signed_in=True)
         page.click("[data-tab='morning']")
+        page.locator("#morning-subtab-btn-picks").dispatch_event("click")
         page.wait_for_selector("#morning-took .today-took")
         assert "Took a trade today?" in page.inner_html("#morning-took")
         page.locator("#morning-took button[aria-label='Hide until tomorrow']").dispatch_event("click")
@@ -107,6 +108,7 @@ def test_took_strip_hidden_on_morning_when_signed_out(server):
         _mock_worker(page)
         _boot(page, signed_in=False)
         page.click("[data-tab='morning']")
+        page.locator("#morning-subtab-btn-picks").dispatch_event("click")
         page.wait_for_timeout(500)
         assert page.inner_html("#morning-took").strip() == ""
         browser.close()
