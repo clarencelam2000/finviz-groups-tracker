@@ -94,6 +94,16 @@ def test_tested_lists_filter_and_a_missing_list_skips_the_scan(tmp_path):
     assert got == {"early": ["AAA"], "few": ["DDD"], "both": [], "rest": ["CCC"]}   # "gone" and "own" aren't sent: the server keeps last night's names
 
 
+def test_a_cap_or_vars_column_blank_for_every_stock_skips_its_scans(tmp_path):
+    p = _radar(tmp_path)
+    d = json.loads(p.read_text())
+    d["name_fields"] = FIELDS + ["mc", "vd"]
+    d["names"] = {t: r + [20000 if t == "AAA" else None, None] for t, r in d["names"].items()}   # caps built, VARS days didn't
+    p.write_text(json.dumps(d))
+    r = _run(tmp_path, [{"user_id": "o", "id": k, "scr": {"ttMin": 0, "rr": {k: {"min": 10}}}, "scr_key": "k", "last_syms": []} for k in ("mc", "vd")], radar=p)
+    assert {x["id"]: x["syms"] for x in _body(r)["results"]} == {"mc": ["AAA"]}
+
+
 def test_a_scan_saved_before_the_tested_lists_keeps_its_key(tmp_path):
     src = "const s = require(process.argv[1]).loadScreenCode(process.argv[2]); console.log(s.leaderScrKey({ ttMin: 8 }) + s.leaderScrKey({ tested: ['few', 'nope'] }));"
     out = subprocess.run(["node", "-e", src, str(SCRIPT), str(INDEX)], capture_output=True, text=True, check=True).stdout

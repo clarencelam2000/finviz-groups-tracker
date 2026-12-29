@@ -14,7 +14,7 @@
         "Themes: Leaders filters by tonight's tested lists, such as Early leader or Moves with SPY; save a mix and its 🔔 works in the evening",
         "Morning, Positions: a line on each stock (Watchlist too) names the tested lists it is on; tap it for its Lookup cards",
         "Lookup: how many of 126 sessions a stock beat SPY in ATRs, its RS 90+ rank, and its fifth's result: +1.7% vs QQQ (most), −3.9% (fewest)",
-        "Lookup, Themes: Leaders → Stocks and its flip sort by VARS days, now for every stock; amber = 59 or fewer: 34% fell 30%+ vs 23% of the rest",
+        "Lookup, Themes: every stock now has a VARS count, and Leaders sorts by it. RS 90+ only: amber = 59 or fewer; 34% of them fell 30%+ vs 23%",
         "Lab: the VARS study, 2003–26, and where it didn't help. Every night is logged from now on"
       ],
       "shots": [

@@ -531,12 +531,15 @@ def test_fetcher_collects_caps_from_every_page(monkeypatch):
 def test_cap_session_is_the_last_settled_day():
     assert tb.cap_session(tb.datetime(2026, 12, 28, 22, 0)) == "2026-12-28"
     assert tb.cap_session(tb.datetime(2026, 12, 29, 0, 4)) == "2026-12-28"
-    assert tb.cap_session(tb.datetime(2026, 12, 29, 15, 59)) == "2026-12-28"
+    assert tb.cap_session(tb.datetime(2026, 12, 29, 9, 29)) == "2026-12-28"
+    assert tb.cap_session(tb.datetime(2026, 12, 29, 9, 30)) is None and tb.cap_session(tb.datetime(2026, 12, 29, 15, 59)) is None   # mid-session: fits no close
+    assert tb.cap_session(tb.datetime(2026, 12, 26, 13, 0)) == "2026-12-25"   # a Saturday
 
 
 def test_save_caps_keeps_stocks_it_did_not_see(tmp_path):
     p = tmp_path / "caps.json"
     assert tb.save_caps({}, tb.datetime(2026, 12, 1, 22), p) == 0 and not p.exists()
+    assert tb.save_caps({"A": 160}, tb.datetime(2026, 12, 1, 13), p) == 0 and not p.exists()
     tb.save_caps({"A": 100.4, "B": 50}, tb.datetime(2026, 12, 1, 22), p)
     tb.save_caps({"A": 120}, tb.datetime(2026, 12, 8, 22), p)
     assert json.loads(p.read_text())["caps"] == {"A": [120, "2026-12-08"], "B": [50, "2026-12-01"]}

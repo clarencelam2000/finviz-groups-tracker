@@ -795,17 +795,20 @@ def _now_et() -> datetime:
     return datetime.now(zoneinfo.ZoneInfo("America/New_York")).replace(tzinfo=None)
 
 
-def cap_session(now_et: datetime) -> str:
+def cap_session(now_et: datetime) -> str | None:
     """PURE. The day a Finviz cap read now belongs to: today from SETTLED_ET on, else the day before
-    (the reader uses the last close on or before it, so weekends and holidays need no handling)."""
+    (the reader uses the last close on or before it, so weekends and holidays need no handling). None on a weekday from
+    the open to SETTLED_ET: that cap holds part of today's move, which no close matches."""
     d = now_et.date()
+    if d.weekday() < 5 and (9, 30) <= (now_et.hour, now_et.minute) < SETTLED_ET:
+        return None
     return (d if (now_et.hour, now_et.minute) >= SETTLED_ET else d - timedelta(days=1)).isoformat()
 
 
 def save_caps(seen: dict[str, float], now_et: datetime, path: Path | None = None) -> int:
     """Merge the caps seen this run into MARKET_CAPS_JSON; stocks not seen keep their older number and date. Never fatal."""
     path = path or MARKET_CAPS_JSON
-    if not seen:
+    if not seen or cap_session(now_et) is None:
         return 0
     try:
         caps = (json.loads(path.read_text()).get("caps") or {}) if path.exists() else {}
