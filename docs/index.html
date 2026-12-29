@@ -20133,8 +20133,8 @@
     const CC_HISTORY = {"entry":"over prior high in 5, stop prior low","flag":{"n":3052,"r":0.34,"win":0.21,"aw":5.3},"rest":{"n":12769,"r":0.07,"win":0.19,"aw":4.4},"hot":{"n":437,"r":0.65,"win":0.22,"aw":6.5},"hotRest":{"n":2248,"r":0.05,"win":0.19,"aw":4.3},"years":[[2018,-0.24,-0.36],[2019,1.0,0.52],[2020,1.29,0.71],[2021,-0.18,-0.26],[2022,-0.4,-0.47],[2023,1.49,0.6],[2024,0.72,0.22],[2025,0.37,0.27],[2026,-0.19,-0.26]]};
     // CC-WEEK (2026-12-29): stocks back over their 30-week average on two weekly closes (radar `character.w30`, scripts/char_read.py). Same entry,
     // stop and exit as CC_HISTORY. = knowledge/character_change/week_numbers.json (a test checks). steps = [RS from, back over it, any Friday
-    // above it at the same RS]; allBoth = a 50-day that had held it down also broke in the 10 sessions before.
-    const WEEK_HISTORY = {"entry":"over prior high in 5, stop prior low","steps":[[45,{"n":3569,"r":-0.03,"win":0.17,"aw":4.9},{"n":9986,"r":-0.13,"win":0.21,"aw":3.1}],[60,{"n":2546,"r":0.09,"win":0.19,"aw":4.9},{"n":12725,"r":-0.11,"win":0.21,"aw":3.1}],[75,{"n":1498,"r":0.35,"win":0.21,"aw":5.4},{"n":14347,"r":-0.08,"win":0.2,"aw":3.6}],[90,{"n":480,"r":1.06,"win":0.24,"aw":7.7},{"n":8803,"r":0.01,"win":0.19,"aw":4.1}]],"all":{"n":1978,"r":0.52,"win":0.22,"aw":6.0},"allRest":{"n":23150,"r":-0.05,"win":0.19,"aw":3.8},"allBoth":{"n":261,"r":1.4,"win":0.27,"aw":7.9},"years":[[2018,-0.27,-0.23],[2019,1.27,0.1],[2020,1.3,0.44],[2021,-0.17,-0.4],[2022,-0.57,-0.49],[2023,2.33,0.07],[2024,-0.25,0.06],[2025,1.26,0.29],[2026,-0.13,-0.3]],"top":{"n":480,"r":1.06,"win":0.24,"aw":7.7},"topRest":{"n":8803,"r":0.01,"win":0.19,"aw":4.1},"topBoth":{"n":73,"r":1.19,"win":0.23,"aw":8.3}};
+    // above it at the same RS]; allBoth / midBoth / topBoth = RS 75+ / 75–89 / 90+ where a 50-day that had held it down also broke in the 10 sessions before.
+    const WEEK_HISTORY = {"entry":"over prior high in 5, stop prior low","steps":[[45,{"n":3569,"r":-0.03,"win":0.17,"aw":4.9},{"n":9986,"r":-0.13,"win":0.21,"aw":3.1}],[60,{"n":2546,"r":0.09,"win":0.19,"aw":4.9},{"n":12725,"r":-0.11,"win":0.21,"aw":3.1}],[75,{"n":1498,"r":0.35,"win":0.21,"aw":5.4},{"n":14347,"r":-0.08,"win":0.2,"aw":3.6}],[90,{"n":480,"r":1.06,"win":0.24,"aw":7.7},{"n":8803,"r":0.01,"win":0.19,"aw":4.1}]],"all":{"n":1978,"r":0.52,"win":0.22,"aw":6.0},"allRest":{"n":23150,"r":-0.05,"win":0.19,"aw":3.8},"allBoth":{"n":261,"r":1.4,"win":0.27,"aw":7.9},"years":[[2018,-0.27,-0.23],[2019,1.27,0.1],[2020,1.3,0.44],[2021,-0.17,-0.4],[2022,-0.57,-0.49],[2023,2.33,0.07],[2024,-0.25,0.06],[2025,1.26,0.29],[2026,-0.13,-0.3]],"midBoth":{"n":188,"r":1.49,"win":0.29,"aw":7.7},"top":{"n":480,"r":1.06,"win":0.24,"aw":7.7},"topRest":{"n":8803,"r":0.01,"win":0.19,"aw":4.1},"topBoth":{"n":73,"r":1.19,"win":0.23,"aw":8.3},"topYears":[[2018,-0.36,-0.06],[2019,2.27,0.02],[2020,1.8,0.57],[2021,-0.23,-0.49],[2022,-0.42,-0.5],[2023,4.67,0.12],[2024,-0.25,0.09],[2025,1.2,0.56],[2026,-0.41,-0.28]]};
     // Lookup card: only while the stock is on the list.
     function weekCardHtml(ticker) {
       const cc = charRadar(), it = cc && (cc.w30 || {})[_lhKey(ticker)], H = WEEK_HISTORY;
@@ -20142,10 +20142,10 @@
       const n = v => v.toLocaleString('en-US'), top = it.rs >= cc.week.top;
       const row = ([lo, a, b], i) => { const mine = it.rs >= lo && (i === H.steps.length - 1 || it.rs < H.steps[i + 1][0]);
         return `<div class="flex justify-between gap-2 px-1.5 py-1 rounded ${mine ? 'bg-slate-700 text-slate-100' : 'text-slate-300'}"><span>RS ${lo}${i === H.steps.length - 1 ? '+' : `–${H.steps[i + 1][0] - 1}`}${mine ? ' · this stock' : ''}</span><span class="tabular-nums"><b>${_rcR(a.r)}</b> <span class="text-slate-400">(${n(a.n)}) vs ${_rcR(b.r)}</span></span></div>`; };
-      const lost = H.years.filter(y => y[1] < 0).map(y => y[0]);
+      const both = top ? H.topBoth : H.midBoth, lost = (top ? H.topYears : H.years).filter(y => y[1] < 0).map(y => y[0]);
       return `<div class="w30-card mt-2 pt-2 border-t border-slate-700/50 text-[0.7rem]">
           <div class="font-semibold text-slate-200">⟲ Back over its 30-week average</div>
-          <div class="text-slate-300 leading-snug mt-0.5">Two weekly closes above it, settled ${_rlDay(it.d)}, after ${it.under} week${it.under === 1 ? '' : 's'} under. RS ${it.rs} that week.${it.both ? ` A 50-day that had held it down broke just before: <b>${_rcR(H.allBoth.r)}</b> a trade (${n(H.allBoth.n)}).` : ''}</div>
+          <div class="text-slate-300 leading-snug mt-0.5">Two weekly closes above it, settled ${_rlDay(it.d)}, after ${it.under} week${it.under === 1 ? '' : 's'} under. RS ${it.rs} that week.${it.both ? ` A 50-day that had held it down broke just before: <b>${_rcR(both.r)}</b> a trade at this RS (${n(both.n)}).` : ''}</div>
           <div class="text-slate-400 mt-1.5 mb-1">Tested: bought over the prior day's high within ${cc.week.sessions} sessions, stop at that day's low, out on a close under the 50-day. Beside it: the same trade on any Friday above the 30-week</div>
           ${H.steps.map(row).join('')}
           <div class="text-slate-400 mt-1 leading-snug">${Math.round((top ? H.top : H.all).win * 100)}% won at RS ${top ? cc.week.top : cc.week.rs}+, winners averaged +${(top ? H.top : H.all).aw.toFixed(1)}R; lost money in ${lost.join(', ')}.</div>
@@ -20156,14 +20156,9 @@
     // Lookup card: only while the stock is on the list.
     // CC-EARLY-TAPE (2026-12-29): CC_HISTORY's trade by how many stocks were above their 200-day: [from %, held down 3+ times, other breaks].
     // = knowledge/character_change/early_numbers.json (a test checks).
-    const CC_BREADTH = [[0,{"n":429,"r":0.77},{"n":1308,"r":0.38}],[25,{"n":349,"r":0.68},{"n":1334,"r":0.27}],[35,{"n":773,"r":0.28},{"n":3120,"r":0.17}],[50,{"n":1089,"r":0.25},{"n":5177,"r":-0.05}],[65,{"n":403,"r":-0.06},{"n":1691,"r":-0.14}]];
-    // Tonight's share of the radar's stocks above their 200-day, the study's own measure; null when the file has no 200-day averages.
-    function radarAbove200(data) {
-      const f = (data && data.name_fields) || [], i = f.indexOf('c'), j = f.indexOf('s200'), v = i < 0 || j < 0 ? [] : Object.values(data.names || {}).filter(n => n[i] && n[j]);
-      return v.length ? v.filter(n => n[i] > n[j]).length / v.length * 100 : null;
-    }
+    const CC_BREADTH = [[0,{"n":429,"r":0.77},{"n":1308,"r":0.38}],[25,{"n":293,"r":0.65},{"n":1114,"r":0.23}],[35,{"n":800,"r":0.33},{"n":3175,"r":0.19}],[50,{"n":1022,"r":0.12},{"n":4900,"r":-0.05}],[65,{"n":499,"r":0.26},{"n":2133,"r":-0.08}]];
     function charBreadthHtml() {
-      const now = radarAbove200(state.radarData), B = CC_BREADTH, at = now === null ? -1 : B.reduce((k, b, i) => (now >= b[0] ? i : k), 0);
+      const cc = charRadar(), now = cc && typeof cc.above200 === 'number' ? cc.above200 : null, B = CC_BREADTH, at = now === null ? -1 : B.reduce((k, b, i) => (now >= b[0] ? i : k), 0);
       return `<div class="char-breadth mt-1.5"><div class="text-slate-400 mb-0.5">By how many stocks were above their 200-day${now === null ? '' : ` (tonight ${Math.round(now)}%)`}, beside other 50-day breaks</div>${B.map((b, i) => `<div class="flex justify-between gap-2 px-1.5 py-0.5 rounded ${i === at ? 'bg-slate-700 text-slate-100' : 'text-slate-300'}"><span>${i === 0 ? `Under ${B[1][0]}%` : i === B.length - 1 ? `${b[0]}%+` : `${b[0]}–${B[i + 1][0]}%`}${i === at ? ' · tonight' : ''}</span><span class="tabular-nums"><b>${_rcR(b[1].r)}</b> <span class="text-slate-400">(${b[1].n.toLocaleString('en-US')}) vs ${_rcR(b[2].r)}</span></span></div>`).join('')}</div>`;
     }
     function charCardHtml(ticker) {
@@ -20329,7 +20324,7 @@
           res: `${R(C.flag.r)} a trade (${n(C.flag.n)}), other 50-day breaks ${R(C.rest.r)}; at RS 90+ ${R(C.hot.r)} vs ${R(C.hotRest.r)}. ${pct(C.flag.win)} won, winners ${R1(C.flag.aw)}; ahead in ${C.years.filter(y => y[1] > y[2]).length} of ${C.years.length} years.`, mark: t => `held it down ${t}×`, vs: () => [C.flag.r, C.rest.r, 'other 50-day breaks'], won: () => [pct(C.flag.win), C.flag.aw] },
         w30: { h: '⟲ Back over the 30-week average', card: '.w30-card', how: `Two weekly closes back over it at RS 75+. Over the prior day's high within 5 sessions, stop at that day's low, ${s50}.`,
           res: `RS 90+ ${R(W.top.r)} a trade (${n(W.top.n)}), any Friday above it ${R(W.topRest.r)}; RS 75–89 ${R(W.steps[2][1].r)} vs ${R(W.steps[2][2].r)}. ${pct(W.all.win)} won, winners ${R1(W.all.aw)}; ahead in ${W.years.filter(y => y[1] > y[2]).length} of ${W.years.length} years.`,
-          mark: t => `RS ${wTop(t) ? '90+' : '75–89'}${wBoth(t) ? `, and broke a resisting 50-day: ${R(W.allBoth.r)} (${n(W.allBoth.n)})` : ''}`,
+          mark: t => `RS ${wTop(t) ? '90+' : '75–89'}${wBoth(t) ? `, and broke a resisting 50-day: ${R((wTop(t) ? W.topBoth : W.midBoth).r)} (${n((wTop(t) ? W.topBoth : W.midBoth).n)})` : ''}`,
           vs: t => wTop(t) ? [W.top.r, W.topRest.r, 'RS 90+ on any Friday above it'] : [W.steps[2][1].r, W.steps[2][2].r, 'RS 75–89 on any Friday above it'], won: t => (v => [pct(v.win), v.aw])(wTop(t) ? W.top : W.steps[2][1]) },
         rc: { h: '↩ Off the RS Top 30, coming back', card: null, how: "Bought at the close back over the 9 or 21EMA, stop at that day's low, the app's exits.",
           res: `${R(rc.r)} a trade (${n(rc.n)}), the same days' other stocks ${R(rc.base)}; since 2022 ${R(rc.r22)} vs ${R(rc.base22)}. ${rc.win}% won, winners ${R1(rc.avgWin)}.`, mark: t => RECLAIM_MA[t] || '' },

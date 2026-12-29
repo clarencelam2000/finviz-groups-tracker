@@ -39,3 +39,7 @@ also stub `radar_waves.json`. Next: CC-TWO-STEP, then the weekly study with CC-E
 **Back over the 30-week (CC-WEEK, CC-EARLY-TAPE; release 2026.12.29.5):** radar `character.w30` + Live edge `w30`; study `knowledge/weekly-character-study-2026-12.md`. RS 90+ +1.06R vs +0.01R; the 50-day break pays
 more the fewer stocks are above their 200-day. `edge_board_replay.py --only cc,w30 DIR` replaces `--only-cc`. The list fills from the first evening run after the merge; signals start on a week's last session.
 Next: EDGE-STRICT-STOP, then PICKS-FROM-LISTS (numbers to the owner first).
+
+**Ex-leaders restated, Picks buckets measured (EDGE-STRICT-STOP, PICKS-FROM-LISTS; release 2026.12.29.6):** #763 merged and live; its review found the study counted stocks without a 200-day as below it, so the
+market ladder was restated before merge (under 35% +0.72R vs +0.22R). `fl` is now `strict` (+0.25R). Picks: `knowledge/picks-buckets-2026-12.md`. Don't change the selector until the owner says so.
+Next: owner's answer on PICKS-FROM-LISTS, MORNING-TESTED-LIVE, BREADTH200-EDGES. A wait loop with `pgrep -f NAME` matches its own command line: use the background task's own notice instead.

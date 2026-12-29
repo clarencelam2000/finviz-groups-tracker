@@ -143,7 +143,8 @@ def build(bars: Path, out: Path) -> None:
     T["rs"] = tr.rs_rating(C).to_numpy()[i, j]
     spy = C["SPY"].ffill()
     T["spy_dd"] = (spy / spy.rolling(252, min_periods=60).max() - 1).to_numpy()[i] * 100      # SPY under its 52-week closing high, %
-    T["a200"] = (C > C.rolling(200).mean()).where(C.notna()).mean(axis=1).to_numpy()[i] * 100    # share of the universe above its 200-day
+    m = C.rolling(200).mean()
+    T["a200"] = (C > m).where(C.notna() & m.notna()).mean(axis=1).to_numpy()[i] * 100    # of the stocks with a 200-day, the share above it (as char_read.above_200)
     T.to_pickle(out)
     print(f"{len(got)} stocks, {len(T):,} rows, {T['date'].min():%Y-%m-%d} to {T['date'].max():%Y-%m-%d}")
 
@@ -212,8 +213,9 @@ def back(T: pd.DataFrame) -> None:
         k = "top" if lo == cr.WEEK_RS_TOP else "all"
         out[k], out[k + "Rest"] = st(x), st(b)
         out[k + "Both"] = st(x[x["cc"] == True])  # noqa: E712
+        out["years" if k == "all" else "topYears"] = [[int(i), round(ya[i], 2), round(yb[i], 2)] for i in ya.index]
         if k == "all":
-            out["years"] = [[int(i), round(ya[i], 2), round(yb[i], 2)] for i in ya.index]
+            out["midBoth"] = st(x[(x["cc"] == True) & (x["rs"] < cr.WEEK_RS_TOP)])  # noqa: E712
     CARD.write_text(json.dumps(out, separators=(",", ":")) + "\n")
     print(f"wrote {CARD.name}")
 

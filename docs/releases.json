@@ -1,6 +1,21 @@
 {
-  "current": "2026.12.29.5",
+  "current": "2026.12.29.6",
   "releases": [
+    {
+      "version": "2026.12.29.6",
+      "date": "2026-12-29",
+      "title": "Morning: last night's tested entries, read at 10:05",
+      "tag": "feature",
+      "tab": "morning",
+      "go": "#morning/tested",
+      "why": "Of the 118 stocks on the Dec 28 tested lists, only 43 were in Picks. Morning now follows all that have an entry price.",
+      "notes": [
+        "Morning: Tested entries lists every Live edges stock, its entry price, and whether it's been hit, at about 10:05 am and 3:30 pm ET",
+        "Morning: Watchlist comes first, and the tab opens on the view you used last",
+        "Picks, Morning: filter by tonight's tested lists, market cap and VARS days (Filters → 21EMA distance, ranges, lists)",
+        "Today: ex-leader comebacks now read +0.25R a trade, was +0.32R; a day that hits both entry and stop now counts as stopped"
+      ]
+    },
     {
       "version": "2026.12.29.5",
       "date": "2026-12-29",
@@ -39,20 +54,6 @@
         "Watchlist: Focus, Ready and unsorted names stay 20 mornings, Later 42. Names already there keep their count until renewed",
         "Watchlist: ↻ Renew is on each row, and Renew all does the whole list. It used to hide under Details, then ⋯",
         "Lab: findings now sit on sub-tabs, newest first: Tonight, Entries & exits, Leaders, Market & groups and Model book"
-      ]
-    },
-    {
-      "version": "2026.12.29.1",
-      "date": "2026-12-29",
-      "title": "Morning: last night's tested entries, read at 10:05",
-      "tag": "feature",
-      "tab": "morning",
-      "go": "#morning/tested",
-      "why": "Of the 118 stocks on the Dec 28 tested lists, only 43 were in Picks. Morning now follows all that have an entry price.",
-      "notes": [
-        "Morning: Tested entries lists every Live edges stock, its entry price, and whether it's been hit, at about 10:05 am and 3:30 pm ET",
-        "Morning: Watchlist comes first, and the tab opens on the view you used last",
-        "Picks, Morning: filter by tonight's tested lists, market cap and VARS days (Filters → 21EMA distance, ranges, lists)"
       ]
     },
     {
