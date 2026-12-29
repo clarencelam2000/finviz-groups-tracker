@@ -1,20 +1,20 @@
 {
-  "current": "2026.12.28.8",
+  "current": "2026.12.28.9",
   "releases": [
     {
-      "version": "2026.12.28.8",
+      "version": "2026.12.28.9",
       "date": "2026-12-28",
-      "title": "Leaders: tested lists as filters, and VARS days",
+      "title": "Tested lists: Leaders filters, and marks on your stocks",
       "tag": "feature",
       "tab": "themes",
       "go": "#themes/leaders",
       "why": "Compare RS 90+ stocks by how steadily they beat SPY: over 23 years the steadiest fifth beat the least steady by 5.6 points in 6 months.",
       "notes": [
         "Themes: Leaders filters by tonight's tested lists, such as Early leader or Moves with SPY; save a mix and its 🔔 works in the evening",
+        "Morning, Positions: a line on each stock (Watchlist too) names the tested lists it is on; tap it for its Lookup cards",
         "Lookup: how many of the last 126 sessions a stock beat SPY in its own ATRs, and its rank among RS 90+ names",
         "Lookup: its fifth next to what each made: +1.7% vs QQQ over the next 126 sessions with the most days, −3.9% with the fewest",
-        "Themes: Leaders → Stocks sorts by VARS days, and the chart flip follows that order",
-        "Lookup, Themes: amber when RS came from a few big days (59 or fewer); 34% of those fell 30%+ vs 23% of the rest",
+        "Lookup, Themes: Leaders → Stocks and its flip sort by VARS days; amber = RS from 59 or fewer days: 34% of those fell 30%+ vs 23% of the rest",
         "Lab: the study, 2003–26, and where it didn't help. Every night is logged from now on"
       ],
       "shots": [

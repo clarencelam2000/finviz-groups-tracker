@@ -4,7 +4,7 @@ Owner: *"add tracking to audit and see if we are missing other stuff like VARS w
 `docs/index.html`. `tests/test_surface_map.py` fails when the radar's code gains a field or list with no row here. Results behind the lists: `alpha-register.md`.
 
 **What it found:** the Leaders screener read only each stock's own facts: none of the eight nightly lists could be filtered, saved as a scan or alerted on (fixed the same day, SCREEN-TESTED-LISTS). Only the rested leg
-is marked on every screen with the stocks you hold, watch or check in the morning (LIST-MARKS).
+was marked on every screen with the stocks you hold, watch or check in the morning (fixed the same day too, LIST-MARKS).
 
 ## Nightly lists (blocks of `data/themes/radar_recent.json`)
 
@@ -12,17 +12,17 @@ is marked on every screen with the stocks you hold, watch or check in the mornin
 
 | List | Screen | Today | Lookup | Picks row | Morning | Watchlist | Positions | Task |
 |---|---|---|---|---|---|---|---|---|
-| `vars` steady or a few big days | ✅ | ➖ not an entry | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | LIST-MARKS |
-| `leader_health` leader in a 15% pullback | ✅ | ✅ | ✅ | ✅ | ⬜ | ⬜ | ✅ own card | LIST-MARKS |
-| `emergence` early leaders | ✅ | ✅ | ✅ | ✅ | ⬜ | ⬜ | ⬜ | LIST-MARKS |
-| `fallen` ex-leader comebacks | ✅ | ✅ | ✅ | ✅ | ⬜ | ⬜ | ⬜ | LIST-MARKS |
+| `vars` steady or a few big days | ✅ | ➖ not an entry | ✅ | ✅ | ✅ | ✅ | ✅ | |
+| `leader_health` leader in a 15% pullback | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ own card | |
+| `emergence` early leaders | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | |
+| `fallen` ex-leader comebacks | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | |
 | `rested` rested leg | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | |
-| `reclaims` off-list reclaims (its #1 and on-its-own marks come from `stack`) | ✅ | ✅ | ✅ a line on the chart | ➖ Picks names are left off this list | ⬜ | ⬜ | ⬜ | LIST-MARKS |
-| `stack` #1 in industry × RS top 10 × moves with SPY | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⬜ | LIST-MARKS |
+| `reclaims` off-list reclaims (its #1 and on-its-own marks come from `stack`) | ✅ | ✅ | ✅ a line on the chart | ➖ Picks names are left off this list | ✅ | ✅ | ✅ | |
+| `stack` #1 in industry × RS top 10 × moves with SPY | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | |
 | `group_slope` industry 200-day trend rank | ⬜ (industries aren't a stock filter yet) | ➖ a group read | ⬜ | ⬜ | ➖ | ➖ | ➖ | EARLY-GROUP-SORT |
 
-Not in the radar file: sales growers and the new-shares flag (`growth_list.json`, `growth_facts.json`) are on Today, Lookup and Picks but not in the screen (SCREEN-GROWTH), nor on Morning, Watchlist or
-Positions for the new-shares flag (LIST-MARKS).
+Not in the radar file: sales growers and the new-shares flag (`growth_list.json`, `growth_facts.json`) are on Today, Lookup and Picks but not in the screen (SCREEN-GROWTH). The new-shares flag is also
+on Morning, Watchlist and Positions.
 
 ## Each stock's own facts (`name_fields`)
 
