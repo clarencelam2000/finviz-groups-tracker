@@ -102,3 +102,33 @@ def test_change_of_character_filters_leaders_and_has_its_card_in_lookup(static_s
 def test_the_stated_numbers_are_the_studys():
     js = re.search(r"const CC_HISTORY = (.*?);\n", (ROOT / "docs/index.html").read_text())[1]
     assert json.loads(js) == json.loads((ROOT / "knowledge/character_change/card_numbers.json").read_text())
+    for const, name in (("WEEK_HISTORY", "week_numbers"), ("CC_BREADTH", "early_numbers")):
+        js = re.search(rf"const {const} = (.*?);\n", (ROOT / "docs/index.html").read_text())[1]
+        assert json.loads(js) == json.loads((ROOT / f"knowledge/character_change/{name}.json").read_text())
+
+
+def test_back_over_the_30_week_filters_marks_and_has_its_card(static_server):
+    blocks = json.loads(json.dumps(BLOCKS))
+    blocks["character"] |= {"above200": 43.5, "w30": {"BBB": {"d": "2026-12-11", "under": 5, "rs": 85, "days": 0, "c": 50, "both": 1}}, "week": {"ma": 30, "rs": 75, "top": 90, "sessions": 5}}
+    H = json.loads((ROOT / "knowledge/character_change/week_numbers.json").read_text())
+    with sync_playwright() as p:
+        b, page, errors = _page(p, static_server, {**_padded(), **blocks})
+        page.route("**/radar_waves.json", lambda r: r.fulfill(status=404, body=""))
+        page.reload(wait_until="domcontentloaded")
+        page.click('.tab-btn[data-tab="themes"]')
+        page.wait_for_selector(".leader-row")
+        page.click(".leader-mode[data-mode='stocks']")
+        _chip(page, "w30").click()
+        assert _syms(page) == ["BBB"]
+        page.evaluate("__lookupSym('BBB')")
+        page.wait_for_selector(".w30-card")
+        t = " ".join(page.inner_text(".w30-card").split())
+        s = H["steps"][2]
+        assert f"after 5 weeks under. RS 85 that week. A 50-day that had held it down broke just before: +{H['midBoth']['r']:.2f}R a trade at this RS" in t
+        assert f"RS 75–89 · this stock +{s[1]['r']:.2f}R ({s[1]['n']:,}) vs −{-s[2]['r']:.2f}R" in t
+        assert errors == []
+        page.evaluate("__lookupSym('AAA')")
+        page.wait_for_selector(".char-breadth")
+        assert page.locator(".w30-card").count() == 0
+        assert "(tonight 44%)" in page.inner_text(".char-breadth") and "35–50% · tonight" in page.inner_text(".char-breadth")
+        b.close()

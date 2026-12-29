@@ -3379,6 +3379,65 @@
    ]
   },
   {
+   "id": "week30",
+   "topic": "entries",
+   "added": "2026-12-29",
+   "batch": "Leader green flags",
+   "title": "Leaders back over their 30-week average",
+   "callout": "A stock with an RS rating of 90+ that closes **two weeks in a row back over its 30-week average** made **+1.06R** a trade. The same trade in any other week above that line made **+0.01R**.",
+   "kpis": [
+    {
+     "label": "RS 90+, back over it",
+     "value": "+1.06R",
+     "sub": "480 trades, 2018–26"
+    },
+    {
+     "label": "RS 90+, any other week",
+     "value": "+0.01R",
+     "sub": "8,803 trades"
+    },
+    {
+     "label": "RS 75–89",
+     "value": "+0.35R vs −0.08R",
+     "sub": "1,498 and 14,347 trades"
+    },
+    {
+     "label": "Won, and the average winner",
+     "value": "22%, +6.0R",
+     "sub": "RS 75+, ahead in 6 of 9 years"
+    }
+   ],
+   "chart": {
+    "type": "bar",
+    "title": "Back over the 30-week, by RS rating",
+    "labels": [
+     "RS 45–59",
+     "60–74",
+     "75–89",
+     "90+"
+    ],
+    "values": [
+     -0.03,
+     0.09,
+     0.35,
+     1.06
+    ],
+    "unit": "R"
+   },
+   "paras": [
+    "**The idea is yours:** adding the 30-week average to the weekly charts. Testing it turned this up.",
+    "**Why it can work:** a top-rated stock that still spent weeks under its 30-week has had a real correction, and the impatient holders are gone. Two weekly closes back over the line say big buyers returned while it kept beating the market. A leader that never lost the line gives no such reset, and buying one on an ordinary week made nothing extra.",
+    "**How long it had been under mattered:** 4–8 weeks +0.99R, 0–3 weeks +0.30R, 9–20 weeks +0.50R, longer −0.24R.",
+    "**Two signals together:** when a 50-day that had held it down 3+ times also broke in the two weeks before, **+1.40R** (261 trades), otherwise +0.39R. Live edges and Lookup mark those.",
+    "**How it held up:** each step up in RS made more. RS 90+ made +1.33R in 2018–21 and +0.92R in 2022–26, and beat the same month's other leaders by +0.80R.",
+    "**What didn't carry over:** weekly averages that had been resistance. Three failed tries at the 30- or 40-week before the break added nothing; only the 10-week, about the 50-day, leaned that way."
+   ],
+   "notes": [
+    "Entry: over the prior day's high within 5 sessions of the second weekly close, stop at that day's low, out on a close under the 50-day; a day that touched both entry and stop counts as stopped. Lost money in 2018, 2021, 2022, 2024 and 2026.",
+    "Today's stocks only, so every R reads too high; the gap is the finding. Study: knowledge/weekly-character-study-2026-12.md; script scripts/analyze_char_week.py."
+   ]
+  },
+  {
    "id": "character", "topic": "entries",
    "added": "2026-12-29",
    "batch": "Leader green flags",
@@ -3431,7 +3490,7 @@
     "**The idea is yours:** a line price respects for a while breaks, and is then respected from the other side.",
     "**Why it can work:** every failed try at the 50-day leaves people who bought there and want out even. A close above that sticks means someone bought all of it. A stock crossing a 50-day it never fought with has shown nothing like that.",
     "**How it held up:** bought seven different ways and up to 10 sessions late, the 3+ group led every time. It also led without the best and worst 1% of trades (+0.10R against −0.15R). It was ahead in 9 of 9 years, and swapping labels inside each month matched the gap 1% of the time.",
-    "**When it was strongest:** early in a recovery, with SPY still in a drawdown and few stocks above their 200-day. That is a lead from 195 features tried, not a tested rule yet.",
+    "**When it was strongest:** in washed-out markets. With under 25% of stocks above their 200-day it made **+0.77R** (429 trades), then +0.65R, +0.33R and +0.12R, and +0.26R once 65%+ were above. Under 35% in all: +0.72R against +0.22R. 2022 was the exception: lower lows kept coming. Its Lookup card marks tonight's step.",
     "**What didn't work:** the bearish version. After support became resistance, stocks did as well as the same day's others or better."
    ],
    "notes": [

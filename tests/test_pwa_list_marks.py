@@ -24,6 +24,7 @@ _one("leader_health", "items", "AXON", sc=2, won=0.62)
 _one("stack", "names", "NVDA", p="lead10", l="with", corr=0.6)
 WAVES["reclaims"] = {"date": WAVES["dates"][-1], "items": {"NVDA": {"ma": "e9", "ind": "Semiconductors", "rs": 90, "left": 3, "c": 10.0, "dv": 50.0, "n": 1, "both": 0, "stop": 9.5, "sa": 0.5, "on": 0}},
                      "watch": {}, "first": {}, "first_top": [], "rules": WAVES["reclaims"]["rules"]}
+WAVES["character"] = {**WAVES["character"], "w30": {"AXON": {"d": "2026-12-11", "under": 5, "rs": 85, "days": 0, "c": 50, "both": 0}}, "week": {"ma": 30, "rs": 75, "top": 90, "sessions": 5}}
 WAVES["vars"]["items"] = {"NVDA": [58, 166, 1], "ANET": [74, 4, 5]}   # ANET = the picks fixture row
 
 
@@ -54,7 +55,7 @@ def test_marks_on_the_watchlist_and_positions(server):
         wt._open_watchlist(page)
         marks = lambda root, sym: page.eval_on_selector_all(f"{root} .list-marks[data-sym={sym}] [data-list]", "els => els.map(e => e.textContent)")
         page.wait_for_selector("#watchlist-section .list-marks[data-sym=NVDA]")                                     # visible with Details closed
-        assert marks("#watchlist-section", "AXON") == ["⇡ early 5/6", "15% pullback, health +2, 62% won back", "↺ ex-leader crossed the 200-day Dec 18, under it again"]
+        assert marks("#watchlist-section", "AXON") == ["⇡ early 5/6", "15% pullback, health +2, 62% won back", "↺ ex-leader crossed the 200-day Dec 18, under it again", "⟲ back over its 30-week Dec 11"]
         assert marks("#watchlist-section", "NVDA") == ["#1 in industry, RS top 10", "moves with SPY", "↩ back over the 9EMA", "RS from a few big days (58 of 126)"]
         assert marks("#watchlist-section", "AMD") == []                                                              # on no list: no line
         page.click("[data-tab='positions']")

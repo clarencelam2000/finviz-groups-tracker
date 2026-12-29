@@ -13,6 +13,7 @@ was marked on every screen with the stocks you hold, watch or check in the morni
 | List | Screen | Today | Lookup | Picks row | Morning | Watchlist | Positions | Task |
 |---|---|---|---|---|---|---|---|---|
 | `character` broke a resisting 50-day | ✅ | ✅ Live edges | ✅ | ✅ | ✅ | ✅ | ✅ | |
+| `character` `w30`: back over the 30-week | ✅ | ✅ Live edges | ✅ | ✅ | ✅ | ✅ | ✅ | |
 | `character` now support / now resistance | ✅ (50-day: step 2 of the two-step row, with its result) | ➖ no result at RS 60+ | ✅ chart | ✅ | ✅ | ✅ | ✅ | CC-VIEWS |
 | `vars` steady or a few big days | ✅ | ➖ not an entry | ✅ | ✅ | ✅ | ✅ | ✅ | |
 | `leader_health` leader in a 15% pullback | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ own card | |

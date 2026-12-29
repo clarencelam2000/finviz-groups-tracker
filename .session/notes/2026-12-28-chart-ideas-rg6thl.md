@@ -34,5 +34,8 @@ Every new lab.json section needs a `topic`. `test_pwa_leaders_tested.py` read th
 also stub `radar_waves.json`. Next: CC-TWO-STEP, then the weekly study with CC-EARLY-TAPE, EDGE-STRICT-STOP, PICKS-FROM-LISTS numbers.
 
 **Two steps and weekly character change (CC-TWO-STEP, CC-WEEK; release 2026.12.29.4):** `screenTestedPass` is the one place tested lists combine (row `b` = either, all else must hold); the same code runs in
-`scan_alerts.js`. Weekly reads leave out the week still trading. First weekly results (10 years, not written up yet): prior resistance adds nothing on the 30 / 40-week or 21-week EMA; the
-10-week leans the daily way (RS 90+ +1.05R on 77 trades vs +0.21R). Lead: RS 90+ stocks crossing back over the 30-week, whatever came before.
+`scan_alerts.js`. Weekly reads leave out the week still trading.
+
+**Back over the 30-week (CC-WEEK, CC-EARLY-TAPE; release 2026.12.29.5):** radar `character.w30` + Live edge `w30`; study `knowledge/weekly-character-study-2026-12.md`. RS 90+ +1.06R vs +0.01R; the 50-day break pays
+more the fewer stocks are above their 200-day. `edge_board_replay.py --only cc,w30 DIR` replaces `--only-cc`. The list fills from the first evening run after the merge; signals start on a week's last session.
+Next: EDGE-STRICT-STOP, then PICKS-FROM-LISTS (numbers to the owner first).
