@@ -1,0 +1,121 @@
+# TimesFM retest on dated history, 2003–2026 (TFM-DATED, 2026-12-29)
+
+**Lede.** On the dated $1B+ panel (4,020 US companies, members by market cap on each date, 2003–2026), with exits that can't
+fire on day 1 and fifths ranked within each month, most of PR 738's TimesFM reads come down to recent price moves. Two keep
+their own information: **fan skew at entry** and **the day-3 read on trades already working**. The biggest wins of the run are
+plain and need no GPU: a **+5R hold-or-protect check** (24 of 24 years) and a **weekly plain pick score** (+1.71R vs +0.59R on 15%
+prior-day-high leader breaks, fit 2003–15, scored 2016–26). Pitch doc: https://claude.ai/artifact/GAkYgCaYut8ybraU4PUX1Q
+(owner's Claude Doc; the doc carries the plain-English pitch, this file the method).
+
+Owner's asks (his words, 2026-12-28): *"Run it plus anything else for TFM that would be cheap to batch in"*; *"Come up with more
+definitions, things to test, control for, metrics, features, etc."*; cap and dollar-volume floors because *"bigger cap companies
+will reduce this survivorship bias thing a lot more"*; *"We also need more slices than just 2003-2026 … recent years are maybe more
+relevant"*; he is wary of reading survivorship-adjusted results *"too pessimistically"*. Everything below that isn't quoted is ours.
+
+## Data and universe
+
+- Panel: `early-leaders/code/build_wide_panel.py` (defeatbeta Yahoo daily bars, split-adjusted; dividends via `wide_TR`; dated shares).
+  Shared copy `/mnt/project-files/early-leaders/panel/wide_*.npz` (`SOURCES_SHA256` beside it).
+- Member on a date (ours): market cap ≥ $1B that day (no share count: 50-day dollar volume ≥ $20M stands in), 50-day dollar volume
+  ≥ $20M, price printed ≥ $5. Cap, dollar volume and price at entry are saved; the slices re-cut at $5B / $10B / $25B, $50M / $100M, $10+.
+- Survivorship: the panel lists names as they stood (fixes PR 738's "today's 2,192 names" pick), but has no prices for companies
+  delisted before about mid-2024. SEC check (`early-leaders/code/delisting.py`, `out/sec_missing.csv`): of 1,335 missing $1B+ companies
+  2009–25, 1,059 were bought out and 118 failed; in no year did more than 0.7% of $1B+ names fail within two years. At $5B+ failures
+  are 17 of ~350. So the panel errs toward missing buyouts, not bankruptcies.
+- VIX: Yahoo `^VIX` close via yfinance on the Colab VM, `knowledge/timesfm_dated/vix_close_2001_2026.csv`.
+
+## Entries, stops, exits (ours unless marked)
+
+Definitions in the header of `scripts/timesfm_dated/build_events.py`. 194,453 entries 2003–2026:
+
+| Setup | n | R (chandelier) | capped 10R | 5R+ | win |
+|---|---|---|---|---|---|
+| Leader break 15%, U&R | 15,535 | +0.12 | −0.19 | 6.3% | 18% |
+| Leader break 15%, prior-day high | 15,727 | +0.55 | −0.12 | 7.8% | 17% |
+| Leader break 10%, prior-day high | 19,069 | +0.55 | −0.10 | 8.0% | 18% |
+| All leader breaks (10/15/20%, U&R and PDH) | 94,152 | +0.33 | −0.15 | 7.1% | 18% |
+| Breakout to 52-week closing high | 20,164 | −0.01 | −0.17 | 5.3% | 21% |
+| 21EMA U&R | 31,905 | +0.14 | −0.22 | 6.5% | 17% |
+| 21EMA tag | 26,913 | +0.06 | −0.38 | 6.2% | 15% |
+| Early leaders (3+ points, weekly, PDH) | 21,318 | +0.39 | −0.24 | 7.1% | 16% |
+
+- Stops (his): 0.1 ATR under the entry-day low (main); prior-day low − 0.1 ATR (`r_b_*`).
+- R = (exit − entry − 0.04 ATR) / (entry − stop); gap through the stop fills at the open.
+- Exits (120-session cap, stop always live): 3-ATR chandelier on closes (main), close under SMA50 / EMA21 armed only after a close above
+  it, 20/60/120 sessions, and PR 738's day-1 SMA50 (`old50`) for comparison only. Every exit is in `baselines.csv`.
+
+## The two bookkeeping flaws in PR 738 (checked on its frozen round-4 table)
+
+1. 50SMA exit fires on day 1 for most leader pullbacks (leader15 U&R median hold 1 day, 81% out in 2 days). 68% of +5R touches came
+   after that exit; "remaining R" was booked as exit minus touch. Held trades only (n=288): width fifths +0.68/+0.20/−0.49/+1.52/+2.31R
+   vs the reported −3.76/−3.54/−3.36/−1.89/+0.22R.
+2. The scared q10 fifth is 72% above its 50SMA at entry (others 15–32%) with ATR 10% vs 5%; under a 120-day hold the dose is
+   +0.75/+0.76/+0.76/+0.37/+0.14R.
+
+## TimesFM run
+
+`make_jobs.py` → 996,976 jobs; `run_vm.py` on one Colab T4 (TimesFM 3.0, `google/timesfm-3.0-pytorch`, batch 64; `timesfm[torch]`
+from pip, versions in the VM log). Series: log RS vs SPY (contexts 128/256/512, horizon 20, 60 for 512), log ATR% (128), log volume ÷
+50-day (128), (close − SMA50)/ATR (128). Re-forecasts at day 2, day 3 and at the first +2R / +5R touch. Reads relative to the last
+context value: median at 5/10/20 (60), q10, q90, width = q90 − q10, skew = (q90 − q50) − (q50 − q10), first-5-step min/max.
+TimesFM 2.5 (`google/timesfm-2.5-200m-pytorch`, Apache-2.0) scored 8,192 entries only: our batching ran at 9 forecasts a second.
+Run log `knowledge/timesfm_dated/run_progress.txt`; 3.0 reads about 98 minutes; balance 596.11 → 593.61 compute units.
+Checksums: `events.parquet` 8307c2cd…288d, `jobs.parquet` 9f3b49d3…65e1, `vm_data.npz` d1496cf6…0a85.
+
+## Findings (fifths within month; chandelier; "capped" = each trade at most +10R)
+
+| Read | Dated result | After plain columns | Call |
+|---|---|---|---|
+| Fan skew at entry, upside | all leader breaks +0.47R vs +0.15R; early leaders +1.03R vs +0.16R (120-day +1.25 vs +0.47); 18/24 years; $25B+ early 1.10 vs 0.06; 512-day context agrees | plain columns explain 5–7% (R²); PDH 15% residual +0.24R capped | new TimesFM read |
+| Day-3 median, scared | alone +1.97R vs +1.37R (2016–26) | inside the best day-3 progress quarter +2.93R vs +2.27R capped, 2003–15 and 2016–26 | add-on for working trades |
+| Entry median, scared | +0.53R vs +0.23R; capped −0.09 vs −0.17; 12/24 years | −0.06 | tail only |
+| Entry q10, scared | +0.40R vs +0.28R; capped flat | none | gone |
+| Entry width | doubled 18% vs 5%, fell 30%+ 53% vs 26% | ATR% the same (19% vs 4%, 56% vs 26%) | volatility |
+| +5R held, scared median | capped −0.30R vs −1.23R | −0.63 vs −1.00 after touch-day price columns | small |
+| +5R held, skew | capped −0.09R vs −1.15R | −0.65 vs −0.80 | mostly price |
+| ATR% forecast, breakouts, 21EMA reads | flat | — | no use |
+| Walk-forward 5R+ model (fit 2003–15, test 2016–26) | AUC 0.57 plain, 0.57 plain + TimesFM, 0.51 TimesFM only (all leader breaks) | — | no add-on |
+| TimesFM 2.5 vs 3.0 (n=8,192) | rank correlation width 0.89, q10 0.57, skew 0.44, median 0.34 | — | width/q10 close, skew not |
+
+Plain reads found while competing:
+
+| Plain read | Result | Steady? |
+|---|---|---|
+| Plain pick score (`analyze.py` § 6), top 5 a week | PDH 15% +1.71R vs +0.59R, 5R+ 11.4% vs 8.0%; early leaders +0.97R vs +0.43R (2016–26, out of sample) | by design; leans on stop width in ATR, depth, ext21, last 5 sessions, volume (`wf_importance.csv`) |
+| Depth won back at entry, top 5 a week | PDH 15% +1.64R vs +0.59R | 23/24 years |
+| +5R still held: last 5 sessions | down (6%): −0.6R vs +0.9R remaining, capped −3.1 vs −0.7; fifths −0.12 → +2.25R | 24/24 years, both eras, $10B+ |
+| VIX at entry, top vs bottom fifth | all leader breaks capped +0.17R vs −0.51R | every setup |
+
+PR 738's names vs the rest on dated 2018–26: the scared q10 read sorts in neither (capped −0.16 vs −0.20 within the list), so the gap
+between PR 738 and this run is the exits and the within-month ranking, not the names.
+
+## Where each finding goes
+
+| Finding | Result vs its baseline | Floors and checks | Where it goes | Told the owner |
+|---|---|---|---|---|
+| +5R held, down over the last 5 sessions | capped −3.1R vs −0.7R remaining | 24 of 24 years, both eras, $10B+ | Sprint TFM-DATED-POS5R (Positions card line) | Report and Doc 2026-12-29 |
+| Plain pick score, top 5 a week | +1.71R vs +0.59R (PDH 15%), +0.97R vs +0.43R (early) | fit 2003–15, scored 2016–26 | Sprint TFM-DATED-PICKSCORE (Today / Picks rank) | Report and Doc 2026-12-29 |
+| TimesFM fan skew at entry | +0.47R vs +0.15R; early +1.03R vs +0.16R | 18 of 24 years, $25B+, 512-day context agrees | Sprint TFM-SKEW-LAB (Lab log, research licence) | Report and Doc 2026-12-29 |
+| TimesFM day-3 read in working trades | capped +2.93R vs +2.27R | both eras | Sprint TFM-SKEW-LAB | Report and Doc 2026-12-29 |
+| Scared at entry, width, ATR% forecast | tail only, volatility, flat | walk-forward AUC 0.57 with or without TimesFM | Verdict: no app place; PR 738's headlines superseded | Report and Doc 2026-12-29 |
+
+## Weak spots
+
+Missing pre-2024 delistings; thinner 2003–12 coverage; PDH fills at max(open, prior high) with the whole day's low as stop; chandelier
+and armed exits are ours; tight stops give a few +100R trades (capped means and medians beside every mean); TimesFM 2.5 on 8,192
+entries only; TimesFM 3.0 weights are research-only; skew is weakest in 2008–09 and, for all leader breaks, 2023–26.
+
+## Replicate
+
+```
+cd scripts/timesfm_dated; export OUT=/tmp/tfmdated/out PANEL=/mnt/project-files/early-leaders/panel
+python3 -I build_events.py && python3 -I make_jobs.py
+colab new --gpu T4 -s tfmd; colab upload -s tfmd $OUT/vm_data.npz /content/vm_data.npz; colab upload -s tfmd run_vm.py /content/run_vm.py
+colab exec -s tfmd -f launch_vm.py --timeout 60          # runs in the background on the VM; poll with poll_vm.py
+TFMD=/tmp/tfmdated ./sync.sh                              # repeat until all chunks are down; then colab stop -s tfmd
+RAWDIR=/tmp/tfmdated/vm_out python3 -I assemble.py
+VIX=../../knowledge/timesfm_dated/vix_close_2001_2026.csv python3 -I analyze.py && python3 -I extra_checks.py
+```
+
+`analyze.py` § 8 reads PR 738's round-4 table (`/tmp/tfm4chk/swf.csv.gz`, rebuilt from the frozen round-4 parts) only for the
+survivor-name split. Outputs: `knowledge/timesfm_dated/*.csv` (doses and slices gzipped).
