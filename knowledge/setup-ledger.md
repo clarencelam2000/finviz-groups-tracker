@@ -322,6 +322,11 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 285 | RS Top 30, same | next session's prior-day-high break | none | prior-day-low stop | close < 50SMA | any | 92,078 | +0.04 | 20 | 4.19 | −0.98 | 2.2% | +0.08 / −0.02 | [va] |
 | 286 | VARS % 126 Top 30, same | same | none | same | close < 50SMA | any | 93,892 | +0.08 | 19 | 4.50 | −0.99 | 2.5% | +0.09 / +0.06 | [va] |
 | 287 | RS 90+ with 47% or fewer VARS days, same | same | none | same | close < 50SMA | any | 54,323 | −0.22 (other RS 90+ +0.02) | 18 | 3.58 | −1.08 | 1.7% | −0.00 / −0.32 | [va] |
+| 288 | stocks RS 60+, $5+, $20M+ a day, that closed 2 days over a 50-day that had held them down 3+ times (others: 0-2 times) | over the prior day's high within 5 sessions, stop that day's low | none | none | close < 50SMA | any | 3,052 | +0.46 (others +0.20) | 23 | 5.4 | −1.0 | 3.6% | +0.59 / +0.39 | [cc] |
+| 289 | same, RS 90+ | same | none | none | same | any | 437 | +0.74 (others +0.22) | 23 | 6.5 | −1.0 | 5.0% | +0.94 / +0.64 | [cc] |
+| 290 | same as 288 | same | none | none | engine (live) | any | 3,052 | +0.31 (others +0.05) | 19 | 5.5 | −0.9 | 3.1% | +0.37 / +0.28 | [cc] |
+| 291 | same as 288 | close of the break, stop = low since the first close above | none | none | close < 50SMA | any | 3,159 | +0.40 (others +0.15) | 24 | 4.6 | −0.9 | 2.7% | +0.46 / +0.36 | [cc] |
+| 292 | same as 288 | dip under the prior day's low and back within 5 sessions, stop under the entry day's low | none | none | close < 50SMA | any | 2,914 | +1.19 (others +0.73) | 16 | 13.1 | −1.1 | 5.8% | +1.19 / +1.18 | [cc] |
 
 Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-sources/tune.py`,
 `tune_results.csv`). [b] same doc § Round 2 (`knowledge/picks-sources/exits.py` + `cuts*.py`,
@@ -336,6 +341,8 @@ Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-s
 [le] `knowledge/leader-edges-2026-12.md` (rows 263–268; `scripts/leader_greens/edges/`, tables `knowledge/leader_greens/edges/`). Honest entries only; 0.02 ATR slippage a side; stop 0.1 ATR under the entry day's low unless named.
 [eh] `knowledge/early-leaders-hold-2026-12.md` (rows 281–282; `scripts/early_leaders_hold/entries_wide.py`). Account results of the basket are in the doc, not here.
 [va] `knowledge/vars-rs-2026-12.md` (rows 283–287; `scripts/vars_rs/ledger_rows.py`). Halves are 2003–17 / 2018–26. A day that touches the entry and the stop counts as stopped; every night's trigger is a trade; max hold 250 sessions.
+
+[cc] `knowledge/character-change-study-2026-12.md` (rows 288–292; `scripts/analyze_char_change.py entries`, `broke`). Halves are 2018–21 / 2022–26. Row 292's stop is known only at the entry day's close.
 [fe] `knowledge/leader-fundamentals-2026-12.md` (rows 276–280; `scripts/leader_greens/fundamentals/`, tables `knowledge/leader_greens/fundamentals/`). 276–279 `dated.py`, 280 `early_list.py`. Sales known 105 days after the calendar quarter; 0.02 ATR slippage a side. Rows 269–275 are in open PRs.
 
 ## Definitions

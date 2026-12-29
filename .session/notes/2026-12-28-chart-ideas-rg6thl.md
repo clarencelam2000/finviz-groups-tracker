@@ -22,3 +22,8 @@ Status: CHART-ATR-READ, CHART-OR-ATR and MEASURE-AVWAP built (release 2026.12.28
   (tested on made-up quotes; the first real read is the next session's). Next: the CC-* follow-ups.
 - My CSS line in #752 split the 24 px hit-box rule, so four small buttons shrank to 16-17 px live until #753. `pwa_smoke.js` listed them only as
   warnings (23 vs 3) under "all clear": compare the warning count, not just the last line. Test added.
+
+**Character change on lists (CC-SCREEN, CC-STUDY; release 2026.12.29.2, radar schema 13):** nightly read in `scripts/char_read.py`, Live edge `cc`, switches on
+Leaders and Picks, Lookup card, list line. Study `knowledge/character-change-study-2026-12.md`: a 50-day that held a stock down 3+ times, then broken, +0.46R vs
++0.20R; the bearish change is no warning. `edge_board_replay.py --only-cc DIR` adds this edge without the leader-greens folder (not mounted in this session, so
+the other edges' replay was left alone). First names from the Dec 28 close: SNOW, DXCM waiting, OPLN entered. Next: CC-EARLY-TAPE, CC-VIEWS, MORNING-TESTED-LIVE.

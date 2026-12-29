@@ -201,10 +201,10 @@ def test_every_edge_block_becomes_a_signal():
               rested={"date": d, "items": {"TRG": {"st": "triggered", "quiet": True}, "FRM": {"st": "forming"}}},
               fallen={"date": d, "items": {"BCK": {"ma200": "2026-12-22"}, "R80": {"ma200": None}}},
               group_slope={"date": d, "takeoff": [{"g": "Ind", "d": "2026-12-22", "top": [["TOP", 90, 91]]}]},
-              reclaims={"date": d, "items": {"OFF": {"ma": "e9"}}})
+              reclaims={"date": d, "items": {"OFF": {"ma": "e9"}}}, character={"date": d, "broke": {"BRK": {"d": "2026-12-22", "held": 4, "days": 2}}, "turn": {}})
     since = eb.log_since(r, "2026-12-23")
     got = {(e, t) for e, t, day, _ in eb.candidates(r)}
-    assert got == {("em", "EM5"), ("st_u", "BOX"), ("st_b", "BOX"), ("lhg", "GRN"), ("lhg", "OLD"), ("lh3", "OLD"), ("rl", "TRG"), ("fl", "BCK"), ("gs", "TOP"), ("rc", "OFF")}
+    assert got == {("em", "EM5"), ("st_u", "BOX"), ("st_b", "BOX"), ("lhg", "GRN"), ("lhg", "OLD"), ("lh3", "OLD"), ("rl", "TRG"), ("fl", "BCK"), ("gs", "TOP"), ("rc", "OFF"), ("cc", "BRK")}
     assert {e for e, _ in got} == set(eb.EDGES) and since == eb.LIVE_FROM
     stale = {**r, "stack": {**r["stack"], "date": "2026-12-23"}}
     assert not any(e.startswith("st") for e, *_ in eb.candidates(stale)), "a block from an earlier night is left out"

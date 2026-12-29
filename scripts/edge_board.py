@@ -79,6 +79,7 @@ EDGES = {
     "rl": dict(name="Rested leg", entry="close", look=0, stop="day", exit="s50", study="stockbee-momentum-rank-2026-12.md"),
     "gs": dict(name="Industry take-off, top 3", entry="over", look=20, stop="day01", exit="s50", study="leader-edges-2026-12.md"),
     "fl": dict(name="Ex-leader back over the 200-day", entry="over", look=20, stop="prior", exit="s50", study="leader-edges-2026-12.md"),
+    "cc": dict(name="Broke a 50-day that was resistance", entry="over", look=5, stop="prior", exit="s50", study="character-change-study-2026-12.md"),
     "rc": dict(name="Off the Top 30, coming back", entry="close", look=0, stop="day", exit="app", study="reclaim-study-2026-12.md"),
 }
 SIGNAL_COLS = ["date", "edge", "ticker", "tag", "close", "level", "logged_at"]
@@ -214,6 +215,7 @@ def candidates(radar: dict) -> list[tuple]:
             out.append(("lh3", t, last, "3"))
     out += [("rl", t, last, "quiet" if v.get("quiet") else "heavy") for t, v in (block("rested").get("items") or {}).items() if v.get("st") == "triggered"]
     out += [("fl", t, v["ma200"], "ma200") for t, v in (block("fallen").get("items") or {}).items() if v.get("ma200")]
+    out += [("cc", t, v["d"], str(v["held"])) for t, v in (block("character").get("broke") or {}).items()]
     out += [("gs", x[0], g["d"], g["g"]) for g in (block("group_slope").get("takeoff") or []) for x in g.get("top") or []]
     out += [("rc", t, last, v.get("ma") or "") for t, v in (block("reclaims").get("items") or {}).items()]
     return out

@@ -1898,7 +1898,7 @@
           detail: ["On any chart: tap a day, tap Measure, then ⚓ VWAP. The line stays on that stock, on every range, until you tap its ✕. Up to 3 per stock.", "While you Measure, dashed lines start at the stretch's high and low days; + keeps one.", "Worked out from daily bars: each day counts at (high + low + close) ÷ 3, weighted by its volume. A platform that uses minute bars can differ a little, most on the anchor day."] },
         { id: 'character_change', label: 'Character change (◆)', tabs: ['lookup', 'picks'],
           oneLiner: "An average that price respected from one side breaks, then holds from the other: resistance becomes support (▲) or support becomes resistance (▼).",
-          detail: ["Respected = 3+ visits held. A visit = within 0.25 ATR of the average; held = then a close 0.5 ATR away on the same side.", "Broke = 2 closes in a row past it. Now support or resistance = the first visit that holds from the new side. Failed = back across within 20 sessions of the break; two in a row end the old respect.", "Shown for the 9EMA, 21EMA and 50MA on daily charts. What happened, not a tested signal."] },
+          detail: ["Respected = 3+ visits held. A visit = within 0.25 ATR of the average; held = then a close 0.5 ATR away on the same side.", "Broke = 2 closes in a row past it. Now support or resistance = the first visit that holds from the new side. Failed = back across within 20 sessions.", "◈ = broke a 50-day that had held it down 3+ times, RS 60+, last 5 sessions. Tested: results in Lookup."] },
         { id: 'avwap_find', label: 'Find VWAPs (⚓)', tabs: ['lookup', 'picks'],
           oneLiner: "Anchored VWAPs from the stock's main base high, that base's low, and the swing days whose line price turned at most often. Tap one to see each visit; + keeps it.",
           detail: ["Base high = the highest high of the last 504 sessions with no close over it for 40+ sessions, else the last one closed over. Base low = the low after it.", "Visit = within 0.25 ATR of the line. Held = then closed 1 ATR away on the same side. Broke = 3 closes in a row past it, or one 1 ATR past.", "Counts are the past only, picked from many lines; not tested as a sign of what the next visit does."] },
@@ -3819,7 +3819,7 @@
       return `<div class="today-breadth rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 mb-3">
         <div class="flex items-center justify-between"><span class="text-xs font-semibold text-slate-200">Market breadth</span><button class="tap text-[0.65rem] text-sky-400" onclick="__openHub('guide','market_breadth')">ⓘ Guide</button></div>
         ${blocks}
-        ${chart ? `<div class="mt-2"><div class="flex items-center justify-between gap-2 text-[0.65rem] text-slate-500 mb-1"><span>% above the ${BREADTH_SERIES_LABEL[sel]} average</span><span class="flex gap-1">${pills}</span></div>${chart}
+        ${chart ? `<div class="mt-2"><div class="flex flex-wrap items-center justify-between gap-2 text-[0.65rem] text-slate-500 mb-1"><span>% above the ${BREADTH_SERIES_LABEL[sel]} average</span><span class="flex gap-1">${pills}</span></div>${chart}
           <div class="flex gap-3 text-[0.65rem] text-slate-400 mt-0.5">${legend}<span class="text-slate-500">dashed: ${[c.washout_level, c.overheat_level].filter(v => v != null).join(' and ')}</span></div></div>` : ''}
         <div class="text-[0.65rem] text-slate-500 mt-1">as of ${breadthMD(doc.date)} close · today's members, Yahoo daily bars · definitions in the Guide</div>
         ${stale ? `<div class="breadth-stale text-[0.65rem] text-amber-300">${escapeHtml(stale)}</div>` : ''}
@@ -10935,7 +10935,7 @@
         ${row('52-week high', s.offHigh === null ? '—' : `$${s.high52.toFixed(2)} <span class="${s.offHigh >= 0 ? 'text-emerald-400' : 'text-slate-300'}">${s.offHigh >= 0 ? 'at the high' : `${Math.abs(s.offHigh).toFixed(Math.abs(s.offHigh) < 0.1 ? 2 : 1)}% below`}</span>`)}
         ${s.relVol === null ? '' : row('Volume', `${s.relVol.toFixed(1)}× its 50-day average`)}
         ${rmvpSetupRowsHtml(entry.bars, row)}
-        ${chartId === 'pc-setup' ? restedCardHtml(symbol) + (stackCardHtml(symbol) ? `<div class="text-[0.7rem]">${stackCardHtml(symbol)}</div>` : '') + varsCardHtml(symbol) + leaderHealthCardHtml(symbol) + growthCardHtml(symbol) + newSharesCardHtml(symbol) + emergenceCardHtml(symbol) + fallenCardHtml(symbol) : ''}
+        ${chartId === 'pc-setup' ? restedCardHtml(symbol) + (stackCardHtml(symbol) ? `<div class="text-[0.7rem]">${stackCardHtml(symbol)}</div>` : '') + charCardHtml(symbol) + varsCardHtml(symbol) + leaderHealthCardHtml(symbol) + growthCardHtml(symbol) + newSharesCardHtml(symbol) + emergenceCardHtml(symbol) + fallenCardHtml(symbol) : ''}
         ${rets ? `<div class="text-[0.7rem] text-slate-300 pt-0.5">${rets}</div>` : ''}
         <div class="text-[0.6rem] text-slate-600">Numbers from Yahoo daily bars, so they can differ slightly from Finviz.</div>`);
     }
@@ -16723,7 +16723,7 @@
     const SCREEN_LISTS = { L: 'Leading', M: 'Mediocre', G: 'Lagging' };
     // SCREEN-TESTED-LISTS (SURFACE-AUDIT, 2026-12-28): the night's tested lists as switches in Leaders, so a scan and its evening
     // alert can use them. src = the radar block; pick(block) = the tickers on it, by the same rule as that list's own card.
-    // g = the row it sits in: 'e' lists with a tested entry, 't' reads of the Top 30 by RS, 'v' VARS days.
+    // g = the row it sits in: 'e' lists with a tested entry, 'c' changes of character (CC-SCREEN), 't' reads of the Top 30 by RS, 'v' VARS days.
     const SCREEN_TESTED = {
       early: { g: 'e', label: '⇡ Early leader', src: 'emergence', pick: b => Object.keys(b.items || {}).filter(s => b.items[s].p >= 5) },
       won: { g: 'e', label: 'Won back half', src: 'leader_health', pick: b => Object.keys(b.items || {}).filter(s => leaderHealthComeback(b.items[s])) },
@@ -16732,13 +16732,16 @@
       armed: { g: 'e', label: '↺ Nearest under 200-day', src: 'fallen', pick: b => Object.keys(b.armed || {}) },
       rested: { g: 'e', label: 'Rested leg', src: 'rested', pick: b => Object.keys(b.items || {}).filter(s => b.items[s].st !== 'running') },
       reclaim: { g: 'e', label: '↩ Off-list reclaim', src: 'reclaims', pick: b => Object.keys(b.items || {}) },
+      broke50: { g: 'e', label: '◈ Broke a resisting 50-day', src: 'character', pick: b => Object.keys(b.broke || {}) },
+      ...Object.fromEntries([['s50', '50-day'], ['e21', '21EMA']].flatMap(([ma, name]) => [['up', 'support'], ['down', 'resistance']].map(([d, role]) =>
+        [`cc_${ma}_${d}`, { g: 'c', label: `${name} now ${role}`, src: 'character', pick: b => Object.keys((((b.turn || {})[ma]) || {})[d] || {}) }]))),
       ind1: { g: 't', label: '#1 in industry', src: 'stack', pick: b => Object.keys(b.names || {}).filter(s => (b.names[s].p || '').startsWith('lead')) },
       withspy: { g: 't', label: 'Moves with SPY', src: 'stack', pick: b => Object.keys(b.names || {}).filter(s => b.names[s].l === 'with') },
       ownmv: { g: 't', label: 'Moves on its own', src: 'stack', pick: b => Object.keys(b.names || {}).filter(s => b.names[s].l === 'own') },
       steady: { g: 'v', label: 'Steadiest fifth', src: 'vars', pick: b => Object.keys(b.items || {}).filter(s => b.items[s][2] === 5) },
       few: { g: 'v', label: 'A few big days', src: 'vars', pick: b => Object.keys(b.items || {}).filter(s => b.items[s][0] <= b.few) },
     };
-    const SCREEN_TESTED_ROWS = { e: 'Tested lists', t: 'Top 30 by RS', v: 'VARS days' };
+    const SCREEN_TESTED_ROWS = { e: 'Tested lists', c: 'Changed in 10 sessions', t: 'Top 30 by RS', v: 'VARS days' };
     const SCREEN_FLAGS = { stk: '10 > 21 > 50 > 200', ins: 'Inside day', nr7: 'NR7' };
     // Saved scans (SCREEN-SCANS): named Leaders screens kept on this device. Each remembers the
     // names it matched on the last radar date you looked, so its chip can say "N new".
@@ -19768,8 +19771,8 @@
       const armed = Object.entries(b.armed || {}).sort((x, y) => (x[1].gap - y[1].gap) || (x[0] < y[0] ? -1 : 1));
       const n200 = fired.filter(([, it]) => it.ma200).length;
       const fnext = it => { const pe = it.pe; return Array.isArray(pe) && !pe[0] && pe[1] != null ? ` · over ${_rlPx(pe[1])}` : ''; };
-      const fchip = ([t, it]) => `<button class="today-fl-name tap inline-flex items-center gap-1 text-[0.65rem] px-2 py-1 rounded-full border border-slate-600 bg-slate-800 text-slate-300" data-sym="${escapeHtml(t)}"><b>${escapeHtml(t)}</b> <span class="opacity-80">${it.ma200 ? `200-day ${_rlDay(it.ma200)}${fnext(it)}` : 'ex-leader'} · −${it.dep}%${it.ma200 && typeof it.rsl === 'number' ? ` · RS line ${_flPct(it.rsl)} back` : ''}</span></button>`;
-      const achip = ([t, it]) => `<button class="today-fl-name tap inline-flex items-center gap-1 text-[0.65rem] px-2 py-1 rounded-full border border-slate-700 bg-slate-800 text-slate-400" data-sym="${escapeHtml(t)}"><b class="text-slate-300">${escapeHtml(t)}</b> 200-day ${_rlPx(it.s200)}, ${it.gap}% above</button>`;
+      const fchip = ([t, it]) => `<button class="today-fl-name tap inline-flex flex-wrap items-center gap-x-1 max-w-full text-left text-[0.65rem] px-2 py-1 rounded-full border border-slate-600 bg-slate-800 text-slate-300" data-sym="${escapeHtml(t)}"><b>${escapeHtml(t)}</b> <span class="opacity-80">${it.ma200 ? `200-day ${_rlDay(it.ma200)}${fnext(it)}` : 'ex-leader'} · −${it.dep}%${it.ma200 && typeof it.rsl === 'number' ? ` · RS line ${_flPct(it.rsl)} back` : ''}</span></button>`;
+      const achip = ([t, it]) => `<button class="today-fl-name tap inline-flex flex-wrap items-center gap-x-1 max-w-full text-left text-[0.65rem] px-2 py-1 rounded-full border border-slate-700 bg-slate-800 text-slate-400" data-sym="${escapeHtml(t)}"><b class="text-slate-300">${escapeHtml(t)}</b> 200-day ${_rlPx(it.s200)}, ${it.gap}% above</button>`;
       const aShown = showAll ? armed : armed.slice(0, FL_TODAY_SHOWN);
       const tape = qqqUp == null ? '' : ` · QQQ ${qqqUp ? 'over' : 'under'} its 200-day`;
       return `<div class="today-fl rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 mb-3">
@@ -20090,6 +20093,26 @@
     }
     // ── VARS days (VARS-DAYS, 2026-12-28) ── radar `vars` {date, n, sessions, few, items: {ticker: [days, rank, fifth]}}: RS 90+ names only.
     function varsData() { const ok = d => d && d.vars && d.vars.items ? d.vars : null; return ok(state.radarWaves) || ok(state.radarData); }
+    // CC-SCREEN (2026-12-29): the night's changes of character (scripts/char_read.py block(), radar schema 13). CC_HISTORY =
+    // knowledge/character_change/card_numbers.json (a test checks they're equal): buying over the prior day's high within 5 sessions of the break,
+    // stop at that day's low, out on a close under the 50-day. flag = the 50-day had held it down 3+ times, rest = it hadn't; hot = the same at RS 90+.
+    const CC_HISTORY = {"entry":"over prior high in 5, stop prior low","flag":{"n":3052,"r":0.46,"win":0.23,"aw":5.4},"rest":{"n":12769,"r":0.2,"win":0.22,"aw":4.6},"hot":{"n":437,"r":0.74,"win":0.23,"aw":6.5},"hotRest":{"n":2248,"r":0.22,"win":0.21,"aw":4.7},"years":[[2018,-0.21,-0.34],[2019,1.45,0.73],[2020,1.4,0.85],[2021,-0.08,-0.14],[2022,-0.33,-0.4],[2023,1.62,0.75],[2024,0.83,0.38],[2025,0.61,0.47],[2026,-0.18,-0.17]]};
+    function charRadar() { const ok = d => d && d.character ? d.character : null; return ok(state.radarWaves) || ok(state.radarData); }
+    // Lookup card: only while the stock is on the list.
+    function charCardHtml(ticker) {
+      const cc = charRadar(), it = cc && (cc.broke || {})[_lhKey(ticker)], H = CC_HISTORY;
+      if (!it) return '';
+      const ahead = H.years.filter(y => y[1] > y[2]).length, lost = H.years.filter(y => y[1] < 0).map(y => y[0]);
+      const cell = (t, v) => `<div class="rounded bg-slate-900/50 px-1.5 py-1"><div class="text-[0.6rem] text-slate-400">${t}</div><div class="font-semibold tabular-nums text-slate-100">${_rcR(v.r)}</div><div class="text-[0.6rem] text-slate-500 tabular-nums">${v.n.toLocaleString('en-US')} trades</div></div>`;
+      return `<div class="char-card mt-2 pt-2 border-t border-slate-700/50 text-[0.7rem]">
+          <div class="font-semibold text-slate-200">◈ Broke a 50-day that was resistance ${guideInfoBtn('character_change')}</div>
+          <div class="text-slate-300 leading-snug mt-0.5">The 50-day had held it down <b>${it.held} times</b>. It broke above on ${_rlDay(it.d)}${it.days ? ` and has stayed above` : ''}.</div>
+          <div class="text-slate-400 mt-1.5 mb-1">Tested: bought over the prior day's high within ${cc.rules.sessions} sessions, stop at that day's low, out on a close under the 50-day</div>
+          <div class="grid grid-cols-2 gap-1">${cell(`Held down ${cc.rules.held}+ times`, H.flag)}${cell('Other 50-day breaks', H.rest)}${cell('Same, RS 90+', H.hot)}${cell('Others, RS 90+', H.hotRest)}</div>
+          <div class="text-slate-400 mt-1 leading-snug">${Math.round(H.flag.win * 100)}% won, winners averaged +${H.flag.aw.toFixed(1)}R. Better than other breaks in ${ahead} of ${H.years.length} years; lost money in ${lost.join(', ')}.</div>
+          <div class="text-[0.6rem] text-slate-500 mt-1">RS ${cc.rules.rs}+, backtest ${H.years[0][0]}–${String(H.years[H.years.length - 1][0]).slice(2)}, today's stocks only. Past results, not a forecast. ${_rlDay(cc.date)} close. <button class="tap underline" onclick="event.stopPropagation();openLab('character')">Full study → Lab</button></div>
+        </div>`;
+    }
     function varsItem(vd, ticker) {
       const v = vd && vd.items[String(ticker || '').toUpperCase().replace(/\./g, '-')];
       return v ? { days: v[0], rank: v[1], fifth: v[2], few: v[0] <= vd.few } : null;
@@ -20110,6 +20133,12 @@
       // ma200 / rs80 are the days it crossed (within 10 sessions), not where it is now: say when it's back under.
       if (fl) add('fallen', `↺ ex-leader ${fl.kind === 'armed' ? 'under the 200-day' : fl.it.ma200 ? `crossed the 200-day ${_rlDay(fl.it.ma200)}${fl.it.c < fl.it.s200 ? ', under it again' : ''}` : `RS crossed 80 ${_rlDay(fl.it.rs80)}`}`);
       if (rc && rc.items && rc.items[k]) add('reclaim', `↩ back over the ${rc.items[k].ma === 'e9' ? '9EMA' : '21EMA'}`);
+      const cc = charRadar(), broke = cc && (cc.broke || {})[k];
+      if (broke) add('broke50', `◈ broke a 50-day that held it down ${broke.held}×`);
+      if (cc) [['s50', '50-day'], ['e21', '21EMA']].forEach(([ma, name]) => ['up', 'down'].forEach(d => {
+        const n = (((cc.turn || {})[ma] || {})[d] || {})[k];
+        if (typeof n === 'number') add('char', `${name} now ${d === 'up' ? 'support' : 'resistance'}`);
+      }));
       if (v && v.few) add('vars', `${VARS_FEW_TEXT} (${v.days} of ${varsData().sessions})`);
       else if (v && v.fifth === 5) add('vars', `steadiest fifth of RS 90+ (${v.days} of ${varsData().sessions})`);
       if (ns) add('shares', `◫ new shares ${_grPct(ns.sh)}`);
@@ -20192,7 +20221,7 @@
     const EB_SHOWN = 6;          // names per edge shown as chips while its list is closed
     const EB_TRADES_SHOWN = 12;  // newest live trades listed under the scoreboard
     const EB_FAMILY = { st_u: 'st', st_b: 'st', lhg: 'lh', lh3: 'lh' };   // edges that read the same thing count as one list
-    const EB_SHORT = { rl: 'Rested leg', st_u: 'RS Top 30', st_b: 'RS Top 30', lh3: 'Leader pullback', lhg: 'Leader pullback', em: 'Early leader', fl: 'Ex-leader', rc: 'Off the Top 30', gs: 'Industry take-off' };
+    const EB_SHORT = { rl: 'Rested leg', st_u: 'RS Top 30', st_b: 'RS Top 30', lh3: 'Leader pullback', lhg: 'Leader pullback', em: 'Early leader', fl: 'Ex-leader', cc: 'Broke resistance', rc: 'Off the Top 30', gs: 'Industry take-off' };
     let _ebOpen = {}, _ebTrades = false;
     // Pure: per edge → {h: heading, how: the tested entry, stop and exit, res: its tested result and weak spot, card: selector
     // of its card in Lookup (null: it has none there), vs(tag): [its R, the baseline's R, the baseline, weak spot], won(tag): [share won, average winner in R] or null and stop (when the
@@ -20204,6 +20233,7 @@
       const mix = (rows, k) => rows.reduce((a, g) => a + g[k] * g.tn, 0) / rows.reduce((a, g) => a + g.tn, 0);
       const g3 = [H.by[3], H.by[4]], g0 = [H.by[0], H.by[1], H.by[2]], lost = Object.keys(s3.by).filter(y => s3.by[y] < 0);
       const s50 = 'out on a close under the 50-day', day01S = "0.1 ATR under that day's low", day01 = `stop ${day01S}`;
+      const C = CC_HISTORY;
       const box = mode => tag => { const [p, l] = String(tag).split('|'), v = STACK_GRID[mode][p] && STACK_GRID[mode][p][l]; return v ? `${STACK_P[p]} · ${STACK_L[l]}: ${R(v[0])} (${n(v[1])})` : ''; };
       const boxes = mode => { const v = ['lead10|with', 'lead10|mid', 'lead|with'].map(k => STACK_GRID[mode][k.split('|')[0]][k.split('|')[1]][0]); return `${R(Math.min(...v))} to ${R(Math.max(...v))}`; };
       const boxVs = mode => tag => { const [p, l] = String(tag).split('|'), v = STACK_GRID[mode][p] && STACK_GRID[mode][p][l]; return v ? [v[0], STACK_ALL[mode], 'the whole Top 30'] : null; };
@@ -20225,6 +20255,8 @@
           res: `These boxes ${boxes('breaks')} a trade, the whole list ${R(STACK_ALL.breaks)}. ${STACK_SHAPE.breaks.lead10[0]}% won in the top row, winners ${R1(STACK_SHAPE.breaks.lead10[1])}.`, mark: box('breaks'), vs: boxVs('breaks'), won: boxWon('breaks') },
         fl: { h: '↺ Ex-leader back over the 200-day', card: '.fl-card', how: `The first break of a prior day's high within 20 sessions, stop at the prior day's low, ${s50}.`,
           res: `${R(f.exl.r)} a trade (${n(f.exl.n)}), never-leaders ${R(f.never.r)}. ${pct(f.exl.win)} won; ${R(f.exl.t3)} without its best 3 trades, and it did not pass the noise test.`, tape: [fl.tape.ma200.up[0], fl.tape.ma200.down[0]], mark: () => '', vs: () => [f.exl.r, f.never.r, 'never-leaders', 'did not pass the noise test'], won: () => [pct(f.exl.win), f.exl.aw] },
+        cc: { h: '◈ Broke a 50-day that was resistance', card: '.char-card', how: `Over the prior day's high within 5 sessions, stop at that day's low, ${s50}.`,
+          res: `${R(C.flag.r)} a trade (${n(C.flag.n)}), other 50-day breaks ${R(C.rest.r)}; at RS 90+ ${R(C.hot.r)} vs ${R(C.hotRest.r)}. ${pct(C.flag.win)} won, winners ${R1(C.flag.aw)}; ahead in ${C.years.filter(y => y[1] > y[2]).length} of ${C.years.length} years.`, mark: t => `held it down ${t}×`, vs: () => [C.flag.r, C.rest.r, 'other 50-day breaks'], won: () => [pct(C.flag.win), C.flag.aw] },
         rc: { h: '↩ Off the RS Top 30, coming back', card: null, how: "Bought at the close back over the 9 or 21EMA, stop at that day's low, the app's exits.",
           res: `${R(rc.r)} a trade (${n(rc.n)}), the same days' other stocks ${R(rc.base)}; since 2022 ${R(rc.r22)} vs ${R(rc.base22)}. ${rc.win}% won, winners ${R1(rc.avgWin)}.`, mark: t => RECLAIM_MA[t] || '' },
         gs: { h: '⤴ Industry take-off, top 3 by RS', card: null, how: '', res: '', mark: t => t },
@@ -20314,7 +20346,7 @@
     }
     // Pure: chart deck in the card's order, one card per name, with its nearest entry price drawn.
     // CHART-EDGE-LINES (2026-12-28): the board's edges a chart draws. Not rl / rc (restedChartLevels and reclaimChart draw those) nor gs.
-    const EC_EDGES = ['st_u', 'st_b', 'lh3', 'lhg', 'em', 'fl'];
+    const EC_EDGES = ['st_u', 'st_b', 'lh3', 'lhg', 'em', 'cc', 'fl'];
     const EC_CLOSE_TOL = 0.02;   // how far the chart's close on the board's date may be from the board's own (0-1)
     const EC_SAME = 0.0005;   // two prices within this share of each other are one line (the board rounds its prices)
     // Pure: the words under the chart, below its buttons: they arrive after the chart, so nothing above may move.

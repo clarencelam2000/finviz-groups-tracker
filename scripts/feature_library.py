@@ -22,6 +22,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import char_read as cr  # noqa: E402
 import radar_measures as rm  # noqa: E402
 from theme_radar import rs_line_flags, rs_score, trend_template  # noqa: E402
 
@@ -364,8 +365,29 @@ def weekly(x):
     yield "w_rsl_hi26", "RS line vs SPY at a 26-week weekly high (1/0)", daily(line >= line.rolling(26).max())
 
 
+def character(x):
+    """The change-of-character read (scripts/char_read.py), as of each close."""
+    held, turn = ({ma: np.zeros(x.C.shape) for ma in ("e21", "s50")} for _ in range(2))
+    for j, s in enumerate(x.C.columns):
+        ok = np.nonzero(x.C[s].notna().to_numpy())[0]
+        if len(ok) < 70:
+            continue
+        h, l, c = (f[s].to_numpy(float)[ok[0]:] for f in (x.H, x.L, x.C))
+        ln = cr.lines(h, l, c)
+        for ma in held:
+            t: list = []
+            cr.read(h, l, c, ln[ma], ln["atr"], track=t)
+            held[ma][ok[0]:, j], turn[ma][ok[0]:, j] = zip(*t)
+    df = lambda a: pd.DataFrame(a, index=x.C.index, columns=x.C.columns)  # noqa: E731
+    yield "cc50_res", "Times the 50-day has held the stock down in this stretch under it", df(np.maximum(-held["s50"], 0))
+    yield "cc50_sup", "Times the 50-day has held the stock up in this stretch over it", df(np.maximum(held["s50"], 0))
+    yield "cc21_res", "Times the 21EMA has held the stock down in this stretch under it", df(np.maximum(-held["e21"], 0))
+    yield "cc21_turn", "21EMA's last change of character still stands: 1 now support, -1 now resistance", df(turn["e21"])
+
+
 FAMILIES = {"strength": strength, "trend": trend, "volatility": volatility, "volume": volume, "pullback": pullback,
-            "entry day": entry_day, "group": group, "market": market, "list": listing, "weekly": weekly}
+            "entry day": entry_day, "group": group, "market": market, "list": listing, "weekly": weekly,
+            "character": character}
 
 
 def catalog(x, families=None):
