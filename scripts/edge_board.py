@@ -81,7 +81,7 @@ EDGES = {
     "lh3": dict(name="Leader pullback, health +3", entry="dip", look=1, stop="day01", exit="s50", study="leader-greens-2026-12.md"),
     "rl": dict(name="Rested leg", entry="close", look=0, stop="day", exit="s50", study="stockbee-momentum-rank-2026-12.md"),
     "gs": dict(name="Industry take-off, top 3", entry="over", look=20, stop="day01", exit="s50", study="leader-edges-2026-12.md"),
-    "fl": dict(name="Ex-leader back over the 200-day", entry="over", look=20, stop="prior", exit="s50", study="leader-edges-2026-12.md"),
+    "fl": dict(name="Ex-leader back over the 200-day", entry="over", look=20, stop="prior", exit="s50", strict=True, study="leader-edges-2026-12.md"),
     "cc": dict(name="Broke a 50-day that was resistance", entry="over", look=5, stop="prior", exit="s50", strict=True, study="character-change-study-2026-12.md"),
     "w30": dict(name="Back over the 30-week", entry="over", look=5, stop="prior", exit="s50", strict=True, study="weekly-character-study-2026-12.md"),
     "rc": dict(name="Off the Top 30, coming back", entry="close", look=0, stop="day", exit="app", study="reclaim-study-2026-12.md"),

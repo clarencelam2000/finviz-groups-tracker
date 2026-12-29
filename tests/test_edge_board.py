@@ -234,7 +234,7 @@ def test_usual_range_is_read_from_past_records_of_the_same_length():
 
 def test_backtest_covers_every_edge_and_matches_the_studies():
     """Every-signal R of the replay against each study's own number (knowledge/edge-board-2026-12.md)."""
-    want = {"st_u": 1.28, "st_b": 0.62, "em": 0.99, "lhg": 0.80, "lh3": 1.09, "gs": -0.12, "fl": 0.32, "rc": 0.25}
+    want = {"st_u": 1.28, "st_b": 0.62, "em": 0.99, "lhg": 0.80, "lh3": 1.09, "gs": -0.12, "fl": 0.25, "rc": 0.25}
     assert set(BACKTEST["edges"]) == set(eb.EDGES) and BACKTEST["windows"] == list(eb.WINDOWS)
     for e, r in want.items():
         assert BACKTEST["edges"][e]["all"]["r"] == pytest.approx(r, abs=0.05), e

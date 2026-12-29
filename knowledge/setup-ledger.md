@@ -194,6 +194,10 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 160 | Row 156 | prior-day-high break, stop = prior low | none | none | close < 50SMA | late overheat (as row 152) | 968 | −0.03 | 15.6 | 5.4 | −1.05 | 2.7% | +0.06 / −0.59 | [o] |
 | 161 | Row 156 | prior-day-high break, stop = prior low | none | none | close < 50SMA | **price twin (as row 158)** | 1,112 | **−0.57** | 8.6 | 4.4 | −1.04 | 1.2% | −0.59 / −0.44 | [o] |
 | 162 | Row 156 with 20 names (`live_rs_top20`; base +0.21R, 7,070 trades) | U&R prior low | none | none | close < 50SMA | late overheat (as row 152) | 297 | +0.06 | 10.4 | 10.1 | −1.11 | 3.4% | +0.25 / −1.11 | [o] |
+| 298 | Top 30 by RS, every listed night, 2018–26 | over the prior day's high within 5 sessions, stop that day's low | above 50 | none | close < 50SMA | any | 64,375 | +0.11 (+0.17 vs the same night's stocks) | 18 | 5.3 | −1.0 | 2.6% | +0.20 / +0.04 | [pb] |
+| 299 | industry buckets rebuilt from prices (rotation, leaders, all green), 2018–26 | over the prior day's high within 5 sessions, stop that day's low | above 50 | none | close < 50SMA | any | 261,648 | −0.13 (−0.02) | 16 | 4.5 | −1.0 | 1.8% | −0.18 / −0.09 | [pb] |
+| 300 | every real pick, 2026-06-25 to 12-22 | over the prior day's high within 5 sessions, stop that day's low | above 50 | none | close < 50SMA | any | 16,921 | −0.54 (−0.03) | 13 | 2.6 | −1.0 | 0.5% |  | [pb] |
+| 301 | row 265 with a stop hit on the entry day counted | next prior-day-high break within 20 sessions, stop = prior-day low | none | none | close < 50SMA | any | 1,077 | +0.25 (never-leaders −0.01) | 23 | 4.4 | −1.0 | 2.5% | +0.60 / +0.09 | [fs] |
 | 163 | Row 162's list | U&R prior low | none | none | close < 50SMA | price twin (as row 158) | 362 | −0.13 | 8.6 | 10.5 | −1.12 | 1.9% | −0.05 / −0.80 | [o] |
 | 164 | Row 156 | U&R prior low | none | none | close < 50SMA | **QQQ 8%+ off its 252-session closing high within 20 sessions, and above its 200SMA** | 2,223 | **+0.63** | 16.5 | 9.8 | −1.18 | 4.4% | +0.53 / +0.73 | [p] |
 | 165 | Row 156 | prior-day-high break, stop = prior low | none | none | close < 50SMA | as row 164 | 5,133 | **+0.56** | 19.9 | 7.1 | −1.06 | 4.6% | +0.77 / +0.32 | [p] |
@@ -353,6 +357,7 @@ Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-s
 [va] `knowledge/vars-rs-2026-12.md` (rows 283–287; `scripts/vars_rs/ledger_rows.py`). Halves are 2003–17 / 2018–26. A day that touches the entry and the stop counts as stopped; every night's trigger is a trade; max hold 250 sessions.
 
 [cc] `knowledge/character-change-study-2026-12.md` (rows 288–292; `scripts/analyze_char_change.py entries`, `broke`). Halves are 2018–21 / 2022–26. Rows 288–290: a day touching entry and stop counts as stopped (not counting them, row 288 is +0.46 vs +0.20). Row 292's stop is known only at the entry day's close.
+[pb] `knowledge/picks-buckets-2026-12.md` (`scripts/analyze_picks_buckets.py`); [fs] `scripts/analyze_fallen_strict.py`. Halves 2018–21 / 2022–26.
 [cw] `knowledge/weekly-character-study-2026-12.md` (rows 293–297; `scripts/analyze_char_week.py back`, `early`). Halves are 2018–21 / 2022–26; a day touching entry and stop counts as stopped.
 [vb] `knowledge/vars-bigcap-account-2026-12.md` (rows 288–290; `scripts/vars_rs/bigcap_entries.py`). Halves are 2003–14 / 2015–26. Every night a name is on the list is a trade; accounts are in the doc.
 [cg] `knowledge/calm-growers-2026-12.md` (rows 291–292; `scripts/leader_greens/fundamentals/calm_growers.py`). 2011–26; halves are 2011–17 / 2018–26. Sales read 105 days after the quarter's end.
