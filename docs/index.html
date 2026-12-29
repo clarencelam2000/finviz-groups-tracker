@@ -475,9 +475,8 @@
       <div id="oldpicks-list" class="space-y-1"></div>
     </section>
 
-    <!-- WS3 Morning check (ADR-013). Yesterday's picks tagged with what the ~10:05 ET open
-         did to each setup. Provisional session — the banner/timestamp are non-negotiable per
-         ADR-011: a mid-session read must never look settled. Rendered by renderMorning(). -->
+    <!-- Watchlist tab: My list, Tested entries, Picks live (PICKS-LIVE, 2026-12-29: last night's picks against live prices; before that the
+         ADR-013 Morning / Pre-close reads). Rendered by renderMorning() and renderWatchlistSection(). -->
     <section id="tab-morning" class="px-3 pt-3 pb-24 hidden">
       <div id="morning-took"></div>
       <!-- Morning subtabs (morning-subtabs-watchlist): the picks confirmation read and the
@@ -488,10 +487,9 @@
            visible, no extra fetch/re-render on switch. -->
       <div id="morning-subtabs" class="flex items-center gap-1 mb-3"></div>
       <div id="morning-subtab-picks">
-        <div id="morning-market"></div>
         <div id="morning-list" class="space-y-2"></div>
       </div>
-      <!-- MORNING-TESTED: last night's Live edges with the 10:05 / 15:30 read. -->
+      <!-- MORNING-TESTED: last night's Live edges against live prices. -->
       <div id="morning-subtab-tested" class="hidden"></div>
       <div id="morning-subtab-watchlist" class="hidden">
         <div id="watchlist-section" class="mb-4"></div>
@@ -1026,11 +1024,8 @@
       preCloseData: null, // rows from picks/sessions/pre_close_latest.csv (WS3b, #268); null = not loaded
       morningEdges: null, preCloseEdges: null, // MORNING-TESTED: <session>_edges.json; false = missing
       morningBench: null, preCloseBench: null, // RS-TODAY: <session>_bench.json; false = missing
-      // WS3b (#268): which session read the Morning tab shows. Resolved to the freshest
-      // available read on each render until the user toggles (morningViewUserSet). Governs
-      // the picks confirmation list only — the watchlist section stays on the morning feed.
-      morningView: 'morning',      // 'morning' | 'preclose' | 'ext' (EXT-HOURS live premarket / after-hours)
-      extSort: 'focus',            // EXT-HOURS Morning view sort: 'focus' | 'move' (session-only)
+      // PICKS-LIVE (session-only): the open row, "All numbers" and market detail shown, and per section folded / showing every row.
+      liveOpen: null, liveMore: false, liveMarket: false, liveSec: {}, liveFull: {},
       // 'picks' | 'watchlist'; which Morning subtab pane is visible (morning-subtabs-watchlist).
       // Session-only, resets to 'picks' on reload — the picks confirmation read is the tab's
       // primary job, watchlist is the user's opt-in radar.
@@ -1038,21 +1033,7 @@
       labTab: 'tonight',            // LAB-TABS: a LAB_TABS id; ids listed in NAV_VIEWS.lab
       pickLevelsOpen: false,   // PICK-LEVELS sheet open (session-only)
       pickLevelsAll: false,    // PICK-LEVELS: show every row, not the top PICK_LEVELS_SHOWN
-      morningViewUserSet: false,
-      // Morning tab sort/filter (owner decision 2026-09-03). Status-bucket grouping (Triggered
-      // -> Gapped/Reclaimed -> Failed breakout -> Setting up -> Invalidated -> No quote) ALWAYS
-      // applies regardless of sort mode — these four options only choose the tiebreak used
-      // WITHIN each bucket. 'focus' (default) ranks by ws4FocusScore's shared pool-relative
-      // score; 'az' is today's plain ticker order kept as an explicit choice; 'atr_lod' reuses
-      // the same "ATR from LoD" entry-quality metric already on every card; 'rel_volume' can
-      // additionally go cross-bucket via morningSortScope. Session-only, resets on reload —
-      // same convention as morningView/morningSubtab.
-      morningSort: 'focus',       // 'az' | 'focus' | 'atr_lod' | 'rel_volume' | 'vs_spy' (RS-TODAY)
-      // Only read when morningSort === 'rel_volume'. 'bucket' (default) keeps the status
-      // grouping and just reorders within each bucket like the other three sort modes;
-      // 'global' flattens ALL buckets into one Rel-volume-ranked list (no section headers,
-      // no mini-nav/collapse — "what's most active right now, regardless of status").
-      morningSortScope: 'bucket', // 'bucket' | 'global'
+      morningSort: 'focus',       // PICKS-LIVE: a LIVE_SORTS key; orders the rows inside each section
       // (morningLaunchFilter retired 2026-12-09 — its Coiled / Near high, extended / Overhead
       // single-select folded into the shared multi-select chip group of state.pickFilters below.)
       // Pick filters (PICK-FILTERS, owner yes 2026-12-09): one filter set shared by the Picks and
@@ -1062,12 +1043,6 @@
                      priceMin: null, priceMax: null, maxOffHigh: null, sectors: [], group: null, buckets: [], chips: [],
                      rsl: [], minVsSpy: null, vsSpyTf: 'month', rmvpMaxAtr: null, rmvpSide: 'any', rmvpEma21: false },
       pickFiltersOpen: false,   // panel expanded? session-only
-      // Set of status keys whose bucket section is collapsed. Starts empty (everything
-      // expanded, matching pre-existing behavior) — the user collapses buckets manually via
-      // the bucket header or the mini-nav jump (which force-expands the target). Module-level
-      // state would also work here, but this lives on `state` since __toggleMorningBucket
-      // mutates it the same way morningView/morningLaunchFilter do.
-      morningCollapsed: new Set(),
       // WS4 Phase B (ADR-014) trade-ticket UI state, keyed by ticker. Survives renderMorning()
       // re-renders (module-level, not rebuilt each render). { expanded, stopBasis, priceOverride,
       // lowOverride }. priceOverride/lowOverride are strings (raw input value) so an in-progress
@@ -1184,7 +1159,7 @@
       watchGauge: {},
       // WATCH-TIERS: tickers whose full card is unfolded under their watchlist row (session-only).
       watchOpen: new Set(),
-      // tickers with the watch section's chart panel open; mirrors morningChartOpen but kept
+      // tickers with the watch section's chart panel open; mirrors picksChartOpen but kept
       // independent so the Morning picks chart and watch chart panels don't interfere.
       watchChartOpen: new Set(),
       // ticker (or id) of the watch card whose "⋯" kebab menu (Renew/Edit level/Remove) is open.
@@ -1209,7 +1184,6 @@
       picksBasis: 'last',
       picksExpanded: new Set(), // stable "ticker_category" keys of currently-expanded Picks rows; survives re-renders within a session, cleared on full page reload
       picksChartOpen: new Set(), // stable "ticker_category" keys with the TradingView chart panel open; survives re-renders, same lifecycle as picksExpanded
-      morningChartOpen: new Set(), // tickers with the TradingView chart panel open on the Morning tab; same lifecycle as picksChartOpen (morning rows are one-per-ticker, so ticker alone is a stable key)
       posExposureOpen: false,   // POS-EXPOSURE: Positions → Exposure panel open (session-only)
       posClosedChartOpen: new Set(), // TRADE-REPLAY: closed trades whose chart is open (shut by default)
       posChartClosed: new Set(), // POS-CLEAN (2026-12-19): charts open by default; this holds trade_ids the owner closed. Was posChartOpen. // trade_id (not ticker) with the TradingView chart panel open on a Positions card — a closed-and-reopened trade on the same ticker must not share panel state
@@ -1598,12 +1572,12 @@
     const ATR_EXT_ACTIONABLE = 4.0;  // over-extended hard cutoff; also Focus hard-DQ line (Phase 3b)
     const ATR_EXT_TRIM       = 8.0;  // flags a held position as a trim-10% candidate
     // WS3 morning "ATR from LoD" entry-quality bands (ADR-013 Decision 3; owner-set 2026-08-08).
-    // (price − session low) / ATR, shown only on actionable morning cards (Triggered/Gapped-through).
+    // (price − session low) / ATR, shown on every Picks live row, watch card and ticket. Colour only, no words (MORNING-NO-ADVICE, #606).
     // Triple-documented: here, README § Configurable parameters, docs/CLAUDE.md threshold table.
     // ATR_FROM_LOD_CLEAN lowered 0.8 → 0.6 (owner, 2026-12-02): it is ALSO the R3 low-of-day chase
     // demotion line — under the Morning tab's Focus sort, a name above it drops below every name
     // at/under it within its status bucket (sortMorningEntries). One line for color and rank.
-    const ATR_FROM_LOD_CLEAN = 0.6;  // <= this = clean entry (emerald, "ok to act"); > this = demoted in Focus sort
+    const ATR_FROM_LOD_CLEAN = 0.6;  // <= this = emerald; > this = demoted in Focus sort
     const ATR_FROM_LOD_CHASE = 1.0;  // > this = chasing (red); between CLEAN and CHASE = caution (amber)
     // Opening-range (first 30-min candle) read on Morning/Watch cards (OR-FLAG, issue #453,
     // owner yes 2026-12-05). Width = (or_high − or_low) / ATR from the morning store's raw Yahoo
@@ -1881,7 +1855,7 @@
           detail: ["Peers = the median RS of its industry's other stocks. Sessions at +3 vs −2, 2018–26: new high within 120 sessions 76% vs 18% (all 42%); final top 17% vs 64%.", "Tested entry the next session (prior-day-low U&R, stop 0.1 ATR under that low, exit under the 50-day): +1.09R vs +0.35R a trade. With QQQ under its 200-day, +3 made +0.03R.", "Picked on the same years; the live record is its fresh test. Lab → Leader health score."] },
         { id: 'live_edges', label: 'Live edges', tabs: ['today', 'morning', 'lookup'],
           oneLiner: "Every stock with a tested entry for the next session, in one list by edge: the price it hangs on, what that entry made in testing, and a tap to its card.",
-          detail: ["A stock is listed while its tested entry can still come, or the evening it came. Distance: last close to that price, in ATR. Charts draw most (◎). Watchlist → Tested entries: the 10:05 and 3:30 read.", "Live record: each signal is logged the evening it's first seen and scored by its tested rules.", "\"Usually\" = the middle 80% of past records just as long, started on every fifth evening since 2018 (early leaders 2020)."] },
+          detail: ["A stock is listed while its tested entry can still come, or the evening it came. Distance: last close to that price, in ATR. Charts draw most (◎). Watchlist → Tested entries: the same list at live prices.", "Live record: each signal is logged the evening it's first seen and scored by its tested rules.", "\"Usually\" = the middle 80% of past records just as long, started on every fifth evening since 2018 (early leaders 2020)."] },
         { id: 'growth_list', label: 'Sales growers', tabs: ['today', 'picks', 'lookup'],
           oneLiner: "Stocks with sales up 25%+ on the year two quarters running and share count up under 10%: quiet ones the price hasn't noticed, and RS 90+ ones in strong industries.",
           detail: ["Quiet (RS 40–89, no RS 90 in 63 sessions, under 4 early-leader points): 4.6% doubled within a year vs 1.8%, 2011–26, ahead in 14 of 15 years.", "RS 90+ in a strong industry (200-day trend ahead of 70–90%): the next prior-day-high break made +1.45R vs +0.57R. A few big winners; could be luck.", "Sales come from SEC filings, read each evening. The cutoffs are ours. Lab → Sales growth."] },
@@ -1919,8 +1893,8 @@
           oneLiner: "RS 98 · $312M/day: the stock's RS rating (1–99, prior session) and its 20-day average dollar volume, shown as plain facts on every pick.",
           detail: ["RS rating = the radar's 1–99 rank of the stock's 3/6/9/12-month returns (3-month counts double) vs the ~2,300 radar stocks; as of the prior session.", "$ volume = 20-day average of close × volume. If that is missing, Price × Avg Volume from the scrape. Each half is hidden when unknown."] },
         { id: 'vs_spy_today', label: 'vs SPY today', tabs: ['morning', 'picks'],
-          oneLiner: "Your stock's move today minus SPY's, in points, both read in the same scrape. +2 pts = it is up 2% more than SPY (or down 2% less) at that moment.",
-          detail: ["Morning and Pre-close: the card's day % vs the prior close minus SPY's, both from the same 10:05 or 15:30 Finviz scrape, so the two are read at the same minute.", "Filter (Picks and Morning): pick 1D, 1W or 1M (default 1M). 1W/1M = Finviz Perf Week/Month minus SPY's at the last close; 1D = Change minus SPY's day %. Sort Morning by vs SPY: highest first. RS line chips filter on the radar's RS line highs."] },
+          oneLiner: "Your stock's move today minus SPY's, in points, read minutes apart at most. +2 pts = it is up 2% more than SPY (or down 2% less) at that moment.",
+          detail: ["Picks live: the stock's day % vs the prior close minus SPY's, both live from Yahoo. When live prices don't load, both come from the same stored 10:05 or 15:30 read.", "Filter (Picks and Picks live): pick 1D, 1W or 1M (default 1M). 1W/1M = Finviz Perf Week/Month minus SPY's at the last close; 1D = Change minus SPY's day %. Picks live sorts by it too, highest first. RS line chips filter on the radar's RS line highs."] },
         { id: 'rmvp', label: 'RMVP pivot', tabs: ['lookup', 'picks', 'morning'],
           oneLiner: "A blue line at the high of a tight run of daily bars (a coil): a short-term breakout level. The dotted line under it is the coil's low.",
           detail: ["Tight bar = its 5-day range under 3× the average daily range (20 days) and its own range under 2×. A coil = 3+ tight bars; the line is their highest high. Your locked RMVP spec (Oct 10).", "The line stops after a close 1.5 average ranges above it or 1 below the coil low. Levels within 0.3% merge; the 2 latest show.", "Picks and Morning: RMVP +0.4 ATR = the nearest live level is 0.4 ATR above the price (− = below)."] },
@@ -1976,7 +1950,7 @@
           oneLiner: "The six study checks on Top RS rows: RS 98+, $175M+/day, ADR 3%+, a 1%+ stop on a U&R day, above the 21EMA or a first pullback, not crowded or stale.",
           detail: ["Met, not met or n/a (the stop check counts only on a U&R day). Last close.", "Crowded = 3+ Top RS names in one industry; stale = on the list 17+ of the last 20 days. Results in the Lab tab.", "Tiebreaks (+n/4): RS 99; stop 3.4%+ on a U&R day; template passing < 47 sessions in a row; market-wide template share up 0.5+ pts in 10 sessions."] },
         { id: 'market_reminder', label: 'Market reminder line', tabs: ['picks', 'morning', 'today'],
-          oneLiner: "SPY and QQQ against their 50-day average, the market segment and each index's Webster follow-through state, as one line above Picks, Morning and the ticket.",
+          oneLiner: "SPY and QQQ against their 50-day average, the market segment and each index's Webster follow-through state, as one line above Picks, Picks live and the ticket.",
           detail: ["FTD window only = no index in an uptrend, but a follow-through day came within the last 40 sessions. Webster: rally day N, FTD (line in the sand = that day's low), trouble = closed under it."] },
         { id: 'top_rs', label: 'Picks lists (Top RS + tested)', tabs: ['picks'],
           oneLiner: "The nightly Picks list: the 30 highest RS ratings among the stocks the radar tracks, plus every stock on one of that night's tested lists.",
@@ -2096,11 +2070,14 @@
           oneLiner: "Shown only on picks in the top 20% of today's list by 1-month return. Top 5% = ran more than 95% of today's picks.",
           detail: ["Why: in our Jun–Dec 2026 study, the top 20% of runners lagged the rest of that day's picks by about 1.5 points over 10 sessions (on 70% of days). Same share of big winners, more big losers.","Preliminary: short sample, falling market."] },
         { id: 'pick_levels', label: 'Next-session levels', tabs: ['picks', 'morning'],
-          oneLiner: "Where each Focus stock has to trade next session: trigger = the pick day's high, stop = the pick day's low. The same levels the Morning and pre-close reads check.",
-          detail: ["Risk = trigger minus stop, in ATRs and % of the trigger. To trig = how far the close sits under the trigger, in ATRs. Earn = days to the next known earnings.","Morning cards add Vs trigger: the live price minus the trigger, in ATRs and %. Copy levels puts the list on the clipboard."] },
+          oneLiner: "Where each Focus stock has to trade next session: trigger = the pick day's high, stop = the pick day's low. The same levels Watchlist → Picks live follows.",
+          detail: ["Risk = trigger minus stop, in ATRs and % of the trigger. To trig = how far the close sits under the trigger, in ATRs. Earn = days to the next known earnings.","Watchlist → Picks live shows how far each stock is from its high now. Copy levels puts the list on the clipboard."] },
+        { id: 'picks_live', label: 'Picks live', tabs: ['morning', 'picks'],
+          oneLiner: "Last night's picks at live prices, one line each: where the price is against the prior day's high and low, and since when.",
+          detail: ["Yahoo prices, 4 AM to 8 PM ET, about every 3 minutes. The small line is the day so far; the grey band is the prior day's range.", "Undercut and back over: went under the prior low, 21EMA or 50SMA today and trades over it again. \"Since\" = the last 5-minute close on the other side.", "Off low = price minus the day's low, in ATRs, in your colours: green to 0.6, amber to 1.0, then red. Focus order puts names over 0.6 last."] },
         { id: 'ext_hours', label: 'Premarket / live / after hours', tabs: ['picks', 'morning', 'lookup'],
-          oneLiner: "Premarket (4:00–9:30 AM ET), live (regular hours, Lookup and Positions) and after-hours (to 8 PM ET) last trade from Yahoo, vs the prior close or today's close.",
-          detail: ["Move = last extended-hours trade vs the prior close (premarket) or today's close (after hours). Vs trig = that price minus the pick day's high, in ATRs.", "Extended-hours trading is thin: a few small trades can set these prices. No volume (Yahoo reports none). Refreshed every 3 minutes at most.", "Positions also show the print in R (vs entry and first stop) and ATRs over the current stop."] },
+          oneLiner: "Premarket (4:00–9:30 AM ET), live (regular hours) and after-hours (to 8 PM ET) last trade from Yahoo, vs the prior close or today's close.",
+          detail: ["Move = last extended-hours trade vs the prior close (premarket) or today's close (after hours). Focus levels: Vs trig = that price minus the pick day's high, in ATRs.", "Extended-hours trading is thin: a few small trades can set these prices. No volume outside regular hours (Yahoo reports none). Refreshed every 3 minutes at most.", "Positions also show the print in R (vs entry and first stop) and ATRs over the current stop."] },
         { id: 'ariel_match', label: 'Ariel match', tabs: ['picks'],
           oneLiner: "Whether this stock clears swing trader Ariel Hernandez's four gates at once: leading group, liquid, healthy daily range, strong earnings and sales growth.",
           detail: ["Group in the top 40 by month + 3mo rank (near miss to 50). Avg $ volume $100M+. Daily range 4–7% of price (near miss 3–9%). EPS and sales growth both 25%+ (near miss 15%+).","Green ✓ = all four full; amber ~ = a near miss on at least one."] },
@@ -2163,7 +2140,7 @@
           { label: 'AI',       tab: 'ai',       icon: '🤖', desc: 'A plain-English daily rotation briefing.' },
           { label: 'Lookup',   tab: 'lookup',   icon: '🔍', desc: 'Type any ticker — see if its group is a tailwind or headwind.' },
           { label: 'Picks',    tab: 'picks',    icon: '🎯', desc: "The Top 30 by RS plus the night's tested lists, with a Focus ranking." },
-          { label: 'Watchlist', tab: 'morning', icon: '🌅', desc: "Your stocks, last night's tested entries and Picks, each read at 10:05 and 3:30 ET." },
+          { label: 'Watchlist', tab: 'morning', icon: '🌅', desc: "Your stocks, last night's tested entries and last night's picks, all at live prices." },
           { label: 'Positions', tab: 'positions', icon: '📒', desc: 'Your logged trades: stop, risk and P&L, updated each evening. Sign-in required.' },
           { label: 'Lab', tab: 'lab', icon: '🧪', desc: 'Backtest findings on 10 years of daily bars. Research only: past results, not advice.' },
           { label: 'Movers',   tab: 'movers',   icon: '↕️', desc: 'Biggest rank climbers and fallers.' },
@@ -3047,13 +3024,6 @@
       if (!r) return '';
       return rsDvolChipInner(r.Ticker || r.ticker, r, TREND_CHIP_CLS.replace('pick-trend-chip', 'pick-rsdvol-chip'));
     }
-    // Morning card line (every status).
-    function morningRsDvolHtml(r) {
-      if (!r || !r.ticker) return '';
-      const c = rsDvolChipInner(r.ticker, null, TREND_CHIP_CLS.replace('pick-trend-chip', 'pick-rsdvol-chip').replace(' ml-1', ''));
-      return c ? `<div class="mb-1">${c}</div>` : '';
-    }
-
     // ── TOP-RS-SCORE (owner yes 2026-12-17): the six-point Top RS checklist as a fact chip ─────────
     // One point per check, from trend_latest.json (price_history.trend_read) + the Picks rows. The
     // thresholds are the round-3 study's cutoffs (knowledge/rs-lab-round3-2026-12.md § 5), shown as the
@@ -9683,7 +9653,7 @@
       { id: 'lookup', label: 'Lookup', keys: 'search ticker group chart', tab: 'lookup' },
       { id: 'picks', label: 'Picks → All', keys: 'stocks list', tab: 'picks', picks: 'all' },
       { id: 'picks-focus', label: 'Picks → Focus ★', keys: 'best setups score', tab: 'picks', picks: 'focus' },
-      { id: 'morning', label: 'Watchlist → Picks read', keys: 'morning 10:05 status triggered pre-close', tab: 'morning', morning: 'picks' },
+      { id: 'morning', label: 'Watchlist → Picks live', keys: 'morning live intraday premarket triggered gapped pre-close read', tab: 'morning', morning: 'picks' },
       { id: 'morning-watch', label: 'Watchlist → My list', keys: 'morning watch levels', tab: 'morning', morning: 'watchlist' },
       { id: 'morning-tested', label: 'Watchlist → Tested entries', keys: 'morning live edges triggered entries', tab: 'morning', morning: 'tested' },
       { id: 'positions', label: 'Positions', keys: 'trades stops risk open', tab: 'positions' },
@@ -14954,7 +14924,7 @@
     function pcTicketRow(sym) {
       if (!sym || state.tab !== 'morning' || typeof activeSessionRows !== 'function') return null;
       const r = activeSessionRows().find(x => x.ticker === sym);
-      return r && ['triggered', 'gapped_through', 'reclaim'].includes(r.status) ? r : null;
+      return r && r.status !== 'no_quote' ? r : null;
     }
     window.__pcRulerUse = function (chartId) {
       const sym = (_priceChartOpts[chartId] || {}).symbol, ru = _pcRuler[pcToolKey(chartId)], row = pcTicketRow(sym);
@@ -18827,7 +18797,8 @@
     // The date of the prices the visible tab's cards show: Morning / pre-close = that read's
     // session, Picks = the picks date.
     function pickPriceDate() {
-      const rows = state.tab === 'morning' ? (state.morningView === 'preclose' ? state.preCloseData : state.morningData) : state.picksData;
+      if (state.tab === 'morning') return _live ? _live.session : null;
+      const rows = state.picksData;
       return (rows && rows[0] && rows[0].date) || null;
     }
     let _pickRsl = { ref: null, map: null };
@@ -20751,17 +20722,28 @@
       const fb = el.querySelector('.eb-flip');
       if (fb) fb.addEventListener('click', () => { chartFlipRegister('edges', edgeDeck(b), 'Live edges'); window.__openChartFlip('edges', 0); });
     }
-    // ── MORNING-TESTED (2026-12-29): last night's Live edges against this session's 10:05 / 15:30 quotes ──
+    // ── MORNING-TESTED (2026-12-29): last night's Live edges against the session's prices, live (10:05 / 15:30 files as the fallback) ──
     // EB_LIVE_BASIS — the quote's own previous close may differ this much from the list's close before it isn't compared (a split).
-    // EB_READ_BY — minutes past midnight in New York by which the first read has normally landed (the job starts 10:05, its window ends 10:35).
+    // EB_READ_BY — minutes past midnight in New York by which a price should be in (live from the open; the stored 10:05 read by 10:35).
     const EB_LIVE_BASIS = 0.03, EB_READ_BY = 10 * 60 + 50;
-    const EB_LIVE_GROUPS = { in: 'Entry price reached', under: 'Under its line, or back above it', ahead: 'Not there yet', held: 'Entered last session', none: 'No quote in this read' };
-    // Pure: which read goes with this list: the newest whose quotes were taken against it (its `board` date), or null. A stock the newest one
-    // missed keeps the earlier read's quote; `older` = {ticker: that read's time}.
+    const EB_LIVE_GROUPS = { in: 'Entry price reached', under: 'Under its line, or back above it', ahead: 'Not there yet', held: 'Entered last session', none: 'No price' };
+    // Pure: the quotes to read this list against: the newest taken for it (its `board` date), or null. A stock the newest one missed takes the
+    // latest earlier read that has it; `older` = {ticker: that read's time}.
     function ebLiveRead(b, reads) {
-      const [last, first] = reads.filter(x => x && x.quotes && x.board === b.date && x.date > b.date).sort((x, y) => (x.collected_at < y.collected_at ? 1 : -1));
-      if (!last || !first) return last || null;
-      return { ...last, quotes: { ...first.quotes, ...last.quotes }, older: Object.fromEntries(Object.keys(first.quotes).filter(t => !last.quotes[t]).map(t => [t, first.collected_at])) };
+      const rs = reads.filter(x => x && x.quotes && x.board === b.date && x.date > b.date).sort((x, y) => (x.collected_at < y.collected_at ? 1 : -1));
+      if (rs.length < 2) return rs[0] || null;
+      const quotes = {}, older = {};
+      rs.forEach((x, i) => Object.entries(x.quotes).forEach(([t, q]) => { if (!quotes[t]) { quotes[t] = q; if (i) older[t] = x.collected_at; } }));
+      return { ...rs[0], quotes, older };
+    }
+    // PICKS-LIVE: the live quotes as one more read of this list, or null before the session it's for has traded. After the next night's list
+    // lands, the quotes are from its own session and drop out by date.
+    function ebReadNow(b) {
+      const spy = liveQ('SPY');
+      if (!spy || spy.phase === 'pre' || !(spy.date > b.date) || !spy.time) return null;
+      const quotes = {};
+      liveTickers().forEach(t => { const q = liveQ(t); if (q && q.date === spy.date && q.phase !== 'pre') quotes[t] = [q.px, q.open, q.high, q.low, q.chg]; });
+      return Object.keys(quotes).length ? { session: spy.phase === 'live' ? 'live' : 'closed', board: b.date, date: spy.date, collected_at: new Date(spy.time * 1000).toISOString(), quotes } : null;
     }
     // Pure: one list row against its quote [price, open, high, low, change] → {g: group, tx, d: distance to the line in %}.
     // The day's high and low don't say which came first, so a row that touched both its entry and its stop says both.
@@ -20799,13 +20781,14 @@
             ${vs || also.length ? `<div class="text-[0.65rem] text-slate-400 leading-snug mt-0.5">${[vs ? `tested ${_rcR(vs[0])} a trade, ${vs[2]} ${_rcR(vs[1])}${vs[3] ? `; ${vs[3]}` : ''}` : '', also.length ? `also ${also.join(', ')}` : ''].filter(Boolean).join(' · ')}</div>` : ''}</button>`;
       };
       const n = g => (groups[g] || []).length, names = new Set(Object.values(groups).flat().map(x => x.r.t)).size;
-      const head = rd ? `${rd.session === 'pre_close' ? 'Pre-close' : 'Morning'} read ${_ebWeekday(rd.date)}, ${extTimeText(Date.parse(rd.collected_at) / 1000)}. <b class="text-slate-200">${n('in')}</b> reached the tested entry price, ${n('under')} under or back above ${n('under') === 1 ? 'its' : 'their'} line.`
+      const when = rd ? extTimeText(Date.parse(rd.collected_at) / 1000) : '';
+      const head = rd ? `${rd.session === 'live' ? `<span class="text-emerald-400">● Live</span> ${when}` : rd.session === 'closed' ? `${_ebWeekday(rd.date)}'s close` : `${_ebWeekday(rd.date)}, ${when} prices`}. <b class="text-slate-200">${n('in')}</b> reached the tested entry price, ${n('under')} under or back above ${n('under') === 1 ? 'its' : 'their'} line.`
         : late ? `No price read came in for ${_ebWeekday(next)}: these are the list's own prices, not checked against the day.`
-        : `For ${_ebWeekday(next)}. The first read comes about 10:05 am ET, the next about 3:30 pm.`;
+        : `For ${_ebWeekday(next)}. Live from the 9:30 am ET open.`;
       return `<div class="morning-tested">
           <div class="flex items-center justify-between gap-2"><span class="text-sm font-semibold text-slate-100">Tested entries ${guideInfoBtn('live_edges')}</span><span class="text-[0.6rem] text-slate-500 whitespace-nowrap">prices to hit from ${_rlDay(b.date)}</span></div>
           <div class="mt-head text-xs text-slate-300 leading-snug mt-0.5">${head}</div>
-          <div class="text-[0.65rem] text-slate-400 leading-snug mt-0.5">${rd ? 'Mid-session prices, not settled. ' : ''}Read every tested R as too high, perhaps double: the tests used today's stocks. Results and live record: Today → Live edges.</div>
+          <div class="text-[0.65rem] text-slate-400 leading-snug mt-0.5">Read every tested R as too high, perhaps double: the tests used today's stocks. Results and live record: Today → Live edges.</div>
           ${names ? `<button class="mt-flip text-[0.7rem] text-sky-400 min-h-[44px]">▶ Flip ${names} chart${names === 1 ? '' : 's'}</button>` : '<div class="text-xs text-slate-400 py-6 text-center">No stock has a tested entry for this session.</div>'}
           ${Object.keys(EB_LIVE_GROUPS).filter(n).map(g => `<div class="mt-group mb-3" data-g="${g}"><div class="text-[0.7rem] font-semibold text-slate-200 mb-1">${rd || g !== 'ahead' ? EB_LIVE_GROUPS[g] : 'Entry prices'} <span class="text-slate-400 font-normal">${n(g)}</span></div><div class="space-y-1">${groups[g].sort((x, y) => (g === 'ahead' ? (x.v.d ?? 1e9) - (y.v.d ?? 1e9) : 0)).map(row).join('')}</div></div>`).join('')}
         </div>`;
@@ -20825,7 +20808,8 @@
       }
       const b = ebData(state.edgeBoard);
       if (!b) { el.innerHTML = '<div class="text-xs text-slate-400 py-6 text-center">Last night\'s list of tested entries didn\'t load. Pull to refresh to try again.</div>'; return; }
-      el.innerHTML = morningTestedHtml(b, ebLiveRead(b, [state.morningEdges, state.preCloseEdges]), nyseNextSession(b.date), ebReadLate(nyseNextSession(b.date), new Date()));
+      liveEnsure();
+      el.innerHTML = morningTestedHtml(b, ebLiveRead(b, [state.morningEdges, state.preCloseEdges, ebReadNow(b)]), nyseNextSession(b.date), ebReadLate(nyseNextSession(b.date), new Date()));
       el.querySelectorAll('.mt-row').forEach(x => x.addEventListener('click', () => openEdgeCard(x.dataset.sym, x.dataset.edge)));
       const fb = el.querySelector('.mt-flip');
       if (fb) fb.addEventListener('click', () => { chartFlipRegister('edges', edgeDeck(b), 'Tested entries'); window.__openChartFlip('edges', 0); });
@@ -20965,7 +20949,7 @@
             <div class="flex items-center gap-3 mt-2">
               <button id="pick-levels-copy" class="text-xs px-2 py-0.5 rounded bg-slate-700 text-slate-200 whitespace-nowrap">Copy levels</button>
               ${more > 0 ? `<button class="text-xs text-sky-400 whitespace-nowrap" onclick="__pickLevelsAll(true)">Show all ${levels.length}</button>` : (all && levels.length > PICK_LEVELS_SHOWN ? `<button class="text-xs text-sky-400 whitespace-nowrap" onclick="__pickLevelsAll(false)">Show top ${PICK_LEVELS_SHOWN}</button>` : '')}
-              <button class="text-[0.65rem] text-slate-500 ml-auto text-right underline" onclick="__openHub('guide','pick_levels')">Same levels the Morning read checks · ${escapeHtml(asOf || 'last')} close</button>
+              <button class="text-[0.65rem] text-slate-500 ml-auto text-right underline" onclick="__openHub('guide','pick_levels')">Same levels Picks live follows · ${escapeHtml(asOf || 'last')} close</button>
             </div>
           </div>
         </details>`;
@@ -20992,20 +20976,6 @@
 
     // Pure (MORNING-TRIG-GAP): where a Morning/pre-close price sits vs its trigger, in ATR and %.
     // Positive = above the trigger. null when any input is missing.
-    function morningTriggerGap(r) {
-      const px = _pF(r && r.price), tr = _pF(r && r.trigger), atr = _pF(r && r.atr);
-      if (!(px > 0) || !(tr > 0)) return null;
-      return { atr: atr > 0 ? (px - tr) / atr : null, pct: (px / tr - 1) * 100 };
-    }
-    function morningTriggerGapRow(r) {
-      const g = morningTriggerGap(r);
-      if (!g) return '';
-      const s = (v, dp) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(dp);
-      const cls = g.pct >= 0 ? 'text-emerald-400' : 'text-slate-300';
-      const txt = g.atr !== null ? `${s(g.atr, 2)} ATR (${s(g.pct, 1)}%)` : `${s(g.pct, 1)}%`;
-      return `<div class="flex justify-between text-xs mt-1"><span class="text-slate-400">Vs trigger</span><span class="morning-trig-gap ${cls} font-medium tabular-nums">${txt}</span></div>`;
-    }
-
     // ── Market strip on Picks + Morning (MARKET-STRIP) ──
     // Pure: the Today tab's tape, index, participation and trend-template reads folded into one
     // small model. idx rows: {ticker, day, sma20, sma50} (% vs each MA, null when unknown).
@@ -21161,20 +21131,19 @@
       return { kind, label: { pre: 'Pre', live: 'Live', post: 'AH' }[kind], last: part.last, chg: part.chg,
                high: part.high, low: part.low, time: part.time, date: q.date, base: kind === 'post' ? q.regClose : q.prevClose };
     }
-    // Pure: an ext read vs a pick's trigger (pick-day High) in ATR. Positive = above the trigger.
-    function extVsTrigger(read, trigger, atr) {
-      if (!read || !(trigger > 0) || !(atr > 0)) return null;
-      return (read.last - trigger) / atr;
-    }
     function extTimeText(sec) {
       if (!sec) return '';
       return new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }).format(new Date(sec * 1000)) + ' ET';
     }
+    // Pure: a failed read keeps the last good quote (which carries its own time and date) and is asked for again next round.
+    function extKeep(old, q, path, at = Date.now()) {
+      return { q: q.error && old && old.q && !old.q.error ? old.q : q, at, path: !!path };
+    }
     // Fetch reads for tickers that are missing or older than EXT_REFRESH_MS, in sorted chunks
     // (stable chunk → worker cache hits). Resolves true when anything new arrived.
-    async function loadExt(tickers, now = Date.now()) {
+    async function loadExt(tickers, now = Date.now(), path = false) {
       const want = [...new Set((tickers || []).filter(t => t && /^[A-Z0-9][A-Z0-9.\-]{0,9}$/.test(t)))].sort()
-        .filter(t => !_extInflight.has(t) && (!_ext[t] || now - _ext[t].at > EXT_REFRESH_MS));
+        .filter(t => !_extInflight.has(t) && (!_ext[t] || now - _ext[t].at > EXT_REFRESH_MS || (path && !_ext[t].path && !TAPE_INDEX_TICKERS.includes(t))));
       if (!want.length) return false;
       want.forEach(t => _extInflight.add(t));
       const chunks = [];
@@ -21182,13 +21151,13 @@
       let got = false;
       await Promise.all(chunks.map(async ch => {
         try {
-          const r = await fetchSide(`${WORKER_URL}/ext?t=${encodeURIComponent(ch.join(','))}`);
+          const r = await fetchSide(`${WORKER_URL}/ext?t=${encodeURIComponent(ch.join(','))}${path ? '&path=1' : ''}`);
           const j = r.ok ? await r.json() : null;
           const quotes = (j && j.quotes) || {};
-          ch.forEach(t => { _ext[t] = { q: quotes[t] || { error: 'no_data' }, at: Date.now() }; });
+          ch.forEach(t => { _ext[t] = extKeep(_ext[t], quotes[t] || { error: 'no_data' }, path); });
           got = got || Object.keys(quotes).length > 0;
         } catch (_) {
-          ch.forEach(t => { _ext[t] = { q: { error: 'network_error' }, at: Date.now() }; });
+          ch.forEach(t => { _ext[t] = extKeep(_ext[t], { error: 'network_error' }, path); });
         } finally { ch.forEach(t => _extInflight.delete(t)); }
       }));
       return got;
@@ -21212,7 +21181,7 @@
     function ensureExt(tickers, rerender, opts = {}) {
       if (opts.view) _extViews[opts.view] = { tickers, rerender, opts };
       if (!extWindow(new Date(), !!opts.live)) return;
-      loadExt([...TAPE_INDEX_TICKERS, ...(tickers || [])]).then(got => { if (got && rerender) rerender(); });
+      loadExt([...TAPE_INDEX_TICKERS, ...(tickers || [])], Date.now(), !!opts.path).then(got => { if (got && rerender) rerender(); });
     }
     function extTick() {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
@@ -21254,68 +21223,6 @@
         el.innerHTML = extLineInner(el.dataset.sym, pos);
       });
     }
-
-    // Morning "Ext hrs" read: last night's Focus names + active watchlist + open positions (if
-    // loaded), each with its premarket / after-hours move and, for picks, vs the trigger.
-    function extUniverse() {
-      const focus = [...(focusScoreMapForPool() || new Map()).entries()];
-      const out = new Map();
-      for (const [t, score] of focus) out.set(t, { ticker: t, src: 'Focus', score });
-      for (const e of state.watchlistData || []) if (e && e.status === 'active' && e.ticker && !out.has(e.ticker)) out.set(e.ticker, { ticker: e.ticker, src: 'Watch', score: null });
-      for (const p of state.positionsData || []) if (p && p.ticker && p.state !== 'closed' && !out.has(p.ticker)) out.set(p.ticker, { ticker: p.ticker, src: 'Held', score: null });
-      return [...out.values()];
-    }
-    // Pure: rows for the Ext view. items [{ticker, src, score}], reads {t: extRead}, rowsBy {t: picks row}.
-    function extRows(items, reads, rowsBy, sort) {
-      const rows = items.map(it => {
-        const x = reads[it.ticker] || null, pr = rowsBy[it.ticker] || null;
-        const trig = pr ? _pF(pr.High) : NaN, atr = pr ? _pF(pr.ATR) : NaN;
-        return { ...it, x, trigger: trig > 0 ? trig : null, vsTrig: extVsTrigger(x, trig, atr) };
-      });
-      const val = r => (r.x ? r.x.chg : null);
-      if (sort === 'move') rows.sort((a, b) => (val(a) === null) - (val(b) === null) || Math.abs(val(b) || 0) - Math.abs(val(a) || 0));
-      else rows.sort((a, b) => (a.score === null) - (b.score === null) || (b.score || 0) - (a.score || 0) || a.ticker.localeCompare(b.ticker));
-      return rows;
-    }
-    function extViewHtml() {
-      const win = extWindow();
-      const items = extUniverse();
-      const tickers = items.map(i => i.ticker);
-      ensureExt(tickers, () => { if (state.tab === 'morning' && state.morningView === 'ext') renderMorning(); }, { view: 'morning' });
-      const reads = {}, rowsBy = {};
-      tickers.forEach(t => { reads[t] = extFor(t); const r = ws4FindPicksRow(t); if (r) rowsBy[t] = r; });
-      const sort = state.extSort || 'focus';
-      const rows = extRows(items, reads, rowsBy, sort);
-      const pending = tickers.some(t => !_ext[t]);
-      const kindLbl = win === 'pre' ? 'Premarket' : 'After hours';
-      const head = `<div class="text-xs text-slate-400 mb-2">${win ? `<span class="font-semibold text-slate-200">${kindLbl}</span> · Yahoo, refreshed every few minutes. ${win === 'pre' ? 'Move vs the prior close' : "Move vs today's close"}; vs trigger in ATRs (trigger = the pick day's high).`
-        : 'Extended-hours reads show from 4:00 to 9:30 AM ET and after 4:00 PM ET. During the session use the Morning and Pre-close reads.'}</div>`;
-      if (!win) return head;
-      const sortBtn = (v, l) => `<button class="px-2.5 py-0.5 text-xs rounded-full ${sort === v ? 'bg-slate-600 text-white' : 'bg-slate-700 text-slate-400'}" onclick="__setExtSort('${v}')">${l}</button>`;
-      const sortBar = `<div class="flex items-center gap-1 mb-2"><span class="text-xs text-slate-500 mr-1">Sort:</span>${sortBtn('focus', 'Focus score')}${sortBtn('move', 'Biggest move')}</div>`;
-      if (!rows.length) return head + '<p class="text-slate-400 text-sm text-center py-6">No Focus names, watchlist or positions to read.</p>';
-      const f2 = v => v.toFixed(2);
-      const body = rows.map(r => {
-        const x = r.x;
-        const chg = x ? `<span class="${x.chg >= 0 ? 'text-emerald-400' : 'text-red-400'}">${x.chg >= 0 ? '+' : '−'}${Math.abs(x.chg).toFixed(1)}%</span>` : `<span class="text-slate-600">${!_ext[r.ticker] ? '…' : _ext[r.ticker].q.error ? '—' : 'no trades'}</span>`;
-        const vt = r.vsTrig === null ? '' : `<span class="${r.vsTrig >= 0 ? 'text-emerald-300' : 'text-slate-400'}">${r.vsTrig >= 0 ? '+' : '−'}${Math.abs(r.vsTrig).toFixed(2)}</span>`;
-        return `<tr class="border-t border-slate-700/50">
-            <td class="py-1 pr-2"><button class="ext-sym font-semibold text-slate-100" data-sym="${escapeHtml(r.ticker)}">${escapeHtml(r.ticker)}</button> <span class="text-[0.6rem] text-slate-500">${r.src}${r.score !== null ? ' ' + Math.round(r.score * 100) : ''}</span></td>
-            <td class="py-1 pr-2 text-right tabular-nums text-slate-200">${x ? f2(x.last) : ''}</td>
-            <td class="py-1 pr-2 text-right tabular-nums">${chg}</td>
-            <td class="py-1 pr-2 text-right tabular-nums text-slate-400">${r.trigger ? f2(r.trigger) : ''}</td>
-            <td class="py-1 text-right tabular-nums">${vt}</td>
-          </tr>`;
-      }).join('');
-      const latest = rows.reduce((m, r) => (r.x && r.x.time > m ? r.x.time : m), 0);
-      return head + sortBar + `<div id="ext-view" class="rounded-lg bg-slate-800/60 border border-slate-700/50 px-3 py-2">
-          <table class="w-full text-xs"><thead><tr class="text-[0.65rem] text-slate-500 text-right">
-            <th class="text-left font-normal pb-1">Ticker</th><th class="font-normal pb-1 pr-2">Last</th><th class="font-normal pb-1 pr-2">Move</th><th class="font-normal pb-1 pr-2">Trigger</th><th class="font-normal pb-1">Vs trig ATR</th>
-          </tr></thead><tbody>${body}</tbody></table>
-          <div class="text-[0.6rem] text-slate-500 mt-1">${pending ? 'Loading… · ' : ''}${latest ? `Latest print ${extTimeText(latest)} · ` : ''}thin extended-hours trading: a few prints can move these ${guideInfoBtn('ext_hours')}</div>
-        </div>`;
-    }
-    window.__setExtSort = function (v) { state.extSort = v; renderMorning(); };
 
     // Strip line: SPY/QQQ extended-hours move, when in an ext window and loaded.
     function extStripLine() {
@@ -21663,41 +21570,39 @@
     // engine's evaluation precedence (pick_status.STATUS_PRECEDENCE). `actionable` gates both
     // the ATR-from-LoD line and the "I took it" button (Decision 3/5).
     const MORNING_STATUS_META = {
-      triggered:       { label: 'Triggered',      order: 0, stripe: 'border-emerald-500', pill: 'bg-emerald-500/15 text-emerald-400', actionable: true },
-      gapped_through:  { label: 'Gapped through',  order: 1, stripe: 'border-amber-500',   pill: 'bg-amber-500/15 text-amber-400',   actionable: true },
-      failed_breakout: { label: 'Failed breakout', order: 2, stripe: 'border-amber-500',   pill: 'bg-amber-500/15 text-amber-400',   actionable: false },
-      setting_up:      { label: 'Setting up',      order: 3, stripe: 'border-slate-600',   pill: 'bg-slate-500/20 text-slate-300',   actionable: false },
-      invalidated:     { label: 'Invalidated',     order: 4, stripe: 'border-red-500',     pill: 'bg-red-500/15 text-red-400',       actionable: false },
-      no_quote:        { label: 'No quote',        order: 5, stripe: 'border-slate-700',   pill: 'bg-slate-500/20 text-slate-400',   actionable: false },
+      triggered:       { label: 'Over prior high', order: 0, stripe: 'border-emerald-500', pill: 'bg-emerald-500/15 text-emerald-400', actionable: true },
+      gapped_through:  { label: 'Opened over',    order: 1, stripe: 'border-emerald-500', pill: 'bg-emerald-500/15 text-emerald-400',   actionable: true },
+      failed_breakout: { label: 'Back under high', order: 2, stripe: 'border-amber-500',   pill: 'bg-amber-500/15 text-amber-400',   actionable: false },
+      setting_up:      { label: 'Inside prior day', order: 3, stripe: 'border-slate-600',   pill: 'bg-slate-500/20 text-slate-300',   actionable: false },
+      invalidated:     { label: 'Under prior low', order: 4, stripe: 'border-red-500',     pill: 'bg-red-500/15 text-red-400',       actionable: false },
+      no_quote:        { label: 'No price',        order: 5, stripe: 'border-slate-700',   pill: 'bg-slate-500/20 text-slate-400',   actionable: false },
       // pick_status.STATUS_RECLAIM — dipped below a reference level and recovered above it
       // (undercut-and-reclaim / failed breakdown). Order 1 groups it with the bullish/early
       // states in the picks sort. actionable:true (owner decision 2026-08-27): picks now
       // emit reclaim too (against their prior low OR derived 50MA), and a reclaimed pick is
       // a full entry trigger — it gets the ATR-from-LoD entry-quality row + the "I took it"
       // ticket, matching pick_status.ACTIONABLE_STATUSES and watch-card behavior. The
-      // 'reclaim' case in morningCardBody renders the reclaimed level from reclaim_ref/
+      // livePhrase() renders the reclaimed level from reclaim_ref/
       // reclaim_ref_value; watch cards keep their own dedicated reclaim branch (watchCardHtml).
-      reclaim: { label: 'Reclaimed', order: 1, stripe: 'border-emerald-500', pill: 'bg-emerald-500/15 text-emerald-400', actionable: true },
+      reclaim: { label: 'Undercut, back over', order: 1, stripe: 'border-emerald-500', pill: 'bg-emerald-500/15 text-emerald-400', actionable: true },
       // WS-POSITIONS-STATUS (2026-08-25, pick_status.STATUS_AWAITING_FIRST_READ) — a watch
       // ticker that has NEVER had a ticker_quotes bar, as opposed to no_quote's "had a quote
       // request today and it came back empty." Picks don't emit this today so this only ever
       // renders on watch cards (watchCardHtml has its own dedicated branch for it, same as
       // reclaim) — kept complete here so a no_quote fallback never mislabels it if it ever
       // does show up elsewhere.
-      awaiting_first_read: { label: 'Pending read', order: 5, stripe: 'border-slate-700', pill: 'bg-slate-500/20 text-slate-400', actionable: false },
+      awaiting_first_read: { label: 'New', order: 5, stripe: 'border-slate-700', pill: 'bg-slate-500/20 text-slate-400', actionable: false },
     };
     // Which reclaim reference fired (morning store `reclaim_ref`) → card label. "ema21" is the
     // 21-day EMA as of yesterday's close (BARS-P1, 2026-12-04; scripts/price_history.py).
     const RECLAIM_REF_LABELS = { prior_low: 'prior low', sma50: '50MA', ema21: '21EMA' };
 
-    // ATR-from-LoD → colored label. Bands owner-set 2026-08-08 (ADR-013 Decision 3):
-    // <= CLEAN ok to act (emerald), > CHASE chasing (red), between = caution (amber).
+    // ATR from the day's low → number + colour. Bands owner-set 2026-08-08 (ADR-013 Decision 3): <= CLEAN emerald, > CHASE red,
+    // between amber. The number and its colour only: no words on what to do (#606, 2026-12-29).
     function morningAtrLabel(raw) {
       const v = parseFloat(raw);
       if (isNaN(v)) return null;
-      if (v <= ATR_FROM_LOD_CLEAN) return { text: v.toFixed(1) + ' — ok to act',   cls: 'text-emerald-400' };
-      if (v >  ATR_FROM_LOD_CHASE) return { text: v.toFixed(1) + ' — chase risk',  cls: 'text-red-400' };
-      return { text: v.toFixed(1) + ' — caution', cls: 'text-amber-400' };
+      return { text: `${v.toFixed(1)} ATR`, cls: v <= ATR_FROM_LOD_CLEAN ? 'text-emerald-400' : v > ATR_FROM_LOD_CHASE ? 'text-red-400' : 'text-amber-400' };
     }
 
     // Opening-range rows for a Morning/Watch card (OR-FLAG, issue #453). `r` is a morning or
@@ -21749,7 +21654,7 @@
     }
     // (window.__morningTookIt was removed in WS5 phase 1 (#309): "I took it" now creates a
     //  real authenticated position via window.ws5TakeIt, and the `taken:` marker is written
-    //  only after a confirmed 201 — see morningCardBody's CTA and ws5ConfirmTakeIt.)
+    //  only after a confirmed 201 — see liveDetailHtml's CTA and ws5ConfirmTakeIt.)
 
     function _mNum(raw, dp = 2) {
       const v = parseFloat(raw);
@@ -21765,152 +21670,6 @@
     function _mKv(label, value) {
       return `<div class="flex justify-between text-xs mt-1"><span class="text-slate-400">${label}</span><span class="text-slate-200 font-medium tabular-nums">${value}</span></div>`;
     }
-    function _mNote(text) {
-      return `<div class="text-xs text-slate-400 mt-1.5">${text}</div>`;
-    }
-
-    // Build the body (key rows + note + CTA) for one morning card, by status.
-    function morningCardBody(r) {
-      const meta = MORNING_STATUS_META[r.status] || MORNING_STATUS_META.no_quote;
-      const now = `${_mNum(r.price)} · ${_mChange(r.change)}`;
-      // ATR from LoD (owner decision 2026-09-02: shown on every status now, not just
-      // actionable ones — same emerald/amber/red entry-quality bands throughout) + Rel
-      // volume, both live scrape-wide values (fresh every morning, unlike the B-2/B-3
-      // trailing cols in setupSection below) so a trader can gauge real-time participation
-      // before deciding to act, on any card type.
-      const atr = morningAtrLabel(r.atr_from_lod);
-      const atrRow = atr
-        ? `<div class="flex justify-between text-xs mt-1"><span class="text-slate-400">ATR from LoD</span><span class="${atr.cls} font-medium tabular-nums">${atr.text}</span></div>`
-        : '';
-      const orRows = morningOrRows(r);
-      const rvol = _pF(r['Rel Volume']);
-      const rvolRow = (!isNaN(rvol)
-        ? `<div class="flex justify-between text-xs mt-1"><span class="text-slate-400">Rel volume</span><span class="text-slate-200 font-medium tabular-nums">${rvol.toFixed(2)}×</span></div>`
-        : '') + vsSpyTodayRow(vsSpyToday(r.change, r.date, _morningBenchNow))   // RS-TODAY
-        + (_pF(r.price) > 0 ? rmvpRowsHtml(r.ticker, _pF(r.price), _pF(r.atr)) : '');   // RMVP-PICKS, vs the live price only
-
-      // B-6: the shared compression "Volatility & setup" section (A-2 seam). B-1 raw cols come
-      // fresh from this morning's scrape-wide store (the row `r` itself); B-2/B-3 sparkline cols
-      // come via a picks_latest cross-ref inside setupRowForCard. Rendered once here, inserted
-      // after each status's metric rows (context before action). Self-hides on a data-less row.
-      const setupSection = volSetupSectionHtml(setupRowForCard(r.ticker, r), { staleTrailing: true });
-
-      // WS5 phase 1 (#309): the CTA now has four states — taken (real position logged),
-      // confirm (payload built, awaiting Confirm/Cancel), note (sign-in prompt or a
-      // validation/submit error under the button), or the plain idle button. The `taken:`
-      // marker is only ever set after a real 201 from POST /positions now (ws5ConfirmTakeIt
-      // below) — see ws5CardHtml for the confirm/note markup.
-      let cta = '';
-      if (meta.actionable) {
-        if (isMorningTaken(r.date, r.ticker)) {
-          cta = `<div class="mt-2 pt-2 border-t border-slate-700">
-               <div class="text-center text-xs font-semibold text-emerald-400">✓ Logged · <a href="#" onclick="switchTab('positions', true);return false;" class="underline">view in Positions ›</a></div>
-             </div>`;
-        } else {
-          cta = ws5CardHtml(r);
-        }
-      }
-
-      let body;
-      switch (r.status) {
-        case 'triggered':
-          body = _mKv('Trigger (prior high)', _mNum(r.trigger)) + _mKv('Now', now) + morningTriggerGapRow(r) + atrRow + orRows + rvolRow + setupSection
-               + ws4ToggleAffordance(r) + (ws4GetTicket(r.ticker).expanded ? ws4TicketHtml(r) : '') + cta;
-          break;
-        case 'gapped_through':
-          body = _mKv('Trigger', _mNum(r.trigger)) + _mKv('Opened', `${_mNum(r.open)} · ${_mChange(r.change)} gap`) + atrRow + orRows + rvolRow + setupSection
-               + _mNote('Entry here has poor R vs the planned stop.')
-               + ws4ToggleAffordance(r) + (ws4GetTicket(r.ticker).expanded ? ws4TicketHtml(r) : '') + cta;
-          break;
-        case 'reclaim': {
-          // Undercut-and-reclaim / failed breakdown (owner decision 2026-08-27): a pick
-          // that dipped below a reference level and recovered above it. Actionable — same
-          // ATR-from-LoD entry-quality row + trade ticket + "I took it" CTA as triggered/
-          // gapped. reclaim_ref names which level fired ("prior_low" | "sma50" | "ema21"); the
-          // 50MA value is DERIVED from picks_latest's stale %-distance SMA50 (see
-          // collect_morning._pick_reclaim_refs), so it's prefixed "~" as an approximation. The
-          // 21EMA (BARS-P1, 2026-12-04) is computed from Yahoo daily closes as of yesterday's
-          // close (price_history.fetch_ema21), so it is shown without "~".
-          const isMa = r.reclaim_ref === 'sma50';
-          const refLabel = RECLAIM_REF_LABELS[r.reclaim_ref] || 'prior low';
-          const refValRaw = parseFloat(r.reclaim_ref_value);
-          const refRow = isFinite(refValRaw)
-            ? _mKv(`Reclaimed ${refLabel}`, `${isMa ? '~' : ''}${refValRaw.toFixed(2)}`)
-            : '';
-          body = refRow + morningUarChipHtml(r) + _mKv('Now', now) + atrRow + orRows + rvolRow + setupSection
-               + _mNote('Undercut and reclaimed — failed breakdown. Confirm the recovery before entering.')
-               + ws4ToggleAffordance(r) + (ws4GetTicket(r.ticker).expanded ? ws4TicketHtml(r) : '') + cta;
-          break;
-        }
-        // failed_breakout/setting_up/invalidated (below) are not actionable — no trade
-        // ticket or "I took it" CTA — but owner decision 2026-09-02 standardized the
-        // entry-quality rows (ATR-from-LoD + Rel volume) onto every card regardless, so
-        // they render here identically to the actionable branches above.
-        case 'failed_breakout':
-          body = _mKv('Trigger (prior high)', _mNum(r.trigger)) + _mKv('Now', `${_mNum(r.price)} · below trigger`) + morningTriggerGapRow(r) + atrRow + orRows + rvolRow + setupSection
-               + _mNote('Broke out and failed. Don\'t chase a re-break blindly.');
-          break;
-        case 'setting_up':
-          body = _mKv('Trigger (prior high)', _mNum(r.trigger)) + _mKv('Now', now) + morningTriggerGapRow(r) + atrRow + orRows + rvolRow + setupSection
-               + _mNote('Below trigger. Nothing to do yet.');
-          break;
-        case 'invalidated':
-          body = _mKv('Planned stop (prior low)', _mNum(r.stop)) + _mKv('Now', `${_mNum(r.price)} — below stop`) + atrRow + orRows + rvolRow + setupSection
-               + _mNote('Setup dead. Drop from watch.');
-          break;
-        default: // no_quote
-          return _mNote('Morning feed missed this ticker — shown explicitly, never silently dropped.');
-      }
-      // Chart sits first, right under the card header (owner ask 2026-12-09); Watch stays last.
-      return morningChartAffordance(r.ticker) + morningRsDvolHtml(r) + body + morningWatchAffordance(r.ticker);
-    }
-
-    // Chart toggle + lazy-load panel for a Morning card, reusing the same TradingView
-    // "Advanced Chart" embed and click-to-expand pattern as the Picks tab's
-    // __togglePickChart/state.picksChartOpen (see there for the widget rationale). Morning
-    // rows are one-per-ticker (no list_category dimension), so the ticker alone is a stable
-    // key — no expandKey needed.
-    function morningChartAffordance(ticker) {
-      const isOpen = state.morningChartOpen.has(ticker);
-      const tickerJs = ticker.replace(/'/g, "\\'");
-      return `
-        <div class="mb-2 pb-2 border-b border-slate-700/50">
-          ${chartToggleFooterHtml(
-            'morning-chart-wrap-' + escapeHtml(ticker), 'morning-chart-panel-' + escapeHtml(ticker),
-            `__toggleMorningChart('${tickerJs}')`, isOpen,
-            isOpen ? cardChartHtml(ticker, cardChartId('morning', ticker)) : '',
-            'morning-chart-toggle', ` data-ticker="${escapeHtml(ticker)}"`
-          )}
-        </div>`;
-    }
-
-    // Watch button + panel for a Morning card — stays at the bottom while the chart moved up.
-    function morningWatchAffordance(ticker) {
-      const qwMountKey = 'qw_morning_' + ticker;
-      return `
-        <div class="mt-2 pt-2 border-t border-slate-700/50">
-          ${quickWatchButtonHtml(ticker, qwMountKey)}
-          <div id="quickwatch-panel-${escapeHtml(qwMountKey)}">${quickWatchPanelHtml(ticker, qwMountKey)}</div>
-        </div>`;
-    }
-
-    // Lazy-load the TradingView chart into a Morning card without a full re-render — mirrors
-    // __togglePickChart's DOM-patch pattern. morningChartOpen persists the open/closed state
-    // across renderMorning() re-renders (tab switches, WS4 ticket toggles).
-    window.__toggleMorningChart = function(ticker) {
-      const panel = document.getElementById('morning-chart-panel-' + ticker);
-      if (!panel) return;
-      const isOpen = state.morningChartOpen.has(ticker);
-      if (isOpen) {
-        state.morningChartOpen.delete(ticker);
-        panel.innerHTML = '';
-      } else {
-        state.morningChartOpen.add(ticker);
-        panel.innerHTML = cardChartHtml(ticker, cardChartId('morning', ticker));
-      }
-      updateChartToggleFooterState('morning-chart-wrap-' + ticker, !isOpen);
-    };
-
     // ── WS4 Phase B trade ticket (ADR-014) ──────────────────────────────────
     // Expands an actionable morning card (triggered / gapped_through) inline into a full
     // trade ticket: WS3 morning row ⋈ prior EOD picks_latest row, keyed on ticker. No new
@@ -21993,14 +21752,6 @@
       renderMorning();
     };
 
-    function ws4ToggleAffordance(r) {
-      const expanded = ws4GetTicket(r.ticker).expanded;
-      return `<button onclick="ws4ToggleTicket('${r.ticker}')"
-                class="mt-2 w-full text-center text-[11px] font-medium text-sky-400 hover:text-sky-300">
-                ${expanded ? '▴ Hide trade ticket' : '▾ Trade ticket'}
-              </button>`;
-    }
-
     // Prior EOD picks_latest row for this ticker (picksData rows use the CSV header key
     // 'Ticker', not the lowercase 'ticker' the morning session CSV uses — see index.html's
     // existing `r.ticker || r.Ticker` convention used throughout the Picks/Lookup code).
@@ -22060,7 +21811,6 @@
     // ties. null outside a Morning render (or before the first one); ws4FocusScore falls back to
     // computing fresh in that case so it still works for any future non-Morning caller.
     let _morningFocusMap = null;
-    let _morningBenchNow = null;   // RS-TODAY: the shown read's bench file, set by renderMorning()
 
     // Focus score for a single ticket row. Caveat: this always uses the DEFAULT Picks-tab
     // settings (Ariel filter off, 'last' price basis) — if the user has an Ariel filter active
@@ -22267,7 +22017,7 @@
           const cls = imminent ? 'border-red-500 bg-red-500/10 text-red-400' : 'border-amber-500 bg-amber-500/10 text-amber-400';
           earningsHtml = `<div class="border ${cls} rounded-lg px-3 py-2">
               <div class="text-xs font-semibold">⚠ Earnings in ${info.daysUntil} day${info.daysUntil === 1 ? '' : 's'}</div>
-              <div class="text-[11px] mt-1 text-slate-300">Inside the hold window — this is an earnings gamble, not a swing setup.</div>
+              <div class="text-[11px] mt-1 text-slate-300">Inside a usual hold of a few weeks.</div>
             </div>`;
         }
       }
@@ -22297,13 +22047,13 @@
             </div>
             <div class="flex justify-between text-xs mt-1"><span class="text-slate-400">ATR (14)</span><span class="text-slate-200 font-medium tabular-nums">${_mNum(r.atr)}</span></div>
             ${ws4AtrpFactsHtml(ticker)}
-            <div class="text-[10.5px] text-slate-500 mt-1.5">${escapeHtml(fresh.text)}. Checking later, or the chart's showing a lower low than this snapshot has? Type what you see for price and/or low — both gates and sizing recompute off your numbers.</div>
+            <div class="text-[10.5px] text-slate-500 mt-1.5">${escapeHtml(fresh.text)}. Type another price or low and the distances and size follow.</div>
           </div>
 
           <div class="bg-slate-900/40 rounded-lg px-3 py-2.5">
-            <div class="text-xs font-semibold text-slate-300">Don't-chase gates</div>
-            <div class="flex justify-between text-xs mt-2"><span class="text-slate-400">Intraday · ATR-from-LoD</span><span id="ws4-atrlod-${ticker}" class="font-medium tabular-nums ${atrLodLbl ? atrLodLbl.cls : 'text-slate-500'}">${atrLodLbl ? atrLodLbl.text : '—'}</span></div>
-            <div class="text-[10.5px] text-slate-500 mt-0.5"><span class="text-emerald-400">ok ≤0.8</span> · <span class="text-amber-400">caution 0.8–1.0</span> · <span class="text-red-400">chase &gt;1.0</span></div>
+            <div class="text-xs font-semibold text-slate-300">Distance</div>
+            <div class="flex justify-between text-xs mt-2"><span class="text-slate-400">Off today's low</span><span id="ws4-atrlod-${ticker}" class="font-medium tabular-nums ${atrLodLbl ? atrLodLbl.cls : 'text-slate-500'}">${atrLodLbl ? atrLodLbl.text : '—'}</span></div>
+            <div class="text-[10.5px] text-slate-500 mt-0.5">Your bands: <span class="text-emerald-400">≤${ATR_FROM_LOD_CLEAN}</span> · <span class="text-amber-400">${ATR_FROM_LOD_CLEAN}–${ATR_FROM_LOD_CHASE}</span> · <span class="text-red-400">&gt;${ATR_FROM_LOD_CHASE}</span></div>
             ${gate2Html}
           </div>
 
@@ -24752,7 +24502,7 @@
 
     // Chart toggle + lazy-load panel for a Positions card, reusing the same TradingView
     // "Advanced Chart" embed and click-to-expand pattern as Watchlist/Morning
-    // (__toggleWatchChart/__toggleMorningChart) — see there for the widget rationale. Keyed by
+    // (__toggleWatchChart) — see there for the widget rationale. Keyed by
     // trade_id rather than ticker: unlike Morning/Watchlist (one row per ticker), a ticker can
     // recur across multiple trades over time (closed and reopened), so ticker alone isn't a
     // stable/unique key here.
@@ -26544,6 +26294,7 @@
       const facts = [];
       const px = pub ? parseFloat(pub.price) : NaN;
       if (Number.isFinite(px)) facts.push(`${_mNum(pub.price)} ${_mChange(pub.change)}`);
+      if (pub && pub.live) facts.push(`<span class="watch-live text-slate-200">${pub.live}</span>`);   // PICKS-LIVE
       const since = watchSinceHtml(entry);
       if (since) facts.push(since);
       const f = posFactsModel(state.radarData, t);
@@ -26636,7 +26387,7 @@
         const p = findWatchPub(e.ticker);
         const m = p ? MORNING_STATUS_META[p.status] : null;
         const ch = p ? _pF(p.change) : NaN;
-        return `<button class="today-watch-chip text-xs font-semibold px-2 py-1 rounded-md bg-slate-800 border border-slate-600 text-slate-100" data-sym="${escapeHtml(e.ticker)}" onclick="__lookupSym(this.dataset.sym)" title="${escapeHtml(m ? m.label : 'No morning read')}">${escapeHtml(e.ticker)}${m ? ` <span class="text-[9.5px] font-normal ${m.pill} px-1 rounded">${escapeHtml(m.label)}</span>` : ''}${Number.isFinite(ch) ? ` <span class="text-[10px] font-normal ${ch >= 0 ? 'text-emerald-400' : 'text-red-400'} tabular-nums">${ch >= 0 ? '+' : ''}${ch.toFixed(1)}%</span>` : ''}</button>`;
+        return `<button class="today-watch-chip text-xs font-semibold px-2 py-1 rounded-md bg-slate-800 border border-slate-600 text-slate-100" data-sym="${escapeHtml(e.ticker)}" onclick="__lookupSym(this.dataset.sym)" title="${escapeHtml(m ? m.label : 'No price yet')}">${escapeHtml(e.ticker)}${m ? ` <span class="text-[9.5px] font-normal ${m.pill} px-1 rounded">${escapeHtml(m.label)}</span>` : ''}${Number.isFinite(ch) ? ` <span class="text-[10px] font-normal ${ch >= 0 ? 'text-emerald-400' : 'text-red-400'} tabular-nums">${ch >= 0 ? '+' : ''}${ch.toFixed(1)}%</span>` : ''}</button>`;
       }).join('');
       el.innerHTML = `
         <div class="today-watch mb-3 rounded-lg border border-emerald-500/30 bg-emerald-500/5 px-3 py-2">
@@ -26687,9 +26438,10 @@
         return;
       }
 
+      if (state.morningSubtab === 'watchlist') liveEnsure();   // PICKS-LIVE: live prices for the names on it
       const entries = state.watchlistData || [];
       if (entries.length === 0) {
-        el.innerHTML = head + `<p class="text-slate-400 text-xs text-center py-6">No tickers on your watchlist yet — add one to ride the next ${WATCHLIST_TTL_SESSIONS} morning checks.</p>`;
+        el.innerHTML = head + `<p class="text-slate-400 text-xs text-center py-6">No tickers on your watchlist yet — add one to follow it live for the next ${WATCHLIST_TTL_SESSIONS} sessions.</p>`;
         return;
       }
 
@@ -26873,7 +26625,7 @@
         ${readout}`;
     }
 
-    // Gauge show/hide toggle — DOM-patched (no full re-render), mirrors __toggleMorningChart.
+    // Gauge show/hide toggle — DOM-patched (no full re-render).
     // Re-resolves entry/pub by ticker from state rather than passing them through the onclick
     // attribute (avoids JSON-in-HTML-attribute escaping fragility). state.watchGauge[ticker] is a
     // SHOWN flag (absent/false = hidden, the default — see the state.watchGauge comment above).
@@ -27052,8 +26804,9 @@
     // accidentally pull in some unrelated ticker's row — the match stays ticker-exact throughout.
     function findWatchPub(ticker) {
       const rows = state.morningData || [];
-      return rows.find(m => m.ticker === ticker && (m.list_category || '') === 'watchlist')
+      const pub = rows.find(m => m.ticker === ticker && (m.list_category || '') === 'watchlist')
           || rows.find(m => m.ticker === ticker);
+      return liveWatchPub((state.watchlistData || []).find(e => e.ticker === ticker), pub) || pub;   // PICKS-LIVE: the live price when there is one
     }
 
     // THE CARD — the taste core (build spec §4c). Three states, not two (WS-POSITIONS-STATUS,
@@ -27093,7 +26846,7 @@
       // match the intraday price the card shows, not last night's close.
       const lrPos = positionChipsHtml(setupRowForCard(ticker, pub));
       const grp = (pub && pub.group) ? `<span class="text-xs text-slate-500">· ${escapeHtml(pub.group)}</span>` : '';
-      const fallbackPillLabel = awaitingFirstRead ? 'Pending read' : 'Adding';
+      const fallbackPillLabel = awaitingFirstRead ? 'New' : 'Adding';
       const pill = meta
         ? `<span class="text-[10.5px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${meta.pill}">${meta.label}</span>`
         : `<span class="text-[10.5px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-500/20 text-slate-400">${fallbackPillLabel}</span>`;
@@ -27117,7 +26870,7 @@
         return `
           <div class="bg-slate-800 border border-slate-700 border-l-4 border-slate-600 rounded-lg px-3.5 py-3">
             ${header}
-            <div class="text-xs text-slate-400 mt-1.5">Added — first morning check lands tomorrow AM after tonight's data run.</div>
+            <div class="text-xs text-slate-400 mt-1.5">Added. Its levels come with tonight's data; live from the next session.</div>
             ${watchChartAffordance(ticker, entry)}
             ${footer}
             ${watchQuickEditPanelHtml(ticker)}
@@ -27157,21 +26910,21 @@
       // BARS-P1 (2026-12-04): a watch reclaim can now fire on the 21EMA as well as the 50MA;
       // the morning row's reclaim_ref/reclaim_ref_value say which. Older rows (no
       // reclaim_ref) keep the 50MA read from the watch entry, exactly as before.
-      const reclaimIsEma = pub.reclaim_ref === 'ema21' && isFinite(parseFloat(pub.reclaim_ref_value));
-      const useReclaim = pub.status === 'reclaim' && (reclaimIsEma || entry.sma50 != null);
+      const reclaimNamed = LIVE_REF_LABEL[pub.reclaim_ref] && isFinite(parseFloat(pub.reclaim_ref_value));
+      const useReclaim = pub.status === 'reclaim' && (reclaimNamed || entry.sma50 != null);
       let body;
       if (useReclaim) {
         // Reclaim can trigger off yesterday's low alone (see watchYourLevel's reclaim
         // predicate below) — only badge today's low as "▼ under" when it actually breached ref.
-        const reclaimRef = reclaimIsEma ? parseFloat(pub.reclaim_ref_value) : parseFloat(entry.sma50);
+        const reclaimRef = reclaimNamed ? parseFloat(pub.reclaim_ref_value) : parseFloat(entry.sma50);
         const todayLow = parseFloat(pub.low);
         const todayUnder = !isNaN(reclaimRef) && !isNaN(todayLow) && todayLow < reclaimRef;
         const lowLabel = todayUnder
           ? `${_mNum(pub.low)} <span class="text-red-400">▼ under</span>`
           : _mNum(pub.low);
-        body = _mKv(reclaimIsEma ? 'Ref (21EMA)' : 'Ref (50MA)', _mNum(reclaimRef))
+        body = _mKv(`Back over ${reclaimNamed ? LIVE_REF_LABEL[pub.reclaim_ref] : '50SMA'}`, _mNum(reclaimRef))
              + _mKv('Day low', lowLabel)
-             + _mKv('Now', `<span class="text-emerald-400">${_mNum(pub.price)} — back above</span>`)
+             + _mKv('Now', `<span class="text-emerald-400">${_mNum(pub.price)}</span>`)
              + atrRow + morningOrRows(pub) + rvolRow;
       } else {
         const now = `${_mNum(pub.price)} · ${_mChange(pub.change)}`;
@@ -27213,60 +26966,320 @@
         </div>`;
     }
 
-    // WS3b (#268) — the Morning tab is session-aware: it renders either the ~10:05 ET morning
-    // read or the ~15:30 ET pre-close read, chosen by a toggle. These helpers back that.
+    // ── PICKS-LIVE (2026-12-29): last night's picks against live prices, one line a stock ──
+    // Replaced the Morning / Pre-close / Ext hours reads (two Finviz scrapes a day) with the ticker-lookup worker's /ext quotes (Yahoo,
+    // premarket to after hours, refetched every EXT_REFRESH_MS while the tab is open). The 10:05 and 15:30 files are still written and
+    // are the fallback for a stock with no live quote. State = where the price is now and how it got there, in facts, never advice.
+    // LIVE_MAX_NAMES — most stocks followed at once (12 a call). LIVE_JUST_MIN — "Just now" lists levels crossed in the last this many
+    // minutes, at most LIVE_JUST_MAX names. LIVE_ROWS — rows a section shows before "Show all". LIVE_LAG_MIN — a quote older than the
+    // newest one by more than this shows its own time. LIVE_LEVEL_TOL_ATR — a level counts as crossed only by more than this many ATR.
+    const LIVE_MAX_NAMES = 150, LIVE_JUST_MIN = 30, LIVE_JUST_MAX = 10, LIVE_ROWS = 8, LIVE_LAG_MIN = 15, LIVE_LEVEL_TOL_ATR = 0.01;
+    // Average R a trade of a break of the prior day's high on the Top 30 by RS, 2018-26, 50SMA exit (knowledge/gap-through-2026-12.md):
+    // opened over the high; lowest and highest across five gap sizes; broke during the day with the day's order unknown (worst, best case).
+    const GAP_TESTED = { over: 0.25, lo: 0.18, hi: 0.40, inday: [0.14, 0.33] };
+    const LIVE_SECTIONS = {
+      over: { t: 'Over prior-day high', cls: 'text-emerald-400' },
+      back: { t: 'Undercut and back over', cls: 'text-sky-300' },
+      failed: { t: 'Went over, back under', cls: 'text-amber-300' },
+      inside: { t: "Inside prior day's range", cls: 'text-slate-200' },
+      under: { t: 'Under prior-day low', cls: 'text-red-400', fold: true },
+      next: { t: 'Next session', cls: 'text-slate-200' },
+      none: { t: 'No price', cls: 'text-slate-400', fold: true },
+    };
+    const LIVE_REF_LABEL = { prior_low: 'prior low', ema21: '21EMA', sma50: '50SMA' };
+    const LIVE_SORTS = { focus: 'Focus score', newest: 'Newest', closest: 'Closest to the high', chg: '% today', vs_spy: 'vs SPY', atr_lod: 'ATR off low', rel_volume: 'Volume', az: 'A–Z' };
 
-    // Rows for the currently-shown session read (the picks confirmation list). The watchlist
-    // section deliberately stays on the morning feed and does NOT use this.
-    function activeSessionRows() {
-      return (state.morningView === 'preclose' ? state.preCloseData : state.morningData) || [];
-    }
-
-    // Default to the freshest available read (by collected_at) until the user toggles. Before
-    // ~15:30 ET only the morning file exists, so morning shows; once the pre-close file lands
-    // it is the newer one and wins — matching "into the close" being the later decision point.
-    function freshestSessionView() {
-      // EXT-HOURS: no automatic switch to the Ext hours read in premarket (it made every Morning
-      // test depend on the wall clock); the pill carries a dot then instead (EXT-PILL-DOT).
-      const m = (state.morningData || [])[0];
-      const p = (state.preCloseData || [])[0];
-      if (p && (!m || String(p.collected_at || '') >= String(m.collected_at || ''))) return 'preclose';
-      return 'morning';
-    }
-
-    // Pre-close display handling for `gapped_through` (correctness note, ADR-013): a gap-through
-    // is a morning-open concept (a big up-gap right at 09:30). By ~15:30 it is meaningless — a
-    // name trading above its trigger is simply confirmed. Remap it to `triggered` for DISPLAY
-    // only; the engine (pick_status.py) is untouched and the morning view shows the real status.
-    function sessionDisplayRow(r) {
-      if (state.morningView === 'preclose' && r.status === 'gapped_through') {
-        return { ...r, status: 'triggered' };
+    // Pure: a worker /ext quote → the day so far, or null. phase: 'pre' (no regular trade yet), 'live', 'closed'.
+    function liveQuote(q) {
+      if (!q || q.error || !q.date) return null;
+      const ah = q.post && q.post.last > 0 ? { px: q.post.last, chg: q.post.chg, time: q.post.time } : null;
+      if (q.reg && q.reg.last > 0) {
+        const closed = q.session !== 'regular', g = q.reg;
+        const px = closed && q.regClose > 0 ? q.regClose : g.last;
+        return { date: q.date, phase: closed ? 'closed' : 'live', px, open: g.open ?? null, high: g.high ?? null, low: g.low ?? null, prev: q.prevClose ?? null,
+                 chg: q.prevClose > 0 ? (px / q.prevClose - 1) * 100 : null, vol: g.vol ?? null, time: g.time, or: g.or || null, path: g.path || null, ah };
       }
-      return r;
+      if (q.session !== 'pre' && q.session !== 'regular') return null;
+      const p = q.pre && q.pre.last > 0 ? q.pre : null;
+      return p || q.prevClose > 0 ? { date: q.date, phase: 'pre', px: p ? p.last : q.prevClose, open: null, high: null, low: null, prev: q.prevClose ?? null,
+                 chg: p ? p.chg : null, vol: null, time: p ? p.time : null, or: null, path: null, ah: null, quiet: !p } : null;
     }
-
-    window.__setMorningView = function (v) {
-      if (v !== 'morning' && v !== 'preclose' && v !== 'ext') return;
-      state.morningView = v;
-      state.morningViewUserSet = true;
-      renderMorning();
-    };
-
-    // Session-specific copy. Morning answers "did it survive the open?"; pre-close answers
-    // "is it confirming into the close?" — the moment the entry decision is actually made.
-    const MORNING_SESSION_COPY = {
-      morning: {
-        banner: 'Morning prices are mid-session reads. Nothing here changes your EOD data.',
-        empty: 'No morning check yet — this runs ~10:05 ET on trading days, tagging yesterday\'s picks with what the open did to each setup.',
-      },
-      preclose: {
-        banner: 'Pre-close read — are today\'s setups confirming into the close? Prices are a mid-session snapshot ~30 min before the bell. Nothing here changes your EOD data.',
-        empty: 'No pre-close check yet — this runs ~15:30 ET on trading days, showing which of today\'s setups are confirming into the close.',
-      },
-    };
-
-    // Statuses that count as "the setup is working" for the pre-close "since AM" delta chip.
-    const MORNING_BULLISH_STATUSES = new Set(['triggered', 'reclaim']);
+    // Pure: a stored 10:05 / 15:30 row → the same shape (no path).
+    function liveFromScrape(r) {
+      const n = v => { const x = parseFloat(v); return isFinite(x) ? x : null; };
+      const px = n(r && r.price);
+      if (!(px > 0)) return null;
+      const orh = n(r.or_high), orl = n(r.or_low), chg = n(r.change);
+      return { date: r.date, phase: 'live', scrape: true, px, open: n(r.open), high: n(r.high), low: n(r.low), prev: chg !== null ? px / (1 + chg / 100) : null, chg, vol: null,
+               time: r.collected_at ? Math.floor(Date.parse(r.collected_at) / 1000) : null, or: orh && orl ? [orh, orl] : null, path: null, ah: null };
+    }
+    // Pure: start (epoch s) of the first 5-minute bar after the last one that closed on the other side of `level`: "over it since".
+    // null when every bar closed on this side, or there is no path.
+    function livePathSince(path, level, over) {
+      if (!path || !path.c || !path.c.length) return null;
+      let k = -1;
+      path.c.forEach((c, i) => { if (c !== null && (over ? c <= level : c > level)) k = i; });
+      return k < 0 ? null : path.start + (k + 1) * 300;
+    }
+    // Pure: index of the last bar whose high went over (`hi`) or low went under the level; -1 for none.
+    function livePathLast(path, level, hi) {
+      let k = -1;
+      ((path && (hi ? path.h : path.l)) || []).forEach((v, i) => { if (v !== null && (hi ? v > level : v < level)) k = i; });
+      return k;
+    }
+    // Pure: the day so far against the levels. d = liveQuote(), lv = {trigger, stop, atr, refs: [{k, v}]} (refs: prior low, 21EMA, 50SMA).
+    // → {sec, status, ref, since, how}: sec = LIVE_SECTIONS key; status = pick_status.py's key for the same state (ticket, sorts, stripes);
+    // since = epoch s of the crossing when the 5-minute path shows it; how = 'open' (opened there), 'cross', or 'touch' (no 5-minute close).
+    function liveState(d, lv) {
+      const out = (sec, status, x = {}) => ({ sec, status, ref: null, since: null, how: null, ...x });
+      if (!d || !(lv && lv.trigger > 0)) return out('none', 'no_quote');
+      const T = lv.trigger, S = lv.stop, tol = lv.atr > 0 ? lv.atr * LIVE_LEVEL_TOL_ATR : 0, barAt = k => (k < 0 ? null : d.path.start + k * 300);
+      if (d.phase === 'pre') return out(d.px > T ? 'over' : S > 0 && d.px <= S ? 'under' : 'inside', 'setting_up', { pre: true });
+      const under = (lv.refs || []).filter(r => r.v > 0 && r.v < T && d.low !== null && d.low < r.v - tol && d.px > r.v);
+      const ref = under.find(r => r.k === 'prior_low') || under[0] || null;
+      if (S > 0 && d.px <= S) {
+        const since = livePathSince(d.path, S, false), opened = d.open !== null && d.open <= S;
+        return out('under', 'invalidated', { since: since === null && !opened && d.path ? d.path.start : since, how: opened ? 'open' : 'cross' });
+      }
+      if (d.px > T) {
+        const gap = d.open !== null && d.open > T, since = livePathSince(d.path, T, true);
+        return out('over', gap ? 'gapped_through' : 'triggered', { since: since === null && !gap && d.path ? d.path.start : since, how: gap && since === null ? 'open' : 'cross', gap, ref });
+      }
+      const wentOver = d.high !== null && d.high > T + tol;
+      // Both happened: the later one names the state. Without the 5-minute path the order is unknown and the reclaim does (as pick_status.py).
+      if (ref && !(wentOver && d.path && livePathLast(d.path, T, true) > livePathLast(d.path, ref.v, false))) {
+        return out('back', 'reclaim', { ref, since: livePathSince(d.path, ref.v, true) ?? barAt(livePathLast(d.path, ref.v, false)), how: 'cross', wentOver });
+      }
+      if (wentOver) {
+        const closedOver = !!(d.path && d.path.c.some(c => c !== null && c > T));
+        return out('failed', 'failed_breakout', { since: closedOver ? livePathSince(d.path, T, false) : barAt(livePathLast(d.path, T, true)), how: d.path && !closedOver ? 'touch' : 'cross', gap: d.open !== null && d.open > T });
+      }
+      return out('inside', 'setting_up');
+    }
+    // Pure: "10:35".
+    function liveTime(sec) {
+      return sec ? new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }).format(new Date(sec * 1000)).replace(/\s?[AP]M$/, '') : '';
+    }
+    // Pure: the row's one line of fact. x = {d, s, lv}.
+    function livePhrase(x) {
+      const { d, s, lv } = x, px = v => _mNum(v), at = t => (t ? ` since ${liveTime(t)}` : '');
+      const dist = lv.atr > 0 ? `${(Math.abs(d ? d.px - lv.trigger : 0) / lv.atr).toFixed(1)} ATR` : d ? `${Math.abs((d.px / lv.trigger - 1) * 100).toFixed(1)}%` : '';
+      if (s.sec === 'none' || !d) return 'No price yet';
+      if (s.sec === 'next') return d.px > lv.trigger ? `Over the high ${px(lv.trigger)} after hours` : `High ${px(lv.trigger)}, ${dist} away`;
+      if (s.pre) {
+        if (d.quiet) return `No premarket trades. High ${px(lv.trigger)}, ${dist} away`;
+        return s.sec === 'over' ? `Premarket ${dist} over ${px(lv.trigger)}` : s.sec === 'under' ? `Premarket under the low ${px(lv.stop)}` : `High ${px(lv.trigger)}, ${dist} away`;
+      }
+      const ref = s.ref ? `${LIVE_REF_LABEL[s.ref.k]} ${px(s.ref.v)}` : '';
+      if (s.sec === 'over') {
+        const base = s.how === 'open' ? `Opened over ${px(lv.trigger)}${d.path ? ', held' : ''}` : s.gap ? `Opened over ${px(lv.trigger)}, dipped, over${at(s.since)}` : `Over ${px(lv.trigger)}${at(s.since)}`;
+        return ref ? `${base}. Undercut ${ref} first` : base;
+      }
+      if (s.sec === 'back') return `Undercut ${ref}, back over${at(s.since)}`;
+      if (s.sec === 'failed') return `${s.gap ? 'Opened over' : s.how === 'touch' ? 'Touched' : 'Went over'} ${px(lv.trigger)}${s.how === 'touch' && s.since ? ` at ${liveTime(s.since)}, back under` : `, back under${at(s.since)}`}`;
+      if (s.sec === 'under') return s.how === 'open' && !s.since ? `Opened under the low ${px(lv.stop)}` : `Under the low ${px(lv.stop)}${at(s.since)}`;
+      return `${dist} under ${px(lv.trigger)}`;
+    }
+    // Pure: rows that went over the high, came back over a level or fell back under the high in the last LIVE_JUST_MIN minutes of trading, newest first. Opening beyond a level isn't a crossing.
+    function liveJustNow(items, asOf) {
+      return items.filter(x => x.s.since && x.d.phase !== 'pre' && ['over', 'back', 'failed'].includes(x.s.sec) && asOf - x.s.since <= LIVE_JUST_MIN * 60)
+        .sort((a, b) => b.s.since - a.s.since || String(a.ticker).localeCompare(String(b.ticker)));
+    }
+    // Pure: the day as a small line over the prior day's range (shaded). One x step per 5 minutes of the full session, so the
+    // line's length shows how much of the day is done. Without a path: today's low-to-high bar with the price marked.
+    function liveSpark(d, lv, w = 76, h = 30) {
+      if (!d || !(lv.trigger > 0) || !(lv.stop > 0)) return '';
+      const cs = d.path ? d.path.c.map((c, i) => [i, c]).filter(p => p[1] !== null) : [];
+      const all = [lv.trigger, lv.stop, d.px, d.low, d.high].filter(v => v > 0), lo = Math.min(...all), hi = Math.max(...all);
+      if (!(hi > lo)) return '';
+      const y = v => +(2 + (hi - v) / (hi - lo) * (h - 4)).toFixed(1), x = i => +(1 + Math.min(i, 77) / 77 * (w - 6)).toFixed(1);
+      const col = d.px > lv.trigger ? '#34d399' : d.px <= lv.stop ? '#f87171' : '#cbd5e1';
+      const lastX = cs.length ? x(cs[cs.length - 1][0]) : w / 2;
+      const body = cs.length > 1 ? `<polyline points="${cs.map(p => `${x(p[0])},${y(p[1])}`).join(' ')}" fill="none" stroke="${col}" stroke-width="1.5" stroke-linejoin="round"/>`
+        : d.high > 0 && d.low > 0 ? `<line x1="${lastX}" x2="${lastX}" y1="${y(d.high)}" y2="${y(d.low)}" stroke="${col}" stroke-width="1.5"/>` : '';
+      return `<svg class="lv-spark shrink-0" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><rect x="0" y="${y(lv.trigger)}" width="${w}" height="${Math.max(1, +(y(lv.stop) - y(lv.trigger)).toFixed(1))}" fill="#334155" opacity="0.55"/>${body}<circle cx="${lastX}" cy="${y(d.px)}" r="2.2" fill="${col}"/></svg>`;
+    }
+    // ── PICKS-LIVE view ──
+    let _live = null;   // the last model built: {session, mode, phase, asOf, items}
+    function liveQ(t) { const e = _ext[t]; return e ? liveQuote(e.q) : null; }
+    // Levels for one stock: the pick day's high and low, plus the averages an undercut can come back over, as of that close.
+    function liveLevels(ticker, trigger, stop, atr, sma50) {
+      const t = trendFor(ticker), refs = [{ k: 'prior_low', v: stop }];
+      if (t && t.e21 > 0) refs.push({ k: 'ema21', v: t.e21 });
+      if (sma50 > 0) refs.push({ k: 'sma50', v: sma50 });
+      return { trigger, stop, atr, refs };
+    }
+    // The newest stored scrape of the day (15:30 wins over 10:05), without watchlist rows.
+    function liveScrapeRows() {
+      const m = state.morningData || [], p = state.preCloseData || [];
+      const rows = p.length && (!m.length || String(p[0].collected_at || '') >= String(m[0].collected_at || '')) ? p : m;
+      return rows.filter(r => (r.list_category || '') !== 'watchlist');
+    }
+    // That scrape's own SPY read, so a stored price is never set against a live SPY.
+    function liveScrapeBench() {
+      const p = (state.preCloseData || [])[0], m = (state.morningData || [])[0];
+      return (p && (!m || String(p.collected_at || '') >= String(m.collected_at || '')) ? state.preCloseBench : state.morningBench) || null;
+    }
+    // Everything the Picks pane shows, from the picks file, the stored scrape and the live quotes.
+    function liveBuild() {
+      const picks = state.picksData || [], P = picks.length ? picks[0].date : null, scrape = liveScrapeRows(), R = scrape.length ? scrape[0].date : null;
+      const spy = liveQ('SPY'), Q = spy ? spy.date : null;
+      const session = [Q, R, P].filter(Boolean).sort().pop() || null;
+      const mode = P && session === P && !(R && R > P) ? 'next' : 'day';
+      const by = new Map(), sc = new Map(R && R === session && mode === 'day' ? scrape.map(r => [r.ticker, r]) : []);
+      const rank = r => { const i = PICK_CAT_ORDER.concat(PICK_OLD_ORDER).indexOf(r.list_category); return i < 0 ? 99 : i; };
+      picks.filter(r => PICK_STOCK_LEVEL_BUCKETS.has(r.list_category) ? passesPicksAllFilter(r) : isFocusRow(r)).sort((a, b) => rank(a) - rank(b))
+        .forEach(r => { const t = r.Ticker || r.ticker; if (t && !by.has(t)) by.set(t, { ticker: t, pick: r }); });
+      sc.forEach((r, t) => { if (by.has(t)) by.get(t).scrape = r; else if ((!P || R > P) && passesVolatilityFloor(r)) by.set(t, { ticker: t, scrape: r }); });
+      const asOfs = [], bench = spy && spy.chg !== null ? { date: spy.date, collected_at: null, tickers: { SPY: { change: spy.chg } } } : null;
+      const items = [...by.values()].slice(0, LIVE_MAX_NAMES).map(x => {
+        const r = x.scrape || {}, p = x.pick || {}, dm = x.pick ? deriveRiskMetrics(x.pick, 'last') : null, n = (a, b) => { const v = _pF(a); return v > 0 ? v : _pF(b) > 0 ? _pF(b) : null; };
+        const lv = liveLevels(x.ticker, n(p.High, r.trigger), n(p.Low, r.stop), n(p.ATR, r.atr), dm && dm.sma50Price > 0 ? dm.sma50Price : null);
+        const q = liveQ(x.ticker);
+        let d = q && q.date === session ? q : null;
+        if (!d && x.scrape) d = liveFromScrape(x.scrape);
+        if (!d && mode === 'next' && _pF(p.Price) > 0) d = { date: P, phase: 'closed', px: _pF(p.Price), open: null, high: lv.trigger, low: lv.stop, chg: isNaN(_pF(p.Change)) ? null : _pF(p.Change), vol: null, time: null, or: null, path: null, ah: null };
+        if (mode === 'next' && d && d.ah) d = { ...d, px: d.ah.px, close: d.px, isAh: true };
+        const s = !d ? { sec: 'none', status: 'no_quote' } : mode === 'next' ? { sec: 'next', status: 'setting_up' } : liveState(d, lv);
+        if (d && d.time) asOfs.push(d.time);
+        return { ticker: x.ticker, pick: x.pick || null, scrape: x.scrape || null, cat: p.list_category || r.list_category || '', group: p.group || r.group || p.Industry || '', d, s, lv, row: null };
+      });
+      const phase = mode === 'next' ? 'next' : (spy && spy.date === session ? spy.phase : 'read');
+      const m = { session, mode, phase, P, spy, qqq: liveQ('QQQ'), bench, asOf: Math.max(0, ...asOfs, spy && spy.date === session && spy.time ? spy.time : 0) || null, items };
+      items.forEach(x => { x.row = liveRow(x, m); });
+      return m;
+    }
+    // One item in the stored read's column names, so the trade ticket, "I took it" and the chart's stop tool read live prices unchanged.
+    function liveRow(x, m) {
+      const { d, s, lv } = x, a = lv.atr, z = v => (v === null || v === undefined ? '' : String(v));
+      return { ...(x.scrape || {}), date: m.session, ticker: x.ticker, list_category: x.cat, group: x.group, status: s.status, trigger: z(lv.trigger), stop: z(lv.stop), atr: z(a),
+               price: d ? z(d.px) : '', change: d ? z(d.chg) : '', open: d ? z(d.open) : '', high: d ? z(d.high) : '', low: d ? z(d.low) : '',
+               or_high: d && d.or ? z(d.or[0]) : '', or_low: d && d.or ? z(d.or[1]) : '',
+               atr_from_lod: d && a > 0 && d.low > 0 ? z((d.px - d.low) / a) : '', reclaim_ref: s.sec === 'back' ? s.ref.k : '', reclaim_ref_value: s.sec === 'back' ? z(s.ref.v) : '',
+               collected_at: d && d.time ? new Date(d.time * 1000).toISOString() : (x.scrape || {}).collected_at || '' };
+    }
+    // The live rows (ticket, "I took it", chart levels).
+    function activeSessionRows() {
+      if (!_live) _live = liveBuild();
+      return _live.items.map(x => x.row);
+    }
+    // A watched stock's read: the stored 10:05 row moved to the live price while both are from the same day. Before that day's row exists,
+    // the watch entry's own prior high and low stand in, until the evening run replaces them with the day's own (17:30).
+    function liveWatchPub(entry, pub) {
+      const q = entry && liveQ(entry.ticker);
+      if (!q || q.phase === 'pre' || (pub && pub.date > q.date)) return null;
+      const same = pub && pub.date === q.date, now = etClock(new Date()), num = v => (_pF(v) > 0 ? _pF(v) : null);
+      if (!same && !(now.date === q.date && now.mins < 17 * 60 + 30)) return null;
+      const trigger = num(same ? pub.trigger : entry.prior_high), stop = num(same ? pub.stop : entry.prior_low), atr = num(same ? pub.atr : entry.atr) || num(entry.atr);
+      if (!trigger) return null;
+      const lv = liveLevels(entry.ticker, trigger, stop, atr, num(entry.sma50));
+      const s = liveState(q, lv);
+      return { ...(pub || {}), ...liveRow({ ticker: entry.ticker, d: q, s, lv, scrape: null, cat: (pub && pub.list_category) || 'watchlist', group: (pub && pub.group) || '' }, { session: q.date }), live: livePhrase({ d: q, s, lv }) };
+    }
+    // Which stocks the open pane needs quotes for.
+    function liveTickers() {
+      if (state.morningSubtab === 'watchlist') return (state.watchlistData || []).filter(e => e.status === 'active').map(e => e.ticker);
+      if (state.morningSubtab === 'tested') { const b = ebData(state.edgeBoard); return b ? [...new Set(Object.keys(ebEdges()).flatMap(id => ebRows(b, id).map(r => r.t)))].slice(0, LIVE_MAX_NAMES) : []; }
+      return liveBuild().items.map(x => x.ticker);
+    }
+    function liveEnsure() {
+      if (state.tab !== 'morning') return;
+      ensureExt(liveTickers(), () => { if (state.tab === 'morning') liveRefresh(); }, { view: 'morning', live: true, path: true });
+    }
+    // New quotes: redraw the open pane, or only its numbers while a row is open or something is being typed.
+    function liveRefresh() {
+      if (state.morningSubtab === 'watchlist') { if (!state.watchOpen.size && state.watchMenu == null) watchSafeRerender(); renderTodayTook('morning-took'); return; }
+      if (state.morningSubtab === 'tested') return renderMorningTested();
+      const el = document.getElementById('morning-list'), a = document.activeElement;
+      if (!el) return;
+      if (!state.liveOpen && !(a && el.contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))) return renderMorning();
+      _live = liveBuild();
+      const by = new Map(_live.items.map(x => [x.ticker, x]));
+      el.querySelectorAll('.lv-sum[data-t]').forEach(b => { const x = by.get(b.dataset.t); if (x) b.innerHTML = liveSummaryHtml(liveEnrich(x, _live), _live); });
+      const h = document.getElementById('live-head');
+      if (h) h.outerHTML = liveHeadHtml(_live);
+    }
+    function liveEnrich(x, m) {
+      const t = trendFor(x.ticker), rd = pickRadarName(x.ticker), atr = _pF(x.row.atr_from_lod), use = t && t.dvol20_m > 0 && x.d && x.d.vol ? x.d.vol * x.d.px / (t.dvol20_m * 1e6) : null;
+      x.r = x.row;   // sortMorningEntries reads e.r.ticker
+      x.rs = t && t.rs != null ? t.rs : rd && rd.rs != null ? rd.rs : null;
+      x.focusScore = _morningFocusMap && _morningFocusMap.has(x.ticker) ? _morningFocusMap.get(x.ticker) : null;
+      x.atrLod = isNaN(atr) ? null : atr;
+      x.relVol = use;   // share of a usual full day's dollar volume, traded so far
+      x.vsSpy = x.d && x.d.chg !== null && m.mode === 'day' && m.phase !== 'pre' ? vsSpyToday(x.d.chg, x.d.date, x.d.scrape ? liveScrapeBench() : m.bench) : null;
+      x.toHigh = x.d && x.lv.trigger > 0 ? Math.abs(x.d.px - x.lv.trigger) / (x.lv.atr > 0 ? x.lv.atr : x.lv.trigger) : null;
+      return x;
+    }
+    function liveSummaryHtml(x, m) {
+      const { d, s, lv } = x, chg = d && d.isAh ? d.ah.chg : d ? d.chg : null, sec = LIVE_SECTIONS[s.sec];
+      const old = d && d.time && m.asOf && m.asOf - d.time > LIVE_LAG_MIN * 60 && m.mode === 'day' ? `<span class="text-slate-500"> · ${liveTime(d.time)} price</span>` : '';
+      const lod = x.atrLod === null || m.mode !== 'day' ? '' : (l => `<span class="${l.cls}">${l.text} off low</span>`)(morningAtrLabel(x.atrLod));
+      const cat = PICK_LIST_ABOUT[x.cat] ? PICK_LIST_ABOUT[x.cat].h : CATEGORY_LABEL[x.cat] || '';
+      return `<span class="flex-1 min-w-0"><span class="flex items-baseline gap-1.5"><b class="text-[0.95rem] text-slate-100">${escapeHtml(x.ticker)}</b><span class="text-[0.7rem] text-slate-400 truncate">${[x.rs !== null ? `RS ${Math.round(x.rs)}` : '', escapeHtml(cat)].filter(Boolean).join(' · ')}</span></span>
+            <span class="lv-tx block text-xs leading-snug ${s.sec === 'inside' || s.sec === 'next' ? 'text-slate-300' : sec.cls}">${livePhrase(x)}${old}</span></span>
+          ${liveSpark(d, lv)}
+          <span class="w-[4.9rem] shrink-0 text-right tabular-nums leading-tight">${d ? `<span class="block text-sm text-slate-100">${_mNum(d.px)}</span><span class="block text-xs">${chg === null ? '' : _mChange(chg)}${d.isAh ? ' <span class="text-slate-500">AH</span>' : ''}</span><span class="block text-[0.65rem]">${lod}</span>` : '<span class="text-slate-500 text-xs">—</span>'}</span>`;
+    }
+    function liveRowHtml(x, m) {
+      const open = state.liveOpen === x.ticker, meta = MORNING_STATUS_META[x.s.status] || MORNING_STATUS_META.no_quote;
+      return `<div class="lv-row border-l-4 ${meta.stripe} rounded-lg bg-slate-800 ${open ? 'ring-1 ring-slate-600' : ''}" id="lv-${escapeHtml(x.ticker)}">
+          <button type="button" class="lv-sum w-full flex items-center gap-2 text-left px-2.5 py-2 min-h-[56px] active:bg-slate-700/60 rounded-r-lg" data-t="${escapeHtml(x.ticker)}" aria-expanded="${open}">${liveSummaryHtml(x, m)}</button>
+          ${open ? `<div class="lv-detail px-2.5 pb-3">${liveDetailHtml(x, m)}</div>` : ''}</div>`;
+    }
+    // An open row: ticket / Watch / Lookup / I took it, the day's numbers, the lists it's on, the chart with the two levels.
+    function liveDetailHtml(x, m) {
+      const { d, s, lv, row } = x, t = x.ticker, cid = cardChartId('morning', t), qw = 'qw_morning_' + t, day = m.mode === 'day';
+      cardChartRegister(t, cid, [{ p: lv.trigger, label: 'prior high', cls: 'text-emerald-300' }, { p: lv.stop, label: 'prior low', cls: 'text-red-300' }].filter(l => l.p > 0));
+      const kv = (k, v) => (v ? `<div class="flex justify-between gap-1 whitespace-nowrap"><span class="text-slate-400">${k}</span><span class="text-slate-200 tabular-nums text-right">${v}</span></div>` : '');
+      const tr = trendFor(t), or = d && d.or, sma50 = (lv.refs.find(r => r.k === 'sma50') || {}).v, e = x.pick ? parseEarningsInfo(x.pick.Earnings) : null;
+      const vs = x.vsSpy ? `<span class="${x.vsSpy.pp >= 0 ? 'text-emerald-400' : 'text-red-400'}">${x.vsSpy.pp >= 0 ? '+' : '−'}${Math.abs(x.vsSpy.pp).toFixed(1)} pts</span>` : '';
+      const facts = [
+        kv(day ? 'Prior day' : 'Last session', lv.trigger > 0 && lv.stop > 0 ? `${_mNum(lv.stop)}–${_mNum(lv.trigger)}` : ''),
+        kv('Today', day && d && d.low > 0 && d.high > 0 ? `${_mNum(d.low)}–${_mNum(d.high)}` : ''),
+        kv('Open', day && d && d.open > 0 ? _mNum(d.open) : ''),
+        kv('First 30m', or ? `${_mNum(or[1])}–${_mNum(or[0])}` : ''),
+        kv('vs SPY', vs), kv('Volume', x.relVol !== null ? `${Math.round(x.relVol * 100)}% of usual` : ''),
+        kv('21EMA', tr && tr.e21 > 0 ? _mNum(tr.e21) : ''), kv('50SMA', sma50 > 0 ? _mNum(sma50) : ''),
+        kv('$ a day', tr && tr.dvol20_m > 0 ? fmtDollarVol(tr.dvol20_m * 1e6) : ''), kv('Focus score', x.focusScore !== null ? `${Math.round(x.focusScore * 100)}` : ''),
+        e && e.daysUntil >= 0 && e.daysUntil <= EARNINGS_CAUTION_DAYS ? kv('Earnings', `<span class="${e.daysUntil <= EARNINGS_IMMINENT_DAYS ? 'text-red-400' : 'text-amber-300'}">${e.daysUntil === 0 ? 'today' : `in ${e.daysUntil} day${e.daysUntil === 1 ? '' : 's'}`}</span>`) : '',
+      ].join('');
+      const g = GAP_TESTED, tested = s.gap ? `<div class="lv-tested text-xs text-slate-300 leading-snug mt-2">Opens over the prior high, tested on the Top 30 by RS since 2018: ${_rcR(g.over)} a trade, and ${_rcR(g.lo)} to ${_rcR(g.hi)} at every gap size. Breaks during the day: ${_rcR(g.inday[0])} to ${_rcR(g.inday[1])}.</div>` : '';
+      const ts = ws4GetTicket(t), can = day && !s.pre && d;
+      const cta = !can ? '' : isMorningTaken(row.date, t)
+        ? `<div class="text-center text-xs font-semibold text-emerald-400">✓ Logged · <a href="#" onclick="switchTab('positions', true);return false;" class="underline">view in Positions ›</a></div>` : ws5CardHtml(row);
+      const setup = setupRowForCard(t, x.scrape), lr = x.pick ? computeLaunchReady(x.pick) : null;
+      const chips = [lr ? `<span class="text-[0.55rem] px-1 rounded font-bold ml-1 ${lr.cls}" title="Launch-ready: overhead supply vs. 52-week high + short-term extension">${lr.label}</span>` : '',
+        positionChipsHtml(setup), rsLineChipHtml(t), restedChipHtml(t), stackData(state.radarWaves) ? stackChipHtml(t) : '', morningUarChipHtml(row)].join('');
+      const btn = 'tap touch-manipulation min-h-[40px] px-3 text-xs rounded-lg bg-slate-700 text-slate-200 font-medium';
+      // Buttons and numbers first (one screen), so sizing or logging never waits behind a tall chart.
+      return `<div class="lv-actions flex items-center gap-1.5 flex-wrap">${d ? `<button class="${btn}" aria-expanded="${ts.expanded}" onclick="ws4ToggleTicket('${t}')">Ticket ${ts.expanded ? '▴' : '▾'}</button>` : ''}${quickWatchButtonHtml(t, qw)}<button class="${btn}" data-sym="${escapeHtml(t)}" onclick="__lookupSym(this.dataset.sym)">Lookup ›</button><span class="flex-1 ${state.ws5Card[t] ? 'basis-full' : 'min-w-[7rem]'}">${cta}</span></div>
+          <div id="quickwatch-panel-${escapeHtml(qw)}">${quickWatchPanelHtml(t, qw)}</div>
+          ${d && ts.expanded ? ws4TicketHtml(row) : ''}
+          <div class="grid grid-cols-2 gap-x-4 gap-y-1 text-xs my-2.5">${facts}</div>
+          ${tested}<div class="lv-chips flex flex-wrap gap-y-1">${chips}</div>${listMarksHtml(t, stackData(state.radarWaves) ? ['stack'] : [])}
+          <div class="mt-2">${cardChartHtml(t, cid)}</div>
+          ${d && d.px > 0 ? rmvpRowsHtml(t, d.px, lv.atr) : ''}
+          <button class="${btn} mt-2 w-full" aria-expanded="${!!state.liveMore}" onclick="__liveMore()">All numbers ${state.liveMore ? '▴' : '▾'}</button>
+          ${state.liveMore ? volSetupSectionHtml(setup, { staleTrailing: true }) || '<div class="text-xs text-slate-500 mt-2">No more numbers for this stock.</div>' : ''}`;
+    }
+    // The status line: how fresh, SPY / QQQ, and the market detail behind one tap.
+    function liveHeadHtml(m) {
+      const t = m.asOf ? extTimeText(m.asOf) : '', day = m.session ? _ebWeekday(m.session) : '';
+      const st = m.phase === 'live' ? `<span class="text-emerald-400">● Live</span> ${t}` : m.phase === 'pre' ? `<span class="text-sky-300">● Premarket</span> ${t}`
+        : m.phase === 'closed' ? `${day}'s close` : m.phase === 'next' ? `For ${_ebWeekday(nyseNextSession(m.P))}` : m.items.length && m.asOf ? `${day}, ${t} prices` : '';
+      const idx = [['SPY', m.spy], ['QQQ', m.qqq]].filter(p => p[1] && p[1].chg !== null).map(([k, q]) => `<span class="whitespace-nowrap">${k} ${_mChange(q.ah && m.phase === 'next' ? q.ah.chg : q.chg)}</span>`).join(' ');
+      const amber = /market-reminder-amber/.test(marketReminderHtml(state.marketState, 'morning'));
+      const stale = m.mode === 'day' && m.P && nyseNextSession(m.P) < m.session ? `<div class="text-xs text-amber-400 mt-1">Levels are from ${_rlDay(m.P)}: no newer picks yet.</div>` : '';
+      return `<div id="live-head" class="mb-2"><div class="flex items-center gap-2 text-xs text-slate-300 tabular-nums"><span class="whitespace-nowrap font-medium">${st}</span><span class="flex-1"></span>${idx}
+          <button class="tap touch-manipulation min-h-[36px] px-2 text-xs ${amber ? 'text-amber-300' : 'text-slate-400'}" aria-expanded="${!!state.liveMarket}" onclick="__liveMarket()">Market ${state.liveMarket ? '▴' : '▾'}</button>${guideInfoBtn('picks_live')}</div>${stale}</div>`;
+    }
+    function liveJustHtml(items, m) {
+      const js = m.phase === 'live' || m.phase === 'closed' ? liveJustNow(items, m.asOf).slice(0, LIVE_JUST_MAX) : [];
+      if (!js.length) return '';
+      const say = { over: 'over the high', back: 'back over', failed: 'back under the high' };
+      return `<div id="live-just" class="mb-3"><div class="text-[0.7rem] font-semibold text-slate-300 mb-1">${m.phase === 'live' ? `Last ${LIVE_JUST_MIN} minutes` : `Last ${LIVE_JUST_MIN} minutes of the day`}</div><div class="flex gap-1.5 overflow-x-auto pb-1 -mx-3 px-3">${js.map(x =>
+        `<button class="lv-just tap touch-manipulation shrink-0 min-h-[40px] text-left rounded-lg bg-slate-800 border border-slate-700 px-2.5 py-1 text-xs" data-t="${escapeHtml(x.ticker)}"><b class="text-slate-100">${escapeHtml(x.ticker)}</b> <span class="text-slate-500 tabular-nums">${liveTime(x.s.since)}</span><span class="block ${LIVE_SECTIONS[x.s.sec].cls} whitespace-nowrap">${say[x.s.sec]}${x.s.sec === 'back' ? ` ${LIVE_REF_LABEL[x.s.ref.k]}` : ''}</span></button>`).join('')}</div></div>`;
+    }
 
     // WATCHLIST-TAB (2026-12-29): the tab reads "Watchlist" and opens on it; its id stays 'morning' (links, push, scroll memory).
     // Morning subtab nav (morning-subtabs-watchlist) — three panes since MORNING-TESTED ("Tested entries"); first two: "Picks" (the ADR-013
@@ -27282,7 +27295,7 @@
         const on = state.morningSubtab === v;
         return `<button id="morning-subtab-btn-${v}" class="tap touch-manipulation px-3 min-h-[36px] text-xs rounded-full font-medium ${on ? 'bg-slate-600 text-white' : 'bg-slate-700 text-slate-400'}" onclick="__setMorningSubtab('${v}')">${label}${extra || ''}</button>`;
       };
-      nav.innerHTML = seg('watchlist', 'My list', badge) + seg('tested', 'Tested entries') + seg('picks', 'Picks read');
+      nav.innerHTML = seg('watchlist', 'My list', badge) + seg('tested', 'Tested entries') + seg('picks', 'Picks live');
 
       // Re-applied on every call (not just __setMorningSubtab), so a full re-render — e.g. after
       // a data refresh — keeps whichever pane was already selected visible instead of resetting.
@@ -27298,246 +27311,85 @@
     window.__setMorningSubtab = function (tab) {
       state.morningSubtab = tab;
       renderMorningSubtabs();
+      if (tab === 'picks') renderMorning(); else liveEnsure();
       navViewChanged('morning');
     };
 
     function renderMorning() {
       const el = document.getElementById('morning-list');
       if (!el) return;
-      activeSessionRows().forEach(ws4ExpireChart);
-      renderMarketReminder('morning-market', 'morning');
       renderTodayTook('morning-took');
-      // RS-LINE-MORNING: the cards' RS line chip reads the radar (small waves file unless the full
-      // one is loaded); load it once, then re-draw both panes.
+      // RS-LINE-MORNING: marks read the radar (small waves file unless the full one is loaded); load it once, then re-draw both panes.
       if (state.radarWaves === null && !(state.radarData && state.radarData.schema >= LEADERS_MIN_SCHEMA)) {
-        loadRadarWaves().then(() => { if (state.tab === 'morning') { renderWatchlistSection(); renderMorning(); } });
+        loadRadarWaves().then(() => { if (state.tab === 'morning') { watchSafeRerender(); liveRefresh(); } });
       }
-
-      if (state.growthList === null) loadGrowthList().then(() => { if (state.growthList && state.tab === 'morning') { watchSafeRerender(); renderMorning(); } });   // LIST-MARKS: new shares
-
-      if (!state.morningViewUserSet) state.morningView = freshestSessionView();
-      const view = state.morningView;
-      const copy = MORNING_SESSION_COPY[view] || MORNING_SESSION_COPY.morning;
-
-      // Session toggle (segmented-pill pattern, matches the Picks All/Focus toggle). Governs the
-      // picks confirmation read only; always rendered — even in the empty state — so the user can
-      // switch to the read that does have data.
-      const seg = (v, label) => {
-        const on = view === v;
-        return `<button id="morning-toggle-${v}" class="px-3 py-1 text-xs rounded-full font-medium ${on ? 'bg-slate-600 text-white' : 'bg-slate-700 text-slate-400'}" onclick="__setMorningView('${v}')">${label}</button>`;
-      };
-      const toggle = `<div class="flex items-center gap-1 mb-3"><span class="text-xs text-slate-500 mr-1">Read:</span>${seg('morning', 'Morning')}${seg('preclose', 'Pre-close')}${seg('ext', extWindow() === 'pre' && view !== 'ext' ? 'Ext hours <span class="text-emerald-400">●</span>' : 'Ext hours')}</div>`;
-      if (view === 'ext') {
-        el.innerHTML = toggle + marketStripFor('morning') + extViewHtml();
-        el.querySelectorAll('.ext-sym').forEach(b => b.addEventListener('click', () => __lookupSym(b.dataset.sym)));
+      if (state.growthList === null) loadGrowthList().then(() => { if (state.growthList && state.tab === 'morning') { watchSafeRerender(); liveRefresh(); } });   // LIST-MARKS: new shares
+      if (state.marketState === null) loadMarketState().then(() => { if (state.tab === 'morning') liveRefresh(); });
+      _morningFocusMap = focusScoreMapForPool();   // one map per render: rows, sort and ticket read the same scores
+      _live = liveBuild();
+      liveEnsure();
+      const m = _live, all = m.items.map(x => liveEnrich(x, m));
+      all.forEach(x => ws4ExpireChart(x.row));
+      const market = `<div id="morning-market">${state.liveMarket ? marketReminderHtml(state.marketState, 'morning') + `<div class="mt-2">${marketStripFor('morning')}</div>` : ''}</div>`;
+      if (!all.length) {
+        el.innerHTML = liveHeadHtml(m) + market + `<p class="text-slate-400 text-sm text-center py-8">${state.picksData === null ? 'Loading picks…' : 'No picks to follow yet. The list comes with tonight\'s data.'}</p>`;
         return;
       }
-
-      // WS5 §8b P3: exclude watchlist rows (they feed renderWatchlistSection()). Also exclude
-      // rows below the volatility floor (2026-09-02) — this is the system-selected picks
-      // confirmation read, same treatment as Picks/Focus; the watchlist itself is explicit user
-      // intent and is exempt (see VOLATILITY_FLOOR_PCT).
-      const rows = activeSessionRows().filter(r => (r.list_category || '') !== 'watchlist' && passesVolatilityFloor(r));
-      if (!rows || rows.length === 0) {
-        el.innerHTML = toggle + `<p class="text-slate-400 text-sm text-center py-8">${copy.empty}</p>`;
-        return;
-      }
-
-      // Provisional chrome is non-negotiable (ADR-011): timestamp + banner + amber tint so a
-      // mid-session read is never mistaken for settled EOD data.
-      const fresh = freshnessLabel(rows[0].date, rows[0].collected_at);
-      const header = `
-        <div class="mb-3">
-          <div class="text-xs ${fresh.cls}">Snapshot ${fresh.text} · <span class="text-amber-400 font-medium">provisional — not settled</span></div>
-          <div class="mt-2 text-xs text-amber-400 bg-amber-500/10 border border-dashed border-amber-500/40 rounded-lg px-3 py-2">
-            ${copy.banner}
-          </div>
-        </div>`;
-
-      // Pre-close only: index the morning read by ticker so each card can show a "since AM"
-      // delta chip — did the setup hold from the open into the close? (the surface's payoff).
-      const isPre = view === 'preclose';
-      const morningByTicker = {};
-      if (isPre) (state.morningData || []).forEach(m => { morningByTicker[m.ticker] = m; });
-      const deltaChip = (r0) => {
-        if (!isPre) return '';
-        const m = morningByTicker[r0.ticker];
-        if (!m) return ''; // no morning row → no comparison, silence = no signal
-        const wasBull = MORNING_BULLISH_STATUSES.has(m.status);
-        const nowBull = MORNING_BULLISH_STATUSES.has(sessionDisplayRow(r0).status);
-        if (nowBull && wasBull)  return `<span class="text-[0.55rem] px-1 rounded font-bold ml-1 bg-emerald-500/15 text-emerald-400">held since AM</span>`;
-        if (nowBull && !wasBull) return `<span class="text-[0.55rem] px-1 rounded font-bold ml-1 bg-emerald-500/15 text-emerald-400">firmed up</span>`;
-        if (!nowBull && wasBull) return `<span class="text-[0.55rem] px-1 rounded font-bold ml-1 bg-red-500/15 text-red-400">faded from AM</span>`;
-        return '';
-      };
-
-      // Shared Focus-score map, built ONCE for this render (see focusScoreMapForPool's comment)
-      // — read by the per-card chip below, sortMorningEntries's 'focus' branch, AND
-      // ws4FocusScore's ticket-footnote lookup later in this same synchronous render pass, so
-      // all three can never disagree on a ticker's score within one render.
-      _morningFocusMap = focusScoreMapForPool();
-      // RS-TODAY: this read's own SPY/QQQ scrape (false/null = none → no "vs SPY" row or sort).
-      _morningBenchNow = (isPre ? state.preCloseBench : state.morningBench) || null;
-
-      // Enrich each row once (display row, status meta, EOD cross-ref, launch-ready label,
-      // Focus score, ATR-from-LoD, Rel volume) — everything the filter/sort/grouping/render
-      // steps below need, computed a single time per row instead of scattered across separate
-      // map() passes. Sort on the display status so a pre-close gapped→triggered remap buckets
-      // with the other triggers (unchanged from the prior single-pass implementation).
-      const enriched = rows.map(r0 => {
-        const r = sessionDisplayRow(r0);
-        const meta = MORNING_STATUS_META[r.status] || MORNING_STATUS_META.no_quote;
-        // GH #305: overhead-supply chip, joined off the prior-EOD picks_latest row via the
-        // same ws4FindPicksRow() the trade ticket already uses (session store itself carries
-        // neither 52W High nor atr_ext_50) — reuses computeLaunchReady() as-is, so a name with
-        // no EOD match just renders no chip (silence = no signal).
-        const picksRow = ws4FindPicksRow(r.ticker);
-        const launchReady = picksRow ? computeLaunchReady(picksRow) : null;
-        const focusScore = _morningFocusMap.has(r.ticker) ? _morningFocusMap.get(r.ticker) : null;
-        const atrLodRaw = parseFloat(r.atr_from_lod);
-        const relVolRaw = _pF(r['Rel Volume']);
-        const setupRow = setupRowForCard(r.ticker, r0);
-        return {
-          r0, r, meta, launchReady, focusScore,
-          setupRow,
-          vsSpy: vsSpyToday(r.change, r.date, _morningBenchNow),
-          posChips: positionChipsHtml(setupRow),   // live-merged, see setupRowForCard
-          atrLod: isNaN(atrLodRaw) ? null : atrLodRaw,
-          relVol: isNaN(relVolRaw) ? null : relVolRaw,
-        };
+      // Pick filters (PICK-FILTERS, shared with the Picks tab): last night's columns, except vs SPY today, which is live.
+      const spyEod = computeIndexRows(state.benchLatest, ['SPY'])[0] || null;
+      const pf = all.map(x => {
+        const row = x.pick || (x.scrape ? setupRowForCard(x.ticker, x.scrape) : null), lr = x.pick ? computeLaunchReady(x.pick) : null;
+        return { row: row && Object.keys(row).length ? { ...row, ...deriveRiskMetrics(row, 'last'), list_category: x.cat, group: x.group, _pxDate: m.session, _vsSpy: x.vsSpy ? x.vsSpy.pp : null, ...vsSpyMulti(row, spyEod) } : null,
+                 launchLabel: lr ? lr.label : null };
       });
-
-      // Launch-ready filter — independent axis from sort (docs/CLAUDE.md § Morning tab).
-      // Counts on the filter pills themselves are computed off `enriched` (the unfiltered
-      // pool), not `filtered`, so a pill always shows how many rows selecting it would show.
-      // Pick filters (PICK-FILTERS, shared with the Picks tab) — replaced the single-select
-      // launch-ready "Setup:" row 2026-12-09 (its labels are now multi-select chips here).
-      // Rows are tested on the live-merged setupRow (what the card's chips show); the launch
-      // label is the EOD one the card shows. A row with no picks history and no fresh scrape
-      // (setupRow empty) fails any active filter.
-      const pf = state.pickFilters;
-      // Distances are re-derived on the live-merged row (fresh Price/SMA%), on the Last basis.
-      const pfItems = enriched.map(e => {
-        const row = Object.keys(e.setupRow).length ? e.setupRow : null;
-        // list_category/group from the Morning row itself (the joined EOD row may be another bucket's).
-        return { row: row ? { ...row, ...deriveRiskMetrics(row, 'last'),
-                              list_category: e.r0.list_category || row.list_category,
-                              group: e.r0.group || row.group,
-                              _pxDate: e.r0.date || null,
-                              _vsSpy: e.vsSpy ? e.vsSpy.pp : null,
-                              ...vsSpyMulti(row, computeIndexRows(state.benchLatest, ['SPY'])[0] || null) } : null,
-                 launchLabel: e.launchReady ? e.launchReady.label : null };
-      });
-      const filtered = enriched.filter((e, i) => passesPickFilters(pfItems[i].row, pf, pfItems[i].launchLabel, e.focusScore));
-      const launchFilterBar = pickFiltersBarHtml(filtered.length, enriched.length, pickFilterChipCounts(pfItems));
-      const sortBar = morningSortBarHtml();
-
-      if (filtered.length === 0) {
-        el.innerHTML = toggle + header + launchFilterBar + sortBar +
-          `<p class="text-slate-400 text-sm text-center py-8">No picks match your filters. <button class="underline" onclick="__clearPickFilters()">Clear filters</button></p>`;
-        return;
-      }
-
-      let bodyHtml, flipOrder = [];
-      if (state.morningSort === 'rel_volume' && state.morningSortScope === 'global') {
-        // Flattened (the one case bucket grouping doesn't apply): a single list ordered purely
-        // by Rel volume, ignoring status entirely — "what's most active right now" is a
-        // different question from "what's most active among my Triggered names," so it earns
-        // its own cross-bucket mode. Each card still carries its own status pill. No mini-nav
-        // or collapsible sections here — there are no bucket boundaries to jump to or collapse.
-        const globalSorted = [...filtered].sort((a, b) => {
-          if (a.relVol === null && b.relVol === null) return String(a.r.ticker).localeCompare(String(b.r.ticker));
-          if (a.relVol === null) return 1;
-          if (b.relVol === null) return -1;
-          return b.relVol - a.relVol;
-        });
-        flipOrder = globalSorted;
-        bodyHtml = globalSorted.map(e => morningCardHtml(e, deltaChip)).join('');
-      } else {
-        // Bucket-preserving (default for every sort mode): group by exact status, order
-        // buckets by MORNING_STATUS_META.order (status key A–Z as a stable tiebreak for the
-        // gapped_through/reclaim tie at order 1), then sort each bucket's own cards by the
-        // chosen key. Only non-empty buckets render — an empty bucket after filtering
-        // contributes zero pixels rather than a dead "Coiled (0)" header.
-        const buckets = new Map();
-        filtered.forEach(e => {
-          const key = e.r.status;
-          if (!buckets.has(key)) buckets.set(key, []);
-          buckets.get(key).push(e);
-        });
-        const bucketOrder = [...buckets.keys()].sort((a, b) => {
-          const oa = (MORNING_STATUS_META[a] || MORNING_STATUS_META.no_quote).order;
-          const ob = (MORNING_STATUS_META[b] || MORNING_STATUS_META.no_quote).order;
-          return oa - ob || a.localeCompare(b);
-        });
-
-        const preStatus = {};   // pre-filter bucket sizes for the "(X of Y)" headers
-        enriched.forEach(e => { preStatus[e.r.status] = (preStatus[e.r.status] || 0) + 1; });
-        const miniNav = morningMiniNavHtml(bucketOrder, buckets);
-        flipOrder = bucketOrder.flatMap(status => sortMorningEntries(buckets.get(status), state.morningSort));
-        bodyHtml = miniNav + bucketOrder.map(status => {
-          const entries = sortMorningEntries(buckets.get(status), state.morningSort);
-          const meta = MORNING_STATUS_META[status] || MORNING_STATUS_META.no_quote;
-          const collapsed = state.morningCollapsed.has(status);
-          return `
-            <div id="morning-bucket-${status}" class="mb-2">
-              <button onclick="__toggleMorningBucket('${status}')" class="w-full flex items-center justify-between px-1 py-1.5 text-xs font-semibold text-slate-300">
-                <span>${meta.label} <span class="text-slate-500 font-normal tabular-nums">(${pickSectionCount(entries.length, preStatus[status] || entries.length, null)})</span></span>
-                <span class="text-slate-500">${collapsed ? '▸' : '▾'}</span>
-              </button>
-              ${collapsed ? '' : `<div class="flex mb-2">${chartFlipDeckButton('morning:' + status, entries.map(morningFlipItem), meta.label)}</div><div class="space-y-2">${entries.map(e => morningCardHtml(e, deltaChip)).join('')}</div>`}
-            </div>`;
-        }).join('');
-      }
-
-      // CHART-FLIP-MORE: the cards in the order shown (status buckets, then the chosen sort).
-      const flipBtn = chartFlipDeckButton('morning', flipOrder.map(morningFlipItem), isPre ? 'Pre-close read' : 'Morning read');
-      const flipBar = flipBtn ? `<div class="flex items-center gap-2 mb-2">${flipBtn}</div>` : '';
-      el.innerHTML = toggle + marketStripFor('morning') + header + launchFilterBar + sortBar + flipBar + bodyHtml;
+      const shown = all.filter((x, i) => passesPickFilters(pf[i].row, state.pickFilters, pf[i].launchLabel, x.focusScore));
+      const secs = Object.keys(LIVE_SECTIONS).map(k => [k, sortMorningEntries(shown.filter(x => x.s.sec === k), state.morningSort)]).filter(s => s[1].length);
+      const flip = chartFlipDeckButton('morning', secs.flatMap(s => s[1]).map(liveFlipItem), 'Picks live');
+      const sort = `<select id="live-sort" aria-label="Sort" class="bg-slate-700 text-slate-200 text-xs rounded-full px-2.5 min-h-[32px]" onchange="__setMorningSort(this.value)">${Object.entries(LIVE_SORTS).map(([k, v]) => `<option value="${k}"${k === state.morningSort ? ' selected' : ''}>${v}</option>`).join('')}</select>`;
+      const bar = `<div class="flex items-start gap-2 mb-1"><div class="flex-1 min-w-0">${pickFiltersBarHtml(shown.length, all.length, pickFilterChipCounts(pf))}</div>${sort}${flip}</div>`;
+      const nav = secs.length > 1 ? `<div id="live-nav" class="flex gap-1.5 overflow-x-auto pb-2 -mx-3 px-3">${secs.map(([k, xs]) => `<button class="tap touch-manipulation shrink-0 min-h-[32px] px-2.5 rounded-full bg-slate-800 border border-slate-700 text-xs text-slate-300" onclick="__liveJump('${k}')"><b class="tabular-nums ${LIVE_SECTIONS[k].cls}">${xs.length}</b> ${LIVE_NAV[k]}</button>`).join('')}</div>` : '';
+      const body = secs.map(([k, xs]) => {
+        const S = LIVE_SECTIONS[k], open = state.liveSec[k] ?? !S.fold, full = state.liveFull[k] || xs.length <= LIVE_ROWS + 2;
+        const list = !open ? [] : full ? xs : xs.filter((x, i) => i < LIVE_ROWS || x.ticker === state.liveOpen);
+        return `<div class="lv-sec mb-4" id="lv-sec-${k}"><button class="w-full flex items-center justify-between min-h-[36px] text-sm font-semibold ${S.cls}" aria-expanded="${open}" onclick="__liveFold('${k}')"><span>${S.t} <span class="text-slate-400 font-normal tabular-nums">${xs.length}</span></span><span class="text-slate-500">${open ? '▾' : '▸'}</span></button>
+            ${open ? `<div class="space-y-1.5">${list.map(x => liveRowHtml(x, m)).join('')}</div>${full ? '' : `<button class="lv-all w-full min-h-[40px] text-xs text-sky-400" onclick="__liveAll('${k}')">Show all ${xs.length}</button>`}` : ''}</div>`;
+      }).join('');
+      const none = shown.length ? '' : `<p class="text-slate-400 text-sm text-center py-8">No picks match your filters. <button class="underline" onclick="__clearPickFilters()">Clear filters</button></p>`;
+      el.innerHTML = liveHeadHtml(m) + market + liveJustHtml(shown, m) + bar + nav + body + none;
+      el.querySelectorAll('.lv-sum').forEach(b => b.addEventListener('click', () => __liveOpen(b.dataset.t)));
+      el.querySelectorAll('.lv-just').forEach(b => b.addEventListener('click', () => __liveOpen(b.dataset.t, true)));
     }
+    const LIVE_NAV = { over: 'over high', back: 'back over', failed: 'back under', inside: 'inside', under: 'under low', next: 'next', none: 'no price' };
+    window.__liveOpen = function (t, jump) {
+      const same = state.liveOpen === t && !jump;
+      const old = document.getElementById('lv-' + t), top = old ? old.getBoundingClientRect().top : null;
+      state.liveOpen = same ? null : t;
+      const x = _live && _live.items.find(i => i.ticker === t);
+      if (x && jump) state.liveSec[x.s.sec] = true;
+      renderMorning();
+      const el = document.getElementById('lv-' + t);
+      if (!el) return;
+      if (jump) jumpTo(() => document.getElementById('lv-' + t));
+      else if (top !== null) window.scrollBy(0, el.getBoundingClientRect().top - top);   // closing the row above must not move this one
+    };
+    window.__liveMore = function () { state.liveMore = !state.liveMore; renderMorning(); };
+    window.__liveMarket = function () { state.liveMarket = !state.liveMarket; renderMorning(); };
+    window.__liveFold = function (k) { state.liveSec[k] = !(state.liveSec[k] ?? !LIVE_SECTIONS[k].fold); renderMorning(); };
+    window.__liveAll = function (k) { state.liveFull[k] = true; renderMorning(); };
+    window.__liveJump = function (k) { state.liveSec[k] = true; renderMorning(); jumpTo(() => document.getElementById('lv-sec-' + k)); };
+    window.__setMorningSort = function (v) { if (LIVE_SORTS[v]) state.morningSort = v; renderMorning(); };
 
-    // CHART-FLIP-MORE: one Morning card → a flipper item (status pill, the card's live facts).
-    function morningFlipItem(e) {
-      const r = e.r, row = Object.keys(e.setupRow || {}).length ? e.setupRow : r;
-      const bits = [];
-      if (e.atrLod !== null && e.atrLod !== undefined && !isNaN(e.atrLod)) bits.push(`<span class="${e.atrLod <= ATR_FROM_LOD_CLEAN ? 'text-emerald-400' : e.atrLod > ATR_FROM_LOD_CHASE ? 'text-red-400' : 'text-amber-300'}">${e.atrLod.toFixed(2)} ATR from LoD</span>`);
-      if (e.relVol !== null && e.relVol !== undefined && !isNaN(e.relVol)) bits.push(`rel vol ${e.relVol.toFixed(2)}×`);
-      const base = chartFlipFactsHtml(row);
-      if (base) bits.push(base);
+    // CHART-FLIP-MORE: one row → a flipper item (its state, the row's facts, the two levels drawn).
+    function liveFlipItem(x) {
+      const meta = MORNING_STATUS_META[x.s.status] || MORNING_STATUS_META.no_quote, base = x.pick ? chartFlipFactsHtml(x.pick) : '';
+      const l = x.atrLod !== null && _live && _live.mode === 'day' ? morningAtrLabel(x.atrLod) : null;
       return {
-        ticker: r.ticker,
-        company: row.Company || r.Company || '',
-        group: r.group || null,
-        sub: escapeHtml(CATEGORY_LABEL[r.list_category] || r.list_category || ''),
-        badge: `<span class="text-xs px-2 py-0.5 rounded ${e.meta.pill}">${escapeHtml(e.meta.label)}</span>${e.focusScore !== null && e.focusScore !== undefined ? ` <span class="text-xs px-2 py-0.5 rounded bg-indigo-900/60 text-indigo-200 tabular-nums">Focus ${Math.round(e.focusScore * 100)}</span>` : ''}`,
-        facts: bits.join(' · '),
+        ticker: x.ticker, company: (x.pick && x.pick.Company) || '', group: x.group || null,
+        levels: [{ p: x.lv.trigger, label: 'prior high', cls: 'text-emerald-300' }, { p: x.lv.stop, label: 'prior low', cls: 'text-red-300' }].filter(v => v.p > 0),
+        sub: escapeHtml(PICK_LIST_ABOUT[x.cat] ? PICK_LIST_ABOUT[x.cat].h : CATEGORY_LABEL[x.cat] || x.cat),
+        badge: `<span class="text-xs px-2 py-0.5 rounded ${meta.pill}">${escapeHtml(x.s.pre || x.s.sec === 'next' ? LIVE_SECTIONS[x.s.sec].t : meta.label)}</span>`,
+        facts: [livePhrase(x), l ? `<span class="${l.cls}">${l.text} off low</span>` : '', base].filter(Boolean).join(' · '),
       };
-    }
-
-    // One morning card's outer chrome (ticker line + status pill + body) — extracted from
-    // renderMorning() so the bucket-grouped and flattened (global Rel-volume) render paths
-    // share one card renderer.
-    function morningCardHtml(e, deltaChip) {
-      const { r0, r, meta, launchReady, focusScore, posChips } = e;
-      const grp = r.group ? `<span class="text-xs text-slate-500">· ${r.group}</span>` : '';
-      const launchReadyChip = launchReady
-        ? `<span class="text-[0.55rem] px-1 rounded font-bold ml-1 ${launchReady.cls}" title="Launch-ready: overhead supply vs. 52-week high + short-term extension">${launchReady.label}</span>`
-        : '';
-      // Reuses the exact score focusScoreMapForPool()/ws4FocusScore compute — see that
-      // function's comment. null (not a Focus candidate today) renders nothing, same
-      // silence = no signal convention as launchReadyChip above.
-      const focusChip = focusScore !== null
-        ? `<span class="text-[0.55rem] px-1 rounded font-bold ml-1 bg-sky-500/15 text-sky-400" title="Focus score: pool-relative vs today's other Focus candidates">Focus ${Math.round(focusScore * 100)}%</span>`
-        : '';
-      return `
-        <div class="bg-slate-800 border border-slate-700 border-l-4 ${meta.stripe} rounded-lg px-3.5 py-3">
-          <div class="flex justify-between items-center">
-            <span><span class="font-bold text-sm tracking-wide">${r.ticker}</span>${launchReadyChip}${posChips || ''}${focusChip}${rsLineChipHtml(r.ticker)}${restedChipHtml(r.ticker)}${stackData(state.radarWaves) ? stackChipHtml(r.ticker) : ''}${deltaChip(r0)} ${grp}</span>
-            <span class="text-[10.5px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${meta.pill}">${meta.label}</span>
-          </div>
-          ${listMarksHtml(r.ticker, stackData(state.radarWaves) ? ['stack'] : [])}
-          ${morningCardBody(r)}
-        </div>`;
     }
 
     // Bucket-scoped tiebreak for the Morning sort toggle. Nulls always sort last within a
@@ -27587,60 +27439,10 @@
           return b.relVol - a.relVol || byTicker(a, b);
         });
       }
+      const num = { newest: e => (e.s.since ? -e.s.since : null), closest: e => e.toHigh, chg: e => (e.d && e.d.chg !== null ? -e.d.chg : null) }[sortKey];   // PICKS-LIVE
+      if (num) return [...entries].sort((a, b) => { const x = num(a), y = num(b); return (x === null) - (y === null) || (x ?? 0) - (y ?? 0) || byTicker(a, b); });
       return [...entries].sort(byTicker); // 'az'
     }
-
-    // Sort-mode pill row. The Rel-volume scope switch (In bucket / All) only renders when Rel
-    // volume is the active sort — keeping the primary row at a constant 4 pills on a tab that's
-    // already stacking the Read toggle + subtabs + this filter row above the first card.
-    function morningSortBarHtml() {
-      const opt = (v, label) => {
-        const on = state.morningSort === v;
-        return `<button class="px-3 py-1 text-xs rounded-full font-medium ${on ? 'bg-slate-600 text-white' : 'bg-slate-700 text-slate-400'}" onclick="__setMorningSort('${v}')">${label}</button>`;
-      };
-      const scopeToggle = state.morningSort === 'rel_volume'
-        ? `<span class="inline-flex rounded-full bg-slate-900 p-0.5 ml-1">
-             <button class="px-2 py-0.5 text-[10px] rounded-full font-medium ${state.morningSortScope === 'bucket' ? 'bg-slate-600 text-white' : 'text-slate-400'}" onclick="__setMorningSortScope('bucket')">In bucket</button>
-             <button class="px-2 py-0.5 text-[10px] rounded-full font-medium ${state.morningSortScope === 'global' ? 'bg-slate-600 text-white' : 'text-slate-400'}" onclick="__setMorningSortScope('global')">All</button>
-           </span>`
-        : '';
-      return `<div class="flex items-center gap-1 mb-3 flex-wrap"><span class="text-xs text-slate-500 mr-1">Sort:</span>${opt('az', 'A–Z')}${opt('focus', 'Focus score')}${opt('atr_lod', 'ATR from LoD')}${opt('rel_volume', 'Rel volume')}${_morningBenchNow || state.morningSort === 'vs_spy' ? opt('vs_spy', 'vs SPY') : ''}${scopeToggle}</div>`;
-    }
-
-    // Sticky bucket jump-nav — shows only when there's more than one bucket to jump between.
-    // Counts reflect the current (post-filter) set, same as the launch-filter pills.
-    function morningMiniNavHtml(bucketOrder, buckets) {
-      if (bucketOrder.length <= 1) return '';
-      const items = bucketOrder.map(status => {
-        const meta = MORNING_STATUS_META[status] || MORNING_STATUS_META.no_quote;
-        const n = buckets.get(status).length;
-        return `<button onclick="__jumpToMorningBucket('${status}')" class="tap text-xs text-slate-400 hover:text-slate-200 whitespace-nowrap">${meta.label} <span class="tabular-nums text-slate-500">(${n})</span></button>`;
-      }).join('<span class="text-slate-700">·</span> ');
-      return `<div id="morning-jump" style="top:var(--top-bar-h,0px)" class="flex items-center gap-2 overflow-x-auto mb-3 pb-1.5 sticky bg-slate-900/95 backdrop-blur-sm z-10 -mx-1 px-1 border-b border-slate-800">${items}</div>`;
-    }
-
-    window.__setMorningSort = function (v) {
-      state.morningSort = v;
-      renderMorning();
-    };
-    window.__setMorningSortScope = function (v) {
-      state.morningSortScope = v;
-      renderMorning();
-    };
-    window.__toggleMorningBucket = function (status) {
-      if (state.morningCollapsed.has(status)) state.morningCollapsed.delete(status);
-      else state.morningCollapsed.add(status);
-      renderMorning();
-    };
-    // Jumping to a collapsed bucket force-expands it first — landing on a collapsed header
-    // with nothing visible underneath would look broken, not like a successful jump.
-    window.__jumpToMorningBucket = function (status) {
-      state.morningCollapsed.delete(status);
-      renderMorning();
-      requestAnimationFrame(() => {
-        jumpTo(() => document.getElementById(`morning-bucket-${status}`), { under: () => (document.getElementById('morning-jump') || {}).offsetHeight || 0 });
-      });
-    };
 
     async function loadAndRender(force = false, minMs = 0) {
       setLoading(true);

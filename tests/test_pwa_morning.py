@@ -1,23 +1,12 @@
 """
-Playwright functional tests for the WS3 Morning check tab (ADR-013, issue #262).
+Playwright functional tests for Watchlist → Picks live (PICKS-LIVE, 2026-12-29), on the stored 10:05 read
+(the fallback when no live quote answers; the live path is tests/test_pwa_picks_live.py). Rendered by renderMorning().
 
-Surface spec: planning/mocks/trade-lifecycle-surfaces.html (WS3 section) + ADR-013
-Decisions 3/5. Rendered by renderMorning() in docs/index.html.
+Covered: one row per stock in its section, in order; ATR off the low as a number with the owner's colour and no
+verdict words; "I took it" inside an open row; signed out it asks for sign-in; empty store; sorts, filters, folding;
+the owner's off-the-low rule in the Focus sort; vs SPY; the marks and the full numbers in an open row.
 
-Covered:
-  1. All six statuses render, in the ADR/mock actionability order.
-  2. Provisional banner + "not settled" chrome is present (ADR-011, non-negotiable).
-  3. ATR-from-LoD band labels render on every card with a quote (not gated to actionable
-     states, since 2026-09-02), with correct color words.
-  4. "I took it" CTA appears only on actionable states (Triggered / Gapped-through).
-  5. Signed out, tapping "I took it" routes to sign-in (WS5 phase 1 #309 — it now creates a
-     real authenticated position, not the old localStorage-only marker; signed-in path in
-     tests/test_pwa_positions.py).
-  6. Empty store → empty-state copy, no crash (covers pre-first-run / non-trading day).
-
-Run with Playwright installed:
-    python3 -m playwright install chromium
-    python3 -m pytest tests/test_pwa_morning.py -v
+Run: python3 -m pytest tests/test_pwa_morning.py -v
 """
 
 import json
@@ -41,10 +30,24 @@ def _launch_server():
 
 
 def _wait_morning_rendered(page):
-    """Wait until #morning-list shows cards (left severity stripe) or the empty state."""
+    """Wait until #morning-list shows rows or the empty state."""
     page.wait_for_function(
         "() => { const e = document.querySelector('#morning-list');"
-        " return !!e && (e.innerHTML.includes('border-l-4') || e.innerHTML.includes('No morning check yet')); }")
+        " return !!e && (!!e.querySelector('.lv-row') || e.innerHTML.includes('No picks to follow yet')); }")
+
+
+def _no_live(page):
+    """The live quotes answer 404, so the pane shows the stored read."""
+    page.route(lambda u: "workers.dev" in u, lambda r: r.fulfill(status=404, body=""))
+
+
+def _open_row(page, ticker):
+    page.evaluate("t => { if (document.querySelector('#lv-' + t + ' .lv-detail') === null) __liveOpen(t); }", ticker)
+    page.wait_for_selector(f"#lv-{ticker} .lv-detail", state="attached")
+
+
+def _syms(page, sel="#morning-list"):
+    return page.eval_on_selector_all(sel + " .lv-sum", "els => els.map(e => e.dataset.t)")
 
 
 def _open_morning_tab(page, morning_body: str, bench=None):
@@ -60,6 +63,7 @@ def _open_morning_tab(page, morning_body: str, bench=None):
                lambda r: r.fulfill(body="/* tailwind stub */", content_type="application/javascript"))
     page.route("**/cdnjs.cloudflare.com/**",
                lambda r: r.fulfill(body=papaparse_js, content_type="application/javascript"))
+    _no_live(page)
     page.route("**/sessions/morning_latest.csv",
                lambda r: r.fulfill(body=morning_body, content_type="text/plain"))
     page.route("**/snapshots.csv",
@@ -107,63 +111,60 @@ def _morning_body() -> str:
     return MORNING_FIXTURE.read_text(encoding="utf-8")
 
 
-def test_all_statuses_render_in_actionability_order(server):
-    import re
+def test_each_stock_sits_in_its_section_in_order(server):
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         page = browser.new_page()
         _open_morning_tab(page, _morning_body())
-        html = page.inner_html("#morning-list")
-        # 6 cards (one per status), each with the left severity stripe.
-        assert html.count("border-l-4") == 6, f"expected 6 cards, got {html.count('border-l-4')}"
-        pills = re.findall(r"rounded-full[^>]*>([A-Za-z ]+)</span>", html)
-        order = [s for s in pills if s in (
-            "Triggered", "Gapped through", "Failed breakout", "Setting up", "Invalidated", "No quote")]
-        assert order == ["Triggered", "Gapped through", "Failed breakout",
-                         "Setting up", "Invalidated", "No quote"], order
+        secs = page.eval_on_selector_all("#morning-list .lv-sec", "els => els.map(e => e.id.replace('lv-sec-', ''))")
+        assert secs == ["over", "failed", "inside", "under", "none"]
+        assert _syms(page, "#lv-sec-over") == ["AXON", "VRT"] and _syms(page, "#lv-sec-failed") == ["FIX"]
+        assert _syms(page, "#lv-sec-inside") == ["CLS"]
+        assert _syms(page, "#lv-sec-under") == [] and _syms(page, "#lv-sec-none") == []     # folded until tapped
+        page.click("#lv-sec-under > button")
+        page.wait_for_selector("#lv-SMCI")
+        said = page.inner_text("#morning-list")
+        assert "Opened over 98.75" in said and "Went over 118.30, back under" in said
+        for word in ("chase", "caution", "ok to act", "Gapped through", "provisional"):
+            assert word not in page.inner_html("#morning-list"), word
         browser.close()
 
 
-def test_provisional_chrome_present(server):
+def test_a_stored_read_says_when_it_is_from(server):
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         page = browser.new_page()
         _open_morning_tab(page, _morning_body())
-        html = page.inner_html("#morning-list")
-        assert "provisional — not settled" in html
-        assert "Nothing here changes your EOD data" in html
+        head = page.inner_text("#live-head")
+        assert "Live" not in head and "10:05 AM ET prices" in head and "Fri" in head
         browser.close()
 
 
-def test_atr_from_lod_bands_every_status(server):
-    # Owner decision 2026-09-02: ATR-from-LoD is no longer gated to actionable states — it
-    # renders (same color bands) on every card that has a quote, including failed_breakout/
-    # setting_up/invalidated. Only no_quote (PWR, blank atr_from_lod) has nothing to show.
+def test_atr_off_low_is_a_number_in_the_owners_colours(server):
+    # The owner's bands (0.6 / 1.0) colour the number on every priced row; the words are gone (MORNING-NO-ADVICE, #606).
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         page = browser.new_page()
         _open_morning_tab(page, _morning_body())
-        html = page.inner_html("#morning-list")
-        # AXON triggered atr_from_lod=0.6 (<=0.8) → ok to act; VRT gapped=1.8 (>1.0) → chase risk.
-        assert "ok to act" in html
-        assert "chase risk" in html
-        # 5 per-card occurrences (PWR has no_quote) + 1 permanent "ATR from LoD" sort-pill label
-        # in the new sort toggle (2026-09-03) — see docs/CLAUDE.md § Morning tab sort/filter.
-        assert html.count("ATR from LoD") == 6, "ATR-from-LoD should render on every card with a quote (5 of 6; PWR has no_quote) plus the sort pill"
+        cls = lambda t: page.eval_on_selector(f"#lv-{t} .lv-sum", "e => [...e.querySelectorAll('span')].filter(s => !s.children.length && / off low$/.test(s.textContent)).map(s => [s.textContent, s.className])[0]")
+        assert cls("AXON")[0] == "0.1 ATR off low" and "emerald" in cls("AXON")[1]
+        assert cls("VRT")[0] == "0.3 ATR off low"
+        assert cls("FIX") and cls("CLS")
         browser.close()
 
 
-def test_i_took_it_only_on_actionable(server):
+def test_i_took_it_is_inside_an_open_row(server):
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         page = browser.new_page()
         _open_morning_tab(page, _morning_body())
-        html = page.inner_html("#morning-list")
-        assert html.count("I took it") == 2, "CTA should appear only on Triggered + Gapped-through"
+        assert "I took it" not in page.inner_html("#morning-list")
+        _open_row(page, "AXON")
+        assert page.inner_html("#morning-list").count("I took it") == 1
         browser.close()
 
 
@@ -177,6 +178,7 @@ def test_i_took_it_requires_signin_when_signed_out(server):
         browser = p.chromium.launch(headless=True)
         page = browser.new_page()
         _open_morning_tab(page, _morning_body())
+        _open_row(page, "AXON")
         page.click("text=I took it →")
         wait_html(page, "#morning-list", "Sign in on the Positions tab to log trades")
         html = page.inner_html("#morning-list")
@@ -193,33 +195,24 @@ RECLAIM_HEADER = ("date,session,collected_at,ticker,group,list_category,trigger,
 
 
 def _reclaim_body() -> str:
-    # Two reclaim picks: one attributed to the prior low (exact value), one to the derived
-    # 50MA (rendered with a "~" approximation prefix). Both are actionable.
+    # Two undercuts that came back: one over the prior low, one over the 50SMA (from the picks row, _reclaim_picks).
     return RECLAIM_HEADER + (
         "2026-08-27,morning,2026-08-27T14:00:00Z,RCLO,Group A,leaders,44,42.15,2,43,42.5,43.4,41.9,0.5%,reclaim,0.6,prior_low,42.15\n"
         "2026-08-27,morning,2026-08-27T14:00:00Z,RCMA,Group B,leaders,44,39,2,41,40,41.2,38.5,0.7%,reclaim,0.7,sma50,39.80\n"
     )
 
 
-def test_reclaim_pick_renders_actionable_with_named_level(server):
-    # Owner decision 2026-08-27: picks now emit reclaim (undercut-and-reclaim / failed
-    # breakdown), actionable, with the reclaimed level named. prior_low shows the exact
-    # value; the derived 50MA is prefixed "~".
+def test_an_undercut_that_came_back_names_the_level(server):
+    picks = ("date,list_category,Ticker,High,Low,Price,ATR,SMA20,SMA50,SMA200,Avg Volume,52W High\n"
+             "2026-08-26,leaders,RCMA,44,39,40.5,2,1.00%,1.76%,10.00%,5000000,-9.00%\n")
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         page = browser.new_page()
-        _open_morning_tab(page, _reclaim_body())
-        html = page.inner_html("#morning-list")
-        assert html.count("Reclaimed") >= 2, "both reclaim picks should render a Reclaimed pill"
-        assert "Reclaimed prior low" in html
-        assert "42.15" in html
-        assert "Reclaimed 50MA" in html
-        assert "~39.80" in html
-        # Actionable: ATR-from-LoD row + "I took it" CTA on both reclaim cards. +1 for the
-        # permanent "ATR from LoD" sort-pill label (2026-09-03 sort toggle).
-        assert html.count("ATR from LoD") == 3
-        assert html.count("I took it") == 2
+        _open_morning_with_picks(page, _reclaim_body(), picks)
+        assert sorted(_syms(page, "#lv-sec-back")) == ["RCLO", "RCMA"]
+        assert "Undercut prior low 42.15, back over" in page.inner_text("#lv-RCLO")
+        assert "Undercut prior low 39.00, back over" in page.inner_text("#lv-RCMA")      # the prior low names it when both were undercut
         browser.close()
 
 
@@ -231,8 +224,8 @@ def test_empty_store_shows_empty_state(server):
         page = browser.new_page()
         _open_morning_tab(page, header_only)
         html = page.inner_html("#morning-list")
-        assert "No morning check yet" in html
-        assert html.count("border-l-4") == 0
+        assert "No picks to follow yet" in html
+        assert page.locator(".lv-row").count() == 0
         browser.close()
 
 
@@ -255,6 +248,7 @@ def _open_morning_with_picks(page, morning_body: str, picks_body: str):
                lambda r: r.fulfill(body="/* tailwind stub */", content_type="application/javascript"))
     page.route("**/cdnjs.cloudflare.com/**",
                lambda r: r.fulfill(body=papaparse_js, content_type="application/javascript"))
+    _no_live(page)
     page.route("**/sessions/morning_latest.csv",
                lambda r: r.fulfill(body=morning_body, content_type="text/plain"))
     page.route("**/sessions/pre_close_latest.csv",
@@ -284,8 +278,8 @@ def _open_morning_with_picks(page, morning_body: str, picks_body: str):
 def test_volatility_setup_section_on_morning_card(server):
     # A triggered morning card whose fresh scrape-wide setup cols say Vol W (1.7%) < Vol M (2.5%)
     # → the section shows the raw values + a "contracting" fact tint, and the picks cross-ref
-    # (dated 2026-09-01) supplies the renamed "Volume over last 10 sessions" + range sparklines,
-    # each (plus the ATRP block, #471) carrying an "as of last close 9/1" caveat (owner decision 2026-09-02) since that block
+    # (dated 2026-08-31) supplies the renamed "Volume over last 10 sessions" + range sparklines,
+    # each (plus the ATRP block, #471) carrying an "as of last close 8/31" caveat (owner decision 2026-09-02) since that block
     # alone is a session behind the fresh B-1 values above it.
     from playwright.sync_api import sync_playwright
     morning = _B6_MORNING_HEADER + (
@@ -293,11 +287,14 @@ def test_volatility_setup_section_on_morning_card(server):
         "238.48,236,239,237,1.65,triggered,0.45,58,1.70%,2.54%,0.31,-7.67%\n"
     )
     picks = ("date,Ticker,tight_range_7,range_atr_spark,atr_spark,relvol_spark\n"
-             "2026-09-01,CAH,,0.67|1.07|0.71|0.64|0.87,5.13|5.16|5.15|5.40|5.45,1.10|1.13|0.61|0.76|0.61\n")
+             "2026-08-31,CAH,,0.67|1.07|0.71|0.64|0.87,5.13|5.16|5.15|5.40|5.45,1.10|1.13|0.61|0.76|0.61\n")
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         page = browser.new_page()
         _open_morning_with_picks(page, morning, picks)
+        _open_row(page, "CAH")
+        assert "Volatility &amp; setup" not in page.inner_html("#morning-list"), "behind All numbers"
+        page.evaluate("__liveMore()")
         html = page.inner_html("#morning-list")
         assert "Volatility &amp; setup" in html, "section header should render on the morning card"
         assert "1.7% / 2.5%" in html, "raw Vol W / M values shown"
@@ -305,7 +302,7 @@ def test_volatility_setup_section_on_morning_card(server):
         assert "0.31×" in html, "Rel volume shown"
         assert "Volume over last 10 sessions" in html, "B-3 sub-block from the picks cross-ref, renamed 2026-09-02"
         assert "Range over last 10 sessions" in html, "B-2 sub-block from the picks cross-ref, renamed 2026-09-02"
-        assert html.count("as of last close 9/1") == 3, "Range, Volume and ATRP sub-blocks each name the picks-row date"
+        assert html.count("as of last close 8/31") == 3, "Range, Volume and ATRP sub-blocks each name the picks-row date"
         assert "<polyline" in html, "at least one sparkline rendered"
         browser.close()
 
@@ -323,8 +320,10 @@ def test_volatility_setup_section_hidden_for_orphan(server):
         browser = p.chromium.launch(headless=True)
         page = browser.new_page()
         _open_morning_with_picks(page, morning, picks)
+        _open_row(page, "ORPH")
+        page.evaluate("__liveMore()")
         html = page.inner_html("#morning-list")
-        assert "border-l-4" in html, "the orphan card itself still renders"
+        assert "No more numbers for this stock." in html
         assert "Volatility &amp; setup" not in html, "no section when there's no data (graceful degrade)"
         browser.close()
 
@@ -335,13 +334,11 @@ def test_volatility_setup_section_hidden_for_orphan(server):
 #    bucket, except Rel volume's optional 'global' scope which flattens grouping entirely. ──
 
 def _sort_morning_body() -> str:
-    # Three 'setting_up' rows (one bucket, to exercise the intra-bucket tiebreak) with distinct
-    # ATR-from-LoD and Rel Volume, plus one 'triggered' row (DDD) so there are two non-empty
-    # buckets for the mini-nav/collapse tests.
+    # Three rows inside the prior day's range (distinct ATR off the low, change) and one over the high (DDD).
     return _B6_MORNING_HEADER + (
-        "2026-09-03,morning,2026-09-03T14:05:00Z,AAA,Group A,leaders,50,47,1.5,51,50,51.5,49.9,1.0,setting_up,0.5,55,1.0%,1.0%,0.50,-3\n"
-        "2026-09-03,morning,2026-09-03T14:05:00Z,BBB,Group B,leaders,50,47,1.5,51,50,51.5,49.9,1.0,setting_up,0.9,55,1.0%,1.0%,2.50,-25\n"
-        "2026-09-03,morning,2026-09-03T14:05:00Z,CCC,Group C,leaders,50,47,1.5,51,50,51.5,49.9,1.0,setting_up,0.2,55,1.0%,1.0%,1.20,-6\n"
+        "2026-09-03,morning,2026-09-03T14:05:00Z,AAA,Group A,leaders,50,47,1.5,49,48.8,49.4,48.25,1.0,setting_up,0.5,55,1.0%,1.0%,0.50,-3\n"
+        "2026-09-03,morning,2026-09-03T14:05:00Z,BBB,Group B,leaders,50,47,1.5,49,48.8,49.4,47.65,-2.0,setting_up,0.9,55,1.0%,1.0%,2.50,-25\n"
+        "2026-09-03,morning,2026-09-03T14:05:00Z,CCC,Group C,leaders,50,47,1.5,49,48.8,49.4,48.70,3.0,setting_up,0.2,55,1.0%,1.0%,1.20,-6\n"
         "2026-09-03,morning,2026-09-03T14:05:00Z,DDD,Group D,leaders,50,47,1.5,51,50,51.5,49.9,1.0,triggered,0.3,55,1.0%,1.0%,1.00,-4\n"
     )
 
@@ -353,58 +350,33 @@ def _sort_picks_body() -> str:
     # LAUNCH_CALM_EXT_MAX=3) with a tight range_atr_spark (Coiled also needs tightness since 2026-12-06) — one fixture row exercising both the Focus chip and the filter.
     header = ("date,list_category,Ticker,Price,ATR,SMA20,SMA50,SMA200,Market Cap,Earnings,"
               "Avg Volume,atr_ext_50,risk_20ma_pct,risk_50ma_pct,range_atr,grp_sum_mid_rank,52W High,range_atr_spark\n")
-    row = "2026-09-03,leaders,AAA,51.00,1.5,2.00%,5.00%,10.00%,10,,5000000,1.5,0.03,0.05,1.0,50,-5,0.8|0.7|0.9|0.8|0.7\n"
+    row = "2026-09-02,leaders,AAA,51.00,1.5,2.00%,2.00%,10.00%,10,,5000000,1.5,0.03,0.05,1.0,50,-5,0.8|0.7|0.9|0.8|0.7\n"
     return header + row
 
 
-def test_default_sort_is_focus_with_chip_and_sort_bar(server):
-    from playwright.sync_api import sync_playwright
+def test_default_sort_is_focus_with_the_score_in_the_row(server):
     import re
-    with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
-        page = browser.new_page()
-        _open_morning_with_picks(page, _sort_morning_body(), _sort_picks_body())
-        html = page.inner_html("#morning-list")
-        assert "Sort:" in html and "Filters" in html, "sort + pick-filter bars should render"
-        assert re.search(r"Focus \d+%", html), "AAA's real Focus score should render as a card chip"
-        browser.close()
-
-
-def test_atr_lod_sort_reorders_within_bucket(server):
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         page = browser.new_page()
         _open_morning_with_picks(page, _sort_morning_body(), _sort_picks_body())
-        page.click('button[onclick="__setMorningSort(\'atr_lod\')"]')
-        page.wait_for_function(
-            "() => { const h = document.querySelector('#morning-list').innerHTML;"
-            " return h.indexOf('CCC') < h.indexOf('AAA') && h.indexOf('CCC') >= 0; }")
-        html = page.inner_html("#morning-list")
-        # Ascending ATR-from-LoD within the setting_up bucket: CCC(0.2) < AAA(0.5) < BBB(0.9).
-        assert html.find("CCC") < html.find("AAA") < html.find("BBB"), "expected CCC, AAA, BBB order"
+        assert page.eval_on_selector("#live-sort", "e => e.value") == "focus" and "Filters" in page.inner_html("#morning-list")
+        _open_row(page, "AAA")
+        assert re.search(r"Focus score\s*\d+", page.inner_text("#lv-AAA .lv-detail"))
         browser.close()
 
 
-def test_rel_volume_scope_toggle_and_global_flatten(server):
+def test_sorts_reorder_inside_a_section(server):
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         page = browser.new_page()
         _open_morning_with_picks(page, _sort_morning_body(), _sort_picks_body())
-        page.click('button[onclick="__setMorningSort(\'rel_volume\')"]')
-        wait_html(page, "#morning-list", "In bucket")
-        html = page.inner_html("#morning-list")
-        assert "In bucket" in html, "scope switch should appear only for the Rel volume sort"
-
-        page.click('button[onclick="__setMorningSortScope(\'global\')"]')
-        page.wait_for_function(
-            "() => !document.querySelector('#morning-list').innerHTML.includes('__toggleMorningBucket')")
-        html2 = page.inner_html("#morning-list")
-        assert "__toggleMorningBucket" not in html2, "global scope flattens — no bucket headers/mini-nav"
-        assert html2.count("border-l-4") == 4, "all 4 cards still render, just unbucketed"
-        # Descending Rel volume across ALL statuses: BBB(2.5) > CCC(1.2) > DDD(1.0) > AAA(0.5).
-        assert html2.find("BBB") < html2.find("CCC") < html2.find("DDD") < html2.find("AAA")
+        for sort, want in (("atr_lod", ["CCC", "AAA", "BBB"]), ("chg", ["CCC", "AAA", "BBB"]), ("az", ["AAA", "BBB", "CCC"])):
+            page.select_option("#live-sort", sort)
+            assert _syms(page, "#lv-sec-inside") == want, sort
+            assert _syms(page, "#lv-sec-over") == ["DDD"]
         browser.close()
 
 
@@ -421,14 +393,14 @@ def test_pick_filter_chips_narrow_and_show_empty_state(server):
         page.click('button[onclick="__togglePickFilterChip(\'Coiled\')"]')
         wait_html(page, "#morning-list", "1 of 4 shown")
         html = page.inner_html("#morning-list")
-        assert html.count("border-l-4") == 1, "only AAA (Coiled) should remain"
-        assert "AAA" in html and "1 of 4 shown" in html
+        assert _syms(page) == ["AAA"], "only AAA (Coiled) should remain"
+        assert "1 of 4 shown" in html
 
         # OR within the chip group: adding Overhead (nobody) keeps AAA.
         page.click('button[onclick="__togglePickFilterChip(\'Overhead\')"]')
         # Nobody is Overhead, so the list does not change: no DOM signal to wait on.
         page.wait_for_timeout(300)
-        assert page.inner_html("#morning-list").count("border-l-4") == 1
+        assert _syms(page) == ["AAA"]
 
         # AND across groups: a $ volume floor AAA can't meet empties the list.
         page.fill('input[onchange="__setPickFilter(\'minDolVolM\', this.value)"]', "100000")
@@ -437,35 +409,21 @@ def test_pick_filter_chips_narrow_and_show_empty_state(server):
         html2 = page.inner_html("#morning-list")
         assert "No picks match your filters" in html2
         page.click('button[onclick="__clearPickFilters()"]')
-        page.wait_for_function(
-            "() => document.querySelector('#morning-list').innerHTML.split('border-l-4').length - 1 === 4")
-        assert page.inner_html("#morning-list").count("border-l-4") == 4
+        page.wait_for_function("() => document.querySelectorAll('#morning-list .lv-row').length === 4")
         browser.close()
 
 
-def test_collapse_expand_and_mininav_force_expand(server):
+def test_a_section_folds_and_its_count_opens_it_again(server):
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         page = browser.new_page()
         _open_morning_with_picks(page, _sort_morning_body(), _sort_picks_body())
-        total = page.inner_html("#morning-list").count("border-l-4")
-        assert total == 4
-
-        page.click('button[onclick="__toggleMorningBucket(\'setting_up\')"]')
-        page.wait_for_function(
-            "(n) => document.querySelector('#morning-list').innerHTML.split('border-l-4').length - 1 === n",
-            arg=total - 3)
-        collapsed_html = page.inner_html("#morning-list")
-        assert collapsed_html.count("border-l-4") == total - 3, "collapsing setting_up hides its 3 cards"
-
-        # Jumping via the mini-nav must force-expand the collapsed bucket back.
-        page.click('button[onclick="__jumpToMorningBucket(\'setting_up\')"]')
-        page.wait_for_function(
-            "(n) => document.querySelector('#morning-list').innerHTML.split('border-l-4').length - 1 === n",
-            arg=total)
-        expanded_html = page.inner_html("#morning-list")
-        assert expanded_html.count("border-l-4") == total, "mini-nav jump must force-expand a collapsed bucket"
+        assert len(_syms(page)) == 4
+        page.click("#lv-sec-inside > button")
+        assert _syms(page) == ["DDD"]
+        page.click("#live-nav button:has-text('inside')")
+        assert len(_syms(page)) == 4
         browser.close()
 
 
@@ -473,10 +431,10 @@ def test_collapse_expand_and_mininav_force_expand(server):
 #    0.8 → 0.6 on 2026-12-02 — knowledge/swing-style-rulings.md). Under the default Focus sort,
 #    a name more than 0.6 ATR off its session low drops below every clean name in its bucket. ──
 
-def _r3_morning_body(hot_lod: str) -> str:
+def _r3_morning_body(hot_low: str) -> str:
     return _B6_MORNING_HEADER + (
-        f"2026-09-03,morning,2026-09-03T14:05:00Z,AHOT,Group A,leaders,50,47,1.5,51,50,51.5,49.9,1.0,setting_up,{hot_lod},55,1.0%,1.0%,1.00,-3\n"
-        "2026-09-03,morning,2026-09-03T14:05:00Z,CALM,Group B,leaders,50,47,1.5,51,50,51.5,49.9,1.0,setting_up,0.2,55,1.0%,1.0%,1.00,-3\n"
+        f"2026-09-03,morning,2026-09-03T14:05:00Z,AHOT,Group A,leaders,50,47,1.5,49,48.8,49.4,{hot_low},1.0,setting_up,,55,1.0%,1.0%,1.00,-3\n"
+        "2026-09-03,morning,2026-09-03T14:05:00Z,CALM,Group B,leaders,50,47,1.5,49,48.8,49.4,48.7,1.0,setting_up,,55,1.0%,1.0%,1.00,-3\n"
     )
 
 
@@ -486,13 +444,9 @@ def _r3_picks_body() -> str:
     header = ("date,list_category,Ticker,Price,ATR,SMA20,SMA50,SMA200,Market Cap,Earnings,"
               "Avg Volume,atr_ext_50,risk_20ma_pct,risk_50ma_pct,range_atr,grp_sum_mid_rank,52W High\n")
     return header + (
-        "2026-09-03,leaders,AHOT,51.00,1.5,2.00%,5.00%,10.00%,10,,5000000,1.5,0.03,0.05,1.0,10,-5\n"
-        "2026-09-03,leaders,CALM,51.00,1.5,2.00%,5.00%,10.00%,10,,5000000,1.5,0.03,0.05,1.0,90,-5\n"
+        "2026-09-02,leaders,AHOT,51.00,1.5,2.00%,2.00%,10.00%,10,,5000000,1.5,0.03,0.05,1.0,10,-5\n"
+        "2026-09-02,leaders,CALM,51.00,1.5,2.00%,2.00%,10.00%,10,,5000000,1.5,0.03,0.05,1.0,90,-5\n"
     )
-
-
-def _card_order(html, a, b):
-    return html.find(f">{a}<") < html.find(f">{b}<")
 
 
 def test_r3_focus_sort_demotes_name_chasing_off_low(server):
@@ -500,10 +454,9 @@ def test_r3_focus_sort_demotes_name_chasing_off_low(server):
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         page = browser.new_page()
-        _open_morning_with_picks(page, _r3_morning_body("0.9"), _r3_picks_body())
-        html = page.inner_html("#morning-list")
-        assert _card_order(html, "CALM", "AHOT"), "AHOT is 0.9 ATR off its low → below CALM despite higher Focus"
-        assert "0.9 — caution" in html, "0.6 < 0.9 <= 1.0 → amber caution band"
+        _open_morning_with_picks(page, _r3_morning_body("47.65"), _r3_picks_body())
+        assert _syms(page) == ["CALM", "AHOT"], "AHOT is 0.9 ATR off its low → below CALM despite higher Focus"
+        assert "0.9 ATR off low" in page.inner_text("#lv-AHOT")
         browser.close()
 
 
@@ -512,10 +465,9 @@ def test_r3_on_the_line_is_not_demoted(server):
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         page = browser.new_page()
-        _open_morning_with_picks(page, _r3_morning_body("0.6"), _r3_picks_body())
-        html = page.inner_html("#morning-list")
-        assert _card_order(html, "AHOT", "CALM"), "0.6 is on the line (<=) → clean, keeps Focus order"
-        assert "0.6 — ok to act" in html
+        _open_morning_with_picks(page, _r3_morning_body("48.1"), _r3_picks_body())
+        assert _syms(page) == ["AHOT", "CALM"], "0.6 is on the line (<=) → clean, keeps Focus order"
+        assert "0.6 ATR off low" in page.inner_text("#lv-AHOT")
         browser.close()
 
 
@@ -524,29 +476,26 @@ def test_r3_only_applies_to_focus_sort(server):
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         page = browser.new_page()
-        _open_morning_with_picks(page, _r3_morning_body("0.9"), _r3_picks_body())
-        page.click('button[onclick="__setMorningSort(\'az\')"]')
-        page.wait_for_function(
-            "() => { const h = document.querySelector('#morning-list').innerHTML;"
-            " return h.indexOf('>AHOT<') >= 0 && h.indexOf('>AHOT<') < h.indexOf('>CALM<'); }")
-        html = page.inner_html("#morning-list")
-        assert _card_order(html, "AHOT", "CALM"), "plain A–Z ignores the R3 demotion"
+        _open_morning_with_picks(page, _r3_morning_body("47.65"), _r3_picks_body())
+        page.select_option("#live-sort", "az")
+        assert _syms(page) == ["AHOT", "CALM"], "plain A–Z ignores the R3 demotion"
         browser.close()
 
 
-def test_morning_cards_show_the_rs_line_chip(server):
+def test_open_rows_show_the_rs_line_chip(server):
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         page = browser.new_page()
         _open_morning_tab(page, _morning_body())
-        wait_html(page, "#morning-list", "pick-rsl-chip")
-        chips = page.eval_on_selector_all("#morning-list .pick-rsl-chip", "els => els.map(e => e.textContent)")
-        assert sorted(chips) == ["RS high before price", "RS line high"]      # VRT lead, AXON high
+        for t, want in (("AXON", "RS line high"), ("VRT", "RS high before price")):
+            _open_row(page, t)
+            wait_html(page, "#morning-list", "pick-rsl-chip")
+            assert page.eval_on_selector_all(f"#lv-{t} .pick-rsl-chip", "els => els.map(e => e.textContent)") == [want]
         browser.close()
 
 
-def test_morning_cards_show_vs_spy_today_and_sort_by_it(server):
+def test_open_rows_show_vs_spy_today_and_sort_by_it(server):
     # RS-TODAY: SPY -1.0% in the same 10:05 scrape. AXON +0.9 -> +1.9 pts, VRT +4.2 -> +5.2.
     from playwright.sync_api import sync_playwright
     bench = {"date": "2026-08-07", "session": "morning", "collected_at": "2026-08-07T14:07:00Z",
@@ -555,15 +504,12 @@ def test_morning_cards_show_vs_spy_today_and_sort_by_it(server):
         browser = p.chromium.launch(headless=True)
         page = browser.new_page()
         _open_morning_tab(page, _morning_body(), bench=bench)
-        wait_html(page, "#morning-list", "vs-spy-today")
-        rows = page.eval_on_selector_all("#morning-list .vs-spy-today", "els => els.map(e => e.textContent.replace(/\\s+/g, ' ').trim())")
-        assert "vs SPY today+1.9 pts · SPY -1.0%" in rows   # label and value are separate spans
-        assert "vs SPY today+5.2 pts · SPY -1.0%" in rows
-        assert len(rows) == 5, "PWR has no change (no quote) -> no row"
-        # Sort pill appears only with a read; one card per status bucket, so the order inside
-        # each bucket can't change, but the pill must switch on.
-        page.click("#morning-list button:has-text('vs SPY')")
-        page.wait_for_function("() => [...document.querySelectorAll('#morning-list button')].some(b => b.textContent.trim() === 'vs SPY' && b.classList.contains('bg-slate-600'))")
+        _open_row(page, "AXON")
+        page.wait_for_function("() => /vs SPY\\s*\\+1\\.9 pts/.test(document.querySelector('#lv-AXON .lv-detail').innerText)")
+        _open_row(page, "VRT")
+        assert "+5.2 pts" in page.inner_text("#lv-VRT .lv-detail")
+        page.select_option("#live-sort", "vs_spy")
+        assert _syms(page, "#lv-sec-over") == ["VRT", "AXON"]
         browser.close()
 
 
@@ -573,7 +519,6 @@ def test_morning_without_a_bench_file_shows_no_vs_spy(server):
         browser = p.chromium.launch(headless=True)
         page = browser.new_page()
         _open_morning_tab(page, _morning_body())
-        html = page.inner_html("#morning-list")
-        assert "vs-spy-today" not in html
-        assert ">vs SPY<" not in html
+        _open_row(page, "AXON")
+        assert "vs SPY" not in page.inner_text("#lv-AXON .lv-detail")
         browser.close()

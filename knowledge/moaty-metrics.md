@@ -232,18 +232,17 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 - **User one-liner:** "The price divided by SPY's, drawn under every chart. Rising = beating SPY. Teal dot = a 1-year high; blue dot = a high while the price is still below its own high."
 
 ## vs SPY today (RS-TODAY, 2026-12-16)
-- **Source:** Morning / Pre-close: `scripts/collect_morning.py` scrapes `MORNING_BENCH_TICKERS` (SPY, QQQ)
+- **Source:** Picks live (PICKS-LIVE, 2026-12-29): the stock's and SPY's live Yahoo quotes. Fallback: `scripts/collect_morning.py` scrapes `MORNING_BENCH_TICKERS` (SPY, QQQ)
   in their own screener request right after the card scrape (the screener drops ETFs from a list that
   also holds stocks) → DERIVED `data/picks/sessions/<session>_bench.json` (date, collected_at, each
   ticker's Finviz Change and Price). Picks: SPY's `perf_day` from `benchmark/snapshots.csv`.
 - **Formula:** PWA `vsSpyToday(change, date, bench)` = the row's day % − SPY's day %, in points; null
-  when the bench file is for another date or has no SPY. Card row `vsSpyTodayRow()`, Morning sort
-  `vs_spy` (bucket-scoped, no read last), pick filter `minVsSpy` over `vsSpyTf` (RS-TF: 1D/1W/1M, default 1M; `vsSpyMulti()` gives `_vsSpyW`/`_vsSpyM` = Perf Week/Month − SPY's on the same EOD date; 1D = `_vsSpy`).
+  when the bench file is for another date or has no SPY. Open row and sort `vs_spy` on Picks live (no read last), pick filter `minVsSpy` over `vsSpyTf` (RS-TF: 1D/1W/1M, default 1M; `vsSpyMulti()` gives `_vsSpyW`/`_vsSpyM` = Perf Week/Month − SPY's on the same EOD date; 1D = `_vsSpy`).
   Same release: pick filter `rsl` (RS line high / before price, from `pickRsLine`), RS line chip on
   Positions cards.
 - **Limits:** a single moment (10:05 / 15:30 / the close), not a trend; a points gap, not a ratio
   (fine for a day). No file before the first run after this ships → no row, no sort pill.
-- **User one-liner:** "Your stock's move today minus SPY's, in points, both read in the same scrape. +2 pts = it is up 2% more than SPY (or down 2% less) at that moment."
+- **User one-liner:** "Your stock's move today minus SPY's, in points, read minutes apart at most. +2 pts = it is up 2% more than SPY (or down 2% less) at that moment."
 
 ## ETF board (ETF-BOARD, 2026-12-15)
 - **Source:** `scripts/basket_etfs.py` `build_board()` → DERIVED `data/themes/etf_board.json` (same
@@ -745,18 +744,28 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   top-20% runners lagged the same-day pool, -1.55 points over 10 sessions. Facts only, no advice.
 - **User one-liner:** "Shown only on picks in the top 20% of today's list by 1-month return. Top 5% = ran more than 95% of today's picks."
 
-## pick_levels (Next-session levels — PWA Picks Focus sheet + Morning "Vs trigger", PICKS-PLUS, 2026-12-16)
-- **Source:** PWA-computed (`pickLevels()`, `morningTriggerGap()` in `docs/index.html`) from `High`, `Low`,
-  `Price`, `ATR`, `Earnings` already in `picks_latest.csv`, and `price`/`trigger`/`atr` in the Morning stores.
+## pick_levels (Next-session levels — PWA Picks Focus sheet, PICKS-PLUS, 2026-12-16)
+- **Source:** PWA-computed (`pickLevels()` in `docs/index.html`) from `High`, `Low`,
+  `Price`, `ATR`, `Earnings` already in `picks_latest.csv`.
   No CSV column. Trigger/stop match `scripts/collect_morning.py` `pick_levels` (pick-day High / Low).
-- **Definition:** risk ATR = (High − Low) / ATR; risk % = (High − Low) / High; to trig ATR = (High − Price) / ATR;
-  Vs trigger = (price − trigger) / ATR and %. Earnings shown when the next known date is upcoming.
+- **Definition:** risk ATR = (High − Low) / ATR; risk % = (High − Low) / High; to trig ATR = (High − Price) / ATR.
+  Earnings shown when the next known date is upcoming.
 - **Signals:** none; facts the owner uses to set alerts. Copy levels = plain text, one line per stock.
-- **User one-liner:** "Where each Focus stock has to trade next session: trigger = the pick day's high, stop = the pick day's low. The same levels the Morning and pre-close reads check."
+- **User one-liner:** "Where each Focus stock has to trade next session: trigger = the pick day's high, stop = the pick day's low. The same levels Watchlist → Picks live follows."
 
-## ext_hours (Premarket / after hours — PWA Picks chip, levels sheet Ext column, Morning → Ext hours, EXT-HOURS, 2026-12-16)
+## picks_live (Picks live — PWA Watchlist → Picks live, PICKS-LIVE, 2026-12-29)
+- **Source:** ticker-lookup worker `GET /ext?...&path=1` (Yahoo 5-minute bars: last, open, high, low, first 30 minutes, the day's path) for
+  last night's picks; the stored 10:05 / 15:30 rows when a stock has no live quote. PWA `liveState()` / `livePhrase()`. Nothing stored.
+- **Definition:** level = the pick day's high and low, its 21EMA and 50SMA. Over = price > high (opened over / crossed). Undercut and back over =
+  low under a level (by `LIVE_LEVEL_TOL_ATR` 0.01 ATR) and price over it. Went over, back under = high over the prior high, price not. When both
+  happened, the later one names the state. Since = start of the first 5-minute bar after the last close on the other side.
+- **Signals:** states and times are facts. A stock that opened over its high shows the tested result (`GAP_TESTED`, `knowledge/gap-through-2026-12.md`).
+- **Limits:** prices up to 3 minutes old plus Yahoo's own delay; times to 5 minutes; averages are last night's.
+- **User one-liner:** "Last night's picks at live prices, one line each: where the price is against the prior day's high and low, and since when."
+
+## ext_hours (Premarket / after hours — PWA Picks chip, levels sheet Ext column, Watchlist → Picks live, EXT-HOURS, 2026-12-16)
 - **Source:** ticker-lookup worker `GET /ext?t=A,B,...` (≤ 12 symbols; Yahoo chart `range=1d&interval=5m&includePrePost=true`,
-  edge-cached 180 s). PWA `extRead()`/`extVsTrigger()`/`extRows()` in `docs/index.html`. Nothing stored; no CSV column.
+  edge-cached 180 s). PWA `extRead()` in `docs/index.html`. Nothing stored; no CSV column.
 - **Definition:** premarket move = last pre bar close vs `chartPreviousClose`; after-hours move = last post bar close vs
   today's regular close (`regularMarketPrice` once settled, else the last regular bar). Vs trig = (last − pick-day High) / ATR.
   Fetched only weekdays 04:00–09:30 ET and after 16:00 ET (weekends: Friday's after hours).
@@ -766,7 +775,7 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   from the held scrape). Premarket % uses `regularMarketPrice` as the prior close when it predates today's open (Yahoo's
   `chartPreviousClose` is two sessions back then, EXT-PREV). Yahoo is asked for a symbol at most once per 3 min per
   Cloudflare location (per-symbol cache) and not at all for 5 min after a 429 (EXT-GUARD).
-- **User one-liner:** "Premarket (4:00–9:30 AM ET), live (regular hours, Lookup and Positions) and after-hours (to 8 PM ET) last trade from Yahoo, vs the prior close or today's close."
+- **User one-liner:** "Premarket (4:00–9:30 AM ET), live (regular hours) and after-hours (to 8 PM ET) last trade from Yahoo, vs the prior close or today's close."
 
 ## ariel_match (Ariel Hernandez swing-match — PWA Picks tab, Phase 4)
 - **Source:** PWA-computed (`arielMatch()` in `docs/index.html`). Fully client-side — derived
@@ -1033,7 +1042,7 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 ## Market reminder line (MARKET-REMINDERS, 2026-12-17)
 - **Source:** `scripts/market_state.py` → `data/picks/market_state.json`: per index `above_sma50`, `webster` {state, day, ftd_date, line, rally_low}; top-level `groups` {my_up, up_or_ftd, segment, webster_trouble_both}.
 - **Display:** one line above Picks and Morning, near the confirm button of the "I took it" sheet, and under the Today market state card (with each index's Webster detail). Amber left border when the segment is "FTD window only" or "Neither", or both indices are in Webster trouble: a colour for the market's state, not a verdict. Links to the Lab tab section `market`.
-- **User one-liner:** "SPY and QQQ against their 50-day average, the market segment and each index's Webster follow-through state, as one line above Picks, Morning and the ticket."
+- **User one-liner:** "SPY and QQQ against their 50-day average, the market segment and each index's Webster follow-through state, as one line above Picks, Picks live and the ticket."
 
 ## M40 rank: close ÷ 40-day average (MOM40 / STOCKBEE-MOMRANK, 2026-12-19)
 - **Source:** `scripts/theme_radar.py` (radar schema 7): name fields `m40` = close ÷ its `MOM_SMA_SESSIONS` (40)-day simple average (today included; Stockbee's TC2000 `C/AVGC40`) and `m40r` = its rank (1 = highest) among the names the Top RS bucket ranks (`MOM_RANK_MIN_DOLLAR_VOL_M` $15M/day, within `MOM_RANK_NEAR_HIGH_PCT` 20% of the 52-week closing high, close above the 50-day SMA; ties by $ volume then ticker). `radar_waves.json` `m40_ranks` carries ranks 1..`MOM_WAVES_MAX_RANK` (50).
