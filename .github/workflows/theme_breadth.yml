@@ -120,6 +120,13 @@ jobs:
         if: steps.radar.outcome == 'success'
         continue-on-error: true
         run: python scripts/lab_trades.py live --bars-cache "$RUNNER_TEMP/bars2y"
+      - name: Quick tests (common triggers on all liquid stocks, past year)
+        # QUICK-TESTS: the all-stocks numbers beside each row of the charts' Quick tests, by the app's own code (lifted from
+        # docs/index.html) on the charts the radar just fetched -> data/themes/quick_tests.json. About 20 s. A failure keeps
+        # yesterday's file; the panel shows the date it runs to.
+        if: steps.radar.outcome == 'success'
+        continue-on-error: true
+        run: python scripts/quick_tests.py --bars-cache "$RUNNER_TEMP/bars2y"
       - name: Closest ETFs per basket
         # BASKET-ETF: correlates each radar basket's daily moves with ~200 liquid ETFs (~250 Yahoo
         # requests, < 1 min) → derived data/themes/basket_etfs.json, plus the ETF board

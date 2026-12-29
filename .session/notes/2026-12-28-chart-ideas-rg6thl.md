@@ -50,3 +50,5 @@ collected, only Legacy → Old picks reads them. Next: PICKS-LISTS-LIVE (first r
 
 **2026-12-29, later:** BREADTH200-EDGES parked at the owner's word. New idea QUICK-TESTS written up in `planning/quick-tests.md` (counts only,
 no results). Next: his answer on the trade rule, then build. Still open: PICKS-LISTS-LIVE after ~6 pm ET, and the Dec 30 10:05 read.
+
+**QUICK-TESTS built** (release 2026.12.29.8): ⚡ on daily charts, all-stocks file nightly. Check the first nightly step with PICKS-LISTS-LIVE.
