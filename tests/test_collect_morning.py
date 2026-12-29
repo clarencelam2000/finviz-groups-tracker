@@ -986,3 +986,24 @@ def test_build_status_rows_opening_range_columns():
 
     plain = cm.build_status_rows(pick_levels, quotes, "2026-12-04T15:07:00Z", "2026-12-04")
     assert all(r["or_high"] == "" and r["or_low"] == "" for r in plain)
+
+
+# ── MORNING-TESTED: the Live edges names' own quotes ────────────────────────
+def test_edge_tickers_only_from_the_session_before():
+    from datetime import date
+    rows = [{"t": "APP", "e": "em"}, {"t": "ATEX", "e": "st_b"}, {"t": "APP", "e": "fl"}, {"t": "XYZ", "e": "gs"}]
+    f = lambda d, today: cm.edge_tickers({"date": d, "rows": rows}, today)
+    assert f("2026-12-28", date(2026, 12, 29)) == ["APP", "ATEX"]     # once each, no industry take-offs
+    assert f("2026-12-24", date(2026, 12, 28)) == ["APP", "ATEX"]     # over Christmas and the weekend
+    assert f("2026-12-24", date(2026, 12, 29)) == []                   # a session behind: its prices were for the 28th
+    assert f("2026-12-29", date(2026, 12, 29)) == [] and cm.edge_tickers(None, date(2026, 12, 29)) == []
+
+
+def test_edges_payload_keeps_only_the_list_and_never_guesses():
+    q = [{"Ticker": "APP", "Price": "505.1", "Open": "500", "High": "506", "Low": "498", "Change": "1.20%"},
+         {"Ticker": "NVDA", "Price": "10"}, {"Ticker": "ATEX", "Price": "101", "Open": "-", "High": "102", "Low": "-", "Change": "-"},
+         {"Ticker": "BH", "Price": "-"}]
+    p = cm.build_edges_payload(["APP", "ATEX", "BH"], q, "2026-12-28", "2026-12-29", "morning", "2026-12-29T15:06:00Z")
+    assert p["board"] == "2026-12-28" and p["quotes"] == {"APP": [505.1, 500, 506, 498, 1.2], "ATEX": [101, None, 102, None, None]}
+    assert cm.build_edges_payload(["BH"], q, "x", "y", "morning", "z") is None
+    assert cm.edges_store_path("pre_close").name == "pre_close_edges.json"

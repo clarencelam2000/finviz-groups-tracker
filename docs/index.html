@@ -485,6 +485,8 @@
         <div id="morning-market"></div>
         <div id="morning-list" class="space-y-2"></div>
       </div>
+      <!-- MORNING-TESTED: last night's Live edges with the 10:05 / 15:30 read. -->
+      <div id="morning-subtab-tested" class="hidden"></div>
       <div id="morning-subtab-watchlist" class="hidden">
         <div id="watchlist-section" class="mb-4"></div>
       </div>
@@ -610,6 +612,9 @@
     // (scripts/collect_morning.py MORNING_BENCH_TICKERS → <session>_bench.json, DERIVED). Lets a
     // card show its move vs SPY at the same moment. Missing file (before its first run) → no row.
     const MORNING_BENCH_URL  = `${BASE}/picks/sessions/morning_bench.json`;
+    // MORNING-TESTED (2026-12-29): the Live edges names' own quotes on the same two runs (scripts/collect_morning.py).
+    const MORNING_EDGES_URL  = `${BASE}/picks/sessions/morning_edges.json`;
+    const PRECLOSE_EDGES_URL = `${BASE}/picks/sessions/pre_close_edges.json`;
     const PRECLOSE_BENCH_URL = `${BASE}/picks/sessions/pre_close_bench.json`;
     // AI-WALLET-PWA: month-to-date Gemini spend, rebuilt by generate_ai.py every run from
     // ai_run_log.jsonl (see scripts/CLAUDE.md § AI spend controls). Not date-keyed like the AI
@@ -731,7 +736,7 @@
     const NAV_VIEWS = {
       themes: { key: 'themesView', views: ['radar', 'participation', 'ranks', 'leaders', 'etfs'] },
       picks: { key: 'picksView', views: ['all', 'focus'] },
-      morning: { key: 'morningSubtab', views: ['picks', 'watchlist'] },
+      morning: { key: 'morningSubtab', views: ['picks', 'watchlist', 'tested'] },
     };
     let _navRouting = false; // true while Back/Forward replays a route: switchTab/doLookup must not push
     let _navCurrent = null;  // hash of the entry on screen (popstate already moved the URL)
@@ -1008,6 +1013,7 @@
       atrpData: null,    // atrp_latest.json {date, tickers:{T:{atrp,avg50,ratio,streak,base_pre}}}; null = not loaded/failed
       morningData: null, // rows from picks/sessions/morning_latest.csv (WS3); null = not yet loaded
       preCloseData: null, // rows from picks/sessions/pre_close_latest.csv (WS3b, #268); null = not loaded
+      morningEdges: null, preCloseEdges: null, // MORNING-TESTED: <session>_edges.json; false = missing
       morningBench: null, preCloseBench: null, // RS-TODAY: <session>_bench.json; false = missing
       // WS3b (#268): which session read the Morning tab shows. Resolved to the freshest
       // available read on each render until the user toggles (morningViewUserSet). Governs
@@ -1017,7 +1023,7 @@
       // 'picks' | 'watchlist'; which Morning subtab pane is visible (morning-subtabs-watchlist).
       // Session-only, resets to 'picks' on reload — the picks confirmation read is the tab's
       // primary job, watchlist is the user's opt-in radar.
-      morningSubtab: 'picks',
+      morningSubtab: (() => { try { const v = localStorage.getItem('fvt_morning_pane_v1'); return ['picks', 'watchlist', 'tested'].includes(v) ? v : 'picks'; } catch (_) { return 'picks'; } })(),
       pickLevelsOpen: false,   // PICK-LEVELS sheet open (session-only)
       pickLevelsAll: false,    // PICK-LEVELS: show every row, not the top PICK_LEVELS_SHOWN
       morningViewUserSet: false,
@@ -1833,9 +1839,9 @@
         { id: 'leader_health_score', label: 'Leader health score', tabs: ['today', 'picks', 'lookup'],
           oneLiner: "A 15% pullback leader's health, −2 to +3, re-read every close: +1 each for 10%+ over the 200-day, peers' RS 75+ and above the 50-day; −1 under the 200-day or RS under 80.",
           detail: ["Peers = the median RS of its industry's other stocks. Sessions at +3 vs −2, 2018–26: new high within 120 sessions 76% vs 18% (all 42%); final top 17% vs 64%.", "Tested entry the next session (prior-day-low U&R, stop 0.1 ATR under that low, exit under the 50-day): +1.09R vs +0.35R a trade. With QQQ under its 200-day, +3 made +0.03R.", "Picked on the same years; the live record is its fresh test. Lab → Leader health score."] },
-        { id: 'live_edges', label: 'Live edges', tabs: ['today', 'lookup'],
+        { id: 'live_edges', label: 'Live edges', tabs: ['today', 'morning', 'lookup'],
           oneLiner: "Every stock with a tested entry for the next session, in one list by edge: the price it hangs on, what that entry made in testing, and a tap to its card.",
-          detail: ["A stock is listed while its tested entry can still come, or the evening it came. Distance: last close to that price, in ATR. Charts draw most of them (◎).", "Live record: each signal is logged the evening it's first seen and scored by its tested rules, one trade per stock and edge at a time.", "\"Usually\" = the middle 80% of past records just as long, started on every fifth evening since 2018 (early leaders 2020)."] },
+          detail: ["A stock is listed while its tested entry can still come, or the evening it came. Distance: last close to that price, in ATR. Charts draw most (◎). Morning → Tested entries: the 10:05 and 3:30 read.", "Live record: each signal is logged the evening it's first seen and scored by its tested rules.", "\"Usually\" = the middle 80% of past records just as long, started on every fifth evening since 2018 (early leaders 2020)."] },
         { id: 'growth_list', label: 'Sales growers', tabs: ['today', 'picks', 'lookup'],
           oneLiner: "Stocks with sales up 25%+ on the year two quarters running and share count up under 10%: quiet ones the price hasn't noticed, and RS 90+ ones in strong industries.",
           detail: ["Quiet (RS 40–89, no RS 90 in 63 sessions, under 4 early-leader points): 4.6% doubled within a year vs 1.8%, 2011–26, ahead in 14 of 15 years.", "RS 90+ in a strong industry (200-day trend ahead of 70–90%): the next prior-day-high break made +1.45R vs +0.57R. A few big winners; could be luck.", "Sales come from SEC filings, read each evening. The cutoffs are ours. Lab → Sales growth."] },
@@ -4001,7 +4007,8 @@
     // without writing) is normal and degrades to the empty state, never an error toast.
     async function loadMorning(force = false) {
       if (!force && state.morningData !== null) return;
-      const bench = loadSessionBench(MORNING_BENCH_URL, force).then(b => { state.morningBench = b; });
+      const bench = Promise.all([loadSessionBench(MORNING_BENCH_URL, force).then(b => { state.morningBench = b; }),
+        loadSessionBench(MORNING_EDGES_URL, force, 'quotes').then(b => { state.morningEdges = b; })]);
       try {
         const res = await fetchCSV(MORNING_URL, force);
         state.morningData = res.data || [];
@@ -4012,12 +4019,12 @@
     }
     // RS-TODAY: the session's index read ({date, session, collected_at, tickers:{SPY:{change,price}}}),
     // or false when missing / unreadable. Never throws.
-    async function loadSessionBench(url, force) {
+    async function loadSessionBench(url, force, field = 'tickers') {
       try {
         const res = await fetchSide(`${url}${force ? `?_=${Date.now()}` : ''}`);
         if (!res.ok) return false;
         const j = await res.json();
-        return j && j.tickers ? j : false;
+        return j && j[field] ? j : false;
       } catch { return false; }
     }
 
@@ -4026,7 +4033,8 @@
     // job exits without writing) is normal and degrades to the empty state, never an error.
     async function loadPreClose(force = false) {
       if (!force && state.preCloseData !== null) return;
-      const bench = loadSessionBench(PRECLOSE_BENCH_URL, force).then(b => { state.preCloseBench = b; });
+      const bench = Promise.all([loadSessionBench(PRECLOSE_BENCH_URL, force).then(b => { state.preCloseBench = b; }),
+        loadSessionBench(PRECLOSE_EDGES_URL, force, 'quotes').then(b => { state.preCloseEdges = b; })]);
       try {
         const res = await fetchCSV(PRECLOSE_URL, force);
         state.preCloseData = res.data || [];
@@ -9618,6 +9626,7 @@
       { id: 'picks-focus', label: 'Picks → Focus ★', keys: 'best setups score', tab: 'picks', picks: 'focus' },
       { id: 'morning', label: 'Morning → Picks', keys: '10:05 status triggered pre-close', tab: 'morning', morning: 'picks' },
       { id: 'morning-watch', label: 'Morning → Watchlist', keys: 'watch levels', tab: 'morning', morning: 'watchlist' },
+      { id: 'morning-tested', label: 'Morning → Tested', keys: 'live edges triggered entries', tab: 'morning', morning: 'tested' },
       { id: 'positions', label: 'Positions', keys: 'trades stops risk open', tab: 'positions' },
       { id: 'lab', label: 'Lab', keys: 'backtest research study results expectancy', tab: 'lab' },
       { id: 'guide', label: 'Guide', keys: 'help glossary metrics explain', hub: 'guide' },
@@ -16708,7 +16717,7 @@
       mc:     { label: 'Market cap $', unit: 'B', get: n => (typeof n.mc === 'number' ? n.mc / 1000 : null) },
       vd:     { label: 'VARS days of 126', unit: 'd', get: n => n.vd },
     };
-    const PICK_RANGE_KEYS = ['rs', 'tt', 'tts', 'rsloff', 'r3', 'r10', 'vr', 'dh', 'm40r'];
+    const PICK_RANGE_KEYS = ['rs', 'tt', 'tts', 'rsloff', 'r3', 'r10', 'vr', 'dh', 'm40r', 'vd', 'mc'];
     const LEADERS_RANGE_KEYS = ['rsloff', 'r3', 'r10', 'vr', 'adr', 'dh', 'm40r', 'vd', 'mc'];
     const LEADERS_TOP_RANGES = ['mc'];   // shown with RS and $ volume, not under "MA distance, ranges"
     const SCREEN_LISTS = { L: 'Leading', M: 'Mediocre', G: 'Lagging' };
@@ -17005,6 +17014,7 @@
         rr: normalizeScreenRanges(p.rr, PICK_RANGE_KEYS),
         lists: normalizeScreenLists(p.lists),
         flags: normalizeScreenFlags(p.flags),
+        tested: screenKeyList(p.tested, SCREEN_TESTED),   // the night's tested lists, all must hold (as on Leaders)
         minFocus: num(p.minFocus),
         priceMin: num(p.priceMin), priceMax: num(p.priceMax), maxOffHigh: num(p.maxOffHigh),
         sectors: strs(p.sectors),   // not checked against the taxonomy: it may not be loaded yet
@@ -17024,7 +17034,7 @@
     }
     function pickFiltersActiveCount(f) {
       return (f.minDolVolM != null ? 1 : 0) + (f.adrMin != null || f.adrMax != null ? 1 : 0)
-        + (f.earnDays != null ? 1 : 0) + screenExtCount(f.ext) + screenRangeCount(f.rr) + (f.lists.length ? 1 : 0) + (f.flags.length ? 1 : 0)
+        + (f.earnDays != null ? 1 : 0) + screenExtCount(f.ext) + screenRangeCount(f.rr) + (f.lists.length ? 1 : 0) + (f.flags.length ? 1 : 0) + (f.tested.length ? 1 : 0)
         + (f.minFocus != null ? 1 : 0) + (f.chips.length ? 1 : 0)
         + (f.priceMin != null || f.priceMax != null ? 1 : 0) + (f.maxOffHigh != null ? 1 : 0)
         + (f.sectors.length ? 1 : 0) + (f.group != null ? 1 : 0) + (f.buckets.length ? 1 : 0)
@@ -17106,6 +17116,11 @@
       if (SCREEN_EMA_SPANS[ma] && radarRollSessions(radarDate, r._pxDate || r.date) === 1) lvl = screenEmaRoll(lvl, SCREEN_EMA_SPANS[ma], P);
       return screenExtValue(P, lvl, atr !== null && atr > 0 ? atr : n.atr, unit);
     }
+    // Pure apart from state.radarData: the ranges without the ones the loaded radar file can't answer.
+    function pickRangesOn(rr) {
+      const have = (state.radarData && state.radarData.name_fields) || [];
+      return ['m40r', 'mc', 'vd'].reduce((o, k) => (have.includes(k) ? o : screenRangesWithout(o, k)), rr);
+    }
     function passesPickFilters(r, f, launchLabel, focusScore) {
       if (!r) return pickFiltersActiveCount(f) === 0;
       if (f.minDolVolM != null) {
@@ -17128,9 +17143,9 @@
         const rd = pickRadarDate();
         if (!screenExtPass(f.ext, (ma, unit) => pickExtValue(r, ma, unit, radar, rd))) return false;
       }
-      if (screenRangeCount(f.rr) || f.lists.length || f.flags.length) {
+      if (screenRangeCount(f.rr) || f.lists.length || f.flags.length || f.tested.length) {
         const n = pickRadarName(r.Ticker || r.ticker);
-        if (!n || !screenRangePass(state.radarData && (state.radarData.name_fields || []).includes('m40r') ? f.rr : screenRangesWithout(f.rr, 'm40r'), n) || !screenListPass(f.lists, n) || !screenFlagPass(f.flags, n)) return false;
+        if (!n || !f.tested.every(k => n.on[k]) || !screenRangePass(pickRangesOn(f.rr), n) || !screenListPass(f.lists, n) || !screenFlagPass(f.flags, n)) return false;
       }
       if (f.minFocus != null) {
         if (focusScore == null || isNaN(focusScore) || focusScore * 100 < f.minFocus) return false;
@@ -17319,10 +17334,11 @@
           </div>
           ${screenExtRowsHtml(f.ext, PICK_EXT_KEYS, '__setPickScreen', PICK_RADAR_MAS.some(k => f.ext[k]) ? radarNote : '')}
           <div class="pf-radar space-y-1"><div class="text-slate-400">Radar <span class="text-slate-500">(last close, $1B+ group members)</span></div>
-            ${screenRangeRowsHtml(f.rr, PICK_RANGE_KEYS.filter(k => k !== 'm40r' || mom40Available(state.radarData) || (f.rr && f.rr.m40r)), '__setPickScreen')}
+            ${screenRangeRowsHtml(f.rr, PICK_RANGE_KEYS.filter(k => (f.rr && f.rr[k]) || k in pickRangesOn({ [k]: 1 })), '__setPickScreen')}
+            ${state.radarData ? screenTestedChipsHtml(f.tested, '__setPickScreen', cnt._tested, radarTested(state.radarData)) : ''}
             ${screenListChipsHtml(f.lists, '__setPickScreen', cnt._list)}
             ${screenFlagChipsHtml(f.flags, '__setPickScreen', cnt._flag)}
-            ${radarNote && (screenRangeCount(f.rr) || f.lists.length || f.flags.length) ? `<div class="text-[10px] text-amber-300/80">${radarNote}</div>` : ''}</div>
+            ${radarNote && (screenRangeCount(f.rr) || f.lists.length || f.flags.length || f.tested.length) ? `<div class="text-[10px] text-amber-300/80">${radarNote}</div>` : ''}</div>
           ${pickPresetsHtml()}
           ${bktList.length ? `<div class="flex items-center gap-1 flex-wrap"><span class="mr-1">Bucket (any):</span>${bktList.map(b => listBtn('buckets', b, PICK_FILTER_BUCKETS[b], bktCounts[b])).join('')}</div>` : ''}
           ${secList.length ? `<div class="flex items-center gap-1 flex-wrap"><span class="mr-1">Sector (any):</span>${secList.map(sc => listBtn('sectors', sc, sc, secCounts[sc])).join('')}</div>` : ''}
@@ -17394,7 +17410,7 @@
     // label -> count for chips, plus _sector / _group / _bucket maps (value -> count) for the
     // sector chips, group dropdown and bucket chips. Labels never start with '_'.
     function pickFilterChipCounts(items) {   // items: [{row, launchLabel}]
-      const out = { _sector: {}, _group: {}, _bucket: {}, _rsl: {}, _rmvp: 0, _list: {}, _flag: {}, _noRadar: 0 };
+      const out = { _sector: {}, _group: {}, _bucket: {}, _rsl: {}, _rmvp: 0, _list: {}, _flag: {}, _tested: {}, _noRadar: 0 };
       const bump = (m, k) => { if (k) m[k] = (m[k] || 0) + 1; };
       items.forEach(({ row, launchLabel }) => {
         if (!row) return;
@@ -17404,7 +17420,7 @@
         const rv = rmvpFor(row.Ticker || row.ticker);
         if (rv && rv.levels.some(L => L && L.p > 0)) out._rmvp++;
         const rn = pickRadarName(row.Ticker || row.ticker);
-        if (rn) { bump(out._list, rn.list); Object.keys(SCREEN_FLAGS).forEach(k => { if (rn[k] === 1) bump(out._flag, k); }); }
+        if (rn) { bump(out._list, rn.list); Object.keys(SCREEN_FLAGS).forEach(k => { if (rn[k] === 1) bump(out._flag, k); }); Object.keys(rn.on).forEach(k => bump(out._tested, k)); }
         else if (state.radarData) out._noRadar++;
         bump(out._sector, pickRowSector(row));
         bump(out._group, pickRowGroup(row));
@@ -18571,7 +18587,7 @@
     // Does this filter set read the full radar file (9 / 21 EMA levels, radar ranges or lists)?
     function pickFiltersNeedRadar(f) {
       return !!((f.ext && PICK_RADAR_MAS.some(k => f.ext[k] && (f.ext[k].min !== null || f.ext[k].max !== null)))
-        || screenRangeCount(f.rr) || (f.lists && f.lists.length) || (f.flags && f.flags.length));
+        || screenRangeCount(f.rr) || (f.lists && f.lists.length) || (f.flags && f.flags.length) || (f.tested && f.tested.length));
     }
     // The full radar file's last date (its levels' close), or null.
     function pickRadarDate() { return state.radarData ? radarLastDate(state.radarData) : null; }
@@ -20415,6 +20431,85 @@
       }
       const fb = el.querySelector('.eb-flip');
       if (fb) fb.addEventListener('click', () => { chartFlipRegister('edges', edgeDeck(b), 'Live edges'); window.__openChartFlip('edges', 0); });
+    }
+    // ── MORNING-TESTED (2026-12-29): last night's Live edges against this session's 10:05 / 15:30 quotes ──
+    // EB_LIVE_BASIS — the quote's own previous close may differ this much from the list's close before it isn't compared (a split).
+    // EB_READ_BY — minutes past midnight in New York by which the first read has normally landed (the job starts 10:05, its window ends 10:35).
+    const EB_LIVE_BASIS = 0.03, EB_READ_BY = 10 * 60 + 50;
+    const EB_LIVE_GROUPS = { in: 'Entry price reached', under: 'Under its line, or back above it', ahead: 'Not there yet', held: 'Entered last session', none: 'No quote in this read' };
+    // Pure: which read goes with this list: the newest whose quotes were taken against it (its `board` date), or null. A stock the newest one
+    // missed keeps the earlier read's quote; `older` = {ticker: that read's time}.
+    function ebLiveRead(b, reads) {
+      const [last, first] = reads.filter(x => x && x.quotes && x.board === b.date && x.date > b.date).sort((x, y) => (x.collected_at < y.collected_at ? 1 : -1));
+      if (!last || !first) return last || null;
+      return { ...last, quotes: { ...first.quotes, ...last.quotes }, older: Object.fromEntries(Object.keys(first.quotes).filter(t => !last.quotes[t]).map(t => [t, first.collected_at])) };
+    }
+    // Pure: one list row against its quote [price, open, high, low, change] → {g: group, tx, d: distance to the line in %}.
+    // The day's high and low don't say which came first, so a row that touched both its entry and its stop says both.
+    function ebLive(r, entry, q) {
+      if (!q) return { g: 'none', tx: '', d: null };
+      const [px, open, high, low, chg] = q;
+      // A split overnight: the quote and the list's prices are on different scales.
+      if (r.c > 0 && chg !== null && Math.abs(px / (1 + chg / 100) / r.c - 1) > EB_LIVE_BASIS) return { g: 'none', tx: `now ${_rlPx(px)}: its prices changed scale since the list (a split?), so not compared`, d: null };
+      const at = `now ${_rlPx(px)}`, pct = v => `${Math.abs((v / r.lv - 1) * 100).toFixed(1)}%`, d = Math.abs(px / r.lv - 1) * 100;
+      const stop = r.s && low !== null && low <= r.s ? `; low ${_rlPx(low)} is at or under the stop` : '';
+      if (r.st === 'in') return { g: 'held', d, tx: `${at}${r.s && r.lv > r.s ? `, ${_rcR((px - r.lv) / (r.lv - r.s))}` : ''}${stop}` };
+      if (entry === 'over') {
+        if (high === null || high <= r.lv) return { g: 'ahead', d, tx: `${at}, ${pct(px)} under it` };
+        return { g: 'in', d, tx: `${open !== null && open > r.lv ? `opened over it at ${_rlPx(open)}` : 'went over it'}, ${at}${px < r.lv ? ', back under' : ` (+${pct(px)})`}${stop}` };
+      }
+      if (low === null || low >= r.lv) return { g: 'ahead', d, tx: `${at}, ${pct(px)} above it` };
+      // Opened under the line and traded back up to it: filled, wherever it is now. Opened over it: the order of the low and the bounce isn't known.
+      if (entry === 'dip' && px < r.lv && open !== null && open < r.lv && high !== null && high >= r.lv) return { g: 'in', d, tx: `opened under it, traded back up to it, ${at}, under it again` };
+      if (px < r.lv) return { g: 'under', d, tx: `${at}, ${pct(px)} under the line` };
+      return entry === 'dip' ? { g: 'in', d, tx: `dipped to ${_rlPx(low)} and back, ${at}` } : { g: 'under', d, tx: `dipped to ${_rlPx(low)}, ${at}: back above; the tested entry is a close above` };
+    }
+    // Pure: the pane. b = edge_board.json, rd = its read or null, next = the session its entries are for, late = the first read's time has passed.
+    function morningTestedHtml(b, rd, next, late) {
+      const G = ebEdges(), groups = {};
+      Object.keys(G).forEach(id => ebRows(b, id).forEach(r => {
+        if (r.x) return;   // stopped out the day it was entered
+        const entry = b.edges[id].entry, v = rd ? ebLive(r, entry, rd.quotes[r.t]) : { g: r.st === 'in' ? 'held' : 'ahead', tx: '', d: r.gap ?? null };
+        (groups[v.g] = groups[v.g] || []).push({ r, id, entry, v });
+      }));
+      const row = ({ r, id, entry, v }) => {
+        const vs = G[id].vs && G[id].vs(r.tag), also = ebAlso(b, r), old = rd && rd.older && rd.older[r.t];
+        return `<button class="mt-row block w-full text-left rounded-lg active:bg-slate-700 border border-slate-600 bg-slate-900/40 px-2 py-1.5 min-h-[44px]" data-sym="${escapeHtml(r.t)}" data-edge="${id}">
+            <div class="flex items-baseline justify-between gap-2 text-xs"><span class="text-slate-100"><b>${escapeHtml(r.t)}</b> <span class="text-slate-300">${ebEntryText({ ...r, fd: b.date }, entry)}</span></span><span class="text-[0.65rem] text-slate-400 text-right">${G[id].on || EB_SHORT[id]}</span></div>
+            ${v.tx ? `<div class="mt-now text-xs text-slate-200 leading-snug mt-0.5">${v.tx}${old ? ` (${extTimeText(Date.parse(old) / 1000)} read)` : ''}</div>` : ''}
+            ${vs || also.length ? `<div class="text-[0.65rem] text-slate-400 leading-snug mt-0.5">${[vs ? `tested ${_rcR(vs[0])} a trade, ${vs[2]} ${_rcR(vs[1])}${vs[3] ? `; ${vs[3]}` : ''}` : '', also.length ? `also ${also.join(', ')}` : ''].filter(Boolean).join(' · ')}</div>` : ''}</button>`;
+      };
+      const n = g => (groups[g] || []).length, names = new Set(Object.values(groups).flat().map(x => x.r.t)).size;
+      const head = rd ? `${rd.session === 'pre_close' ? 'Pre-close' : 'Morning'} read ${_ebWeekday(rd.date)}, ${extTimeText(Date.parse(rd.collected_at) / 1000)}. <b class="text-slate-200">${n('in')}</b> reached the tested entry price, ${n('under')} under or back above ${n('under') === 1 ? 'its' : 'their'} line.`
+        : late ? `No price read came in for ${_ebWeekday(next)}: these are the list's own prices, not checked against the day.`
+        : `For ${_ebWeekday(next)}. The first read comes about 10:05 am ET, the next about 3:30 pm.`;
+      return `<div class="morning-tested">
+          <div class="flex items-center justify-between gap-2"><span class="text-sm font-semibold text-slate-100">Tested entries ${guideInfoBtn('live_edges')}</span><span class="text-[0.6rem] text-slate-500 whitespace-nowrap">prices to hit from ${_rlDay(b.date)}</span></div>
+          <div class="mt-head text-xs text-slate-300 leading-snug mt-0.5">${head}</div>
+          <div class="text-[0.65rem] text-slate-400 leading-snug mt-0.5">${rd ? 'Mid-session prices, not settled. ' : ''}Read every tested R as too high, perhaps double: the tests used today's stocks. Results and live record: Today → Live edges.</div>
+          ${names ? `<button class="mt-flip text-[0.7rem] text-sky-400 min-h-[44px]">▶ Flip ${names} chart${names === 1 ? '' : 's'}</button>` : '<div class="text-xs text-slate-400 py-6 text-center">No stock has a tested entry for this session.</div>'}
+          ${Object.keys(EB_LIVE_GROUPS).filter(n).map(g => `<div class="mt-group mb-3" data-g="${g}"><div class="text-[0.7rem] font-semibold text-slate-200 mb-1">${rd || g !== 'ahead' ? EB_LIVE_GROUPS[g] : 'Entry prices'} <span class="text-slate-400 font-normal">${n(g)}</span></div><div class="space-y-1">${groups[g].sort((x, y) => (g === 'ahead' ? (x.v.d ?? 1e9) - (y.v.d ?? 1e9) : 0)).map(row).join('')}</div></div>`).join('')}
+        </div>`;
+    }
+    // Pure: is it past EB_READ_BY (New York) on `next`, or a later day? The 10:05 job has had its time by then.
+    function ebReadLate(next, now) {
+      const t = etClock(now);
+      return t.date > next || (t.date === next && t.mins >= EB_READ_BY);
+    }
+    function renderMorningTested() {
+      const el = document.getElementById('morning-subtab-tested');
+      if (!el) return;
+      if (state.edgeBoard === null || state.morningEdges === null || state.preCloseEdges === null) {
+        if (!el.firstElementChild) el.innerHTML = '<div class="text-xs text-slate-400 py-6 text-center">Loading tested entries…</div>';
+        if (state.edgeBoard === null) loadEdgeBoard().then(() => { if (state.tab === 'morning' && state.morningSubtab === 'tested' && state.edgeBoard !== null) renderMorningTested(); });
+        return;   // the two reads arrive with the Morning files, which redraw the tab
+      }
+      const b = ebData(state.edgeBoard);
+      if (!b) { el.innerHTML = '<div class="text-xs text-slate-400 py-6 text-center">Last night\'s list of tested entries didn\'t load. Pull to refresh to try again.</div>'; return; }
+      el.innerHTML = morningTestedHtml(b, ebLiveRead(b, [state.morningEdges, state.preCloseEdges]), nyseNextSession(b.date), ebReadLate(nyseNextSession(b.date), new Date()));
+      el.querySelectorAll('.mt-row').forEach(x => x.addEventListener('click', () => openEdgeCard(x.dataset.sym, x.dataset.edge)));
+      const fb = el.querySelector('.mt-flip');
+      if (fb) fb.addEventListener('click', () => { chartFlipRegister('edges', edgeDeck(b), 'Tested entries'); window.__openChartFlip('edges', 0); });
     }
     // ── RS-TODAY (2026-12-16): a stock's day vs SPY's, read at the same moment ─────────────────
     // Pure. change = the stock's day % (Finviz Change, e.g. "-0.4%" or -0.4); bench = a session
@@ -26866,7 +26961,8 @@
     // Statuses that count as "the setup is working" for the pre-close "since AM" delta chip.
     const MORNING_BULLISH_STATUSES = new Set(['triggered', 'reclaim']);
 
-    // Morning subtab nav (morning-subtabs-watchlist) — two panes, "Picks" (the ADR-013
+    const MORNING_PANE_KEY = 'fvt_morning_pane_v1';   // the pane last used on this device; the tab opens on it
+    // Morning subtab nav (morning-subtabs-watchlist) — three panes since MORNING-TESTED ("Tested entries"); first two: "Picks" (the ADR-013
     // confirmation read, the tab's primary job) and "Watchlist" (the user's own opt-in radar,
     // previously stacked above the picks list). Segmented-pill pattern, matches the Picks
     // All/Focus toggle and the Morning/Pre-close Read toggle just below it.
@@ -26877,9 +26973,9 @@
       const badge = activeWatch > 0 ? ` <span class="tabular-nums">(${activeWatch})</span>` : '';
       const seg = (v, label, extra) => {
         const on = state.morningSubtab === v;
-        return `<button id="morning-subtab-btn-${v}" class="px-3 py-1 text-xs rounded-full font-medium ${on ? 'bg-slate-600 text-white' : 'bg-slate-700 text-slate-400'}" onclick="__setMorningSubtab('${v}')">${label}${extra || ''}</button>`;
+        return `<button id="morning-subtab-btn-${v}" class="tap touch-manipulation px-3 min-h-[36px] text-xs rounded-full font-medium ${on ? 'bg-slate-600 text-white' : 'bg-slate-700 text-slate-400'}" onclick="__setMorningSubtab('${v}')">${label}${extra || ''}</button>`;
       };
-      nav.innerHTML = seg('picks', 'Picks') + seg('watchlist', 'Watchlist', badge);
+      nav.innerHTML = seg('watchlist', 'Watchlist', badge) + seg('tested', 'Tested entries') + seg('picks', 'Picks');
 
       // Re-applied on every call (not just __setMorningSubtab), so a full re-render — e.g. after
       // a data refresh — keeps whichever pane was already selected visible instead of resetting.
@@ -26887,10 +26983,14 @@
       const watchEl = document.getElementById('morning-subtab-watchlist');
       if (picksEl) picksEl.classList.toggle('hidden', state.morningSubtab !== 'picks');
       if (watchEl) watchEl.classList.toggle('hidden', state.morningSubtab !== 'watchlist');
+      const testedEl = document.getElementById('morning-subtab-tested');
+      if (testedEl) testedEl.classList.toggle('hidden', state.morningSubtab !== 'tested');
+      if (state.morningSubtab === 'tested') renderMorningTested();
     }
 
     window.__setMorningSubtab = function (tab) {
       state.morningSubtab = tab;
+      try { localStorage.setItem(MORNING_PANE_KEY, tab); } catch (_) {}
       renderMorningSubtabs();
       navViewChanged('morning');
     };

@@ -21,6 +21,8 @@ was marked on every screen with the stocks you hold, watch or check in the morni
 | `stack` #1 in industry × RS top 10 × moves with SPY | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | |
 | `group_slope` industry 200-day trend rank | ⬜ (industries aren't a stock filter yet) | ➖ a group read | ⬜ | ⬜ | ➖ | ➖ | ➖ | EARLY-GROUP-SORT |
 
+Picks and Morning filter by the same tested lists as the Leaders screen, plus market cap and VARS days (2026-12-29); Morning → Tested entries shows every Live edges stock against the 10:05 and 3:30 prices.
+
 Not in the radar file: sales growers and the new-shares flag (`growth_list.json`, `growth_facts.json`) are on Today, Lookup and Picks but not in the screen (SCREEN-GROWTH). The new-shares flag is also
 on Morning, Watchlist and Positions.
 
