@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS watchlist (
   ticker             TEXT NOT NULL,
   level_type         TEXT,            -- 'above'|'below'|'reclaim_20ma'|'reclaim_50ma'|NULL
   level_value        REAL,            -- price for above/below; NULL for MA-reclaim / no-level
-  sessions_remaining INTEGER NOT NULL,-- TTL counter; starts at WATCHLIST_TTL_SESSIONS (10)
+  sessions_remaining INTEGER NOT NULL,-- TTL counter; starts at WATCHLIST_TTL_SESSIONS (by list, src/watchlist.js)
   status             TEXT NOT NULL DEFAULT 'active',  -- 'active'|'expired'
   created_at         TEXT NOT NULL,   -- ISO UTC
   updated_at         TEXT,

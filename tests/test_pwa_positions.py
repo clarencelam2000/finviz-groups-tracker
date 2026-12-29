@@ -237,6 +237,7 @@ def test_signed_out_take_it_shows_signin_note_no_post(server):
         _mock_worker(page, capture=capture)
         _boot(page, signed_in=False)
         page.click("[data-tab='morning']")
+        page.locator("#morning-subtab-btn-picks").dispatch_event("click")
         wait_html(page, "#morning-list", "I took it →")
 
         page.click("text=I took it → >> nth=0")
@@ -346,6 +347,7 @@ def test_signed_in_take_it_confirm_flow_posts_correct_payload(server):
         _mock_worker(page, capture=capture)
         _boot(page, signed_in=True)
         page.click("[data-tab='morning']")
+        page.locator("#morning-subtab-btn-picks").dispatch_event("click")
         wait_html(page, "#morning-list", "I took it →")
 
         page.click("text=I took it → >> nth=0")
@@ -391,6 +393,7 @@ def test_cancel_reverts_to_button(server):
         _mock_worker(page, capture=capture)
         _boot(page, signed_in=True)
         page.click("[data-tab='morning']")
+        page.locator("#morning-subtab-btn-picks").dispatch_event("click")
         wait_html(page, "#morning-list", "I took it →")
 
         page.click("text=I took it → >> nth=0")
@@ -424,6 +427,7 @@ def test_chart_entry_and_stop_replace_an_open_confirm(server):
         _mock_worker(page, capture=capture)
         _boot(page, signed_in=True)
         page.click("[data-tab='morning']")
+        page.locator("#morning-subtab-btn-picks").dispatch_event("click")
         wait_html(page, "#morning-list", "I took it →")
         page.evaluate("ws5TakeIt('AXON')")
         wait_html(page, "#morning-list", "Confirm — log it")
@@ -455,6 +459,7 @@ def test_confirm_double_submit_guard_posts_once(server):
         _mock_worker(page, capture=capture)
         _boot(page, signed_in=True)
         page.click("[data-tab='morning']")
+        page.locator("#morning-subtab-btn-picks").dispatch_event("click")
         wait_html(page, "#morning-list", "I took it →")
 
         page.click("text=I took it → >> nth=0")

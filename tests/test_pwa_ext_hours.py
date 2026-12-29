@@ -173,6 +173,7 @@ def test_after_hours_chip_levels_column_and_morning_view():
             assert all(len(parse_qs(urlparse(u).query)["t"][0].split(",")) <= 12 for u in calls)
 
             page.click("[data-tab='morning']")
+            page.locator("#morning-subtab-btn-picks").dispatch_event("click")
             page.evaluate("__setMorningView('ext')")
             page.wait_for_selector("#ext-view .ext-sym")
             view = page.inner_text("#ext-view")

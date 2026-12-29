@@ -133,9 +133,9 @@ def test_health_counts_sorted_and_expiring():
 def test_ttl_and_note_mirrors_match_the_worker():
     src = (Path(__file__).resolve().parent.parent / "worker-positions" / "src" / "watchlist.js").read_text()
     html = HTML.read_text()
-    assert "export const WATCH_TIER_TTL = { focus: WATCHLIST_TTL_SESSIONS, ready: WATCHLIST_TTL_SESSIONS, later: 21 };" in src
-    assert "export const WATCHLIST_TTL_SESSIONS = 10;" in src
-    assert "const WATCH_TIER_TTL = { focus: 10, ready: 10, later: 21 };" in html
+    assert "export const WATCH_TIER_TTL = { focus: WATCHLIST_TTL_SESSIONS, ready: WATCHLIST_TTL_SESSIONS, later: 42 };" in src
+    assert "export const WATCHLIST_TTL_SESSIONS = 20;" in src
+    assert "const WATCH_TIER_TTL = { focus: 20, ready: 20, later: 42 };" in html
     assert "export const WATCH_NOTE_MAX = 140;" in src
     assert "const WATCH_NOTE_MAX = 140;" in html
     assert 'export const WATCH_TIERS = ["focus", "ready", "later"];' in src

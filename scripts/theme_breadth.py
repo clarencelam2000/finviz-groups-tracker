@@ -70,6 +70,10 @@ MEMBERS_JSON = THEMES_DIR / "industry_members.json"
 # view of theme breadth. De-duplication is applied at compute time (THEME_MAX_SHARED), so the
 # raw lists stay reusable if the cutoff changes.
 THEME_MEMBERS_JSON = THEMES_DIR / "theme_members.json"
+# MARKET_CAPS_JSON (SCREEN-MCAP, 2026-12-29): {source, caps: {Yahoo symbol: [cap in $M, session date]}}. Filled from the
+# screener pages the member refreshes already load (no extra requests), so each stock's number is up to
+# ~a week old; theme_radar.market_caps_now() moves it with the stock's close since that date.
+MARKET_CAPS_JSON = THEMES_DIR / "market_caps.json"
 RECENT_THEME_JSON = THEMES_DIR / "breadth_recent_theme.json"
 # THEME-HOME (2026-12-18): Finviz sub-theme member lists (268, all subsets of a parent theme),
 # used only to pick a widely shared stock's home themes (theme_baskets). Seeded from
@@ -343,8 +347,18 @@ class PageFetcher:
     def __init__(self):
         self._pw = self._browser = self._page = None
         self.mode = "http"
+        self.caps: dict[str, float] = {}   # Yahoo symbol → $M, from every screener page this run loaded
 
     def get(self, url: str) -> str:
+        page = self._get(url)
+        try:
+            self.caps.update({yahoo_symbol(r["ticker"]): r["market_cap_m"] for r in parse_screener_rows(page)
+                              if r["market_cap_m"]})
+        except Exception as e:  # noqa: BLE001 — caps are a side read, never worth a failed page
+            print(f"[warn] market caps not read from a page: {e!r}")
+        return page
+
+    def _get(self, url: str) -> str:
         if self.mode == "blocked":
             raise RuntimeError("Finviz unreachable this run")
         if self.mode == "http":
@@ -781,6 +795,35 @@ def _now_et() -> datetime:
     return datetime.now(zoneinfo.ZoneInfo("America/New_York")).replace(tzinfo=None)
 
 
+def cap_session(now_et: datetime) -> str | None:
+    """PURE. The day a Finviz cap read now belongs to: today from SETTLED_ET on, else the day before
+    (the reader uses the last close on or before it, so weekends and holidays need no handling). None on a weekday from
+    the open to SETTLED_ET: that cap holds part of today's move, which no close matches."""
+    d = now_et.date()
+    if d.weekday() < 5 and (9, 30) <= (now_et.hour, now_et.minute) < SETTLED_ET:
+        return None
+    return (d if (now_et.hour, now_et.minute) >= SETTLED_ET else d - timedelta(days=1)).isoformat()
+
+
+def save_caps(seen: dict[str, float], now_et: datetime, path: Path | None = None) -> int:
+    """Merge the caps seen this run into MARKET_CAPS_JSON; stocks not seen keep their older number and date. Never fatal."""
+    path = path or MARKET_CAPS_JSON
+    if not seen or cap_session(now_et) is None:
+        return 0
+    try:
+        caps = (json.loads(path.read_text()).get("caps") or {}) if path.exists() else {}
+        day = cap_session(now_et)
+        caps.update({t: [round(v), day] for t, v in seen.items()})
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"source": "Finviz screener, $M, as of each date", "caps": dict(sorted(caps.items()))},
+                                   separators=(",", ":")) + "\n")
+    except Exception as e:  # noqa: BLE001
+        print(f"::warning::theme_breadth: market caps not saved: {e!r}")
+        return 0
+    print(f"market caps: {len(seen)} read, {len(caps)} stored")
+    return len(seen)
+
+
 def refresh_members(path: Path, today: date) -> dict | None:
     """Fetch fresh members; on a block keep the old file. Returns the members dict in use."""
     old = json.loads(path.read_text()) if path.exists() else None
@@ -792,6 +835,7 @@ def refresh_members(path: Path, today: date) -> dict | None:
         return old
     finally:
         fetcher.close()
+        save_caps(fetcher.caps, _now_et())
     if len(failed) > FINVIZ_MAX_FAILED_INDUSTRIES:
         print(f"::warning::theme_breadth: {len(failed)} industries failed to load; keeping the old member file")
         return old
@@ -820,6 +864,7 @@ def refresh_theme_members(path: Path, today: date) -> dict | None:
         return old
     finally:
         fetcher.close()
+        save_caps(fetcher.caps, _now_et())
     if len(failed) > FINVIZ_MAX_FAILED_INDUSTRIES:
         print(f"::warning::theme_breadth: {len(failed)} themes failed to load; keeping the old theme file")
         return old
@@ -855,6 +900,7 @@ def refresh_subthemes(path: Path, today: date, budget=SUBTHEME_REQUESTS_PER_RUN)
         return old
     finally:
         fetcher.close()
+        save_caps(fetcher.caps, _now_et())
     if len(failed) > FINVIZ_MAX_FAILED_INDUSTRIES:
         print(f"::warning::theme_breadth: {len(failed)} sub-themes failed to load; keeping the old sub-theme file")
         return old

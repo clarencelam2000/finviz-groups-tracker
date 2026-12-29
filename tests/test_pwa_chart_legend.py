@@ -33,3 +33,13 @@ def test_a_line_that_is_on_but_not_drawn_is_not_listed():
                 assert (word in text) == (_loc(page, mark).count() > 0), (r, word)
         assert _loc(page, ".pc-lines").bounding_box()["height"] >= 24
     _run(check, _lookup_any)
+
+
+def test_small_buttons_keep_their_24px_hit_box():
+    """TAP-24: one CSS rule covers these; a line pasted into its selector list once cut four of them off (2026-12-28)."""
+    def check(page, _):
+        got = page.evaluate("""() => ['why-link', 'ai-brief-label', 'market-strip-open', 'chart-flip-btn', 'pc-range', 'pc-lines', 'pc-ov', 'tape-cell-clear', 'tap'].map(c => {
+            const b = document.createElement('button'); b.className = c; document.body.append(b);
+            const s = getComputedStyle(b), r = [c, s.minHeight, s.minWidth]; b.remove(); return r; })""")
+        assert [x for x in got if x[1:] != ["24px", "24px"]] == []
+    _run(check, _lookup_any)

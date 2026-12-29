@@ -1,0 +1,382 @@
+{
+  "date": "2026-12-28",
+  "model": "gemini-3.8-flash",
+  "backend": "vertex_ai",
+  "captured_at": "2026-12-29T02:39:30Z",
+  "calls": {
+    "sectors.note": {
+      "input_blocks": "STRENGTH SIGNALS:\n  Breadth: 0 of 11 groups are all-green (positive across week, month, quarter, half, ytd).\n\nTOP GAINERS (rank improved most in 5 sessions):\n  Healthcare: +1 spots, rank 3, momentum 0.60\n  Real Estate: +1 spots, rank 5, momentum 0.65\n  Basic Materials: +0 spots, rank 7, momentum 0.30\n  Communication Services: +0 spots, rank 11, momentum 0.42\n  Consumer Cyclical: +0 spots, rank 10, momentum 0.38\n  Consumer Defensive: +0 spots, rank 2, momentum 0.60\n  Energy: +0 spots, rank 1, momentum 0.85\n  Financial: +0 spots, rank 9, momentum 0.33\n\nTOP LOSERS (rank declined most in 5 sessions):\n  Industrials: -1 spots, rank 6, momentum 0.47\n  Technology: -1 spots, rank 4, momentum 0.40\n  Basic Materials: 0 spots, rank 7, momentum 0.30\n  Communication Services: 0 spots, rank 11, momentum 0.42\n  Consumer Cyclical: 0 spots, rank 10, momentum 0.38\n  Consumer Defensive: 0 spots, rank 2, momentum 0.60\n  Energy: 0 spots, rank 1, momentum 0.85\n  Financial: 0 spots, rank 9, momentum 0.33\n\nMOMENTUM LEADERS (score 0=weakest, 1=strongest):\n  Energy: 0.850 (rank_ytd=1)\n  Real Estate: 0.650 (rank_ytd=5)\n  Consumer Defensive: 0.600 (rank_ytd=2)\n  Healthcare: 0.600 (rank_ytd=3)\n  Utilities: 0.517 (rank_ytd=8)\n\nMOMENTUM LAGGARDS (score 0=weakest, 1=strongest):\n  Basic Materials: 0.300 (rank_ytd=7)\n  Financial: 0.333 (rank_ytd=9)\n  Consumer Cyclical: 0.383 (rank_ytd=10)\n  Technology: 0.400 (rank_ytd=4)\n  Communication Services: 0.417 (rank_ytd=11)\n\nDIVERGENCES (early-warning):\n  Fragile all-green (green but unstable rank): nan (agreement nan); nan (agreement nan); nan (agreement nan); nan (agreement nan); nan (agreement nan)",
+      "prompt": "You are a markets analyst writing a concise daily note on US sectors for 2026-12-28.\n\nWrite in Markdown, using ONLY the computed signals below. Do not invent numbers or sectors not present in the data.\n\nStructure:\n- Start with one line: `**TL;DR:**` followed by the single most important takeaway.\n- Then 1-2 short narrative paragraphs on what is leading, rotating, and fading.\n- Then exactly these three sections, each a `##` header followed by 2-4 tight bullets:\n  ## Strength\n  ## Movers & Momentum\n  ## Divergences\n\nName specific sectors and cite the numbers from the signals. Be concise and concrete. No preamble, no disclaimers, no meta commentary about the data or being an AI.\n\nCOMPUTED SIGNALS:\nSTRENGTH SIGNALS:\n  Breadth: 0 of 11 groups are all-green (positive across week, month, quarter, half, ytd).\n\nTOP GAINERS (rank improved most in 5 sessions):\n  Healthcare: +1 spots, rank 3, momentum 0.60\n  Real Estate: +1 spots, rank 5, momentum 0.65\n  Basic Materials: +0 spots, rank 7, momentum 0.30\n  Communication Services: +0 spots, rank 11, momentum 0.42\n  Consumer Cyclical: +0 spots, rank 10, momentum 0.38\n  Consumer Defensive: +0 spots, rank 2, momentum 0.60\n  Energy: +0 spots, rank 1, momentum 0.85\n  Financial: +0 spots, rank 9, momentum 0.33\n\nTOP LOSERS (rank declined most in 5 sessions):\n  Industrials: -1 spots, rank 6, momentum 0.47\n  Technology: -1 spots, rank 4, momentum 0.40\n  Basic Materials: 0 spots, rank 7, momentum 0.30\n  Communication Services: 0 spots, rank 11, momentum 0.42\n  Consumer Cyclical: 0 spots, rank 10, momentum 0.38\n  Consumer Defensive: 0 spots, rank 2, momentum 0.60\n  Energy: 0 spots, rank 1, momentum 0.85\n  Financial: 0 spots, rank 9, momentum 0.33\n\nMOMENTUM LEADERS (score 0=weakest, 1=strongest):\n  Energy: 0.850 (rank_ytd=1)\n  Real Estate: 0.650 (rank_ytd=5)\n  Consumer Defensive: 0.600 (rank_ytd=2)\n  Healthcare: 0.600 (rank_ytd=3)\n  Utilities: 0.517 (rank_ytd=8)\n\nMOMENTUM LAGGARDS (score 0=weakest, 1=strongest):\n  Basic Materials: 0.300 (rank_ytd=7)\n  Financial: 0.333 (rank_ytd=9)\n  Consumer Cyclical: 0.383 (rank_ytd=10)\n  Technology: 0.400 (rank_ytd=4)\n  Communication Services: 0.417 (rank_ytd=11)\n\nDIVERGENCES (early-warning):\n  Fragile all-green (green but unstable rank): nan (agreement nan); nan (agreement nan); nan (agreement nan); nan (agreement nan); nan (agreement nan)",
+      "generation_config": {
+        "temperature": 0.6
+      },
+      "raw_response": "**TL;DR:** Overall breadth is completely stalled with 0 of 11 sectors all-green, while defensive and hard-asset groups like Energy and Real Estate lead momentum over fading Tech and Industrials.\n\nEnergy continues to dominate sector leadership with the highest momentum score (0.850) and a firm hold on rank 1. Defensive sectors are strengthening as Healthcare advanced +1 spot into rank 3 (momentum 0.600) and Consumer Defensive holds rank 2 (momentum 0.600). Real Estate is also on the rise, improving +1 spot to reach rank 5 with a strong 0.650 momentum score.\n\nGrowth and cyclical areas are under clear distribution. Technology dropped -1 spot to rank 4 with a subdued momentum score of 0.400, while Industrials slipped -1 spot to rank 6 (momentum 0.470). The lower tiers remain heavily weighed down by Basic Materials (momentum 0.300), Financials (momentum 0.333), and Consumer Cyclical (momentum 0.383).\n\n## Strength\n- Energy maintains the top profile across the board, ranking 1st YTD with an unmatched momentum score of 0.850.\n- Consumer Defensive anchors the upper tier, firmly holding rank 2 with a solid momentum score of 0.600.\n- Real Estate shows notable relative strength, carrying a 0.650 momentum score at rank 5.\n\n## Movers & Momentum\n- Healthcare gained +1 spot over the last five sessions, moving into rank 3 with a 0.600 momentum score.\n- Real Estate climbed +1 spot over five sessions to reach rank 5.\n- Technology and Industrials were the primary weekly decliners, each shedding -1 spot to land at rank 4 (momentum 0.400) and rank 6 (momentum 0.470), respectively.\n\n## Divergences\n- Broad market strength is absent beneath the surface, with 0 of 11 sectors maintaining positive performance across all timeframes (week, month, quarter, half, YTD).\n- Technology exhibits an internal divergence, clinging to an upper-tier YTD rank of 4 despite deteriorating into a momentum laggard at 0.400.\n- Basic Materials anchors the absolute bottom of momentum at 0.300, diverging downward even from other lagging cyclicals like Communication Services (0.417) and Consumer Cyclical (0.383).",
+      "parsed_output": null,
+      "usage": {
+        "prompt_tokens": 823,
+        "output_tokens": 543,
+        "thoughts_tokens": null,
+        "cached_tokens": null,
+        "total_tokens": 1366,
+        "raw": {
+          "candidates_token_count": 543,
+          "candidates_tokens_details": [
+            {
+              "modality": "TEXT",
+              "token_count": 543
+            }
+          ],
+          "prompt_token_count": 823,
+          "prompt_tokens_details": [
+            {
+              "modality": "TEXT",
+              "token_count": 823
+            }
+          ],
+          "total_token_count": 1366,
+          "traffic_type": "ON_DEMAND"
+        }
+      },
+      "latency_seconds": 5.85,
+      "status": "ok"
+    },
+    "sectors.rotation_phase": {
+      "input_blocks": "STRENGTH SIGNALS:\n  Breadth: 0 of 11 groups are all-green (positive across week, month, quarter, half, ytd).\n\nMOMENTUM LEADERS (score 0=weakest, 1=strongest):\n  Energy: 0.850 (rank_ytd=1)\n  Real Estate: 0.650 (rank_ytd=5)\n  Consumer Defensive: 0.600 (rank_ytd=2)\n  Healthcare: 0.600 (rank_ytd=3)\n  Utilities: 0.517 (rank_ytd=8)",
+      "prompt": "You are a macro analyst specializing in sector rotation. Classify the current US market rotation phase for 2026-12-28.\n\nClassic phases:\n- Early Cycle: Financials, Consumer Discretionary leading\n- Mid Cycle: Industrials, Materials, Technology leading\n- Late Cycle: Energy, Materials leading; Utilities/Healthcare lagging\n- Defensive: Utilities, Healthcare, Consumer Staples leading; Cyclicals lagging\n\nDATA:\nSTRENGTH SIGNALS:\n  Breadth: 0 of 11 groups are all-green (positive across week, month, quarter, half, ytd).\n\nMOMENTUM LEADERS (score 0=weakest, 1=strongest):\n  Energy: 0.850 (rank_ytd=1)\n  Real Estate: 0.650 (rank_ytd=5)\n  Consumer Defensive: 0.600 (rank_ytd=2)\n  Healthcare: 0.600 (rank_ytd=3)\n  Utilities: 0.517 (rank_ytd=8)\n\nRespond in exactly two plain-text lines (no code blocks, no markdown):\nLabel: <exactly one of Early Cycle, Mid Cycle, Late Cycle, Defensive>\nWhy: <one sentence naming which sectors are leading and why it fits>",
+      "generation_config": {
+        "temperature": 0.2
+      },
+      "raw_response": "Label: Defensive\nWhy: Traditional safe havens including Consumer Defensive, Healthcare, and Utilities dominate the momentum leadership alongside Real Estate while cyclical sectors are notably absent.",
+      "parsed_output": {
+        "label": "Defensive",
+        "reasoning": "Traditional safe havens including Consumer Defensive, Healthcare, and Utilities dominate the momentum leadership alongside Real Estate while cyclical sectors are notably absent."
+      },
+      "usage": {
+        "prompt_tokens": 292,
+        "output_tokens": 32,
+        "thoughts_tokens": null,
+        "cached_tokens": null,
+        "total_tokens": 324,
+        "raw": {
+          "candidates_token_count": 32,
+          "candidates_tokens_details": [
+            {
+              "modality": "TEXT",
+              "token_count": 32
+            }
+          ],
+          "prompt_token_count": 292,
+          "prompt_tokens_details": [
+            {
+              "modality": "TEXT",
+              "token_count": 292
+            }
+          ],
+          "total_token_count": 324,
+          "traffic_type": "ON_DEMAND"
+        }
+      },
+      "latency_seconds": 1.61,
+      "status": "ok"
+    },
+    "sectors.rotation_map": {
+      "input_blocks": "ROTATION FLOW (rank change over 5 sessions; regime>0 = short-horizon leader, <0 = fading):\n  OUTFLOWS — capital leaving (rank slipping):\n    Industrials: -1 spots, wk=+2.0%, mo=+7.0%, rs_slope=-0.070, regime=+0.32\n    Technology: -1 spots, wk=-0.3%, mo=+7.2%, rs_slope=+0.769, regime=+0.18\n    Basic Materials: +0 spots, wk=+2.0%, mo=+1.4%, rs_slope=+0.100, regime=+0.20\n    Communication Services: +0 spots, wk=+2.8%, mo=+9.5%, rs_slope=+0.418, regime=+0.67\n    Consumer Cyclical: +0 spots, wk=+1.4%, mo=+2.6%, rs_slope=-0.370, regime=-0.15\n  INFLOWS — capital arriving (rank rising):\n    Healthcare: +1 spots, wk=+1.8%, mo=-0.6%, rs_slope=-0.837, regime=-0.52\n    Real Estate: +1 spots, wk=+3.0%, mo=+2.8%, rs_slope=-0.718, regime=+0.15\n    Basic Materials: +0 spots, wk=+2.0%, mo=+1.4%, rs_slope=+0.100, regime=+0.20\n    Communication Services: +0 spots, wk=+2.8%, mo=+9.5%, rs_slope=+0.418, regime=+0.67\n    Consumer Cyclical: +0 spots, wk=+1.4%, mo=+2.6%, rs_slope=-0.370, regime=-0.15",
+      "prompt": "You are a sector-rotation analyst describing capital flow across US sectors for 2026-12-28.\n\nUse ONLY the ROTATION FLOW data below. Do not invent numbers or sectors not present.\n\nWrite Markdown (no header, no preamble). Prefer 2-4 bullets of the form:\n`- OUT: <group> -> IN: <group> - <one-clause reason citing the metrics>`\n\nPAIRING RULE: only pair an OUT group with an IN group when their metrics suggest a linked trade (e.g. a cyclical rotating in as a defensive rotates out, or a clear leadership handoff). NEVER pair sectors that have no plausible economic relationship. If no clean pairing exists, instead list them under two plain lines:\n`Outflows:` then bullets, and `Inflows:` then bullets.\nIf fewer than 2 groups are in either list, write exactly `- Insufficient rotation signal today.` as the only line.\n\nROTATION DATA:\nROTATION FLOW (rank change over 5 sessions; regime>0 = short-horizon leader, <0 = fading):\n  OUTFLOWS — capital leaving (rank slipping):\n    Industrials: -1 spots, wk=+2.0%, mo=+7.0%, rs_slope=-0.070, regime=+0.32\n    Technology: -1 spots, wk=-0.3%, mo=+7.2%, rs_slope=+0.769, regime=+0.18\n    Basic Materials: +0 spots, wk=+2.0%, mo=+1.4%, rs_slope=+0.100, regime=+0.20\n    Communication Services: +0 spots, wk=+2.8%, mo=+9.5%, rs_slope=+0.418, regime=+0.67\n    Consumer Cyclical: +0 spots, wk=+1.4%, mo=+2.6%, rs_slope=-0.370, regime=-0.15\n  INFLOWS — capital arriving (rank rising):\n    Healthcare: +1 spots, wk=+1.8%, mo=-0.6%, rs_slope=-0.837, regime=-0.52\n    Real Estate: +1 spots, wk=+3.0%, mo=+2.8%, rs_slope=-0.718, regime=+0.15\n    Basic Materials: +0 spots, wk=+2.0%, mo=+1.4%, rs_slope=+0.100, regime=+0.20\n    Communication Services: +0 spots, wk=+2.8%, mo=+9.5%, rs_slope=+0.418, regime=+0.67\n    Consumer Cyclical: +0 spots, wk=+1.4%, mo=+2.6%, rs_slope=-0.370, regime=-0.15",
+      "generation_config": {
+        "temperature": 0.25
+      },
+      "raw_response": "- OUT: Technology -> IN: Healthcare - capital shifted away from slipping growth leadership (-1 spots, wk=-0.3%) toward defensive value seeing a short-term rank bounce (+1 spots, wk=+1.8%).\n- OUT: Industrials -> IN: Real Estate - cyclical leadership cooled (-1 spots, rs_slope=-0.070) in favor of yield-sensitive real estate gaining momentum (+1 spots, wk=+3.0%, regime=+0.15).",
+      "parsed_output": null,
+      "usage": {
+        "prompt_tokens": 622,
+        "output_tokens": 102,
+        "thoughts_tokens": null,
+        "cached_tokens": null,
+        "total_tokens": 724,
+        "raw": {
+          "candidates_token_count": 102,
+          "candidates_tokens_details": [
+            {
+              "modality": "TEXT",
+              "token_count": 102
+            }
+          ],
+          "prompt_token_count": 622,
+          "prompt_tokens_details": [
+            {
+              "modality": "TEXT",
+              "token_count": 622
+            }
+          ],
+          "total_token_count": 724,
+          "traffic_type": "ON_DEMAND"
+        }
+      },
+      "latency_seconds": 1.89,
+      "status": "ok",
+      "reused": true
+    },
+    "sectors.watchlist": {
+      "input_blocks": "WATCHLIST CANDIDATES (each tagged with its trigger type):\n  - Energy [rs_cross: RS just flipped positive vs SPY (earliest rotation trigger)]",
+      "prompt": "You are building a watchlist of US sectors to monitor into the next session, dated 2026-12-28.\n\nUse ONLY the candidates below — do not add sectors that are not listed. Pick the 3-5 most actionable.\n\nWrite 3-5 Markdown bullets, each `- <group> - <the specific thing to watch, naming the trigger type and what would confirm or invalidate it>`. Name the trigger explicitly (RS cross, RS new high, emerging, or fading). Do not restate already-obvious leaders without a fresh trigger. If there are no candidates, write exactly `- No standout watch candidates today.`\n\nWATCHLIST CANDIDATES:\nWATCHLIST CANDIDATES (each tagged with its trigger type):\n  - Energy [rs_cross: RS just flipped positive vs SPY (earliest rotation trigger)]",
+      "generation_config": {
+        "temperature": 0.25
+      },
+      "raw_response": "- Energy - Watch for continuation following an RS cross vs SPY; confirmed by sustained relative outperformance and follow-through volume in the next session, or invalidated if RS drops back below the zero line.",
+      "parsed_output": null,
+      "usage": {
+        "prompt_tokens": 177,
+        "output_tokens": 41,
+        "thoughts_tokens": null,
+        "cached_tokens": null,
+        "total_tokens": 218,
+        "raw": {
+          "candidates_token_count": 41,
+          "candidates_tokens_details": [
+            {
+              "modality": "TEXT",
+              "token_count": 41
+            }
+          ],
+          "prompt_token_count": 177,
+          "prompt_tokens_details": [
+            {
+              "modality": "TEXT",
+              "token_count": 177
+            }
+          ],
+          "total_token_count": 218,
+          "traffic_type": "ON_DEMAND"
+        }
+      },
+      "latency_seconds": 2.09,
+      "status": "ok",
+      "reused": true
+    },
+    "sectors.risk_radar": {
+      "input_blocks": "RELATIVE STRENGTH vs S&P (rs_score = fraction of 6 timeframes, week to YTD, beating SPY; rs_confirmed gates that by directional consistency):\n  Energy: rs_score 1.00, rs_confirmed 1.00, beats SPY on 6/6 timeframes\n  Healthcare: rs_score 0.83, rs_confirmed 0.28, beats SPY on 5/6 timeframes\n  Industrials: rs_score 0.83, rs_confirmed 0.28, beats SPY on 5/6 timeframes\n  Consumer Defensive: rs_score 0.67, rs_confirmed 0.22, beats SPY on 4/6 timeframes\n  Real Estate: rs_score 0.67, rs_confirmed 0.22, beats SPY on 4/6 timeframes\n  Technology: rs_score 0.50, rs_confirmed 0.17, beats SPY on 3/6 timeframes\n  RS crosses (just turned positive vs SPY): Energy\n\nDIVERGENCES (early-warning):\n  Fragile all-green (green but unstable rank): nan (agreement nan); nan (agreement nan); nan (agreement nan); nan (agreement nan); nan (agreement nan)",
+      "prompt": "You are a risk-aware markets analyst covering US sectors for 2026-12-28.\n\nUse ONLY the data below. Do not invent numbers or sectors not present.\n\nRespond in Markdown with EXACTLY these two `##` sections, in order, nothing before the first header, no `###`:\n\n## Relative Strength\n1-2 sentences on which sectors are genuinely beating the S&P 500 — cite rs_score / rs_confirmed and the beats-SPY timeframe counts, and call out any RS new highs or crosses. If no benchmark data is available, say so in one line.\n\n## Risks\n2-4 bullets on fragile or fading setups: strong momentum with a slipping rank, all-green sectors with low rank agreement, or crowded leadership. Cite the numbers. If none, write exactly `- No notable risks today.`\n\nDATA:\nRELATIVE STRENGTH vs S&P (rs_score = fraction of 6 timeframes, week to YTD, beating SPY; rs_confirmed gates that by directional consistency):\n  Energy: rs_score 1.00, rs_confirmed 1.00, beats SPY on 6/6 timeframes\n  Healthcare: rs_score 0.83, rs_confirmed 0.28, beats SPY on 5/6 timeframes\n  Industrials: rs_score 0.83, rs_confirmed 0.28, beats SPY on 5/6 timeframes\n  Consumer Defensive: rs_score 0.67, rs_confirmed 0.22, beats SPY on 4/6 timeframes\n  Real Estate: rs_score 0.67, rs_confirmed 0.22, beats SPY on 4/6 timeframes\n  Technology: rs_score 0.50, rs_confirmed 0.17, beats SPY on 3/6 timeframes\n  RS crosses (just turned positive vs SPY): Energy\n\nDIVERGENCES (early-warning):\n  Fragile all-green (green but unstable rank): nan (agreement nan); nan (agreement nan); nan (agreement nan); nan (agreement nan); nan (agreement nan)",
+      "generation_config": {
+        "temperature": 0.4
+      },
+      "raw_response": "## Relative Strength\nEnergy is the standout sector genuinely beating the S&P 500 with a perfect rs_score of 1.00 and rs_confirmed of 1.00 across 6/6 timeframes, underscored by an RS cross that just turned positive versus SPY. Healthcare and Industrials also outpace the benchmark on 5/6 timeframes with an rs_score of 0.83, though both show a much lower rs_confirmed of 0.28.\n\n## Risks\n- Healthcare and Industrials exhibit substantial divergence between raw outperformance and directional consistency, with rs_score at 0.83 across 5/6 timeframes but rs_confirmed falling to just 0.28.\n- Consumer Defensive and Real Estate demonstrate similarly weak confirmation, maintaining an rs_score of 0.67 (4/6 timeframes) alongside an rs_confirmed of only 0.22.\n- Technology shows a fragile profile as it only beats SPY on 3/6 timeframes with an rs_score of 0.50 and an rs_confirmed of 0.17.",
+      "parsed_output": {
+        "relative_strength": "Energy is the standout sector genuinely beating the S&P 500 with a perfect rs_score of 1.00 and rs_confirmed of 1.00 across 6/6 timeframes, underscored by an RS cross that just turned positive versus SPY. Healthcare and Industrials also outpace the benchmark on 5/6 timeframes with an rs_score of 0.83, though both show a much lower rs_confirmed of 0.28.",
+        "risks": "- Healthcare and Industrials exhibit substantial divergence between raw outperformance and directional consistency, with rs_score at 0.83 across 5/6 timeframes but rs_confirmed falling to just 0.28.\n- Consumer Defensive and Real Estate demonstrate similarly weak confirmation, maintaining an rs_score of 0.67 (4/6 timeframes) alongside an rs_confirmed of only 0.22.\n- Technology shows a fragile profile as it only beats SPY on 3/6 timeframes with an rs_score of 0.50 and an rs_confirmed of 0.17."
+      },
+      "usage": {
+        "prompt_tokens": 477,
+        "output_tokens": 242,
+        "thoughts_tokens": null,
+        "cached_tokens": null,
+        "total_tokens": 719,
+        "raw": {
+          "candidates_token_count": 242,
+          "candidates_tokens_details": [
+            {
+              "modality": "TEXT",
+              "token_count": 242
+            }
+          ],
+          "prompt_token_count": 477,
+          "prompt_tokens_details": [
+            {
+              "modality": "TEXT",
+              "token_count": 477
+            }
+          ],
+          "total_token_count": 719,
+          "traffic_type": "ON_DEMAND"
+        }
+      },
+      "latency_seconds": 3.0,
+      "status": "ok"
+    },
+    "industries.brief": {
+      "input_blocks": "MARKET TAPE (SPY, last 10 sessions; same read as the app's Today tab):\n  State: Trending up (big moves, one direction).\n  Held 2 sessions (before that: Choppy for 5).\n  SPY over the 10 sessions: +4.7%.\n  SPY (2026-12-28): day -0.2%, week +1.5%, month +3.0%; price 2.2% above its 20MA, 0.1% above its 50MA, 0.2% above its 200MA; 5.5% below its 52-week high.\n  QQQ (2026-12-28): day -0.3%, week +0.1%, month +7.1%; price 3.1% above its 20MA, 1.0% above its 50MA, 1.5% below its 200MA; 11.0% below its 52-week high.\n\nPARTICIPATION (largest stocks in every industry, member-weighted):\n  2026-12-28: 61% above their 21EMA, 78% above their 10SMA (5 sessions earlier: 47% above the 21EMA).\n\nGROUP LEADERSHIP (144 industries):\n  Rotation (top 14 by recent strength vs their own longer record; the Rotation picks bucket):\n    1. Gambling (Consumer Cyclical): 1wk +3.6%, 1mo +3.6%, 1mo rank 47 of 144, 2 picks (2 Focus)\n    2. Other Industrial Metals & Mining (Basic Materials): 1wk +3.1%, 1mo +6.4%, 1mo rank 31 of 144, 6 picks (1 Focus)\n    3. Coking Coal (Basic Materials): 1wk +6.6%, 1mo +7.6%, 1mo rank 25 of 144\n    4. Uranium (Energy): 1wk +0.2%, 1mo +9.0%, 1mo rank 19 of 144, 1 pick\n    5. Solar (Technology): 1wk +0.7%, 1mo +5.9%, 1mo rank 33 of 144, 2 picks\n    6. Internet Content & Information (Communication Services): 1wk +2.5%, 1mo +9.6%, 1mo rank 15 of 144, 13 picks (7 Focus)\n    7. Farm & Heavy Construction Machinery (Industrials): 1wk +2.9%, 1mo +3.7%, 1mo rank 45 of 144, 5 picks (4 Focus)\n    8. REIT - Mortgage (Real Estate): 1wk +2.6%, 1mo -0.8%, 1mo rank 87 of 144\n    9. Aluminum (Basic Materials): 1wk +1.1%, 1mo +2.9%, 1mo rank 51 of 144\n    10. Utilities - Independent Power Producers (Utilities): 1wk +2.6%, 1mo +19.1%, 1mo rank 5 of 144, 5 picks (3 Focus)\n    11. Electronic Gaming & Multimedia (Communication Services): 1wk +4.5%, 1mo +11.0%, 1mo rank 10 of 144, 1 pick\n    12. Thermal Coal (Energy): 1wk +3.2%, 1mo -0.1%, 1mo rank 79 of 144\n    13. Utilities - Diversified (Utilities): 1wk +3.8%, 1mo +4.5%, 1mo rank 40 of 144\n    14. Silver (Basic Materials): 1wk -0.6%, 1mo +6.5%, 1mo rank 29 of 144, 2 picks\n  Sustained leaders (best combined 1mo + 3mo + 6mo rank):\n    1. Broadcasting (Communication Services): 1wk +5.0%, 1mo +7.5%, 1mo rank 26 of 144, 1 pick (1 Focus)\n    2. Auto & Truck Dealerships (Consumer Cyclical): 1wk +1.3%, 1mo +9.1%, 1mo rank 18 of 144, 8 picks (2 Focus)\n    3. Software - Application (Technology): 1wk +0.1%, 1mo +19.1%, 1mo rank 4 of 144, 40 picks (19 Focus)\n    4. Advertising Agencies (Communication Services): 1wk +1.7%, 1mo +23.4%, 1mo rank 3 of 144, 7 picks (2 Focus)\n    5. Consulting Services (Industrials): 1wk +2.8%, 1mo +3.4%, 1mo rank 49 of 144, 5 picks (2 Focus)\n    6. Medical Care Facilities (Healthcare): 1wk +3.0%, 1mo +4.1%, 1mo rank 41 of 144, 21 picks (7 Focus)\n\nPICKS (list dated 2026-12-28: 221 stocks from 33 industry groups; 96 are Focus candidates):\n  Industries with 2+ names in the top 25 Focus: Software - Application 8 (FROG, ADP, SSNC, STRC, PAYX, CHYM, PCTY, TYL); Medical Distribution 4 (COR, CAH, MCK, HSIC); Oil & Gas Midstream 3 (LNG, EPD, TRGP); Internet Content & Information 2 (SPOT, MTCH); Medical Care Facilities 2 (LFST, HCA).\n  Top 10 Focus names (Focus score 0-100):\n    1. SPOT: Internet Content & Information, score 91, 1.1 ATR above the 50MA, 6% below its 52-week high\n    2. VRSK: Consulting Services, score 91, 2.2 ATR above the 50MA, 5% below its 52-week high\n    3. FROG: Software - Application, score 88, 1.6 ATR above the 50MA, 6% below its 52-week high\n    4. COR: Medical Distribution, score 88, 2.4 ATR above the 50MA, 3% below its 52-week high\n    5. ADP: Software - Application, score 88, 2.0 ATR above the 50MA, 2% below its 52-week high\n    6. SSNC: Software - Application, score 87, 1.1 ATR above the 50MA, 9% below its 52-week high\n    7. CAH: Medical Distribution, score 87, 2.4 ATR above the 50MA, 2% below its 52-week high\n    8. STRC: Software - Application, score 87, 1.1 ATR above the 50MA, 1% below its 52-week high\n    9. OMC: Advertising Agencies, score 86, 1.5 ATR above the 50MA, 6% below its 52-week high\n    10. MTCH: Internet Content & Information, score 85, 1.0 ATR above the 50MA, 7% below its 52-week high\n  Earnings within 10 days among the top 25 Focus: none.\n  More than 3 ATR above the 50MA among the top 25 Focus: none.",
+      "prompt": "You write the morning-after brief for a long-only momentum swing trader (holds about two weeks; buys leading stocks in leading industry groups) for 2026-12-28.\n\nUse ONLY the data below. Every number you write must appear in the data. Do not invent tickers, groups or numbers.\n\nWrite exactly 5 Markdown bullets, in this order, each starting with its bold label: **Tape:**, **Participation:**, **Leadership:**, **Picks:**, **Watch:**\n- **Tape:** the market tape state and what SPY and QQQ did (10-session move, where price sits vs its moving averages).\n- **Participation:** how many of the largest stocks are above their 21EMA now vs 5 sessions earlier.\n- **Leadership:** which industries lead, naming 2-4 from the Rotation and Sustained lists and their sector, and any theme they share (e.g. several from one sector).\n- **Picks:** where the Focus names cluster (industries with several names) and the top 2-3 Focus tickers. Name the picks date only if the data has a NOTE line about it.\n- **Watch:** facts a trader would want flagged: earnings within 10 days, names more than 3 ATR above the 50MA, or a group whose 1-week move runs against its 1-month move. If there is nothing, say so in a few words.\n\nRules: plain English, the trader's words (Rotation, Focus, 21EMA, 50MA, ATR), no column names. At most 25 words per bullet. State facts only: never tell the reader to buy, sell, avoid, wait, size, trim or set stops, and never say \"should\" or \"consider\". No header, no preamble, no closing line.\n\nDATA:\nMARKET TAPE (SPY, last 10 sessions; same read as the app's Today tab):\n  State: Trending up (big moves, one direction).\n  Held 2 sessions (before that: Choppy for 5).\n  SPY over the 10 sessions: +4.7%.\n  SPY (2026-12-28): day -0.2%, week +1.5%, month +3.0%; price 2.2% above its 20MA, 0.1% above its 50MA, 0.2% above its 200MA; 5.5% below its 52-week high.\n  QQQ (2026-12-28): day -0.3%, week +0.1%, month +7.1%; price 3.1% above its 20MA, 1.0% above its 50MA, 1.5% below its 200MA; 11.0% below its 52-week high.\n\nPARTICIPATION (largest stocks in every industry, member-weighted):\n  2026-12-28: 61% above their 21EMA, 78% above their 10SMA (5 sessions earlier: 47% above the 21EMA).\n\nGROUP LEADERSHIP (144 industries):\n  Rotation (top 14 by recent strength vs their own longer record; the Rotation picks bucket):\n    1. Gambling (Consumer Cyclical): 1wk +3.6%, 1mo +3.6%, 1mo rank 47 of 144, 2 picks (2 Focus)\n    2. Other Industrial Metals & Mining (Basic Materials): 1wk +3.1%, 1mo +6.4%, 1mo rank 31 of 144, 6 picks (1 Focus)\n    3. Coking Coal (Basic Materials): 1wk +6.6%, 1mo +7.6%, 1mo rank 25 of 144\n    4. Uranium (Energy): 1wk +0.2%, 1mo +9.0%, 1mo rank 19 of 144, 1 pick\n    5. Solar (Technology): 1wk +0.7%, 1mo +5.9%, 1mo rank 33 of 144, 2 picks\n    6. Internet Content & Information (Communication Services): 1wk +2.5%, 1mo +9.6%, 1mo rank 15 of 144, 13 picks (7 Focus)\n    7. Farm & Heavy Construction Machinery (Industrials): 1wk +2.9%, 1mo +3.7%, 1mo rank 45 of 144, 5 picks (4 Focus)\n    8. REIT - Mortgage (Real Estate): 1wk +2.6%, 1mo -0.8%, 1mo rank 87 of 144\n    9. Aluminum (Basic Materials): 1wk +1.1%, 1mo +2.9%, 1mo rank 51 of 144\n    10. Utilities - Independent Power Producers (Utilities): 1wk +2.6%, 1mo +19.1%, 1mo rank 5 of 144, 5 picks (3 Focus)\n    11. Electronic Gaming & Multimedia (Communication Services): 1wk +4.5%, 1mo +11.0%, 1mo rank 10 of 144, 1 pick\n    12. Thermal Coal (Energy): 1wk +3.2%, 1mo -0.1%, 1mo rank 79 of 144\n    13. Utilities - Diversified (Utilities): 1wk +3.8%, 1mo +4.5%, 1mo rank 40 of 144\n    14. Silver (Basic Materials): 1wk -0.6%, 1mo +6.5%, 1mo rank 29 of 144, 2 picks\n  Sustained leaders (best combined 1mo + 3mo + 6mo rank):\n    1. Broadcasting (Communication Services): 1wk +5.0%, 1mo +7.5%, 1mo rank 26 of 144, 1 pick (1 Focus)\n    2. Auto & Truck Dealerships (Consumer Cyclical): 1wk +1.3%, 1mo +9.1%, 1mo rank 18 of 144, 8 picks (2 Focus)\n    3. Software - Application (Technology): 1wk +0.1%, 1mo +19.1%, 1mo rank 4 of 144, 40 picks (19 Focus)\n    4. Advertising Agencies (Communication Services): 1wk +1.7%, 1mo +23.4%, 1mo rank 3 of 144, 7 picks (2 Focus)\n    5. Consulting Services (Industrials): 1wk +2.8%, 1mo +3.4%, 1mo rank 49 of 144, 5 picks (2 Focus)\n    6. Medical Care Facilities (Healthcare): 1wk +3.0%, 1mo +4.1%, 1mo rank 41 of 144, 21 picks (7 Focus)\n\nPICKS (list dated 2026-12-28: 221 stocks from 33 industry groups; 96 are Focus candidates):\n  Industries with 2+ names in the top 25 Focus: Software - Application 8 (FROG, ADP, SSNC, STRC, PAYX, CHYM, PCTY, TYL); Medical Distribution 4 (COR, CAH, MCK, HSIC); Oil & Gas Midstream 3 (LNG, EPD, TRGP); Internet Content & Information 2 (SPOT, MTCH); Medical Care Facilities 2 (LFST, HCA).\n  Top 10 Focus names (Focus score 0-100):\n    1. SPOT: Internet Content & Information, score 91, 1.1 ATR above the 50MA, 6% below its 52-week high\n    2. VRSK: Consulting Services, score 91, 2.2 ATR above the 50MA, 5% below its 52-week high\n    3. FROG: Software - Application, score 88, 1.6 ATR above the 50MA, 6% below its 52-week high\n    4. COR: Medical Distribution, score 88, 2.4 ATR above the 50MA, 3% below its 52-week high\n    5. ADP: Software - Application, score 88, 2.0 ATR above the 50MA, 2% below its 52-week high\n    6. SSNC: Software - Application, score 87, 1.1 ATR above the 50MA, 9% below its 52-week high\n    7. CAH: Medical Distribution, score 87, 2.4 ATR above the 50MA, 2% below its 52-week high\n    8. STRC: Software - Application, score 87, 1.1 ATR above the 50MA, 1% below its 52-week high\n    9. OMC: Advertising Agencies, score 86, 1.5 ATR above the 50MA, 6% below its 52-week high\n    10. MTCH: Internet Content & Information, score 85, 1.0 ATR above the 50MA, 7% below its 52-week high\n  Earnings within 10 days among the top 25 Focus: none.\n  More than 3 ATR above the 50MA among the top 25 Focus: none.",
+      "generation_config": {
+        "temperature": 0.3
+      },
+      "raw_response": "- **Tape:** The tape is trending up. Over 10 sessions SPY gained 4.7%, sitting above its 20MA, 50MA, and 200MA. QQQ sits below its 200MA.\n- **Participation:** 61% of the largest stocks sit above their 21EMA, up from 47% five sessions earlier.\n- **Leadership:** Basic Materials shows Rotation strength via Coking Coal and Aluminum. Sustained leaders include Communication Services groups like Broadcasting and Advertising Agencies.\n- **Picks:** Focus names cluster in Software - Application, Medical Distribution, and Oil & Gas Midstream. The top Focus tickers are SPOT, VRSK, and FROG.\n- **Watch:** No top Focus names report earnings within 10 days or sit over 3 ATR above their 50MA. Silver fell weekly despite monthly gains.",
+      "parsed_output": null,
+      "usage": {
+        "prompt_tokens": 2229,
+        "output_tokens": 189,
+        "thoughts_tokens": null,
+        "cached_tokens": null,
+        "total_tokens": 2418,
+        "raw": {
+          "candidates_token_count": 189,
+          "candidates_tokens_details": [
+            {
+              "modality": "TEXT",
+              "token_count": 189
+            }
+          ],
+          "prompt_token_count": 2229,
+          "prompt_tokens_details": [
+            {
+              "modality": "TEXT",
+              "token_count": 2229
+            }
+          ],
+          "total_token_count": 2418,
+          "traffic_type": "ON_DEMAND"
+        }
+      },
+      "latency_seconds": 3.12,
+      "status": "ok"
+    },
+    "industries.note": {
+      "input_blocks": "STRENGTH SIGNALS:\n  Breadth: 21 of 144 groups are all-green (positive across week, month, quarter, half, ytd).\n  All-green: Medical Distribution (momentum 0.86); REIT - Healthcare Facilities (momentum 0.86); Medical Care Facilities (momentum 0.82); Publishing (momentum 0.82); Steel (momentum 0.81); Oil & Gas Midstream (momentum 0.78); Metal Fabrication (momentum 0.78); Rental & Leasing Services (momentum 0.77)\n  Sustained strong (top 36 across 1/3/6-month rank): REIT - Healthcare Facilities, Broadcasting, Auto & Truck Dealerships\n\nTOP GAINERS (rank improved most in 5 sessions):\n  Beverages - Wineries & Distilleries: +50 spots, rank 54, momentum 0.56\n  REIT - Residential: +12 spots, rank 76, momentum 0.62\n  Integrated Freight & Logistics: +10 spots, rank 36, momentum 0.72\n  Broadcasting: +9 spots, rank 92, momentum 0.74\n  Coking Coal: +9 spots, rank 112, momentum 0.53\n  Oil & Gas Equipment & Services: +9 spots, rank 24, momentum 0.64\n  Publishing: +9 spots, rank 31, momentum 0.82\n  Textile Manufacturing: +9 spots, rank 19, momentum 0.47\n\nTOP LOSERS (rank declined most in 5 sessions):\n  Semiconductor Equipment & Materials: -16 spots, rank 27, momentum 0.39\n  Apparel Manufacturing: -15 spots, rank 94, momentum 0.29\n  Semiconductors: -13 spots, rank 61, momentum 0.37\n  Business Equipment & Supplies: -12 spots, rank 73, momentum 0.51\n  Electronic Components: -12 spots, rank 48, momentum 0.40\n  Shell Companies: -12 spots, rank 86, momentum 0.40\n  Specialty Retail: -11 spots, rank 96, momentum 0.25\n  Biotechnology: -10 spots, rank 51, momentum 0.50\n\nMOMENTUM LEADERS (score 0=weakest, 1=strongest):\n  Medical Distribution: 0.864 (rank_ytd=14)\n  REIT - Healthcare Facilities: 0.855 (rank_ytd=10)\n  Marine Shipping: 0.828 (rank_ytd=5)\n  Medical Care Facilities: 0.819 (rank_ytd=25)\n  Publishing: 0.817 (rank_ytd=31)\n\nMOMENTUM LAGGARDS (score 0=weakest, 1=strongest):\n  Pharmaceutical Retailers: 0.038 (rank_ytd=143)\n  Airports & Air Services: 0.097 (rank_ytd=140)\n  Department Stores: 0.112 (rank_ytd=121)\n  Residential Construction: 0.119 (rank_ytd=127)\n  Real Estate - Development: 0.120 (rank_ytd=132)\n\nDIVERGENCES (early-warning):\n  Fading (strong momentum, rank slipping): Security & Protection Services (momentum 0.71, rank -8 in 5d); Beverages - Non-Alcoholic (momentum 0.63, rank -6 in 5d); Household & Personal Products (momentum 0.62, rank -5 in 5d); Food Distribution (momentum 0.61, rank -4 in 5d); Lodging (momentum 0.67, rank -3 in 5d)\n  Emerging (rank jumping, momentum still low): Textile Manufacturing (rank +9 in 5d, momentum 0.47); Insurance - Life (rank +6 in 5d, momentum 0.42); Engineering & Construction (rank +5 in 5d, momentum 0.49); Farm & Heavy Construction Machinery (rank +4 in 5d, momentum 0.46); Insurance - Specialty (rank +4 in 5d, momentum 0.36)\n  Fragile all-green (green but unstable rank): nan (agreement nan); nan (agreement nan); nan (agreement nan); nan (agreement nan); nan (agreement nan)",
+      "prompt": "You are a markets analyst writing a concise daily note on US industries for 2026-12-28.\n\nWrite in Markdown, using ONLY the computed signals below. Do not invent numbers or industries not present in the data.\n\nStructure:\n- Start with one line: `**TL;DR:**` followed by the single most important takeaway.\n- Then 1-2 short narrative paragraphs on what is leading, rotating, and fading.\n- Then exactly these three sections, each a `##` header followed by 2-4 tight bullets:\n  ## Strength\n  ## Movers & Momentum\n  ## Divergences\n\nName specific industries and cite the numbers from the signals. Be concise and concrete. No preamble, no disclaimers, no meta commentary about the data or being an AI.\n\nCOMPUTED SIGNALS:\nSTRENGTH SIGNALS:\n  Breadth: 21 of 144 groups are all-green (positive across week, month, quarter, half, ytd).\n  All-green: Medical Distribution (momentum 0.86); REIT - Healthcare Facilities (momentum 0.86); Medical Care Facilities (momentum 0.82); Publishing (momentum 0.82); Steel (momentum 0.81); Oil & Gas Midstream (momentum 0.78); Metal Fabrication (momentum 0.78); Rental & Leasing Services (momentum 0.77)\n  Sustained strong (top 36 across 1/3/6-month rank): REIT - Healthcare Facilities, Broadcasting, Auto & Truck Dealerships\n\nTOP GAINERS (rank improved most in 5 sessions):\n  Beverages - Wineries & Distilleries: +50 spots, rank 54, momentum 0.56\n  REIT - Residential: +12 spots, rank 76, momentum 0.62\n  Integrated Freight & Logistics: +10 spots, rank 36, momentum 0.72\n  Broadcasting: +9 spots, rank 92, momentum 0.74\n  Coking Coal: +9 spots, rank 112, momentum 0.53\n  Oil & Gas Equipment & Services: +9 spots, rank 24, momentum 0.64\n  Publishing: +9 spots, rank 31, momentum 0.82\n  Textile Manufacturing: +9 spots, rank 19, momentum 0.47\n\nTOP LOSERS (rank declined most in 5 sessions):\n  Semiconductor Equipment & Materials: -16 spots, rank 27, momentum 0.39\n  Apparel Manufacturing: -15 spots, rank 94, momentum 0.29\n  Semiconductors: -13 spots, rank 61, momentum 0.37\n  Business Equipment & Supplies: -12 spots, rank 73, momentum 0.51\n  Electronic Components: -12 spots, rank 48, momentum 0.40\n  Shell Companies: -12 spots, rank 86, momentum 0.40\n  Specialty Retail: -11 spots, rank 96, momentum 0.25\n  Biotechnology: -10 spots, rank 51, momentum 0.50\n\nMOMENTUM LEADERS (score 0=weakest, 1=strongest):\n  Medical Distribution: 0.864 (rank_ytd=14)\n  REIT - Healthcare Facilities: 0.855 (rank_ytd=10)\n  Marine Shipping: 0.828 (rank_ytd=5)\n  Medical Care Facilities: 0.819 (rank_ytd=25)\n  Publishing: 0.817 (rank_ytd=31)\n\nMOMENTUM LAGGARDS (score 0=weakest, 1=strongest):\n  Pharmaceutical Retailers: 0.038 (rank_ytd=143)\n  Airports & Air Services: 0.097 (rank_ytd=140)\n  Department Stores: 0.112 (rank_ytd=121)\n  Residential Construction: 0.119 (rank_ytd=127)\n  Real Estate - Development: 0.120 (rank_ytd=132)\n\nDIVERGENCES (early-warning):\n  Fading (strong momentum, rank slipping): Security & Protection Services (momentum 0.71, rank -8 in 5d); Beverages - Non-Alcoholic (momentum 0.63, rank -6 in 5d); Household & Personal Products (momentum 0.62, rank -5 in 5d); Food Distribution (momentum 0.61, rank -4 in 5d); Lodging (momentum 0.67, rank -3 in 5d)\n  Emerging (rank jumping, momentum still low): Textile Manufacturing (rank +9 in 5d, momentum 0.47); Insurance - Life (rank +6 in 5d, momentum 0.42); Engineering & Construction (rank +5 in 5d, momentum 0.49); Farm & Heavy Construction Machinery (rank +4 in 5d, momentum 0.46); Insurance - Specialty (rank +4 in 5d, momentum 0.36)\n  Fragile all-green (green but unstable rank): nan (agreement nan); nan (agreement nan); nan (agreement nan); nan (agreement nan); nan (agreement nan)",
+      "generation_config": {
+        "temperature": 0.6
+      },
+      "raw_response": "**TL;DR:** Healthcare-related industries and basic industrials dominate broad multi-timeframe strength, while technology sectors—led by semiconductors—are experiencing sharp short-term rank deterioration.\n\nHealthcare services, infrastructure, and select industrial segments remain the market's primary leadership core. Medical Distribution (momentum 0.864) and REIT - Healthcare Facilities (momentum 0.855) are sustaining top performance across multiple horizons alongside groups like Publishing (momentum 0.817) and Steel (momentum 0.81). At the same time, defensive and consumer staples niches are rotating, evidenced by a massive 50-spot surge in Beverages - Wineries & Distilleries.\n\nConversely, technology hardware is fading fast. Semiconductor Equipment & Materials dropped 16 spots to rank 27, Semiconductors lost 13 spots to rank 61, and Electronic Components fell 12 spots to rank 48, with all three carrying subdued momentum scores between 0.37 and 0.40. Weakness also remains heavily anchored in retail and housing-adjacent sectors, where Pharmaceutical Retailers (0.038) and Residential Construction (0.119) linger near the bottom of YTD rankings.\n\n## Strength\n- **Broad Resilience in Healthcare:** 21 of 144 industry groups maintain an all-green profile across all measured timeframes, anchored by Medical Distribution (momentum 0.864) and Medical Care Facilities (momentum 0.819).\n- **Sustained Leadership:** REIT - Healthcare Facilities (momentum 0.855) holds top-36 status across 1-, 3-, and 6-month horizons, joined by Auto & Truck Dealerships and Broadcasting.\n- **Industrial & Resource Backing:** Steel (momentum 0.81), Oil & Gas Midstream (0.78), and Metal Fabrication (0.78) are confirmed all-green performers.\n\n## Movers & Momentum\n- **Rapid Gainers:** Beverages - Wineries & Distilleries vaulted +50 spots over the last 5 sessions to rank 54 (momentum 0.56), while REIT - Residential climbed 12 spots to rank 76 (momentum 0.62).\n- **Logistics & Publishing Traction:** Integrated Freight & Logistics moved up 10 spots to rank 36 (momentum 0.72), and Publishing jumped 9 spots to rank 31 with an elite 0.817 momentum score.\n- **Tech Breakdown:** Semiconductor Equipment & Materials (-16 spots to rank 27), Apparel Manufacturing (-15 spots to rank 94), and Semiconductors (-13 spots to rank 61) led the 5-day decliners.\n- **Bottom Laggards:** Pharmaceutical Retailers (momentum 0.038, rank 143), Airports & Air Services (momentum 0.097, rank 140), and Department Stores (momentum 0.112, rank 121) remain the weakest groups overall.\n\n## Divergences\n- **Fading High-Momentum Groups:** Security & Protection Services (momentum 0.71) dropped 8 spots over 5 days, while Lodging (momentum 0.67, -3 spots) and Beverages - Non-Alcoholic (momentum 0.63, -6 spots) show early signs of fatigue.\n- **Emerging Bottom-Fishers:** Textile Manufacturing rose 9 spots to rank 19 despite a low 0.47 momentum score, while Engineering & Construction gained 5 spots (momentum 0.49) and Insurance - Life climbed 6 spots (momentum 0.42).",
+      "parsed_output": null,
+      "usage": {
+        "prompt_tokens": 1248,
+        "output_tokens": 799,
+        "thoughts_tokens": null,
+        "cached_tokens": null,
+        "total_tokens": 2047,
+        "raw": {
+          "candidates_token_count": 799,
+          "candidates_tokens_details": [
+            {
+              "modality": "TEXT",
+              "token_count": 799
+            }
+          ],
+          "prompt_token_count": 1248,
+          "prompt_tokens_details": [
+            {
+              "modality": "TEXT",
+              "token_count": 1248
+            }
+          ],
+          "total_token_count": 2047,
+          "traffic_type": "ON_DEMAND"
+        }
+      },
+      "latency_seconds": 7.06,
+      "status": "ok"
+    },
+    "industries.rotation_map": {
+      "input_blocks": "ROTATION FLOW (rank change over 5 sessions; regime>0 = short-horizon leader, <0 = fading):\n  OUTFLOWS — capital leaving (rank slipping):\n    Semiconductor Equipment & Materials: -16 spots, wk=-5.1%, mo=+3.8%, rs_slope=+0.506, regime=+0.08, RS-cross-up\n    Apparel Manufacturing: -15 spots, wk=-1.7%, mo=-9.5%, rs_slope=-1.615, regime=-0.37\n    Semiconductors: -13 spots, wk=-1.9%, mo=+8.3%, rs_slope=+1.402, regime=+0.22, RS-cross-up\n    Business Equipment & Supplies: -12 spots, wk=+4.5%, mo=+1.3%, rs_slope=-0.122, regime=+0.38\n    Electronic Components: -12 spots, wk=-1.8%, mo=+10.6%, rs_slope=+0.845, regime=+0.24\n  INFLOWS — capital arriving (rank rising):\n    Beverages - Wineries & Distilleries: +50 spots, wk=+0.1%, mo=-4.1%, rs_slope=-1.508, regime=-0.60\n    REIT - Residential: +12 spots, wk=+4.2%, mo=+3.3%, rs_slope=-1.048, regime=+0.23, RS-cross-up\n    Integrated Freight & Logistics: +10 spots, wk=+4.1%, mo=+2.9%, rs_slope=-0.352, regime=+0.10\n    Broadcasting: +9 spots, wk=+5.0%, mo=+7.5%, rs_slope=+0.236, regime=+0.14\n    Coking Coal: +9 spots, wk=+6.6%, mo=+7.6%, rs_slope=+1.141, regime=+0.55",
+      "prompt": "You are a sector-rotation analyst describing capital flow across US industries for 2026-12-28.\n\nUse ONLY the ROTATION FLOW data below. Do not invent numbers or industries not present.\n\nWrite Markdown (no header, no preamble). Prefer 2-4 bullets of the form:\n`- OUT: <group> -> IN: <group> - <one-clause reason citing the metrics>`\n\nPAIRING RULE: only pair an OUT group with an IN group when their metrics suggest a linked trade (e.g. a cyclical rotating in as a defensive rotates out, or a clear leadership handoff). NEVER pair industries that have no plausible economic relationship. If no clean pairing exists, instead list them under two plain lines:\n`Outflows:` then bullets, and `Inflows:` then bullets.\nIf fewer than 2 groups are in either list, write exactly `- Insufficient rotation signal today.` as the only line.\n\nROTATION DATA:\nROTATION FLOW (rank change over 5 sessions; regime>0 = short-horizon leader, <0 = fading):\n  OUTFLOWS — capital leaving (rank slipping):\n    Semiconductor Equipment & Materials: -16 spots, wk=-5.1%, mo=+3.8%, rs_slope=+0.506, regime=+0.08, RS-cross-up\n    Apparel Manufacturing: -15 spots, wk=-1.7%, mo=-9.5%, rs_slope=-1.615, regime=-0.37\n    Semiconductors: -13 spots, wk=-1.9%, mo=+8.3%, rs_slope=+1.402, regime=+0.22, RS-cross-up\n    Business Equipment & Supplies: -12 spots, wk=+4.5%, mo=+1.3%, rs_slope=-0.122, regime=+0.38\n    Electronic Components: -12 spots, wk=-1.8%, mo=+10.6%, rs_slope=+0.845, regime=+0.24\n  INFLOWS — capital arriving (rank rising):\n    Beverages - Wineries & Distilleries: +50 spots, wk=+0.1%, mo=-4.1%, rs_slope=-1.508, regime=-0.60\n    REIT - Residential: +12 spots, wk=+4.2%, mo=+3.3%, rs_slope=-1.048, regime=+0.23, RS-cross-up\n    Integrated Freight & Logistics: +10 spots, wk=+4.1%, mo=+2.9%, rs_slope=-0.352, regime=+0.10\n    Broadcasting: +9 spots, wk=+5.0%, mo=+7.5%, rs_slope=+0.236, regime=+0.14\n    Coking Coal: +9 spots, wk=+6.6%, mo=+7.6%, rs_slope=+1.141, regime=+0.55",
+      "generation_config": {
+        "temperature": 0.25
+      },
+      "raw_response": "Outflows:\n- Semiconductor Equipment & Materials: slipped 16 spots despite positive momentum (mo=+3.8%, regime=+0.08) as weekly performance pulled back (wk=-5.1%).\n- Apparel Manufacturing: dropped 15 spots amid sustained weakness across horizons (wk=-1.7%, mo=-9.5%, regime=-0.37).\n- Semiconductors: fell 13 spots following short-term softening (wk=-1.9%) despite strong monthly gains (mo=+8.3%).\n- Business Equipment & Supplies: lost 12 spots with slowing relative strength (rs_slope=-0.122) despite positive weekly returns (wk=+4.5%).\n- Electronic Components: down 12 spots as weekly softness (wk=-1.8%) interrupted a strong monthly advance (mo=+10.6%).\n\nInflows:\n- Beverages - Wineries & Distilleries: surged 50 spots despite negative broader trend metrics (mo=-4.1%, regime=-0.60).\n- REIT - Residential: gained 12 spots supported by weekly strength (wk=+4.2%, mo=+3.3%) and an RS-cross-up signal.\n- Integrated Freight & Logistics: climbed 10 spots with positive short-term returns (wk=+4.1%, mo=+2.9%, regime=+0.10).\n- Broadcasting: rose 9 spots backed by steady multi-week gains (wk=+5.0%, mo=+7.5%, rs_slope=+0.236).\n- Coking Coal: advanced 9 spots with leading relative performance across timeframes (wk=+6.6%, mo=+7.6%, rs_slope=+1.141, regime=+0.55).",
+      "parsed_output": null,
+      "usage": {
+        "prompt_tokens": 668,
+        "output_tokens": 381,
+        "thoughts_tokens": null,
+        "cached_tokens": null,
+        "total_tokens": 1049,
+        "raw": {
+          "candidates_token_count": 381,
+          "candidates_tokens_details": [
+            {
+              "modality": "TEXT",
+              "token_count": 381
+            }
+          ],
+          "prompt_token_count": 668,
+          "prompt_tokens_details": [
+            {
+              "modality": "TEXT",
+              "token_count": 668
+            }
+          ],
+          "total_token_count": 1049,
+          "traffic_type": "ON_DEMAND"
+        }
+      },
+      "latency_seconds": 3.85,
+      "status": "ok",
+      "reused": true
+    },
+    "industries.watchlist": {
+      "input_blocks": "WATCHLIST CANDIDATES (each tagged with its trigger type):\n  - Oil & Gas Equipment & Services [rs_cross: RS just flipped positive vs SPY (earliest rotation trigger)]\n  - Oil & Gas Refining & Marketing [rs_cross: RS just flipped positive vs SPY (earliest rotation trigger)]\n  - REIT - Residential [rs_cross: RS just flipped positive vs SPY (earliest rotation trigger)]\n  - Computer Hardware [rs_new_high: RS at a 20-session high (IBD-style leadership)]\n  - Electrical Equipment & Parts [rs_new_high: RS at a 20-session high (IBD-style leadership)]\n  - Electronics & Computer Distribution [rs_new_high: RS at a 20-session high (IBD-style leadership)]\n  - Textile Manufacturing [emerging: rank +9 in 5d but momentum still 0.47, accel -0.14]\n  - Insurance - Life [emerging: rank +6 in 5d but momentum still 0.42, accel +0.11]",
+      "prompt": "You are building a watchlist of US industries to monitor into the next session, dated 2026-12-28.\n\nUse ONLY the candidates below — do not add industries that are not listed. Pick the 3-5 most actionable.\n\nWrite 3-5 Markdown bullets, each `- <group> - <the specific thing to watch, naming the trigger type and what would confirm or invalidate it>`. Name the trigger explicitly (RS cross, RS new high, emerging, or fading). Do not restate already-obvious leaders without a fresh trigger. If there are no candidates, write exactly `- No standout watch candidates today.`\n\nWATCHLIST CANDIDATES:\nWATCHLIST CANDIDATES (each tagged with its trigger type):\n  - Oil & Gas Equipment & Services [rs_cross: RS just flipped positive vs SPY (earliest rotation trigger)]\n  - Oil & Gas Refining & Marketing [rs_cross: RS just flipped positive vs SPY (earliest rotation trigger)]\n  - REIT - Residential [rs_cross: RS just flipped positive vs SPY (earliest rotation trigger)]\n  - Computer Hardware [rs_new_high: RS at a 20-session high (IBD-style leadership)]\n  - Electrical Equipment & Parts [rs_new_high: RS at a 20-session high (IBD-style leadership)]\n  - Electronics & Computer Distribution [rs_new_high: RS at a 20-session high (IBD-style leadership)]\n  - Textile Manufacturing [emerging: rank +9 in 5d but momentum still 0.47, accel -0.14]\n  - Insurance - Life [emerging: rank +6 in 5d but momentum still 0.42, accel +0.11]",
+      "generation_config": {
+        "temperature": 0.25
+      },
+      "raw_response": "- Oil & Gas Equipment & Services - Watch for follow-through on this **RS cross** rotation; confirm if relative strength holds above its zero-line versus SPY into the close, whereas an immediate slip back into negative relative performance invalidates the setup.\n- Computer Hardware - Monitor this **RS new high** trigger for leadership continuation; confirm with sustained outperformance against the broader market on expanding volume, while a rapid reversal below prior 20-session resistance invalidates.\n- REIT - Residential - Track this early rotation **RS cross**; confirm if the group maintains positive relative spread against SPY across consecutive sessions, while a quick failure back into negative RS territory invalidates the reversal.\n- Insurance - Life - Watch this **emerging** setup backed by positive acceleration (+0.11); confirm if continued rank advancement pushes momentum above 0.50, whereas a stall in relative rank gains invalidates the move.",
+      "parsed_output": null,
+      "usage": {
+        "prompt_tokens": 386,
+        "output_tokens": 190,
+        "thoughts_tokens": 873,
+        "cached_tokens": null,
+        "total_tokens": 1449,
+        "raw": {
+          "candidates_token_count": 190,
+          "candidates_tokens_details": [
+            {
+              "modality": "TEXT",
+              "token_count": 190
+            }
+          ],
+          "prompt_token_count": 386,
+          "prompt_tokens_details": [
+            {
+              "modality": "TEXT",
+              "token_count": 386
+            }
+          ],
+          "thoughts_token_count": 873,
+          "total_token_count": 1449,
+          "traffic_type": "ON_DEMAND"
+        }
+      },
+      "latency_seconds": 8.23,
+      "status": "ok",
+      "reused": true
+    },
+    "industries.risk_radar": {
+      "input_blocks": "RELATIVE STRENGTH vs S&P (rs_score = fraction of 6 timeframes, week to YTD, beating SPY; rs_confirmed gates that by directional consistency):\n  REIT - Healthcare Facilities: rs_score 1.00, rs_confirmed 1.00, beats SPY on 6/6 timeframes\n  Rental & Leasing Services: rs_score 1.00, rs_confirmed 1.00, beats SPY on 6/6 timeframes\n  Medical Care Facilities: rs_score 1.00, rs_confirmed 1.00, beats SPY on 6/6 timeframes\n  Metal Fabrication: rs_score 1.00, rs_confirmed 1.00, beats SPY on 6/6 timeframes\n  Oil & Gas Drilling: rs_score 1.00, rs_confirmed 1.00, beats SPY on 6/6 timeframes\n  Oil & Gas Midstream: rs_score 1.00, rs_confirmed 1.00, beats SPY on 6/6 timeframes\n  RS new highs (20-session): Computer Hardware, Electrical Equipment & Parts, Electronics & Computer Distribution, Oil & Gas Refining & Marketing, Software - Infrastructure, Utilities - Independent Power Producers\n  RS crosses (just turned positive vs SPY): Oil & Gas Equipment & Services, Oil & Gas Refining & Marketing, REIT - Residential, Semiconductor Equipment & Materials, Semiconductors, Solar\n\nDIVERGENCES (early-warning):\n  Fading (strong momentum, rank slipping): Security & Protection Services (momentum 0.71, rank -8 in 5d); Beverages - Non-Alcoholic (momentum 0.63, rank -6 in 5d); Household & Personal Products (momentum 0.62, rank -5 in 5d); Food Distribution (momentum 0.61, rank -4 in 5d); Lodging (momentum 0.67, rank -3 in 5d)\n  Emerging (rank jumping, momentum still low): Textile Manufacturing (rank +9 in 5d, momentum 0.47); Insurance - Life (rank +6 in 5d, momentum 0.42); Engineering & Construction (rank +5 in 5d, momentum 0.49); Farm & Heavy Construction Machinery (rank +4 in 5d, momentum 0.46); Insurance - Specialty (rank +4 in 5d, momentum 0.36)\n  Fragile all-green (green but unstable rank): nan (agreement nan); nan (agreement nan); nan (agreement nan); nan (agreement nan); nan (agreement nan)",
+      "prompt": "You are a risk-aware markets analyst covering US industries for 2026-12-28.\n\nUse ONLY the data below. Do not invent numbers or industries not present.\n\nRespond in Markdown with EXACTLY these two `##` sections, in order, nothing before the first header, no `###`:\n\n## Relative Strength\n1-2 sentences on which industries are genuinely beating the S&P 500 — cite rs_score / rs_confirmed and the beats-SPY timeframe counts, and call out any RS new highs or crosses. If no benchmark data is available, say so in one line.\n\n## Risks\n2-4 bullets on fragile or fading setups: strong momentum with a slipping rank, all-green industries with low rank agreement, or crowded leadership. Cite the numbers. If none, write exactly `- No notable risks today.`\n\nDATA:\nRELATIVE STRENGTH vs S&P (rs_score = fraction of 6 timeframes, week to YTD, beating SPY; rs_confirmed gates that by directional consistency):\n  REIT - Healthcare Facilities: rs_score 1.00, rs_confirmed 1.00, beats SPY on 6/6 timeframes\n  Rental & Leasing Services: rs_score 1.00, rs_confirmed 1.00, beats SPY on 6/6 timeframes\n  Medical Care Facilities: rs_score 1.00, rs_confirmed 1.00, beats SPY on 6/6 timeframes\n  Metal Fabrication: rs_score 1.00, rs_confirmed 1.00, beats SPY on 6/6 timeframes\n  Oil & Gas Drilling: rs_score 1.00, rs_confirmed 1.00, beats SPY on 6/6 timeframes\n  Oil & Gas Midstream: rs_score 1.00, rs_confirmed 1.00, beats SPY on 6/6 timeframes\n  RS new highs (20-session): Computer Hardware, Electrical Equipment & Parts, Electronics & Computer Distribution, Oil & Gas Refining & Marketing, Software - Infrastructure, Utilities - Independent Power Producers\n  RS crosses (just turned positive vs SPY): Oil & Gas Equipment & Services, Oil & Gas Refining & Marketing, REIT - Residential, Semiconductor Equipment & Materials, Semiconductors, Solar\n\nDIVERGENCES (early-warning):\n  Fading (strong momentum, rank slipping): Security & Protection Services (momentum 0.71, rank -8 in 5d); Beverages - Non-Alcoholic (momentum 0.63, rank -6 in 5d); Household & Personal Products (momentum 0.62, rank -5 in 5d); Food Distribution (momentum 0.61, rank -4 in 5d); Lodging (momentum 0.67, rank -3 in 5d)\n  Emerging (rank jumping, momentum still low): Textile Manufacturing (rank +9 in 5d, momentum 0.47); Insurance - Life (rank +6 in 5d, momentum 0.42); Engineering & Construction (rank +5 in 5d, momentum 0.49); Farm & Heavy Construction Machinery (rank +4 in 5d, momentum 0.46); Insurance - Specialty (rank +4 in 5d, momentum 0.36)\n  Fragile all-green (green but unstable rank): nan (agreement nan); nan (agreement nan); nan (agreement nan); nan (agreement nan); nan (agreement nan)",
+      "generation_config": {
+        "temperature": 0.4
+      },
+      "raw_response": "## Relative Strength\nREIT - Healthcare Facilities, Rental & Leasing Services, Medical Care Facilities, Metal Fabrication, Oil & Gas Drilling, and Oil & Gas Midstream are genuinely beating the S&P 500, each posting an rs_score of 1.00, an rs_confirmed of 1.00, and beating SPY across 6/6 timeframes. Additionally, 20-session RS new highs were recorded in Computer Hardware, Electrical Equipment & Parts, Electronics & Computer Distribution, Oil & Gas Refining & Marketing, Software - Infrastructure, and Utilities - Independent Power Producers, while Oil & Gas Equipment & Services, Oil & Gas Refining & Marketing, REIT - Residential, Semiconductor Equipment & Materials, Semiconductors, and Solar posted fresh positive RS crosses against SPY.\n\n## Risks\n- Security & Protection Services exhibits a fading setup, pairing strong momentum of 0.71 with a rank drop of -8 over 5 days.\n- Beverages - Non-Alcoholic is losing ground despite high momentum, with a momentum score of 0.63 alongside a 5-day rank decline of -6.\n- Household & Personal Products shows vulnerability with momentum at 0.62 and a rank slippage of -5 over the past 5 days.\n- Lodging and Food Distribution are flashing early momentum-rank divergences, with Lodging slipping -3 in rank despite 0.67 momentum and Food Distribution dropping -4 in rank with 0.61 momentum.",
+      "parsed_output": {
+        "relative_strength": "REIT - Healthcare Facilities, Rental & Leasing Services, Medical Care Facilities, Metal Fabrication, Oil & Gas Drilling, and Oil & Gas Midstream are genuinely beating the S&P 500, each posting an rs_score of 1.00, an rs_confirmed of 1.00, and beating SPY across 6/6 timeframes. Additionally, 20-session RS new highs were recorded in Computer Hardware, Electrical Equipment & Parts, Electronics & Computer Distribution, Oil & Gas Refining & Marketing, Software - Infrastructure, and Utilities - Independent Power Producers, while Oil & Gas Equipment & Services, Oil & Gas Refining & Marketing, REIT - Residential, Semiconductor Equipment & Materials, Semiconductors, and Solar posted fresh positive RS crosses against SPY.",
+        "risks": "- Security & Protection Services exhibits a fading setup, pairing strong momentum of 0.71 with a rank drop of -8 over 5 days.\n- Beverages - Non-Alcoholic is losing ground despite high momentum, with a momentum score of 0.63 alongside a 5-day rank decline of -6.\n- Household & Personal Products shows vulnerability with momentum at 0.62 and a rank slippage of -5 over the past 5 days.\n- Lodging and Food Distribution are flashing early momentum-rank divergences, with Lodging slipping -3 in rank despite 0.67 momentum and Food Distribution dropping -4 in rank with 0.61 momentum."
+      },
+      "usage": {
+        "prompt_tokens": 773,
+        "output_tokens": 311,
+        "thoughts_tokens": null,
+        "cached_tokens": null,
+        "total_tokens": 1084,
+        "raw": {
+          "candidates_token_count": 311,
+          "candidates_tokens_details": [
+            {
+              "modality": "TEXT",
+              "token_count": 311
+            }
+          ],
+          "prompt_token_count": 773,
+          "prompt_tokens_details": [
+            {
+              "modality": "TEXT",
+              "token_count": 773
+            }
+          ],
+          "total_token_count": 1084,
+          "traffic_type": "ON_DEMAND"
+        }
+      },
+      "latency_seconds": 3.46,
+      "status": "ok"
+    }
+  }
+}

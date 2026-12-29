@@ -115,6 +115,7 @@ def _open_morning_tab(page, picks_body=None, clear_storage=True):
     page.goto(f"http://localhost:{PORT}/", wait_until="domcontentloaded")
     wait_app_ready(page)
     page.click("[data-tab='morning']")
+    page.locator("#morning-subtab-btn-picks").dispatch_event("click")
     wait_html(page, "#morning-list", "Trade ticket")
 
 
@@ -285,6 +286,7 @@ def test_low_override_persists_across_reload(server):
         page.reload(wait_until="domcontentloaded")
         wait_app_ready(page)
         page.click("[data-tab='morning']")
+        page.locator("#morning-subtab-btn-picks").dispatch_event("click")
         wait_html(page, "#morning-list", "Trade ticket")
         page.click("text=▾ Trade ticket >> nth=0")
         wait_html(page, "#morning-list", 'id="ws4-price-AXON"')

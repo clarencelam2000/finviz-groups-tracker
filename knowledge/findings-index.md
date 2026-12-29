@@ -31,6 +31,13 @@ open, or a plain verdict (parked, superseded, nowhere, Lab, facts). "Not shown",
 Fetch the bar cache: `git fetch origin research-data:refs/remotes/origin/research-data && git archive origin/research-data bars10y | tar x -C /tmp &&
 cat /tmp/bars10y/bars10y.tar.gz.part-* | tar xz -C /tmp` → `/tmp/bars10y/<TICKER>.json`.
 
+## TimesFM
+
+| Study (doc) | Finding | Result vs baseline | Reruns from the repo | In the app |
+|---|---|---|---|---|
+| TimesFM rounds 1–4 (PR 738, `timesfm-2026-12.md`) | Scared model at leader breaks, width at +5R | Survivor names 2016–26; both partly a day-1 50SMA exit (see TFM-DATED) | VM scripts, frozen raw tables | Retested in TFM-DATED; sprint TFM-SKEW-LAB |
+| TimesFM dated retest (`timesfm-dated-2026-12.md`) | Timing check: fan skew, day-3, +5R reads, pick score, above-50SMA all gone when read before the decision; TimesFM flat on close-filled entries; survivor list flatters; PDH prior close above last week | skew at prior close +0.48R vs +0.36R (PDH 15%); +0.59R vs +0.32R; +1.12R vs +0.47R (plain means) | `scripts/timesfm_dated/` + Colab T4 | Partly: sprint LEADER-ENTRY-50, ENTRY-DAY-AUDIT, DATED-PANEL-ALL |
+
 ## Market-wide reads
 
 | Study (doc) | Finding | Result vs baseline | Reruns from the repo | In the app |
@@ -100,6 +107,11 @@ cat /tmp/bars10y/bars10y.tar.gz.part-* | tar xz -C /tmp` → `/tmp/bars10y/<TICK
 | Leader fundamentals | Early-leaders list by industry 200-day trend rank | rank 0.7–0.9 +1.36R / +1.33R vs +0.88R / +0.47R (1,604 of 7,437 list rows; today's names) | refetch (same) | Not shown: sprint EARLY-GROUP-SORT |
 | Leader fundamentals | Backlog growing faster than sales | +2.2 points at 126 sessions; basket 14.6% vs 9.4%, no lift in doubling; 9–21% coverage, today's names | refetch (same) | Not shown: sprint BACKLOG-LEAD |
 | Leader fundamentals | Funds with a record of finding leaders early (13F) | Best fifth's new buys doubled 11.1% vs 5.5%, 38 of 38 quarters; no gain in R | refetch (same) | Not shown: sprint LEADER-FINDER |
+| Character change (`character-change-study-2026-12.md`) | Break of a 50-day that had held the stock down 3+ times (his idea: a respected line breaks and is respected from the other side) | +0.34R (3,052) vs +0.07R other 50-day breaks (12,769), ahead on 7 of 7 entries and 6 of 6 delays, 9 of 9 years; RS 90+ +0.65 vs +0.05R; within-month luck 1.0% (RS 90+ 0.2%) | Yahoo 10y daily (`scripts/analyze_char_change.py`) | Built 2026-12-29: Live edge, switches, Lookup card, Lab |
+| Character change, bearish (`character-change-study-2026-12.md`) | An average that was support and is now resistance | Next 20 sessions level with or better than the same day's median stock | same | Built 2026-12-29: Lab, and a Leaders and Picks switch with no result claimed |
+| Back over the 30-week (`weekly-character-study-2026-12.md`) | A leader that closes two weeks in a row back over its 30-week average | RS 90+ +1.06R (480) vs +0.01R any Friday above it; RS 75–89 +0.35 vs −0.08R; same month +0.80R / +0.37R at 75+, month luck 0.2–0.5% | Yahoo 10y daily (`scripts/analyze_char_week.py`) | Built 2026-12-29: Live edge, switches, Lookup card, Lab |
+| Weekly average that was resistance (`weekly-character-study-2026-12.md`) | The 3-failed-tries rule on weekly averages | Adds nothing on the 30-, 40-week or 21-week EMA; 10-week RS 90+ +1.05 vs +0.21R on 77 trades | same | Built 2026-12-29: weekly charts, no result claimed; Lab |
+| 50-day break by market (`weekly-character-study-2026-12.md`) | Character change split by share of stocks above their 200-day | +0.72R under 35% vs +0.22R above; under 25% +0.77R, 65%+ +0.26R; 2022 lost | same | Built 2026-12-29: ladder on the Lookup card, Lab |
 | VARS (`vars-rs-2026-12.md`) | VARS days inside RS 90+ (his RS-day example, counted over 126 sessions) | Top fifth +1.7% vs bottom −3.9% over the next 126 sessions vs QQQ; 30% falls 21% vs 30%; high third ahead in 4 of 4 eras, 18 of 24 years, walk-forward 14 of 16; use the nightly rank, not a high fixed level; in R +0.10 / +0.14, 10–11 of 24 years (not proven) | refetch (dated panel of `early-leaders-hold`; `scripts/vars_rs/`, order in the doc) | Built 2026-12-28: Lookup card, Leaders sort and mark |
 | VARS | Wild leaders (top third by ATR%) with many VARS days | Doubled within a year 21.8% vs 16.9%, 19 of 23 years; next 126 sessions +6.5 points | refetch (dated panel of `early-leaders-hold`; `scripts/vars_rs/`, order in the doc) | Built 2026-12-28: Lab section `vars-days` |
 | VARS | RS built on a few big days (47% or fewer VARS days); RS Top 30 with VARS 126 under 0 | Fell 30%+ 34% vs 23%; 42% vs 30% | refetch (dated panel of `early-leaders-hold`; `scripts/vars_rs/`, order in the doc) | Built 2026-12-28: Lookup note and Leaders mark |
