@@ -59,6 +59,7 @@ def test_the_read_must_be_for_this_list():
     am, pm = rd("2026-12-29", "2026-12-28", "2026-12-29T15:06:00Z"), rd("2026-12-29", "2026-12-28", "2026-12-29T20:31:00Z")
     old = rd("2026-12-28", "2026-12-24", "2026-12-28T20:31:00Z")
     assert _js("ebLiveRead", b, [am, pm]) == pm and _js("ebLiveRead", b, [am, old]) == am
+    assert _js("ebLiveRead", b, [rd("2026-12-29", None, "2026-12-29T15:06:00Z")]) is None      # a run with no read
     assert _js("ebLiveRead", b, [old, False]) is None                                          # last session's quotes say nothing about tonight's prices
 
 

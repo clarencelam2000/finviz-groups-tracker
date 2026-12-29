@@ -1076,12 +1076,9 @@ def main() -> None:
             print(f"  WARNING: no index quotes; removed stale {bench_path}.", file=sys.stderr)
     except OSError as exc:
         print(f"  WARNING: index read not written ({exc}).", file=sys.stderr)
-    try:  # same: never fatal, and an old file is removed, not left to pass as today's
-        edges_path = edges_store_path(session)
-        if edges:
-            edges_path.write_text(json.dumps(edges, separators=(",", ":")) + "\n", encoding="utf-8")
-        elif edges_path.exists():
-            edges_path.unlink()
+    try:  # same: never fatal. Without a read the file says so (no quotes): the app asks for it on every load
+        empty = {"date": today_str, "session": session, "collected_at": collected_at, "board": None, "quotes": {}}
+        edges_store_path(session).write_text(json.dumps(edges or empty, separators=(",", ":")) + "\n", encoding="utf-8")
     except OSError as exc:
         print(f"  WARNING: tested read not written ({exc}).", file=sys.stderr)
 
