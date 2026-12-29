@@ -983,11 +983,11 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   `wide` screener block (`build_ticker_list_url`), so the rows have the same 84 columns and base
   filters as every other pick. `list_category` = `top_rs`; `group` = the stock's Finviz industry;
   `grp_*` = that industry's deltas row (`grp_rank_basis` = `rs_rating`).
-- **Display:** a Picks bucket like the others (All view section, row chip, bucket filter). Focus scores
+- **Display:** the first section of Picks → All, then one section per tested list (PICKS-FROM-LISTS, 2026-12-29). Focus scores
   it with the same formula, group strength included.
-- **Limits:** RS is as of the radar's close, a session old on a normal evening. Left out of the group
+- **Limits:** RS and prices are from the same evening's close. Left out of the group
   scoreboard (`evaluate_picks.py`, `STOCK_LEVEL_BUCKETS`).
-- **User one-liner:** "The Picks bucket chosen per stock, not per group: the 30 highest RS ratings among the stocks the radar tracks, whatever industry they sit in."
+- **User one-liner:** "The nightly Picks list: the 30 highest RS ratings among the stocks the radar tracks, plus every stock on one of that night's tested lists."
 
 ## Market state — SPY/QQQ uptrend + follow-through day (MARKET-STATE, 2026-12-17)
 - **Source:** `scripts/market_state.py` (Yahoo 2y daily bars, SPY and QQQ) → DERIVED `data/picks/market_state.json`, written by a `continue-on-error` step in `collect_picks.yml`. Constants `MS_*`, `FTD_*` (README § Configurable parameters).

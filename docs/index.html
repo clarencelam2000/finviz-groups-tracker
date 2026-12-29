@@ -207,6 +207,7 @@
         <button class="tab-btn legacy-btn flex-1 py-2 rounded-md text-sm font-medium whitespace-nowrap text-slate-400" data-tab="momentum">Momentum</button>
         <button class="tab-btn legacy-btn flex-1 py-2 rounded-md text-sm font-medium whitespace-nowrap text-slate-400" data-tab="strength">Strength</button>
         <button class="tab-btn legacy-btn flex-1 py-2 rounded-md text-sm font-medium whitespace-nowrap text-slate-400" data-tab="vsmarket">vs Mkt</button>
+        <button class="tab-btn legacy-btn flex-1 py-2 rounded-md text-sm font-medium whitespace-nowrap text-slate-400" data-tab="oldpicks">Old picks</button>
       </div>
     </div>
 
@@ -469,6 +470,11 @@
       <div id="picks-list" class="space-y-1"></div>
     </section>
 
+    <!-- PICKS-FROM-LISTS: the first version's industry-group picks (Legacy → Old picks). Nothing else reads them. -->
+    <section id="tab-oldpicks" class="px-3 pt-3 pb-24 hidden">
+      <div id="oldpicks-list" class="space-y-1"></div>
+    </section>
+
     <!-- WS3 Morning check (ADR-013). Yesterday's picks tagged with what the ~10:05 ET open
          did to each setup. Provisional session — the banner/timestamp are non-negotiable per
          ADR-011: a mid-session read must never look settled. Rendered by renderMorning(). -->
@@ -590,6 +596,7 @@
     const FETCH_LOG_URL = `${BASE}/fetch_log.csv`;
     const TAXONOMY_URL  = `${BASE}/finviz_sector_industry_map.json`;
     const PICKS_URL     = `${BASE}/picks/picks_latest.csv`;
+    const PICKS_LEGACY_URL = `${BASE}/picks/picks_legacy_latest.csv`;   // the old industry buckets: Legacy → Old picks only
     // ATRP regime read (ATRP-REGIME, 2026-12-04): DERIVED per-ticker ATR% stats rebuilt by every
     // EOD picks run (scripts/price_history.atrp_stats). Not a CSV column; missing file → no row.
     const ATRP_URL      = `${BASE}/picks/atrp_latest.json`;
@@ -726,9 +733,9 @@
     // the app, and a URL like #lookup/NVDA or #picks opens straight there.
     // Hashes: #<tab> · #lookup/<TICKER> · #lookup/<industries|sectors|themes>/<group name>.
     // NAV_TABS must list every data-tab id (tests/test_pwa_nav_history.py checks).
-    const NAV_TABS = ['today', 'themes', 'movers', 'momentum', 'strength', 'vsmarket', 'ai', 'lookup', 'picks', 'morning', 'positions', 'lab'];
+    const NAV_TABS = ['today', 'themes', 'movers', 'momentum', 'strength', 'vsmarket', 'oldpicks', 'ai', 'lookup', 'picks', 'morning', 'positions', 'lab'];
     // LEGACY-TAB: tabs shown under the one "Legacy" button (last in the tab bar); order = #legacy-bar.
-    const LEGACY_TABS = ['movers', 'momentum', 'strength', 'vsmarket'];
+    const LEGACY_TABS = ['movers', 'momentum', 'strength', 'vsmarket', 'oldpicks'];
     const NAV_GROUP_KEYS = ['industries', 'sectors', 'themes'];
     // NAV-HISTORY-VIEWS (2026-12-16): sub-views carried in the hash (#themes/leaders,
     // #picks/focus, #morning/watchlist) so Back steps between them too. First = default.
@@ -1680,6 +1687,7 @@
     // FOCUS_MIN_DOLLAR_VOL — hard gate (like ATR_EXT_ACTIONABLE): Focus membership requires
     // avg $ volume (Price x Avg Volume) at or above this floor. Below it, a position is hard
     // to build/exit without moving the tape regardless of how good the setup looks.
+    const FOCUS_ROTATION_TOP_N   = 14;          // = picks_config.ROTATION_SLOTS; groups scored on the better of two clocks
     const FOCUS_MIN_DOLLAR_VOL   = 30_000_000;  // $30M/day floor
     // LIQUIDITY_PENALTY_START — above this, zero liquidity penalty; ramps down to full
     // LIQUIDITY_PENALTY_MAX right above the FOCUS_MIN_DOLLAR_VOL floor.
@@ -1735,9 +1743,26 @@
 
     // Display labels and chip colors for picks list_category bucket values.
     // Moved to module scope so renderLookupStage2() and renderPickRow() share one definition.
-    const CATEGORY_LABEL = { rotation: 'Rotation', leaders: 'Leaders', emerging: 'Emerging', accel: 'Accel', rs_new_high: 'RS New High', all_green: 'All Green', top_rs: 'Top RS' };
-    // Buckets chosen per stock (selector v7), mirrors picks_config.STOCK_LEVEL_BUCKETS. Not tunable.
-    const PICK_STOCK_LEVEL_BUCKETS = new Set(['top_rs']);
+    const CATEGORY_LABEL = { rotation: 'Rotation', leaders: 'Leaders', emerging: 'Emerging', accel: 'Accel', rs_new_high: 'RS New High', all_green: 'All Green', top_rs: 'Top RS',
+      w30: 'Back over 30-week', back200: 'Crossed 200-day', broke50: 'Broke 50-day', early: 'Early leader', won: 'Won back half', health3: 'Health +3', rested: 'Rested leg', reclaim: 'Off-list reclaim' };
+    // PICKS-FROM-LISTS (selector v10, owner yes 2026-12-29): the Picks list = the Top 30 by RS + the night's tested lists.
+    // Mirrors picks_config.PICK_LISTS (tests/test_top_rs_picks.py); each list's rule = its SCREEN_TESTED switch. Not tunable.
+    const PICK_STOCK_LEVEL_BUCKETS = new Set(['top_rs', 'w30', 'back200', 'broke50', 'early', 'won', 'health3', 'rested', 'reclaim']);
+    const PICK_CAT_ORDER = ['top_rs', 'w30', 'back200', 'broke50', 'early', 'won', 'health3', 'rested', 'reclaim'];
+    const PICK_OLD_ORDER = ['rotation', 'leaders', 'emerging', 'accel', 'rs_new_high', 'all_green'];
+    // One line under each list's heading. `t` = R a trade over the average radar stock signalled the same nights, 2018-26, one
+    // same trade for all four (knowledge/picks-buckets-2026-12.md); the other lists' own tests are on their cards.
+    const PICK_LIST_ABOUT = {
+      top_rs: { h: 'Top 30 by RS', w: 'The 30 strongest stocks over the past year, in order.', t: 0.17 },
+      w30: { h: 'Back over the 30-week', w: 'RS 75+, two weekly closes back over the 30-week average.', t: 0.42 },
+      back200: { h: 'Ex-leader over its 200-day', w: 'A fallen leader that closed back above the 200-day.', t: 0.38 },
+      broke50: { h: 'Broke a resisting 50-day', w: 'Closed above a 50-day that had turned it back 3 or more times, RS 60+.', t: 0.27 },
+      early: { h: 'Early leader', w: '5 or more of the early-leader points.' },
+      won: { h: 'Won back half', w: 'A leader that fell 15%+ and has won back half the drop, RS 70+.' },
+      health3: { h: 'Leader health +3', w: 'A leader in a pullback with the top health score.' },
+      rested: { h: 'Rested leg', w: 'Up 90%+ in 40 sessions, then a rest: forming or triggered.' },
+      reclaim: { h: 'Off-list reclaim', w: 'Left the Top 30 lately, back above its 9 or 21EMA.' },
+    };
     const CATEGORY_CHIP_CLS = {
       rotation:    'bg-teal-900/40 text-teal-300',
       leaders:     'bg-emerald-900/40 text-emerald-400',
@@ -1746,6 +1771,7 @@
       rs_new_high: 'bg-purple-900/40 text-purple-400',
       all_green:   'bg-green-900/40 text-green-400',
       top_rs:      'bg-fuchsia-900/40 text-fuchsia-300',
+      ...Object.fromEntries(['w30', 'back200', 'broke50', 'early', 'won', 'health3', 'rested', 'reclaim'].map(c => [c, 'bg-sky-900/40 text-sky-300'])),
     };
 
     // Launch-ready chip thresholds (display-only, computeLaunchReady() near _pF ~line 3840).
@@ -1948,9 +1974,9 @@
         { id: 'market_reminder', label: 'Market reminder line', tabs: ['picks', 'morning', 'today'],
           oneLiner: "SPY and QQQ against their 50-day average, the market segment and each index's Webster follow-through state, as one line above Picks, Morning and the ticket.",
           detail: ["FTD window only = no index in an uptrend, but a follow-through day came within the last 40 sessions. Webster: rally day N, FTD (line in the sand = that day's low), trouble = closed under it."] },
-        { id: 'top_rs', label: 'Top RS (Picks bucket)', tabs: ['picks'],
-          oneLiner: "The Picks bucket chosen per stock, not per group: the 30 highest RS ratings among the stocks the radar tracks, whatever industry they sit in.",
-          detail: ["RS rating 1-99, the same one Themes → Leaders shows, from the radar's last close (normally the session before the picks). Only names with $15M+/day, within 20% of the 52-week closing high and above the 50-day average are ranked.", "They go through the same screener as every other pick ($2B+, 100K shares, within 20% of the high), so a few drop out. The group shown is the stock's own industry."] },
+        { id: 'top_rs', label: 'Picks lists (Top RS + tested)', tabs: ['picks'],
+          oneLiner: "The nightly Picks list: the 30 highest RS ratings among the stocks the radar tracks, plus every stock on one of that night's tested lists.",
+          detail: ["Top RS: $15M+ a day, within 20% of the 52-week closing high, above the 50-day. The tested lists are the same ones as the switches in Themes → Leaders.", "Built each evening right after the radar, so prices and lists are from the same close. All shows every list; Focus ★ ranks the $5B+ names.", "The old industry-group picks (Rotation, Leaders, …) are in Legacy → Old picks."] },
         { id: 'leaders', label: 'Leaders (bottom-up screen)', tabs: ['themes', 'lookup'],
           oneLiner: "Bottom-up: screen the stocks first, then see which industries and Finviz themes they bunch up in, the way Minervini reads where leading stocks cluster.",
           detail: ["Trend template (Minervini): close above the 50, 150 and 200-day averages, 50 > 150 > 200, the 200 rising for a month, 30%+ above the 52-week low, within 25% of the high, RS 70+.", "RS rating 1-99: 12-month return with the last quarter counted double, ranked against the ~2,300 $1B+ stocks tracked here. Highs use closes.", "Counts over time exist for the template alone and new highs alone."] },
@@ -2132,7 +2158,7 @@
           { label: 'Themes',   tab: 'themes',   icon: '📡', desc: 'Inside each group: how many of its stocks are bursting, surging on volume or trending, and what share is above its averages.' },
           { label: 'AI',       tab: 'ai',       icon: '🤖', desc: 'A plain-English daily rotation briefing.' },
           { label: 'Lookup',   tab: 'lookup',   icon: '🔍', desc: 'Type any ticker — see if its group is a tailwind or headwind.' },
-          { label: 'Picks',    tab: 'picks',    icon: '🎯', desc: 'Daily stock picks inside leading groups, scored and ranked so the strongest setups surface first.' },
+          { label: 'Picks',    tab: 'picks',    icon: '🎯', desc: "The Top 30 by RS plus the night's tested lists, with a Focus ranking." },
           { label: 'Watchlist', tab: 'morning', icon: '🌅', desc: "Your stocks, last night's tested entries and Picks, each read at 10:05 and 3:30 ET." },
           { label: 'Positions', tab: 'positions', icon: '📒', desc: 'Your logged trades: stop, risk and P&L, updated each evening. Sign-in required.' },
           { label: 'Lab', tab: 'lab', icon: '🧪', desc: 'Backtest findings on 10 years of daily bars. Research only: past results, not advice.' },
@@ -2857,6 +2883,12 @@
       } catch (e) {
         state.taxonomy = {};
       }
+    }
+
+    // Legacy → Old picks: loaded only when that tab opens.
+    async function loadOldPicks(force = false) {
+      if (!force && state.oldPicksData) return;
+      try { state.oldPicksData = (await fetchCSV(PICKS_LEGACY_URL, force)).data || []; state.oldPicksFailed = false; } catch (e) { state.oldPicksFailed = true; }
     }
 
     async function loadPicks(force = false) {
@@ -9642,6 +9674,7 @@
       { id: 'vsmkt', label: 'vs Mkt → RS strength', keys: 'relative strength spy s&p', tab: 'vsmarket', click: '.vsmarket-view-btn[data-mview="score"]' },
       { id: 'vsmkt-regime', label: 'vs Mkt → Leading / Lagging', keys: 'quadrant weakening emerging', tab: 'vsmarket', click: '.vsmarket-view-btn[data-mview="regime"]' },
       { id: 'vsmkt-map', label: 'vs Mkt → Rotation map', keys: 'rrg scatter trail', tab: 'vsmarket', click: '.vsmarket-view-btn[data-mview="map"]' },
+      { id: 'oldpicks', label: 'Legacy → Old picks', keys: 'rotation leaders emerging accel all green industry buckets', tab: 'oldpicks' },
       { id: 'ai', label: 'AI brief', keys: 'gemini note daily summary', tab: 'ai' },
       { id: 'lookup', label: 'Lookup', keys: 'search ticker group chart', tab: 'lookup' },
       { id: 'picks', label: 'Picks → All', keys: 'stocks list', tab: 'picks', picks: 'all' },
@@ -10659,7 +10692,7 @@
 
       const seen = new Set();
       const candidates = allPicks.filter(r => {
-        if (!isFocusEligible(r)) return false;
+        if (!isFocusRow(r)) return false;
         const t = r.ticker || r.Ticker || '';
         if (seen.has(t)) return false;
         seen.add(t);
@@ -10706,7 +10739,7 @@
       return `
         <div class="lookup-ticker-context rounded-xl p-3 bg-slate-800/60 border border-slate-700 text-xs space-y-1">
           <div class="flex items-center justify-between">
-            <span class="text-[0.65rem] uppercase tracking-wider text-slate-500">This stock — in today's Stage-2 picks</span>
+            <span class="text-[0.65rem] uppercase tracking-wider text-slate-500">This stock — on tonight's Picks lists</span>
             ${chips ? `<span class="flex gap-1">${chips}</span>` : ''}
           </div>
           ${parts ? `<div class="text-slate-300">${parts}</div>` : ''}
@@ -16428,15 +16461,7 @@
             if ((r.group || '') !== industryName) continue;
             // Stock-level buckets (top_rs) pick a stock, not this group: no group chip for them.
             if (r.list_category && !PICK_STOCK_LEVEL_BUCKETS.has(r.list_category)) groupCategories.add(r.list_category);
-            const capB = _pCapB(r['Market Cap']);
-            if (isNaN(capB) || capB <= MIN_MARKET_CAP_B) continue;
-            const sma50  = _pPct(r['SMA50']);
-            const sma200 = _pPct(r['SMA200']);
-            const sma20  = _pPct(r['SMA20']);
-            const passes = (!isNaN(sma50) && sma50 > 0)
-                        || (!isNaN(sma200) && sma200 > 0)
-                        || (!isNaN(sma50) && !isNaN(sma20) && sma50 > sma20);
-            if (!passes) continue;
+            if (!passesPicksAllFilter(r)) continue;
             const t = r.ticker || r.Ticker || '';
             if (seen.has(t)) continue;
             seen.add(t);
@@ -16459,7 +16484,7 @@
         // to one group, so metrics are identical and double-counting skews normalization.
         const _gSeen = new Set();
         const globalFocusCandidates = (allPicks || []).filter(r => {
-          if (!isFocusEligible(r)) return false;
+          if (!isFocusRow(r)) return false;
           const t = r.ticker || r.Ticker || '';
           if (_gSeen.has(t)) return false;
           _gSeen.add(t);
@@ -16469,7 +16494,7 @@
         const lookupFocusMap = new Map(globalFocusScored.map(s => [s.r.ticker || s.r.Ticker || '', s]));
 
         // Category chips — ordered rotation → leaders → emerging → accel → rs_new_high → all_green, then the stock-level top_rs (v7).
-        const catOrder = ['rotation', 'leaders', 'emerging', 'accel', 'rs_new_high', 'all_green', 'top_rs'];
+        const catOrder = PICK_CAT_ORDER.concat(PICK_OLD_ORDER);
         const chips = catOrder
           .filter(c => groupCategories.has(c))
           .map(c => `<span class="text-[0.6rem] px-1.5 py-0.5 rounded-full ${CATEGORY_CHIP_CLS[c] || 'bg-slate-700/60 text-slate-300'}">${CATEGORY_LABEL[c] || c}</span>`)
@@ -16491,11 +16516,11 @@
           </div>
           <div class="flex items-center gap-1 mb-2 flex-wrap">
             ${chips ? `<div class="flex items-center gap-1">${chips}</div>` : ''}
-            <span class="ml-auto text-right text-[0.6rem] text-slate-500">&gt;$${MIN_MARKET_CAP_B}B · price above 50d or 200d MA, or 20d above 50d</span>
+            <span class="ml-auto text-right text-[0.6rem] text-slate-500">Top 30 by RS + tonight's tested lists</span>
           </div>
           <div id="stage2-info" class="hidden mb-2 rounded-lg border border-slate-700 bg-slate-900/70 p-3 space-y-2 text-[0.7rem] leading-relaxed text-slate-300">
             <div class="font-semibold text-slate-200">How these differ</div>
-            <div><span class="font-semibold text-slate-100">List and Charts:</span> today's picks in this group with market cap over $${MIN_MARKET_CAP_B}B. A name stays if price is above its 50-day or 200-day average, or the 20-day average is above the 50-day.</div>
+            <div><span class="font-semibold text-slate-100">List and Charts:</span> this group's stocks among tonight's Picks: the Top 30 by RS and every tested list, any size. A Focus score needs over $${MIN_MARKET_CAP_B}B.</div>
             <div><span class="font-semibold text-slate-100">Strict screener:</span> every mid-cap and larger name in the group with price above the 50-day <em>and</em> the 20-day above the 50-day. It can show names that were not picks, and it drops picks that miss either test.</div>
           </div>`;
 
@@ -16518,7 +16543,7 @@
         } else if (!allPicks) {
           html += `<p class="text-slate-500 text-xs py-1">Picks data still loading…</p>`;
         } else {
-          html += `<p class="text-slate-500 text-xs py-1">Not in today's leading groups — screen it yourself with the button above.</p>`;
+          html += `<p class="text-slate-500 text-xs py-1">Nothing from this group on tonight's lists — screen it yourself with the button above.</p>`;
         }
 
         html += `</div>`;
@@ -17039,7 +17064,8 @@
     const PICK_VS_SPY_FIELD = { day: '_vsSpy', week: '_vsSpyW', month: '_vsSpyM' };
     // Pick bucket (list_category) vocabulary + display names, in the Picks All-view order.
     // PICK-FILTERS-NEXT (owner yes 2026-12-10). Not tunable — mirrors the selector's buckets.
-    const PICK_FILTER_BUCKETS = { rotation: 'Rotation', leaders: 'Leaders', emerging: 'Emerging', accel: 'Accel', rs_new_high: 'RS New High', all_green: 'All Green', top_rs: 'Top RS' };
+    const PICK_FILTER_BUCKETS = { top_rs: 'Top RS', w30: 'Back over 30-week', back200: 'Crossed 200-day', broke50: 'Broke 50-day', early: 'Early leader', won: 'Won back half', health3: 'Health +3', rested: 'Rested leg', reclaim: 'Off-list reclaim',
+      rotation: 'Rotation', leaders: 'Leaders', emerging: 'Emerging', accel: 'Accel', rs_new_high: 'RS New High', all_green: 'All Green' };
     // RS-FILTERS (2026-12-16): RS line vs SPY chips (OR within; from the radar via pickRsLine, last
     // radar close). 'high' passes any stock whose RS line is at a 52-week high (before price
     // included); 'lead' only the ones where it got there before price. Not tunable.
@@ -17241,6 +17267,8 @@
     }
     function loadPickFilters() {
       try { state.pickFilters = normalizePickFilters(Object.assign(JSON.parse(localStorage.getItem(PICK_FILTERS_KEY) || '{}'), { group: null })); } catch (e) {}
+      // PICKS-FROM-LISTS: a saved old bucket (Rotation, Leaders, …) would now hide every pick.
+      if (state.pickFilters) state.pickFilters.buckets = (state.pickFilters.buckets || []).filter(b => PICK_STOCK_LEVEL_BUCKETS.has(b));
     }
     function savePickFilters() {
       // `group` is session-only (owner 2026-12-10): a tape-badge tap must not leave Picks narrowed
@@ -17395,7 +17423,7 @@
             ${screenFlagChipsHtml(f.flags, '__setPickScreen', cnt._flag)}
             ${radarNote && (screenRangeCount(f.rr) || f.lists.length || f.flags.length || f.tested.length) ? `<div class="text-[10px] text-amber-300/80">${radarNote}</div>` : ''}</div>
           ${pickPresetsHtml()}
-          ${bktList.length ? `<div class="flex items-center gap-1 flex-wrap"><span class="mr-1">Bucket (any):</span>${bktList.map(b => listBtn('buckets', b, PICK_FILTER_BUCKETS[b], bktCounts[b])).join('')}</div>` : ''}
+          ${bktList.length ? `<div class="flex items-center gap-1 flex-wrap"><span class="mr-1">List (any):</span>${bktList.map(b => listBtn('buckets', b, PICK_FILTER_BUCKETS[b], bktCounts[b])).join('')}</div>` : ''}
           ${secList.length ? `<div class="flex items-center gap-1 flex-wrap"><span class="mr-1">Sector (any):</span>${secList.map(sc => listBtn('sectors', sc, sc, secCounts[sc])).join('')}</div>` : ''}
           <div class="flex items-center gap-1 flex-wrap"><span class="mr-1">Chips (any):</span>${PICK_FILTER_CHIPS.map(chipBtn).join('')}</div>
           <div class="pf-rs flex items-center gap-1 flex-wrap"><span class="mr-1">RS vs SPY${rslReady || f.rsl.length ? ' (any)' : ''}:</span>${rslReady || f.rsl.length ? Object.keys(PICK_FILTER_RSL).map(k => listBtn('rsl', k, PICK_FILTER_RSL[k], (cnt._rsl || {})[k])).join('') : '<span class="text-slate-500">RS line chips arrive with the next radar run</span>'}
@@ -18446,8 +18474,12 @@
       // clock by construction. max(), never a sum, so a doubly-tagged group can't count twice.
       // Stored as (1 − pct) so the existing inverted min–max below still applies unchanged.
       const grpPct = focusGroupPercentiles();
-      const rotationGroups = new Set((state.picksData || [])
-        .filter(r => r.list_category === 'rotation').map(r => r.group));
+      // PICKS-FROM-LISTS: no row is tagged rotation any more, so the same groups come from their definition: the
+      // FOCUS_ROTATION_TOP_N highest regime_short_long (methodology v11; replay_picks.py does the same).
+      const listsOnly = (state.picksData || []).length > 0 && state.picksData.every(r => PICK_STOCK_LEVEL_BUCKETS.has(r.list_category));
+      const rotationGroups = new Set(listsOnly && grpPct
+        ? [...grpPct].filter(([, g]) => !isNaN(g.regime)).sort((a, b) => b[1].regime - a[1].regime).slice(0, FOCUS_ROTATION_TOP_N).map(([name]) => name)
+        : (state.picksData || []).filter(r => r.list_category === 'rotation').map(r => r.group));
       const rawGroup = candidates.map(r => {
         if (!grpPct) return _pF(r.grp_sum_mid_rank);
         const g = grpPct.get(r.group);
@@ -18614,6 +18646,13 @@
       if (!isNaN(sma50) && !isNaN(sma20) && sma50 > sma20) return true;
       return false;
     }
+
+    // What Picks → All shows: a stock on one of the lists stays whatever its size or trend (12 of the Top 30 on 2026-12-28 were
+    // under $5B), minus near-dead names; an old-bucket row keeps the full base filter. Focus always uses the base filter.
+    function passesPicksAllFilter(r) {
+      return PICK_STOCK_LEVEL_BUCKETS.has(r.list_category) ? passesVolatilityFloor(r) : passesPicksBaseFilter(r);
+    }
+    function isFocusRow(r) { return passesPicksBaseFilter(r) && isFocusEligible(r); }
 
     // Industry → new-wave start date from the radar (radarNewWaves), cached per radar file.
     let _pickWaves = { ref: null, map: {} };
@@ -21156,10 +21195,6 @@
       if (state.quickWatchOpenPanels && state.quickWatchOpenPanels.size) return;
       renderPicks();
     }
-    // One bucket or group of the All view as a chart flipper, in the order listed.
-    function pickFlipHtml(key, label, rows, scores) {
-      return chartFlipDeckButton('picks:' + key, chartFlipItems(rows.map(r => { const fs = scores.get(r.ticker + '_' + (r.list_category || '')); return { r, score: fs ? fs.score : null }; })), label);
-    }
     function renderPicks() {
       const el = document.getElementById('picks-list');
       if (!el) return;
@@ -21179,7 +21214,7 @@
         return;
       }
 
-      const filtered = rows.filter(passesPicksBaseFilter);
+      const filtered = rows.filter(passesPicksAllFilter);
       // EXT-HOURS: premarket / after-hours reads for the names on screen (outside 09:30–16:00 ET).
       ensureExt(filtered.map(r => r.ticker || r.Ticker || ''), safeRerenderPicks, { view: 'picks' });
 
@@ -21217,7 +21252,7 @@
       // re-scores the names it keeps; the Focus ≥ filter, All-view badges and Focus ranking all
       // read this one map (key = ticker_category, same as the All-view badge lookup).
       const pfKey = r => (r.ticker || r.Ticker || '') + '_' + (r.list_category || '');
-      const preFilterScored = computeFocusScores(displayRowsAll.filter(isFocusEligible));
+      const preFilterScored = computeFocusScores(displayRowsAll.filter(isFocusRow));
       const preFilterFocus = new Map(preFilterScored.map(s => [pfKey(s.r), s]));
       const displayRows = displayRowsAll.filter(r => {
         const s = preFilterFocus.get(pfKey(r));
@@ -21276,7 +21311,7 @@
       if (state.picksView === 'focus') {
         // Hard gates (isFocusEligible): actionable (price > 50MA, not over-extended) AND
         // liquid enough (avg $ volume >= FOCUS_MIN_DOLLAR_VOL) to actually trade.
-        const candidates = displayRows.filter(isFocusEligible);
+        const candidates = displayRows.filter(isFocusRow);
 
         if (candidates.length === 0) {
           el.innerHTML = '<p class="text-slate-400 text-sm text-center py-8">No Focus candidates — all actionable names are over-extended, below the 50MA, or too thin (under $30M avg $ volume).</p>';
@@ -21295,7 +21330,7 @@
         const levelsAsOf = (() => { const d = String(rows[0].date || ''); const [, mm, dd] = d.split('-'); return mm ? `${+mm}/${+dd}` : ''; })();
 
         const focusNote = `<div class="mb-4 px-3 py-2.5 bg-indigo-950/50 border border-indigo-800/40 rounded-lg text-xs text-indigo-200/80 leading-relaxed">
-          Our best setups — stocks in leading industry groups that are above the 50MA and still in the actionable zone (under ${ATR_EXT_ACTIONABLE}× ATR), so there's room to run without chasing. Ranked top to bottom by setup quality: group strength, how tight the stop is, and how calm today's price action was. <strong class="text-indigo-200">Start at the top.</strong>
+          The $${MIN_MARKET_CAP_B}B+ names from tonight's lists that are above the 50MA and under ${ATR_EXT_ACTIONABLE}× ATR from it. Ranked top to bottom by setup quality: group strength, how tight the stop is, and how calm today's price action was. <strong class="text-indigo-200">Start at the top.</strong>
         </div>`;
 
         // Built from `scored` (already score-desc) — not `candidates` — so the chart grid
@@ -21337,21 +21372,8 @@
 
       // ── All view ───────────────────────────────────────────────────────────
       // Pre-compute Focus scores for qualifying stocks so All view can show score badges.
-      const allFocusCandidates = displayRows.filter(isFocusEligible);
+      const allFocusCandidates = displayRows.filter(isFocusRow);
       const focusScoreMap = new Map(allFocusCandidates.map(r => [r.ticker + '_' + (r.list_category || ''), preFilterFocus.get(pfKey(r))]).filter(([, s]) => s));
-
-      // Grouped: category → industry → stocks, sorted least-extended first within each group.
-      const CAT_ORDER  = ['rotation', 'leaders', 'emerging', 'accel', 'rs_new_high', 'all_green', 'top_rs'];
-      const CAT_LABELS = { rotation: 'Rotation', leaders: 'Leaders', emerging: 'Emerging', accel: 'Accel', rs_new_high: 'RS New High', all_green: 'All Green', top_rs: 'Top RS' };
-      const CAT_COLORS = {
-        rotation:   'bg-teal-900 text-teal-200',
-        leaders:    'bg-sky-900 text-sky-200',
-        emerging:   'bg-emerald-900 text-emerald-200',
-        accel:      'bg-amber-900 text-amber-200',
-        rs_new_high:'bg-purple-900 text-purple-200',
-        all_green:  'bg-green-900 text-green-200',
-        top_rs:     'bg-fuchsia-900 text-fuchsia-200',
-      };
 
       // Pre-filter section sizes (before the Filters panel) for the "X of Y names" headers.
       const preCat = {}, preGrp = {};
@@ -21360,119 +21382,101 @@
         preCat[c] = (preCat[c] || 0) + 1;
         preGrp[c + '|' + g] = (preGrp[c + '|' + g] || 0) + 1;
       }
-      const catMap = {};
-      for (const r of displayRows) {
-        const cat = r.list_category || 'unknown';
-        const grp = r.group || 'Unknown';
-        if (!catMap[cat]) catMap[cat] = {};
-        if (!catMap[cat][grp]) catMap[cat][grp] = [];
-        catMap[cat][grp].push(r);
-      }
-
-      for (const cat of Object.keys(catMap)) {
-        for (const grp of Object.keys(catMap[cat])) {
-          catMap[cat][grp].sort((a, b) => {
-            const av = _pF(a.atr_ext_50), bv = _pF(b.atr_ext_50);
-            if (isNaN(av) && isNaN(bv)) return 0;
-            if (isNaN(av)) return 1;
-            if (isNaN(bv)) return -1;
-            return av - bv;
-          });
-        }
-      }
-
+      const lists = displayRowsAll.every(r => PICK_STOCK_LEVEL_BUCKETS.has(r.list_category));
       const allNote = `<div class="mb-4 px-3 py-2.5 bg-slate-800/60 border border-slate-700/40 rounded-lg text-xs text-slate-400 leading-relaxed">
-        Stocks from today's leading and emerging industry groups — sectors showing sustained relative strength vs. the S&P 500. Each group's names are mid-cap and up, trade 100K+ shares a day and sit more than 20% above their 52-week low; some are below their 50-day average (the row shows it). Browse the full universe here by group, or switch to <strong class="text-white">Focus ★</strong> for today's highest-conviction setups ranked by quality score.
+        ${lists ? `Tonight's Top 30 by RS and every stock on a tested list. Tested 2018–26 on four of the lists: buy over the prior day's high, stop at that day's low, out on a close under the 50-day; the R is what the list made over any radar stock on the same nights. <strong class="text-white">Focus ★</strong> ranks the $${MIN_MARKET_CAP_B}B+ names.`
+          : 'Stocks by industry group.'}
       </div>`;
+      const sec = pickSectionsHtml(displayRows, { deck: 'picks:', preCat, preGrp, scores: focusScoreMap, groupTierMap, rmvpFilter: true });
 
-      // Reason chips per group header — same CATEGORY_LABEL/CATEGORY_CHIP_CLS chips
-      // renderLookupStage2() shows in the Lookup tab, so a group qualifying under
-      // several buckets today (e.g. Leaders + Accel) isn't only visible in the one
-      // section it happens to be rendered under here.
-      const groupCatMap = new Map();
-      for (const cat of Object.keys(catMap)) {
-        for (const grp of Object.keys(catMap[cat])) {
-          if (!groupCatMap.has(grp)) groupCatMap.set(grp, new Set());
-          groupCatMap.get(grp).add(cat);
-        }
-      }
-
-      const catsPresent = CAT_ORDER.filter(c => catMap[c]);
-
-      // Flatten in the SAME category → group → ATR-ascending order used to render the list
-      // below, so the chart grid (o=tickersfilter) reads top-to-bottom exactly like this page.
-      // Not raw CSV/scrape order — there's no single global score to sort by here (Focus
-      // scores only exist for the subset of stocks that qualify for Focus).
-      const allTickersOrdered = [], allRowsOrdered = [];
-      for (const cat of catsPresent) {
-        for (const grp of Object.keys(catMap[cat]).sort()) {
-          for (const r of catMap[cat][grp]) {
-            allTickersOrdered.push(r.ticker || r.Ticker || '');
-            const fs = focusScoreMap.get(r.ticker + '_' + (r.list_category || ''));
-            allRowsOrdered.push({ r, score: fs ? fs.score : null });
-          }
-        }
-      }
-      const allTickers = [...new Set(allTickersOrdered)].filter(Boolean);
-      const allFlipN = chartFlipRegister('picks', chartFlipItems(allRowsOrdered), 'All picks');
+      // The deck and the chart grid run in the order listed. Not raw CSV order: Focus scores only exist for some stocks.
+      const allTickers = [...new Set(sec.rows.map(r => r.ticker || r.Ticker || ''))].filter(Boolean);
+      const allFlipN = chartFlipRegister('picks', chartFlipItems(sec.rows.map(r => { const fs = focusScoreMap.get(r.ticker + '_' + (r.list_category || '')); return { r, score: fs ? fs.score : null }; })), 'All picks');
       const allChartsLink = `<div class="flex items-center justify-between gap-2 mb-2">
         ${chartFlipButtonHtml('picks', allFlipN)}${chartFlipMarkedTodayHtml()}
         <a href="${escapeHtml(buildChartsUrl(allTickers))}" target="_blank" rel="noopener noreferrer" class="text-xs text-slate-500 hover:text-slate-300 transition-colors ml-auto">View all ${allTickers.length} charts in Finviz ↗</a>
       </div>`;
+      el.innerHTML = marketStripFor('picks') + picksFreshHtml + allNote + allChartsLink + sec.html;
+    }
 
-      let html = marketStripFor('picks') + picksFreshHtml + allNote + allChartsLink;
-      let globalRowIdx = 0;
+    // Legacy → Old picks (PICKS-FROM-LISTS): the industry buckets, still collected each night. Plain rows: no filters, no Focus.
+    function renderOldPicks() {
+      const el = document.getElementById('oldpicks-list');
+      if (!el) return;
+      if (!state.oldPicksData && state.oldPicksFailed) {
+        state.oldPicksFailed = false;   // opening the tab again, or ↻, retries
+        el.innerHTML = '<p class="text-slate-400 text-sm text-center py-8">Old picks did not load. Tap ↻ to try again.</p>';
+        return;
+      }
+      if (!state.oldPicksData) {
+        el.innerHTML = '<p class="text-slate-400 text-sm text-center py-8">Loading…</p>';
+        loadOldPicks().then(() => { if (state.tab === 'oldpicks') renderOldPicks(); });
+        return;
+      }
+      const rows = state.oldPicksData.filter(passesPicksBaseFilter).map(r => ({ ...r, ...deriveRiskMetrics(r, 'last') }));
+      if (!rows.length) { el.innerHTML = '<p class="text-slate-400 text-sm text-center py-8">No old picks loaded.</p>'; return; }
+      const fresh = freshnessLabel(rows[0].date, rows[0].collected_at);
+      el.innerHTML = `<p class="${fresh.cls} mb-3">${fresh.text}</p>
+        <div class="mb-4 px-3 py-2.5 bg-slate-800/60 border border-slate-700/40 rounded-lg text-xs text-slate-400 leading-relaxed">The app's first picks: stocks in the industry groups ranked highest each night. Tested 2018–26, they made 0.02R a trade less than any radar stock on the same nights. Picks, Watchlist, Focus and the AI brief no longer read them.</div>`
+        + pickSectionsHtml(rows, { deck: 'oldpicks:' }).html;
+    }
 
-      for (const cat of catsPresent) {
-        const groups    = catMap[cat];
-        const catLabel  = CAT_LABELS[cat] || cat;
-        const catColor  = CAT_COLORS[cat] || 'bg-slate-800 text-slate-200';
-        const totalStocks = Object.values(groups).reduce((s, a) => s + a.length, 0);
-
-        html += `<div class="mb-5">
-          <div class="flex items-center gap-2 mb-2 px-1">
-            <span class="text-xs font-semibold px-2 py-0.5 rounded-full ${catColor}">${catLabel}</span>
-            <span class="text-xs text-slate-500 tabular-nums">${pickSectionCount(totalStocks, preCat[cat] || totalStocks, ['name', 'names'])}</span>
-            <span class="ml-auto">${pickFlipHtml(cat, catLabel, Object.keys(groups).sort().flatMap(g => groups[g]), focusScoreMap)}</span>
-          </div>`;
-
-        for (const grp of Object.keys(groups).sort()) {
+    // Pure: Picks rows → {html, rows (in the order shown)}. A list (PICK_CAT_ORDER) is one flat section, the Top 30 in RS order,
+    // the rest least extended first; an old bucket is split by industry group. opts: deck (flipper id prefix), preCat / preGrp
+    // (sizes before the filters), scores (ticker_category → Focus score), groupTierMap, rmvpFilter.
+    function pickSectionsHtml(displayRows, opts) {
+      const preCat = opts.preCat || {}, preGrp = opts.preGrp || {}, focusScoreMap = opts.scores || new Map();
+      const catMap = {}, groupCatMap = new Map(), tickCats = new Map();
+      for (const r of displayRows) {
+        const cat = r.list_category || 'unknown', flat = PICK_STOCK_LEVEL_BUCKETS.has(cat), grp = flat ? '' : r.group || 'Unknown';
+        ((catMap[cat] = catMap[cat] || {})[grp] = catMap[cat][grp] || []).push(r);
+        if (flat) { const t = r.ticker || r.Ticker; if (!tickCats.has(t)) tickCats.set(t, []); tickCats.get(t).push(cat); }
+        else { if (!groupCatMap.has(grp)) groupCatMap.set(grp, new Set()); groupCatMap.get(grp).add(cat); }
+      }
+      for (const [cat, groups] of Object.entries(catMap)) {
+        const key = cat === 'top_rs' ? 'grp_category_rank' : 'atr_ext_50';
+        for (const g of Object.keys(groups)) groups[g].sort((a, b) => {
+          const av = _pF(a[key]), bv = _pF(b[key]);
+          return isNaN(av) ? (isNaN(bv) ? 0 : 1) : isNaN(bv) ? -1 : av - bv;
+        });
+      }
+      const CATS = PICK_CAT_ORDER.concat(PICK_OLD_ORDER), out = [];
+      const flip = (id, label, rows) => chartFlipDeckButton(opts.deck + id, chartFlipItems(rows.map(r => { const fs = focusScoreMap.get(r.ticker + '_' + (r.list_category || '')); return { r, score: fs ? fs.score : null }; })), label);
+      let html = '', idx = 0;
+      for (const cat of CATS.filter(c => catMap[c])) {
+        const groups = catMap[cat], names = Object.keys(groups).sort(), about = PICK_LIST_ABOUT[cat];
+        const total = names.reduce((n, g) => n + groups[g].length, 0);
+        html += `<div class="mb-5" data-pick-list="${cat}">
+          <div class="flex items-center gap-2 ${about ? 'mb-1' : 'mb-2'} px-1">
+            <span class="text-xs font-semibold px-2 py-0.5 rounded-full ${CATEGORY_CHIP_CLS[cat] || 'bg-slate-800 text-slate-200'}">${about ? about.h : CATEGORY_LABEL[cat] || cat}</span>
+            <span class="text-xs text-slate-500 tabular-nums">${pickSectionCount(total, preCat[cat] || total, ['name', 'names'])}</span>
+            <span class="ml-auto">${flip(cat, about ? about.h : CATEGORY_LABEL[cat] || cat, names.flatMap(g => groups[g]))}</span>
+          </div>
+          ${about ? `<p class="text-[11px] text-slate-400 px-1 mb-2">${about.w}${about.t ? ` <span class="text-slate-300 tabular-nums whitespace-nowrap">Tested: +${about.t.toFixed(2)}R a trade over the rest</span>` : ''}</p>` : ''}`;
+        for (const grp of names) {
           const stocks = groups[grp];
-          const grpChartsUrl = buildChartsUrl(stocks.map(r => r.ticker || r.Ticker || ''));
-          const grpCats = groupCatMap.get(grp) || new Set();
-          const grpChips = CAT_ORDER
-            .filter(c => grpCats.has(c))
-            .map(c => `<span class="text-[0.6rem] px-1.5 py-0.5 rounded-full ${CATEGORY_CHIP_CLS[c] || 'bg-slate-700/60 text-slate-300'}">${CATEGORY_LABEL[c] || c}</span>`)
-            .join('');
-          html += `<div class="mb-2 bg-slate-800/60 rounded-lg overflow-hidden border border-slate-700/50">
-            <div class="px-3 py-2 bg-slate-800 border-b border-slate-700">
+          html += '<div class="mb-2 bg-slate-800/60 rounded-lg overflow-hidden border border-slate-700/50">';
+          if (grp) html += `<div class="px-3 py-2 bg-slate-800 border-b border-slate-700">
               <div class="flex items-center justify-between">
                 <button data-pick-group-lookup="${escapeHtml(grp)}" class="text-xs font-medium text-slate-200 truncate hover:text-indigo-300 transition-colors text-left">${escapeHtml(grp)} ›</button>
-                <span class="text-xs text-slate-500 ml-2 flex-shrink-0 whitespace-nowrap tabular-nums">${pickSectionCount(stocks.length, preGrp[cat + '|' + grp] || stocks.length, ['name', 'names'])} · <a href="${escapeHtml(grpChartsUrl)}" target="_blank" rel="noopener noreferrer" class="hover:text-slate-300 transition-colors" onclick="event.stopPropagation()">Charts ↗</a></span>
+                <span class="text-xs text-slate-500 ml-2 flex-shrink-0 whitespace-nowrap tabular-nums">${pickSectionCount(stocks.length, preGrp[cat + '|' + grp] || stocks.length, ['name', 'names'])} · <a href="${escapeHtml(buildChartsUrl(stocks.map(r => r.ticker || r.Ticker || '')))}" target="_blank" rel="noopener noreferrer" class="hover:text-slate-300 transition-colors" onclick="event.stopPropagation()">Charts ↗</a></span>
               </div>
-              <div class="flex items-center gap-1 flex-wrap mt-1">${grpChips}<span class="ml-auto">${stocks.length > 1 ? pickFlipHtml(cat + ':' + grp, grp, stocks, focusScoreMap) : ''}</span></div>
+              <div class="flex items-center gap-1 flex-wrap mt-1">${CATS.filter(c => groupCatMap.get(grp).has(c)).map(c => `<span class="text-[0.6rem] px-1.5 py-0.5 rounded-full ${CATEGORY_CHIP_CLS[c] || 'bg-slate-700/60 text-slate-300'}">${CATEGORY_LABEL[c] || c}</span>`).join('')}<span class="ml-auto">${stocks.length > 1 ? flip(cat + ':' + grp, grp, stocks) : ''}</span></div>
             </div>`;
           for (const r of stocks) {
-            const fsKey = r.ticker + '_' + (r.list_category || '');
-            const fs = focusScoreMap.get(fsKey);
-            html += renderPickRow(r, {
-              rowIndex: globalRowIdx++,
-              expandable: true,
-              groupTierMap,
-            rmvpFilter: true,
-              ...(fs ? { showScore: true, score: fs.score, base: fs.base,
-                         penaltyFrac: fs.penaltyFrac, liqPenaltyFrac: fs.liqPenaltyFrac,
-                         earnPenaltyFrac: fs.earnPenaltyFrac, overheadPenaltyFrac: fs.overheadPenaltyFrac,
-                         burstPenaltyFrac: fs.burstPenaltyFrac, group_n: fs.group_n,
-                         tight_n: fs.tight_n, quiet_n: fs.quiet_n } : {}),
-            });
+            const fs = focusScoreMap.get(r.ticker + '_' + (r.list_category || ''));
+            out.push(r);
+            html += renderPickRow(r, { rowIndex: opts.deck + idx++, expandable: true, groupTierMap: opts.groupTierMap, rmvpFilter: !!opts.rmvpFilter,
+              ...(grp ? {} : { showGroupSubtitle: true, cats: tickCats.get(r.ticker || r.Ticker) }),
+              ...(fs ? { showScore: true, score: fs.score, base: fs.base, penaltyFrac: fs.penaltyFrac, liqPenaltyFrac: fs.liqPenaltyFrac,
+                         earnPenaltyFrac: fs.earnPenaltyFrac, overheadPenaltyFrac: fs.overheadPenaltyFrac, burstPenaltyFrac: fs.burstPenaltyFrac,
+                         group_n: fs.group_n, tight_n: fs.tight_n, quiet_n: fs.quiet_n } : {}) });
           }
           html += '</div>';
         }
         html += '</div>';
       }
-
-      el.innerHTML = html;
+      return { html, rows: out };
     }
 
     function render() {
@@ -21485,6 +21489,7 @@
       if (state.tab === 'ai')       renderAI();
       if (state.tab === 'lookup')   { renderLookup(); renderLookupChips(); }
       if (state.tab === 'picks')    renderPicks();
+      if (state.tab === 'oldpicks') renderOldPicks();
       if (state.tab === 'morning')  { renderMorningSubtabs(); renderWatchlistSection(); renderMorning(); }
       if (state.tab === 'positions') renderPositions();
       if (state.tab === 'lab')      renderLab();
@@ -21889,7 +21894,7 @@
       // is still appended at the end, never silently dropped — `order.filter()` alone would
       // have thrown away anything not in the array, which is the exact class of drift bug
       // this function exists to avoid.
-      const order = ['rotation', 'leaders', 'emerging', 'accel', 'rs_new_high', 'all_green', 'top_rs'];
+      const order = PICK_CAT_ORDER.concat(PICK_OLD_ORDER);
       const known = order.filter(c => cats.has(c));
       const unknown = [...cats].filter(c => !order.includes(c));
       return known.concat(unknown);
@@ -27505,6 +27510,7 @@
         loadFetchLog(force),
         loadTaxonomy(force),
         loadPicks(force),
+        force && (state.oldPicksData || state.tab === 'oldpicks') ? loadOldPicks(true) : null,
         loadMorning(force),
         loadPreClose(force), // WS3b (#268): the ~15:30 ET read for the Morning tab session toggle
         loadWatchlist(force).catch(() => {}), // WS5 §8b P3: best-effort, must not block the picks morning render
@@ -28663,7 +28669,7 @@
       // Count what the Picks tab will show for this group (base filter applied), so the tape
       // badge / group card number matches the list it jumps to (TAPE-4).
       const rows = state.picksData || [];
-      return rows.filter(r => r.group === name && passesPicksBaseFilter(r)).length;
+      return new Set(rows.filter(r => r.group === name && passesPicksAllFilter(r)).map(r => r.ticker || r.Ticker)).size;
     }
 
     function renderGroupPeekBody(name, groupKey) {
@@ -29629,14 +29635,14 @@
     // are always industries), defaulted to the full breakdown view — same sheet the AI tab's
     // group chips open (openGroupPeek), just landing expanded since the user already picked
     // this exact group. "Full lookup ↗" inside the sheet still reaches the full Lookup tab.
-    document.getElementById('picks-list').addEventListener('click', e => {
+    ['picks-list', 'oldpicks-list'].forEach(id => document.getElementById(id).addEventListener('click', e => {
       const btn = e.target.closest('[data-pick-group-lookup]');
       if (!btn) return;
       e.stopPropagation();
       const name = btn.dataset.pickGroupLookup;
       if (!name) return;
       openGroupPeek(name, 'industries', true);
-    });
+    }));
 
     // Quick search wiring (QUICK-SEARCH).
     document.getElementById('qs-btn').addEventListener('click', openQuickSearch);

@@ -21,11 +21,11 @@ was marked on every screen with the stocks you hold, watch or check in the morni
 | `emergence` early leaders | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | |
 | `fallen` ex-leader comebacks | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | |
 | `rested` rested leg | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | |
-| `reclaims` off-list reclaims (its #1 and on-its-own marks come from `stack`) | ✅ | ✅ | ✅ a line on the chart | ➖ Picks names are left off this list | ✅ | ✅ | ✅ | |
+| `reclaims` off-list reclaims (its #1 and on-its-own marks come from `stack`) | ✅ | ✅ | ✅ a line on the chart | ✅ its own section | ✅ | ✅ | ✅ | |
 | `stack` #1 in industry × RS top 10 × moves with SPY | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | |
 | `group_slope` industry 200-day trend rank | ⬜ (industries aren't a stock filter yet) | ➖ a group read | ⬜ | ⬜ | ➖ | ➖ | ➖ | EARLY-GROUP-SORT |
 
-Picks and Morning filter by the same tested lists as the Leaders screen, plus market cap and VARS days (2026-12-29); Morning → Tested entries shows every Live edges stock against the 10:05 and 3:30 prices.
+Picks is built from these lists since 2026-12-29 (one section each; Nearest under 200-day and the Top 30 marks stay filters). Picks and Morning filter by the same tested lists as the Leaders screen, plus market cap and VARS days (2026-12-29); Morning → Tested entries shows every Live edges stock against the 10:05 and 3:30 prices.
 
 Not in the radar file: sales growers and the new-shares flag (`growth_list.json`, `growth_facts.json`) are on Today, Lookup and Picks but not in the screen (SCREEN-GROWTH). The new-shares flag is also
 on Morning, Watchlist and Positions.
