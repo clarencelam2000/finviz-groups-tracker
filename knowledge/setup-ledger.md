@@ -341,6 +341,8 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 290 | RS 90+ $10B+ on the day, top third by VARS days | next session's prior-day-high break | none | prior-day-low stop | close < 50SMA | any | 36,728 | +0.10 (bottom third −0.16; 2024–26 +0.58 vs −0.55) | 19 | 4.82 | −1.01 | 2.4% | +0.05 / +0.13 | [vb] |
 | 291 | Calm (volatility fifths 1–2) clean sales growers | undercut and rally of the prior low, bought at the close | none | 0.1 ATR under the day's low | close < 50SMA | any | 8,043 | +0.12 (other calm +0.01) | 27 | 3.09 | −0.97 | 2.0% | +0.45 / +0.05 | [cg] |
 | 292 | same | next session's prior-day-high break | none | prior-day-low stop | close < 50SMA | any | 19,617 | +0.02 (other calm −0.08) | 25 | 2.97 | −0.94 | 1.6% | +0.29 / −0.03 | [cg] |
+| 293 | Any stock $20M+/day | 21EMA crosses over the 50MA, bought at the close (any day +0.08) | none | that day's low | close < 50SMA once above it, 120 sessions | any | 25,172 | +0.21 | 14 | 9.47 | −1.24 | not run | last year +0.23 (any day −0.09) | [qt] |
+| 294 | same | MACD crosses over its signal line, bought at the close; eight more triggers in the source | none | that day's low | same | any | 86,145 | +0.08 | 19 | 5.38 | −1.14 | not run | last year −0.06 | [qt] |
 
 Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-sources/tune.py`,
 `tune_results.csv`). [b] same doc § Round 2 (`knowledge/picks-sources/exits.py` + `cuts*.py`,
@@ -361,6 +363,7 @@ Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-s
 [cw] `knowledge/weekly-character-study-2026-12.md` (rows 293–297; `scripts/analyze_char_week.py back`, `early`). Halves are 2018–21 / 2022–26; a day touching entry and stop counts as stopped.
 [vb] `knowledge/vars-bigcap-account-2026-12.md` (rows 288–290; `scripts/vars_rs/bigcap_entries.py`). Halves are 2003–14 / 2015–26. Every night a name is on the list is a trade; accounts are in the doc.
 [cg] `knowledge/calm-growers-2026-12.md` (rows 291–292; `scripts/leader_greens/fundamentals/calm_growers.py`). 2011–26; halves are 2011–17 / 2018–26. Sales read 105 days after the quarter's end.
+[qt] `planning/quick-tests.md` (rows 293–294; `scripts/quick_tests.py`). Dec 2021–Dec 2026, every signal its own trade, today's stocks only.
 [fe] `knowledge/leader-fundamentals-2026-12.md` (rows 276–280; `scripts/leader_greens/fundamentals/`, tables `knowledge/leader_greens/fundamentals/`). 276–279 `dated.py`, 280 `early_list.py`. Sales known 105 days after the calendar quarter; 0.02 ATR slippage a side. Rows 269–275 are in open PRs.
 
 ## Definitions
