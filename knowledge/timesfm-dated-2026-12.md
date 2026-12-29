@@ -27,6 +27,12 @@ Pitch doc: https://claude.ai/artifact/GAkYgCaYut8ybraU4PUX1Q (owner's Claude Doc
 | Prior close above the close 5 sessions before (PDH) | +1.77R vs +0.24R (entry close) | +1.12R vs +0.47R, 14% of breaks, 15/24 years, 2016–26 +1.32R vs +0.48R, $10B+ +0.61R vs +0.35R | `review/decision_close.py` |
 | TimesFM reads on close-filled entries (U&R, breakouts, 21EMA U&R and tags) | — | small: no read moves more than about 0.3R top vs bottom on plain means; a few reach 17/24 years; one small lead, U&R 15% with a low forecast peak over the first 5 days (`e_logrs256_emax50` bottom fifth +0.20R vs top −0.07R, 20/24 years) | `analyze.py` doses (plain R columns) |
 
+Where the gap sat (`review/split_day1.py`, each trade's R split at the buy day's close): 15% PDH breaks, top skew fifth +0.84R =
++0.73R on the buy day + +0.11R after; bottom fifth +0.16R = +0.21R + (−0.04R); early leaders top +1.02R = +0.88R + +0.14R.
+About 80% of the gap was the buy day itself. With skew read at the prior close the buy-day part is flat across fifths
+(+0.37R to +0.47R). A strong buy day (top fifth of buy-day R) went on to +0.39R more vs +0.07R for the rest of PDH breaks,
+but only 14 of 24 years and not at $10B+: a weak lead, not a rule.
+
 Why the first version fooled us: on a prior-day-high break the fill is intraday. A strong close that day already banks R (the
 stop sits under that day's low) and shifts every close-based read; anything read at that close looks predictive because it
 partly contains the first day's result. The skew read at the prior close still ranks 0.86 with the one at the entry close, so
