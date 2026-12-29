@@ -1,21 +1,21 @@
 {
-  "current": "2026.12.28.9",
+  "current": "2026.12.29",
   "releases": [
     {
-      "version": "2026.12.28.9",
-      "date": "2026-12-28",
-      "title": "Tested lists: Leaders filters, and marks on your stocks",
+      "version": "2026.12.29",
+      "date": "2026-12-29",
+      "title": "Leaders: market cap, tested lists, and marks on your stocks",
       "tag": "feature",
       "tab": "themes",
       "go": "#themes/leaders",
       "why": "Compare RS 90+ stocks by how steadily they beat SPY: over 23 years the steadiest fifth beat the least steady by 5.6 points in 6 months.",
       "notes": [
+        "Themes: Leaders filters by market cap ($B, min and max) and sorts by it, largest or smallest first",
         "Themes: Leaders filters by tonight's tested lists, such as Early leader or Moves with SPY; save a mix and its 🔔 works in the evening",
         "Morning, Positions: a line on each stock (Watchlist too) names the tested lists it is on; tap it for its Lookup cards",
-        "Lookup: how many of the last 126 sessions a stock beat SPY in its own ATRs, and its rank among RS 90+ names",
-        "Lookup: its fifth next to what each made: +1.7% vs QQQ over the next 126 sessions with the most days, −3.9% with the fewest",
-        "Lookup, Themes: Leaders → Stocks and its flip sort by VARS days; amber = RS from 59 or fewer days: 34% of those fell 30%+ vs 23% of the rest",
-        "Lab: the study, 2003–26, and where it didn't help. Every night is logged from now on"
+        "Lookup: how many of 126 sessions a stock beat SPY in ATRs, its RS 90+ rank, and its fifth's result: +1.7% vs QQQ (most), −3.9% (fewest)",
+        "Lookup, Themes: every stock now has a VARS count, and Leaders sorts by it. RS 90+ only: amber = 59 or fewer; 34% of them fell 30%+ vs 23%",
+        "Lab: the VARS study, 2003–26, and where it didn't help. Every night is logged from now on"
       ],
       "shots": [
         {

@@ -57,6 +57,15 @@ def test_gates_and_no_future_bars():
     assert early == vd.vars_days(*(x.loc[:DAYS[-20]] for x in (C2, H2, L2, V2, rs2, spy2)), DAYS[-20])
 
 
+def test_day_counts_cover_stocks_the_ranks_leave_out():
+    C, H, L, V, rs, spy = _night(26)
+    rs["S01"] = 40.0
+    C.loc[DAYS[-60:], "S03"] = np.nan
+    n, b = vd.day_counts(C, H, L, spy, DAYS[-1]), vd.vars_days(C, H, L, V, rs, spy, DAYS[-1])
+    assert n["S01"] == 4 and "S01" not in b["items"] and "S03" not in n
+    assert all(n[t] == v[0] for t, v in b["items"].items())
+
+
 def test_missing_spy_or_few_names_gives_nothing():
     n = _night()
     assert vd.vars_days(*n[:5], None, DAYS[-1]) is None

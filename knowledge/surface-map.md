@@ -37,6 +37,8 @@ on Morning, Watchlist and Positions.
 | `dh` `ins` `nr7` `stk` | ✅ | Picks filters | |
 | `m40r` rank by close ÷ 40-day average | ✅ | Picks chip, no result shown | M40-RESULT |
 | `m40` the ratio itself | ➖ its rank is used | nowhere | |
+| `mc` market cap ($M) | ✅ filter and sort | Lookup shows its own | |
+| `vd` VARS days, every stock | ✅ filter and sort | Lookup | VARS-DAYS-BANDS |
 | `x21` above the 21EMA | ➖ the 21EMA distance filter covers it | Themes counts | |
 
 ## Reads only the chart makes
