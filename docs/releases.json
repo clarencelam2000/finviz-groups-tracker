@@ -1,6 +1,20 @@
 {
-  "current": "2026.12.28.4",
+  "current": "2026.12.28.5",
   "releases": [
+    {
+      "version": "2026.12.28.5",
+      "date": "2026-12-28",
+      "title": "Charts: ranges in ATRs, VWAPs while you measure",
+      "tag": "feature",
+      "tab": "lookup",
+      "why": "See how big a candle or an opening range is for that stock, and who is up or down since a turn.",
+      "go": "#lookup/NVDA",
+      "notes": [
+        "Charts: slide to any candle to read its high to low in ATRs, beside H and L (weekly ATRs on W)",
+        "Charts: on 1D the opening range box shows its width in ATRs, and how far price is above it, below it or from each edge",
+        "Charts: Measure draws the average price paid since the stretch's high day and low day; + keeps one, ⚓ hides both"
+      ]
+    },
     {
       "version": "2026.12.28.4",
       "date": "2026-12-28",
