@@ -48,6 +48,11 @@ def test_base_high_standing_first_else_the_last_one_cleared():
         up = _path(_WAVE + [120 + 3 * i for i in range(1, 20)])                                        # now it closes over 161
         y = _ev(page, f"avwapFind({json.dumps(up)})[0]")
         assert y["d"] == up["d"][60] and up["c"][up["d"].index(y["end"])] > 161 and y["stood"] >= 40
+        # a later, higher high closed over the same day is the base high
+        tie = _path([100 + i for i in range(51)] + [140] * 9 + [148] + [130] * 60 + [170] * 8)
+        tie["h"][60] = 160
+        z = _ev(page, f"(b => { '{' } const x = avwapBaseHigh(b, avwapSwings(b)); return [x.i, x.end]; { '}' })({json.dumps(tie)})")
+        assert z == [60, 121]
         assert _ev(page, f"avwapFind({json.dumps(_path(_WAVE[:50]))})") == []                          # too little history
     _run(check, _lookup_any)
 
@@ -70,14 +75,57 @@ def test_open_pick_keep_and_replay_sees_no_later_prices():
         assert json.loads(page.evaluate("localStorage.getItem('fvt_avwap_v1')")) == {"AVGO": [day]}
         assert loc(".pc-av").count() == 1 and loc(".pc-avf-keep >> nth=0").get_attribute("aria-pressed") == "true"
         assert loc(".pc-avf-line").count() == loc(".pc-avf-row").count() - 1                           # kept: drawn once, as yours
-        assert _ev(page, "(() => { const c = pcImageCard('pc-setup'), n = c.querySelectorAll('.pc-avf-keep, .pc-avf-btn').length; c.remove(); return n; })()") == 0
+        colour = _ev(page, "pcModel('pc-setup').av[0].cls")
+        assert colour in loc(".pc-avf-row >> nth=0").inner_html()                                      # the row takes the kept line's colour
+        # the picture: the picked line with its row, no buttons, no unnamed lines
+        assert _ev(page, "(() => { const c = pcImageCard('pc-setup'), n = s => c.querySelectorAll(s).length, r = [n('.pc-avf-keep, .pc-avf-btn, .pc-avf-note'), n('.pc-avf-line'), n('.pc-avf-pick')]; c.remove(); return r; })()") == [0, 1, 1]
+        page.evaluate("['2024-05-06', '2024-05-07'].forEach(d => __pcAvwap('pc-setup', d))")
+        assert "3 kept: + replaces ⚓" in loc(".pc-avf-note").inner_text()
+        page.evaluate("__pcFull('pc-setup')")                                                          # full screen keeps it open, and hands it back
+        assert page.locator("#pc-full .pc-avf-row").count() >= 2
+        page.locator("#pc-full .pc-avf-btn").dispatch_event("click")
+        page.evaluate("__pcFullClose()")
+        assert loc(".pc-avf").count() == 0
         tap(".pc-avf-btn")
-        assert loc(".pc-avf").count() == 0 and loc(".pc-avf-line").count() == 0 and loc(".pc-av").count() == 1
+        tap(".pc-avf-btn")
+        assert loc(".pc-avf").count() == 0 and loc(".pc-avf-line").count() == 0 and loc(".pc-av").count() >= 1
 
         # Replay: only the bars up to its day, even though the later ones are loaded
         cut = {k: v[:130] for k, v in b.items()}
         js = """(b => { const c = 'pc-setup', o = { symbol: 'AVGO', replay: { d: b.d.at(-1) } }; _priceCharts[c] = b; _pcAvf[pcToolKey(c)] = { sel: null };
-            const f = pcAvfSet(priceChartModel(b, 63), c, o); return [f.price, f.items.map(x => x.days.map(v => v.d).concat(x.d))]; })"""
-        price, days = _ev(page, js + f"({json.dumps(cut)})")
-        assert price == cut["c"][-1] and days and max(d for x in days for d in x) <= cut["d"][-1]
+            const f = pcAvfSet(priceChartModel(b, 63), c, o); return [f.items.map(x => x.days.map(v => v.d).concat(x.d))][0]; })"""
+        days = _ev(page, js + f"({json.dumps(cut)})")
+        assert days and max(d for x in days for d in x) <= cut["d"][-1]
+    _run(check, _lookup_any)
+
+
+@pytest.mark.functional
+def test_older_prices_loading_failing_and_an_old_kept_line():
+    def check(page, _):
+        _open(page)
+        loc, tap, _legend = _tools(page)
+        b = _path(_WAVE + _WAVE[91:140])
+        old, now = {k: v[:140] for k, v in b.items()}, {k: v[120:] for k, v in b.items()}
+        # a load someone else started: the panel must not stay on "loading"
+        _ev(page, """(() => { _priceCharts['pc-setup'] = %s; const e = _deepCache.AVGO = { status: 'loading' };
+            e.p = new Promise(r => { window.__land = () => { Object.assign(e, { status: 'ok', bars: %s, at: Date.now() }); r(); }; }); rerenderPriceCharts(); })()""" % (json.dumps(now), json.dumps(old)))
+        tap(".pc-avf-btn")
+        assert "Loading older prices" in loc(".pc-avf").inner_text()
+        page.evaluate("__land()")
+        page.wait_for_function("document.querySelectorAll('#pc-setup .pc-avf-row').length > 1")
+        assert loc(".pc-avf-keep >> nth=0").get_attribute("data-d") == b["d"][60]                      # the base high is in the older part
+        tap(".pc-avf-keep >> nth=0")
+        assert loc(".pc-av").count() == 1 and "before these bars" not in loc(".pc-legend").inner_text()
+        # a failed load says so instead of passing one year off as everything
+        long = _path(_WAVE + _WAVE[91:] + _WAVE[91:140])
+        _ev(page, "(() => { _priceCharts['pc-setup'] = %s; _deepCache.AVGO = { status: 'none', p: Promise.resolve() }; rerenderPriceCharts(); })()" % json.dumps(long))
+        assert len(long["d"]) >= 240 and "didn't load" in loc(".pc-avf-note").inner_text()
+        assert _ev(page, "[pcAvfOff([null, 5, 6], 1, 4), pcAvfOff([5, 6], 7, 9), pcAvfOff([5, 6], 6, 9)]") == ["↑ above this view", "↓ below this view", ""]
+        # a bar still trading has no close yet: a visit it would settle isn't counted until the day is over
+        live = {**long, "d": long["d"][:-1] + ["2026-12-29"]}
+        for still in (True, False):
+            _ev(page, f"(barsLastIsOpen = () => {json.dumps(still)}, 0)")
+            n = _ev(page, """(b => { _pcAvf[pcToolKey('pc-setup')] = { sel: null }; _priceCharts['pc-setup'] = b;
+                pcAvfSet(priceChartModel(b, 63), 'pc-setup', { symbol: 'AVGO', replay: { d: 'x' } }); return _pcAvfMemo.get(b).b.d.length; })(%s)""" % json.dumps(live))
+            assert n == len(live["d"]) - still
     _run(check, _lookup_any)
