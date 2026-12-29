@@ -163,9 +163,9 @@ def _quotes(url, session="regular", days=None):
 
 
 class _App:
-    def __init__(self, p, picks=None, now=START + 1200, session="regular", board=None):
+    def __init__(self, p, picks=None, now=START + 1200, session="regular", board=None, edit=None):
         self.server = start_static_server(ROOT / "docs")
-        self.fail, self.days, self.calls, self.errors, self.session = False, None, [], [], session
+        self.fail, self.days, self.calls, self.errors, self.session, self.edit = False, None, [], [], session, edit
         self.b = p.chromium.launch(headless=True)
         page = self.page = self.b.new_page(viewport={"width": 390, "height": 844})
         papa = (ROOT / "tests" / "fixtures" / "papaparse.min.js").read_text(encoding="utf-8")
@@ -190,7 +190,10 @@ class _App:
         if "/ext?" not in u or self.fail:
             return route.fulfill(status=404, body="")
         self.calls.append(u)
-        route.fulfill(body=_quotes(u, self.session, self.days), content_type="application/json", headers={"Access-Control-Allow-Origin": "*"})
+        body = json.loads(_quotes(u, self.session, self.days))
+        if self.edit:
+            self.edit(body["quotes"])
+        route.fulfill(body=json.dumps(body), content_type="application/json", headers={"Access-Control-Allow-Origin": "*"})
 
     def picks(self, text):
         self.page.locator("#morning-subtab-btn-picks").dispatch_event("click")
@@ -302,5 +305,108 @@ def test_tested_entries_read_the_live_price():
             page.wait_for_function("() => { const e = document.querySelector('.mt-head'); return e && e.innerText.includes('Live 9:50 AM'); }")
             assert "went over it, now $102.00" in page.inner_text(".mt-row[data-sym=OVR]")
             assert a.errors == []
+        finally:
+            a.close()
+
+
+STEP = "(() => { const D = Date; class F extends D { constructor(...a) { if (a.length) super(...a); else super(F.now()); } static now() { return D.now() + %d; } } window.Date = F; })()"
+
+
+def _new_quotes(page, ms=240000):
+    page.evaluate(STEP % ms)
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+
+
+def test_editing_the_risk_never_freezes_the_price_or_the_low():
+    with sync_playwright() as p:
+        a = _App(p)
+        try:
+            page = a.page
+            page.evaluate("localStorage.setItem('fv_pos_token', 'fake')")
+            a.picks("Over 100.00 since 9:40")
+            page.click("#lv-OVR .lv-sum")
+            page.evaluate("ws4ToggleTicket('OVR')")
+            page.fill("#ws4-riskdollar-OVR", "600")
+            page.evaluate("ws4SetStopBasis('OVR', 'today_low')")
+            a.days = {**DAYS, "OVR": [98, 96, 101, 108]}
+            _new_quotes(page)
+            page.wait_for_function("() => document.getElementById('ws4-price-OVR').value === '108.00'", timeout=70000)
+            assert page.input_value("#ws4-low-OVR") == "95.90" and page.input_value("#ws4-riskdollar-OVR") == "600"
+            page.evaluate("ws5TakeIt('OVR')")
+            assert "Log OVR: entry $108.00 · stop $95.90" in page.inner_text("#lv-OVR") and "49 sh" in page.inner_text("#lv-OVR")
+            assert a.errors == []
+        finally:
+            a.close()
+
+
+def test_yesterdays_kept_quotes_are_never_live():
+    with sync_playwright() as p:
+        a = _App(p)
+        try:
+            a.picks("Over 100.00 since 9:40")
+            page = a.page
+            page.click("#lv-OVR .lv-sum")
+            assert "I took it" in page.inner_text("#lv-OVR")
+            a.fail = True
+            page.evaluate(STEP % 86400000)
+            page.evaluate("__setMorningSort('az')")
+            head = page.inner_text("#live-head")
+            assert "Live" not in head and "Tue, Dec 29, 9:50 AM ET prices" in head
+            assert "I took it" not in page.inner_text("#lv-OVR")
+        finally:
+            a.close()
+
+
+def test_a_split_overnight_is_not_compared():
+    def split(q):
+        if "INS" in q:
+            q["INS"]["prevClose"] = 24.5
+            q["INS"]["reg"].update(last=25, open=24.6, high=25.2, low=24.4, path=None)
+    with sync_playwright() as p:
+        a = _App(p, edit=split)
+        try:
+            a.picks("Over 100.00 since 9:40")
+            page = a.page
+            assert ["inside", ["INS"]] not in _secs(page)
+            page.click("#lv-sec-none button")
+            page.click("#lv-INS .lv-sum")
+            text = page.inner_text("#lv-INS")
+            assert "changed scale" in text and "I took it" not in text and "Ticket" not in text
+        finally:
+            a.close()
+
+
+def test_quotes_count_when_spy_and_qqq_do_not_load():
+    def drop(q):
+        for t in ("SPY", "QQQ"):
+            if t in q:
+                q[t] = {"error": "upstream_unavailable"}
+    with sync_playwright() as p:
+        a = _App(p, edit=drop)
+        try:
+            a.picks("Over 100.00 since 9:40")
+            assert "Live 9:50 AM" in a.page.inner_text("#live-head")
+        finally:
+            a.close()
+
+
+def test_my_list_vs_spy_uses_the_spy_of_the_same_moment():
+    bench = {"date": "2026-12-29", "collected_at": "2026-12-29T14:05:00Z", "tickers": {"SPY": {"change": -1.5}}}
+    csv = ("date,session,collected_at,ticker,group,list_category,trigger,stop,atr,price,open,high,low,change,status,atr_from_lod\n"
+           "2026-12-29,morning,2026-12-29T14:05:00Z,OVR,X,watchlist,100,95,4,99,98,99,98,1.0,setting_up,0.2\n")
+    with sync_playwright() as p:
+        a = _App(p)
+        try:
+            page = a.page
+            page.route("**/watchlist", lambda r: r.fulfill(body=json.dumps({"watchlist": [WATCH]}), content_type="application/json"))
+            page.route("**/positions**", lambda r: r.fulfill(body='{"positions": []}', content_type="application/json"))
+            page.route("**/morning_bench.json*", lambda r: r.fulfill(body=json.dumps(bench), content_type="application/json"))
+            page.route("**/sessions/morning_latest.csv*", lambda r: r.fulfill(body=csv, content_type="text/plain"))
+            page.evaluate("localStorage.setItem('fv_pos_token', 'fake')")
+            page.reload(wait_until="domcontentloaded")
+            wait_app_ready(page)
+            page.click("[data-tab='morning']")
+            page.wait_for_selector(".watch-row[data-ticker=OVR] .watch-live")
+            page.wait_for_function("() => { const e = document.querySelector('#watchlist-section .vs-spy-today'); return e && e.textContent.includes('SPY +0.5%'); }")
         finally:
             a.close()

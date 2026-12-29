@@ -17,6 +17,8 @@
 - `liveState()` differs from `pick_status.py` on purpose when a stock did both (went over and undercut): the later one names it.
 - `PATH_STEP` in the worker must equal the 300 in `livePathSince()`.
 
+**Review (fresh subagent):** 5 real findings, all fixed with tests: ticket froze price and low when only the risk was edited; an earlier day's kept quotes read "Live"; My list compared a live price with the 10:05 SPY; no split check; a missing SPY hid every quote.
+
 **Next**
 - After merge: check the live app shows "since" times (worker deployed) and the after-hours / next-session switch in the evening.
 - `GAP-ORDER` (SPRINT): settle gaps vs breaks during the day from the archived 5-minute bars.

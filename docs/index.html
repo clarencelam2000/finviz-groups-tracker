@@ -20739,10 +20739,10 @@
     // PICKS-LIVE: the live quotes as one more read of this list, or null before the session it's for has traded. After the next night's list
     // lands, the quotes are from its own session and drop out by date.
     function ebReadNow(b) {
-      const spy = liveQ('SPY');
+      const names = liveTickers(), spy = liveLead(names);   // SPY, unless it didn't load
       if (!spy || spy.phase === 'pre' || !(spy.date > b.date) || !spy.time) return null;
       const quotes = {};
-      liveTickers().forEach(t => { const q = liveQ(t); if (q && q.date === spy.date && q.phase !== 'pre') quotes[t] = [q.px, q.open, q.high, q.low, q.chg]; });
+      names.forEach(t => { const q = liveQ(t); if (q && q.date === spy.date && q.phase !== 'pre') quotes[t] = [q.px, q.open, q.high, q.low, q.chg]; });
       return Object.keys(quotes).length ? { session: spy.phase === 'live' ? 'live' : 'closed', board: b.date, date: spy.date, collected_at: new Date(spy.time * 1000).toISOString(), quotes } : null;
     }
     // Pure: one list row against its quote [price, open, high, low, change] → {g: group, tx, d: distance to the line in %}.
@@ -21870,8 +21870,9 @@
 
     // Recomputes both gates + sizing off the current price/risk inputs and patches the
     // affected spans in place (no full renderMorning() — keeps typing smooth per ADR-014
-    // Phase B spec). Called on every price/risk input event.
-    window.ws4Recompute = function (ticker) {
+    // Phase B spec). Called on every price/risk input event. `edited` = the field typed in ('price' / 'low'): only that one becomes an
+    // override, so editing the risk never freezes a live price or low.
+    window.ws4Recompute = function (ticker, edited) {
       const r = activeSessionRows().find(x => x.ticker === ticker);
       if (!r) return;
       const ts = ws4GetTicket(ticker);
@@ -21879,12 +21880,12 @@
       const dm = picksRow ? deriveRiskMetrics(picksRow) : null;
 
       const priceEl = document.getElementById(`ws4-price-${ticker}`);
-      if (priceEl) ts.priceOverride = priceEl.value;
+      if (priceEl && edited === 'price') ts.priceOverride = priceEl.value;
       const priceForCalc = ws4PriceForCalc(r, ts);
 
       ws4HydrateLow(r, ts);
       const lowEl = document.getElementById(`ws4-low-${ticker}`);
-      if (lowEl) { ts.lowOverride = lowEl.value; ws4SaveLowOverride(ticker, r.date, ts.lowOverride); }
+      if (lowEl && edited === 'low') { ts.lowOverride = lowEl.value; ws4SaveLowOverride(ticker, r.date, ts.lowOverride); }
       const lowForCalc = ws4LowForCalc(r, ts);
 
       // Gate 1: intraday ATR-from-LoD.
@@ -22034,15 +22035,15 @@
           <div class="bg-slate-900/60 border border-sky-900/50 rounded-lg px-3 py-2.5">
             <div class="flex justify-between text-xs"><span class="text-slate-400">Entry — break of prior high</span><span class="text-slate-200 font-medium tabular-nums">${_mNum(r.trigger)}</span></div>
             <div class="flex justify-between items-center text-xs mt-1.5">
-              <span class="text-slate-400">Price now <span class="text-slate-600">(${escapeHtml(freshTime)} read · edit)</span></span>
+              <span class="text-slate-400">Price now <span class="text-slate-600">(<span class="ws4-at">${escapeHtml(freshTime)}</span> read · edit)</span></span>
               <input id="ws4-price-${ticker}" type="number" step="0.01" value="${ts.priceOverride || _mNum(r.price)}"
-                oninput="ws4Recompute('${ticker}')"
+                oninput="ws4Recompute('${ticker}', 'price')"
                 class="bg-slate-900 border border-sky-500 rounded px-1.5 py-0.5 w-20 text-right text-slate-100 font-semibold tabular-nums text-xs" />
             </div>
             <div class="flex justify-between items-center text-xs mt-1">
-              <span class="text-slate-400">Low so far <span class="text-slate-600">(${escapeHtml(freshTime)} read · edit)</span></span>
+              <span class="text-slate-400">Low so far <span class="text-slate-600">(<span class="ws4-at">${escapeHtml(freshTime)}</span> read · edit)</span></span>
               <input id="ws4-low-${ticker}" type="number" step="0.01" value="${ts.lowOverride || _mNum(r.low)}"
-                oninput="ws4Recompute('${ticker}')"
+                oninput="ws4Recompute('${ticker}', 'low')"
                 class="bg-slate-900 border border-sky-500 rounded px-1.5 py-0.5 w-20 text-right text-slate-100 font-semibold tabular-nums text-xs" />
             </div>
             <div class="flex justify-between text-xs mt-1"><span class="text-slate-400">ATR (14)</span><span class="text-slate-200 font-medium tabular-nums">${_mNum(r.atr)}</span></div>
@@ -26903,9 +26904,9 @@
         ? `<div class="flex justify-between text-xs mt-1"><span class="text-slate-400">ATR from day low</span><span class="${atr.cls} font-medium tabular-nums">${atr.text}</span></div>`
         : '';
       const rvol = _pF(pub['Rel Volume']);
-      const rvolRow = (!isNaN(rvol)
+      const rvolRow = (!isNaN(rvol) && !pub.live   // the 10:05 volume says nothing beside a live price
         ? `<div class="flex justify-between text-xs mt-1"><span class="text-slate-400">Rel volume</span><span class="text-slate-200 font-medium tabular-nums">${rvol.toFixed(2)}×</span></div>`
-        : '') + vsSpyTodayRow(vsSpyToday(pub.change, pub.date, state.morningBench));   // RS-TODAY (watchlist = morning feed)
+        : '') + vsSpyTodayRow(vsSpyToday(pub.change, pub.date, pub.live ? liveBench() : state.morningBench));   // RS-TODAY (watchlist = morning feed)
 
       // BARS-P1 (2026-12-04): a watch reclaim can now fire on the 21EMA as well as the 50MA;
       // the morning row's reclaim_ref/reclaim_ref_value say which. Older rows (no
@@ -27064,6 +27065,7 @@
     function livePhrase(x) {
       const { d, s, lv } = x, px = v => _mNum(v), at = t => (t ? ` since ${liveTime(t)}` : '');
       const dist = lv.atr > 0 ? `${(Math.abs(d ? d.px - lv.trigger : 0) / lv.atr).toFixed(1)} ATR` : d ? `${Math.abs((d.px / lv.trigger - 1) * 100).toFixed(1)}%` : '';
+      if (s.split) return 'Prices changed scale since last night (a split?), so not compared';
       if (s.sec === 'none' || !d) return 'No price yet';
       if (s.sec === 'next') return d.px > lv.trigger ? `Over the high ${px(lv.trigger)} after hours` : `High ${px(lv.trigger)}, ${dist} away`;
       if (s.pre) {
@@ -27101,7 +27103,26 @@
     }
     // ── PICKS-LIVE view ──
     let _live = null;   // the last model built: {session, mode, phase, asOf, items}
-    function liveQ(t) { const e = _ext[t]; return e ? liveQuote(e.q) : null; }
+    // A kept quote from an earlier day (the refetch failed, the phone slept) is never "live": its regular prices become phase 'old', its premarket is dropped.
+    function liveQ(t) {
+      const e = _ext[t], d = e ? liveQuote(e.q) : null;
+      if (!d || d.phase === 'closed' || d.date === etClock(new Date()).date) return d;
+      return d.phase === 'pre' ? null : { ...d, phase: 'old' };
+    }
+    // The quote that dates the market: SPY, else QQQ, else the newest of `ts`. A live one that stopped updating counts as 'old' too.
+    function liveLead(ts) {
+      const d = liveQ('SPY') || liveQ('QQQ') || ts.map(liveQ).filter(Boolean).sort((a, b) => b.date.localeCompare(a.date) || (b.time || 0) - (a.time || 0))[0] || null;
+      return d && d.phase === 'live' && Date.now() / 1000 - d.time > LIVE_LAG_MIN * 60 ? { ...d, phase: 'old' } : d;
+    }
+    // SPY's own move at the same moment, for "vs SPY" on a live price.
+    function liveBench() {
+      const q = liveQ('SPY');
+      return q && q.chg !== null ? { date: q.date, collected_at: null, tickers: { SPY: { change: q.chg } } } : null;
+    }
+    // Pure: the quote's previous close must sit inside that day's range, give or take EB_LIVE_BASIS; if not, the levels are on another scale (a split overnight).
+    function liveSameScale(d, lv) {
+      return !(d.prev > 0 && lv.trigger > 0 && lv.stop > 0) || (d.prev <= lv.trigger * (1 + EB_LIVE_BASIS) && d.prev >= lv.stop * (1 - EB_LIVE_BASIS));
+    }
     // Levels for one stock: the pick day's high and low, plus the averages an undercut can come back over, as of that close.
     function liveLevels(ticker, trigger, stop, atr, sma50) {
       const t = trendFor(ticker), refs = [{ k: 'prior_low', v: stop }];
@@ -27123,7 +27144,7 @@
     // Everything the Picks pane shows, from the picks file, the stored scrape and the live quotes.
     function liveBuild() {
       const picks = state.picksData || [], P = picks.length ? picks[0].date : null, scrape = liveScrapeRows(), R = scrape.length ? scrape[0].date : null;
-      const spy = liveQ('SPY'), Q = spy ? spy.date : null;
+      const spy = liveQ('SPY'), lead = liveLead(picks.map(r => r.Ticker || r.ticker).filter(Boolean)), Q = lead ? lead.date : null;
       const session = [Q, R, P].filter(Boolean).sort().pop() || null;
       const mode = P && session === P && !(R && R > P) ? 'next' : 'day';
       const by = new Map(), sc = new Map(R && R === session && mode === 'day' ? scrape.map(r => [r.ticker, r]) : []);
@@ -27131,7 +27152,7 @@
       picks.filter(r => PICK_STOCK_LEVEL_BUCKETS.has(r.list_category) ? passesPicksAllFilter(r) : isFocusRow(r)).sort((a, b) => rank(a) - rank(b))
         .forEach(r => { const t = r.Ticker || r.ticker; if (t && !by.has(t)) by.set(t, { ticker: t, pick: r }); });
       sc.forEach((r, t) => { if (by.has(t)) by.get(t).scrape = r; else if ((!P || R > P) && passesVolatilityFloor(r)) by.set(t, { ticker: t, scrape: r }); });
-      const asOfs = [], bench = spy && spy.chg !== null ? { date: spy.date, collected_at: null, tickers: { SPY: { change: spy.chg } } } : null;
+      const asOfs = [], bench = liveBench(), fresh = P && nyseNextSession(P) === session;
       const items = [...by.values()].slice(0, LIVE_MAX_NAMES).map(x => {
         const r = x.scrape || {}, p = x.pick || {}, dm = x.pick ? deriveRiskMetrics(x.pick, 'last') : null, n = (a, b) => { const v = _pF(a); return v > 0 ? v : _pF(b) > 0 ? _pF(b) : null; };
         const lv = liveLevels(x.ticker, n(p.High, r.trigger), n(p.Low, r.stop), n(p.ATR, r.atr), dm && dm.sma50Price > 0 ? dm.sma50Price : null);
@@ -27140,12 +27161,12 @@
         if (!d && x.scrape) d = liveFromScrape(x.scrape);
         if (!d && mode === 'next' && _pF(p.Price) > 0) d = { date: P, phase: 'closed', px: _pF(p.Price), open: null, high: lv.trigger, low: lv.stop, chg: isNaN(_pF(p.Change)) ? null : _pF(p.Change), vol: null, time: null, or: null, path: null, ah: null };
         if (mode === 'next' && d && d.ah) d = { ...d, px: d.ah.px, close: d.px, isAh: true };
-        const s = !d ? { sec: 'none', status: 'no_quote' } : mode === 'next' ? { sec: 'next', status: 'setting_up' } : liveState(d, lv);
+        const s = !d ? { sec: 'none', status: 'no_quote' } : mode === 'next' ? { sec: 'next', status: 'setting_up' } : fresh && !d.scrape && !liveSameScale(d, lv) ? { sec: 'none', status: 'no_quote', split: true } : liveState(d, lv);
         if (d && d.time) asOfs.push(d.time);
         return { ticker: x.ticker, pick: x.pick || null, scrape: x.scrape || null, cat: p.list_category || r.list_category || '', group: p.group || r.group || p.Industry || '', d, s, lv, row: null };
       });
-      const phase = mode === 'next' ? 'next' : (spy && spy.date === session ? spy.phase : 'read');
-      const m = { session, mode, phase, P, spy, qqq: liveQ('QQQ'), bench, asOf: Math.max(0, ...asOfs, spy && spy.date === session && spy.time ? spy.time : 0) || null, items };
+      const phase = mode === 'next' ? 'next' : (lead && lead.date === session ? lead.phase : 'read');
+      const m = { session, mode, phase, P, spy, qqq: liveQ('QQQ'), bench, asOf: Math.max(0, ...asOfs, lead && lead.date === session && lead.time ? lead.time : 0) || null, items };
       items.forEach(x => { x.row = liveRow(x, m); });
       return m;
     }
@@ -27173,6 +27194,7 @@
       const trigger = num(same ? pub.trigger : entry.prior_high), stop = num(same ? pub.stop : entry.prior_low), atr = num(same ? pub.atr : entry.atr) || num(entry.atr);
       if (!trigger) return null;
       const lv = liveLevels(entry.ticker, trigger, stop, atr, num(entry.sma50));
+      if (!liveSameScale(q, lv)) return null;
       const s = liveState(q, lv);
       return { ...(pub || {}), ...liveRow({ ticker: entry.ticker, d: q, s, lv, scrape: null, cat: (pub && pub.list_category) || 'watchlist', group: (pub && pub.group) || '' }, { session: q.date }), live: livePhrase({ d: q, s, lv }) };
     }
@@ -27196,8 +27218,19 @@
       _live = liveBuild();
       const by = new Map(_live.items.map(x => [x.ticker, x]));
       el.querySelectorAll('.lv-sum[data-t]').forEach(b => { const x = by.get(b.dataset.t); if (x) b.innerHTML = liveSummaryHtml(liveEnrich(x, _live), _live); });
+      liveTicketRefresh(by.get(state.liveOpen));
       const h = document.getElementById('live-head');
       if (h) h.outerHTML = liveHeadHtml(_live);
+    }
+    // The open ticket follows the new quote: every field you haven't typed in moves, a typed one stays.
+    function liveTicketRefresh(x) {
+      if (!x || !x.d) return;
+      const t = x.ticker, ts = ws4GetTicket(t), set = (k, over, v) => { const e = document.getElementById(`ws4-${k}-${t}`); if (e && !over && e !== document.activeElement) e.value = _mNum(v); return e; };
+      const e = set('price', ts.priceOverride, x.row.price);
+      if (!e) return;
+      set('low', ts.lowOverride, x.row.low);
+      e.closest('.lv-detail').querySelectorAll('.ws4-at').forEach(n => { n.textContent = extTimeText(x.d.time); });
+      ws4Recompute(t);
     }
     function liveEnrich(x, m) {
       const t = trendFor(x.ticker), rd = pickRadarName(x.ticker), atr = _pF(x.row.atr_from_lod), use = t && t.dvol20_m > 0 && x.d && x.d.vol ? x.d.vol * x.d.px / (t.dvol20_m * 1e6) : null;
@@ -27243,8 +27276,8 @@
         kv('$ a day', tr && tr.dvol20_m > 0 ? fmtDollarVol(tr.dvol20_m * 1e6) : ''), kv('Focus score', x.focusScore !== null ? `${Math.round(x.focusScore * 100)}` : ''),
         e && e.daysUntil >= 0 && e.daysUntil <= EARNINGS_CAUTION_DAYS ? kv('Earnings', `<span class="${e.daysUntil <= EARNINGS_IMMINENT_DAYS ? 'text-red-400' : 'text-amber-300'}">${e.daysUntil === 0 ? 'today' : `in ${e.daysUntil} day${e.daysUntil === 1 ? '' : 's'}`}</span>`) : '',
       ].join('');
-      const g = GAP_TESTED, tested = s.gap ? `<div class="lv-tested text-xs text-slate-300 leading-snug mt-2">Opens over the prior high, tested on the Top 30 by RS since 2018: ${_rcR(g.over)} a trade, and ${_rcR(g.lo)} to ${_rcR(g.hi)} at every gap size. Breaks during the day: ${_rcR(g.inday[0])} to ${_rcR(g.inday[1])}.</div>` : '';
-      const ts = ws4GetTicket(t), can = day && !s.pre && d;
+      const g = GAP_TESTED, tested = s.gap && x.cat === 'top_rs' ? `<div class="lv-tested text-xs text-slate-300 leading-snug mt-2">Opens over the prior high, Top 30 by RS since 2018, bought at the open, stop at the prior day's low, 50-day exit: ${_rcR(g.over)} a trade, and ${_rcR(g.lo)} to ${_rcR(g.hi)} at every gap size. Breaks during the day, bought at the high: ${_rcR(g.inday[0])} to ${_rcR(g.inday[1])}.</div>` : '';
+      const ts = ws4GetTicket(t), can = day && !s.pre && d && d.phase !== 'old' && !s.split;
       const cta = !can ? '' : isMorningTaken(row.date, t)
         ? `<div class="text-center text-xs font-semibold text-emerald-400">✓ Logged · <a href="#" onclick="switchTab('positions', true);return false;" class="underline">view in Positions ›</a></div>` : ws5CardHtml(row);
       const setup = setupRowForCard(t, x.scrape), lr = x.pick ? computeLaunchReady(x.pick) : null;
@@ -27252,9 +27285,9 @@
         positionChipsHtml(setup), rsLineChipHtml(t), restedChipHtml(t), stackData(state.radarWaves) ? stackChipHtml(t) : '', morningUarChipHtml(row)].join('');
       const btn = 'tap touch-manipulation min-h-[40px] px-3 text-xs rounded-lg bg-slate-700 text-slate-200 font-medium';
       // Buttons and numbers first (one screen), so sizing or logging never waits behind a tall chart.
-      return `<div class="lv-actions flex items-center gap-1.5 flex-wrap">${d ? `<button class="${btn}" aria-expanded="${ts.expanded}" onclick="ws4ToggleTicket('${t}')">Ticket ${ts.expanded ? '▴' : '▾'}</button>` : ''}${quickWatchButtonHtml(t, qw)}<button class="${btn}" data-sym="${escapeHtml(t)}" onclick="__lookupSym(this.dataset.sym)">Lookup ›</button><span class="flex-1 ${state.ws5Card[t] ? 'basis-full' : 'min-w-[7rem]'}">${cta}</span></div>
+      return `<div class="lv-actions flex items-center gap-1.5 flex-wrap">${d && !s.split ? `<button class="${btn}" aria-expanded="${ts.expanded}" onclick="ws4ToggleTicket('${t}')">Ticket ${ts.expanded ? '▴' : '▾'}</button>` : ''}${quickWatchButtonHtml(t, qw)}<button class="${btn}" data-sym="${escapeHtml(t)}" onclick="__lookupSym(this.dataset.sym)">Lookup ›</button><span class="flex-1 ${state.ws5Card[t] ? 'basis-full' : 'min-w-[7rem]'}">${cta}</span></div>
           <div id="quickwatch-panel-${escapeHtml(qw)}">${quickWatchPanelHtml(t, qw)}</div>
-          ${d && ts.expanded ? ws4TicketHtml(row) : ''}
+          ${d && !s.split && ts.expanded ? ws4TicketHtml(row) : ''}
           <div class="grid grid-cols-2 gap-x-4 gap-y-1 text-xs my-2.5">${facts}</div>
           ${tested}<div class="lv-chips flex flex-wrap gap-y-1">${chips}</div>${listMarksHtml(t, stackData(state.radarWaves) ? ['stack'] : [])}
           <div class="mt-2">${cardChartHtml(t, cid)}</div>

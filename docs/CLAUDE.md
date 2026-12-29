@@ -557,13 +557,16 @@ Yahoo prices. Owner: "quite hard to read, verbose, and there is not much signal 
 - **State:** pure `liveState(quote, levels)` → a `LIVE_SECTIONS` key plus `pick_status.py`'s status key (ticket, stripe, "I took it"). It differs from the Python on purpose: when a stock both went over and
   undercut a level, the 5-minute path says which came last, and that names it. "Since" = the first 5-minute bar after the last close on the other side. `livePhrase()` is the line's text: facts only, no advice
   words (tests check). `liveJustNow()` = the last `LIVE_JUST_MIN` minutes' crossings; opening beyond a level isn't one.
+- **Never call an old price live:** `liveQ()` marks a kept quote from an earlier day `old` (its date and time show, no "I took it"); `liveLead()` dates the market by SPY, else QQQ, else the newest quote, and a lead quote
+  over `LIVE_LAG_MIN` old isn't "Live" either. `liveSameScale()`: previous close outside the stored range by more than `EB_LIVE_BASIS` = a split, not compared.
+- **Ticket:** only a field you type in becomes an override (`ws4Recompute(t, 'price' | 'low')`); the others follow each new quote (`liveTicketRefresh`).
 - **Rows:** `liveRowHtml` (one tap opens `liveDetailHtml`: Ticket, ＋ Watch, Lookup, I took it, the day's numbers, tested gap line, marks, chart, then "All numbers" = the Volatility & setup section).
   One row open at a time. While a row is open or a field has focus, new quotes patch `.lv-sum` and `#live-head` only (`liveRefresh`), so a chart or a typed price is never lost.
 - **Rows in the stored columns:** `liveRow()` writes each live item with the morning store's column names, so the ticket, "I took it" and the chart's stop tool read live prices unchanged (`activeSessionRows()`).
 - **My list and Tested entries** use the same quotes: `liveWatchPub()` moves a watched stock's stored read to the live price (before that day's first scrape the entry's own prior high / low stand in, until
   17:30); `ebLiveRead` takes any number of reads, the live one last (`ebReadNow`).
 - **Sorts** (`LIVE_SORTS`, `sortMorningEntries`, inside a section, never across): Focus score by default, with the owner's off-the-low rule: names over `ATR_FROM_LOD_CLEAN` last. Session-only.
-- **Tested line:** a stock that opened over its high shows `GAP_TESTED` (`knowledge/gap-through-2026-12.md`), with the other side beside it.
+- **Tested line:** a Top 30 by RS stock (the tested list) that opened over its high shows `GAP_TESTED` (`knowledge/gap-through-2026-12.md`), with the other side beside it.
 - **ATR off the low** (`morningAtrLabel`): number and the owner's colours on every priced row, no words (MORNING-NO-ADVICE, #606).
 - **Focus score, sort and ticket share one computation:** `renderMorning()` calls `focusScoreMapForPool()` once into `_morningFocusMap`; the row, the `focus` sort and `ws4FocusScore()` read that map.
 - **Pick filters:** the shared `pickFiltersBarHtml()` bar on last night's columns, except vs SPY, which is live.
