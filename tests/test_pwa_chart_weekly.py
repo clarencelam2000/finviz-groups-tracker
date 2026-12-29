@@ -56,7 +56,13 @@ def test_w_swaps_to_weeks_reads_weeks_and_back():
         page.wait_for_function("document.querySelector('#pc-setup .pc-rs')")
         assert sorted(u.split("t=")[1] for u in asked) == ["AVGO&tf=w", "SPY&tf=w"]
         text = _loc(page, "", "pc-setup").inner_text()
-        assert "10-week MA" in text and "40-week MA" in text and "104 weeks" in text
+        assert "10-week MA" in text and "30-week MA" in text and "40-week MA" in text and "104 weeks" in text
+        assert _loc(page, ".pc-w30").count() == 1 and _loc(page, ".pc-cc-btn").count() == 4
+        page.evaluate("__chartOverlay('pc-setup','w30')")
+        assert _loc(page, ".pc-w30").count() == 0
+        _loc(page, ".pc-cc-btn[data-k=w30]").dispatch_event("click")
+        assert _loc(page, ".pc-w30").count() == 1 and "week" in _loc(page, ".pc-cc-more").inner_text()     # drawn while it's picked
+        _loc(page, ".pc-cc-btn[data-k=w30]").dispatch_event("click")
         assert "RMVP" not in text and "MA tags" not in text and "NaN" not in text
         assert "Week to 10/30/26" in _loc(page, ".pc-read").inner_text()
         _loc(page, ".pc-nudge").nth(0).dispatch_event("click")

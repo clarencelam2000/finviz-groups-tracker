@@ -79,9 +79,12 @@ def test_change_of_character_filters_leaders_and_has_its_card_in_lookup(static_s
         _chip(page, "broke50").click()
         assert _syms(page) == ["AAA"]
         _chip(page, "cc_s50_up").click()
-        assert _syms(page) == ["AAA"]
+        assert _syms(page) == ["AAA"]                                          # either stage
+        note = page.inner_text(".scr-two-step")
+        assert "+0.34R" in note and "+0.67R" in note and "345 trades" in note
         _chip(page, "broke50").click()
         _chip(page, "cc_s50_up").click()
+        assert page.locator(".scr-two-step").count() == 0
         _chip(page, "cc_s50_down").click()
         assert "AAA" not in _syms(page)
         page.evaluate("__lookupSym('AAA')")

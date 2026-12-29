@@ -32,3 +32,7 @@ the other edges' replay was left alone). First names from the Dec 28 close: SNOW
 and always opens on the owner's own list; TTL 20 / 42 lives in `worker-positions/src/watchlist.js` with a mirror in the PWA; names already on the list keep their count until renewed ("Renew all").
 Every new lab.json section needs a `topic`. `test_pwa_leaders_tested.py` read the checkout's real waves file and broke once the nightly run wrote `character`: tests with made-up radar lists must
 also stub `radar_waves.json`. Next: CC-TWO-STEP, then the weekly study with CC-EARLY-TAPE, EDGE-STRICT-STOP, PICKS-FROM-LISTS numbers.
+
+**Two steps and weekly character change (CC-TWO-STEP, CC-WEEK; release 2026.12.29.4):** `screenTestedPass` is the one place tested lists combine (row `b` = either, all else must hold); the same code runs in
+`scan_alerts.js`. Weekly reads leave out the week still trading. First weekly results (10 years, not written up yet): prior resistance adds nothing on the 30 / 40-week or 21-week EMA; the
+10-week leans the daily way (RS 90+ +1.05R on 77 trades vs +0.21R). Lead: RS 90+ stocks crossing back over the 30-week, whatever came before.

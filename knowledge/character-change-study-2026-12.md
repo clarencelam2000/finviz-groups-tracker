@@ -74,5 +74,5 @@ Check figure: `broke` prints 3,159 trades at +0.40R for "3-99 holds", RS 60+. No
 | "Now support" / "now resistance", 50-day and 21EMA | small or none | no result claimed | Leaders and Picks switches, list line, chart | chat 2026-12-29 |
 | Bearish change as a warning | stocks did as well or better after | fails | Lab only | chat 2026-12-29 |
 | Best early in a recovery (SPY in a drawdown, few stocks above the 200-day) | +0.98R vs +0.08R, top and bottom fifth | lead, one of 195 features | none yet: CC-EARLY-TAPE | chat 2026-12-29 |
-| Waiting for the first hold | +0.67R vs +0.07R at RS 90+ only | small sample | none: ledger | PR body |
+| Waiting for the first hold | +0.67R vs +0.07R at RS 90+ only | small sample, stated with its trade count | Leaders, Picks: step 2 of the 50-day row (CC-TWO-STEP) | chat 2026-12-29 |
 | Entry-day-low stop and dip entry | +1.04R, +1.19R | stop not known at the buy | none: ledger | PR body |
