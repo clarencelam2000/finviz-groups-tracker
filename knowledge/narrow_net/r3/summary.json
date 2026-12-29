@@ -1,0 +1,79 @@
+{
+ "lists": 28,
+ "stock_features": 62,
+ "market_features": 50,
+ "stock_cuts": 37214,
+ "market_cuts": 31473,
+ "stock_pass": 1000,
+ "market_pass": 185,
+ "luck": [
+  {
+   "list": "D_pdh_5B",
+   "market_real": 70,
+   "market_luck": [
+    3,
+    3,
+    6,
+    0
+   ],
+   "stock_real": 110,
+   "stock_luck": [
+    2,
+    5,
+    6,
+    4
+   ]
+  },
+  {
+   "list": "D_uar_5B",
+   "market_real": 35,
+   "market_luck": [
+    33,
+    47,
+    20,
+    9
+   ],
+   "stock_real": 137,
+   "stock_luck": [
+    25,
+    9,
+    32,
+    10
+   ]
+  },
+  {
+   "list": "C_pdh_5B",
+   "market_real": 38,
+   "market_luck": [
+    32,
+    42,
+    52,
+    14
+   ],
+   "stock_real": 157,
+   "stock_luck": [
+    43,
+    39,
+    75,
+    71
+   ]
+  },
+  {
+   "list": "C_uar_5B",
+   "market_real": 47,
+   "market_luck": [
+    54,
+    77,
+    82,
+    25
+   ],
+   "stock_real": 186,
+   "stock_luck": [
+    89,
+    112,
+    135,
+    95
+   ]
+  }
+ ]
+}

@@ -1,0 +1,262 @@
+setup,feat,cut,kind,held,k1,d1,share
+C_uar,ind_br50,fifth 5,stock,3,1.289,0.4404,0.2823
+C_uar,ind_br50,>= p80 (87.5),stock,3,1.289,0.4404,0.2823
+C_uar,ind_ret63,fifth 4,stock,3,1.124,0.4324,0.2985
+C_uar,ind_ret63,fifth 5,stock,3,1.001,0.4736,0.2927
+C_uar,t30_days63,>= p50 (29),stock,3,0.9897,0.2705,0.4739
+C_uar,ind_n,<= p40 (7),stock,3,0.9813,0.4754,0.3657
+C_uar,ind_trend_pct,fifth 5,stock,3,0.9401,0.4756,0.3018
+C_uar,max_day_atr63,<= p40 (1.75),stock,3,0.9342,0.3785,0.3833
+C_pdh,ind_br50,fifth 5,stock,3,0.9333,0.2964,0.2957
+C_pdh,ind_br50,>= p80 (85.7),stock,3,0.9333,0.2964,0.2957
+C_uar,ind_br50,fifth 3,stock,3,0.9226,0.4693,0.3034
+C_uar,ind_ret63_pct,fifth 2,stock,3,0.8999,0.4649,0.315
+C_uar,updn_vol50,<= p40 (1.17),stock,3,0.8906,0.3579,0.401
+C_uar,t30_days63,>= p40 (22),stock,3,0.8801,0.2164,0.5816
+C_uar,dist25,<= p40 (3),stock,3,0.8771,0.357,0.4292
+C_uar,dist25,<= p30 (3),stock,3,0.8771,0.357,0.4292
+C_uar,dist25,<= p50 (4),stock,3,0.8753,0.1678,0.5794
+C_uar,ind_trend_pct,fifth 1,stock,3,0.859,0.4937,0.3042
+C_uar,m_trig_n5,<= p50 (26.4),market,3,0.8411,0.3015,0.5169
+C_uar,ind_ret63_pct,fifth 5,stock,3,0.8258,0.5017,0.3053
+C_uar,ind_rs_rank,<= p10 (1),stock,3,0.8157,0.159,0.6577
+C_uar,ind_rs_rank,<= p40 (1),stock,3,0.8157,0.159,0.6577
+C_uar,ind_rs_rank,<= p30 (1),stock,3,0.8157,0.159,0.6577
+C_uar,ind_rs_rank,<= p60 (1),stock,3,0.8157,0.159,0.6577
+C_uar,ind_rs_rank,<= p20 (1),stock,3,0.8157,0.159,0.6577
+C_uar,ind_rs_rank,fifth 4,stock,3,0.8157,0.159,0.6577
+C_uar,ind_rs_rank,<= p50 (1),stock,3,0.8157,0.159,0.6577
+C_pdh,m_q_dist25,<= p50 (6),market,3,0.8034,0.2025,0.4244
+C_pdh,f_fd_est_g,fifth 4,stock,3,0.8028,0.2542,0.3279
+C_uar,m_q_dd252,middle 60%,market,3,0.8003,0.2668,0.5947
+C_uar,ind_ret63,fifth 1,stock,3,0.7989,0.4808,0.3312
+C_uar,m_trig_n5,<= p60 (27.2),market,3,0.7934,0.2605,0.6119
+C_pdh,ind_ret63_pct,fifth 2,stock,3,0.7831,0.2818,0.3219
+C_uar,ind_ret63_pct,fifth 3,stock,3,0.7796,0.5039,0.3141
+C_uar,own_trig40,>= p40 (5),stock,3,0.7788,0.2821,0.6223
+C_uar,f_fd_ttm_g,fifth 3,stock,3,0.7755,0.4676,0.3516
+C_uar,ind_ret63_pct,fifth 1,stock,3,0.7693,0.5089,0.3126
+C_uar,updn_vol50,<= p50 (1.24),stock,3,0.7527,0.3848,0.5035
+C_uar,acc25,<= p60 (6),stock,3,0.7404,0.257,0.6596
+C_uar,f_fd_beat_n,<= p60 (4),stock,3,0.7395,0.2811,0.6671
+C_uar,vol_ratio_prev,<= p70 (1.07),stock,3,0.7379,0.2321,0.6898
+C_uar,f_fd_beat_n,middle 60%,stock,3,0.7373,0.2426,0.6769
+C_uar,dist25,<= p60 (5),stock,3,0.7346,0.2039,0.6978
+C_uar,q_ext50,middle 60%,market,3,0.7326,0.4033,0.5557
+C_uar,f_fd_beat_n,<= p70 (6),stock,3,0.7272,0.08811,0.7739
+C_uar,dist25,<= p70 (6),stock,3,0.7239,0.08221,0.768
+C_uar,max_day_atr63,middle 60%,stock,3,0.722,0.3977,0.5799
+C_uar,ind_trend_pct,fifth 2,stock,3,0.7202,0.5211,0.3186
+C_uar,rsl_slope20,middle 60%,stock,3,0.716,0.4203,0.5681
+C_uar,acc25,<= p40 (4),stock,3,0.7148,0.4695,0.4201
+C_uar,acc25,<= p30 (4),stock,3,0.7148,0.4695,0.4201
+C_uar,acc25,<= p70 (7),stock,3,0.7102,0.1523,0.7594
+C_uar,ind_br50,>= p50 (62.5),stock,3,0.7092,0.4609,0.5517
+C_uar,rk_chg5,middle 60%,stock,3,0.7046,0.3272,0.6719
+C_uar,dist25,<= p80 (7),stock,3,0.7032,0.06875,0.8019
+C_uar,f_fd_eps_g0,fifth 1,stock,3,0.6993,0.4906,0.3558
+C_uar,f_fd_beat_n,<= p80 (8),stock,3,0.698,-0.0263,0.8399
+C_uar,t30_days63,>= p20 (9),stock,3,0.6945,0.1866,0.7899
+C_pdh,f_fd_beat_n,fifth 3,stock,3,0.691,0.2821,0.3225
+C_uar,acc25,<= p50 (5),stock,3,0.6748,0.4514,0.5439
+C_uar,adr_pct_rank,middle 60%,stock,3,0.6708,0.4576,0.5792
+C_uar,rsl_slope20,<= p80 (11.7),stock,3,0.6689,0.3406,0.7649
+C_uar,up_share20,middle 60%,stock,3,0.6663,0.3448,0.7203
+C_uar,ind_br50,fifth 2,stock,3,0.6585,0.5418,0.3137
+C_pdh,ind_trend_pct,fifth 1,stock,3,0.6575,0.3392,0.3102
+C_uar,m_trig_n5,<= p80 (29.2),market,3,0.6575,0.2483,0.7999
+C_pdh,f_fd_acc1,fifth 1,stock,3,0.6357,0.2803,0.3626
+C_uar,t30_days20,middle 60%,stock,3,0.6315,0.3676,0.8059
+C_uar,s200_up_days,>= p60 (120),stock,3,0.6276,0.3908,0.7955
+C_uar,s200_up_days,>= p70 (120),stock,3,0.6276,0.3908,0.7955
+C_uar,s200_up_days,>= p50 (120),stock,3,0.6276,0.3908,0.7955
+C_uar,s200_up_days,>= p40 (120),stock,3,0.6276,0.3908,0.7955
+C_uar,s200_up_days,>= p30 (120),stock,3,0.6276,0.3908,0.7955
+C_uar,s200_up_days,>= p90 (120),stock,3,0.6276,0.3908,0.7955
+C_uar,s200_up_days,fifth 5,stock,3,0.6276,0.3908,0.7955
+C_uar,s200_up_days,>= p80 (120),stock,3,0.6276,0.3908,0.7955
+C_pdh,ind_ret63,fifth 1,stock,3,0.6268,0.3082,0.3431
+C_pdh,ind_trend_pct,fifth 3,stock,3,0.6245,0.3193,0.3329
+C_uar,s200_up_days,middle 60%,stock,3,0.6185,0.4137,0.8025
+C_pdh,t30_days63,>= p60 (35),stock,3,0.6161,0.3137,0.3706
+C_pdh,ind_ret63,fifth 5,stock,3,0.6124,0.359,0.2985
+C_pdh,acc25,<= p20 (3),stock,3,0.61,0.3169,0.311
+C_pdh,ind_br50,>= p50 (60),stock,3,0.607,0.2507,0.5426
+C_pdh,ind_br50,>= p60 (70),stock,3,0.6033,0.3026,0.4623
+C_pdh,acc25,<= p30 (3),stock,3,0.6026,0.3004,0.3546
+C_pdh,ind_ret63_pct,fifth 3,stock,3,0.5898,0.3455,0.3195
+C_uar,s200_up_days,>= p10 (100),stock,3,0.589,0.375,0.9039
+C_pdh,ind_ret63,fifth 4,stock,3,0.5673,0.3613,0.3086
+C_pdh,m_q_dd252,middle 60%,market,3,0.5607,0.2027,0.5904
+C_pdh,n_ind_prev,fifth 4,stock,3,0.5427,0.3208,0.3786
+C_pdh,ind_rs_rank,<= p30 (1),stock,3,0.5388,0.1213,0.6993
+C_pdh,ind_rs_rank,<= p50 (1),stock,3,0.5388,0.1213,0.6993
+C_pdh,ind_rs_rank,<= p60 (1),stock,3,0.5388,0.1213,0.6993
+C_pdh,ind_rs_rank,<= p40 (1),stock,3,0.5388,0.1213,0.6993
+C_pdh,ind_rs_rank,<= p20 (1),stock,3,0.5388,0.1213,0.6993
+C_pdh,ind_rs_rank,<= p10 (1),stock,3,0.5388,0.1213,0.6993
+C_pdh,ind_rs_rank,fifth 4,stock,3,0.5388,0.1213,0.6993
+C_pdh,dist25,<= p40 (3),stock,3,0.5313,0.3205,0.4263
+C_pdh,dist25,<= p30 (3),stock,3,0.5313,0.3205,0.4263
+C_pdh,t30_days63,>= p30 (15),stock,3,0.5294,0.1985,0.6813
+C_pdh,ind_br50,>= p40 (50),stock,3,0.5222,0.278,0.6262
+C_pdh,f_fd_ttm_g,fifth 5,stock,3,0.5208,0.3233,0.4056
+C_pdh,acc25,<= p60 (6),stock,3,0.5183,0.1777,0.6771
+C_pdh,ind_trend_pct,fifth 2,stock,3,0.5134,0.3673,0.3265
+C_pdh,ind_br50,fifth 3,stock,3,0.5072,0.376,0.3126
+C_pdh,acc25,<= p40 (4),stock,3,0.5009,0.3335,0.4344
+C_pdh,ind_ret63_pct,middle 60%,stock,3,0.4884,0.2593,0.6668
+C_pdh,f_fd_acc1,fifth 5,stock,3,0.4881,0.3501,0.3712
+C_pdh,acc25,<= p50 (5),stock,3,0.4867,0.304,0.5585
+C_pdh,dist25,<= p50 (4),stock,3,0.4851,0.3053,0.5683
+C_pdh,ind_ret63_pct,fifth 1,stock,3,0.4829,0.3807,0.3217
+C_pdh,s200_up_days,>= p50 (120),stock,3,0.4801,0.1657,0.8027
+C_pdh,s200_up_days,>= p40 (120),stock,3,0.4801,0.1657,0.8027
+C_pdh,s200_up_days,>= p80 (120),stock,3,0.4801,0.1657,0.8027
+C_pdh,s200_up_days,>= p70 (120),stock,3,0.4801,0.1657,0.8027
+C_pdh,s200_up_days,>= p90 (120),stock,3,0.4801,0.1657,0.8027
+C_pdh,s200_up_days,>= p60 (120),stock,3,0.4801,0.1657,0.8027
+C_pdh,s200_up_days,>= p30 (120),stock,3,0.4801,0.1657,0.8027
+C_pdh,s200_up_days,fifth 5,stock,3,0.4801,0.1657,0.8027
+C_pdh,s200_up_days,>= p20 (120),stock,3,0.4789,0.1618,0.8069
+C_pdh,s200_up_days,middle 60%,stock,3,0.4789,0.1618,0.8069
+C_pdh,ind_br50,fifth 1,stock,3,0.4788,0.3769,0.3199
+C_pdh,f_fd_acc_n,<= p50 (1),stock,3,0.4586,0.2436,0.769
+C_pdh,f_fd_acc_n,<= p60 (1),stock,3,0.4586,0.2436,0.769
+C_pdh,ind_br50,>= p30 (41.7),stock,3,0.4543,0.3211,0.7175
+C_pdh,dist25,<= p60 (5),stock,3,0.4458,0.3165,0.6923
+C_pdh,dist25,<= p70 (6),stock,3,0.4368,0.2874,0.7972
+D_uar,ind_n,<= p60 (13),stock,3,0.4244,0.1422,0.4272
+D_uar,ind_n,<= p40 (8),stock,3,0.4237,0.1709,0.2878
+D_uar,ind_n,<= p50 (11),stock,3,0.4056,0.1629,0.348
+D_uar,f_fd_ttm_g,fifth 3,stock,3,0.3888,0.1215,0.3968
+D_uar,m40_pct,<= p40 (0.853),stock,3,0.3568,0.1405,0.3508
+D_uar,m_nhnl10,middle 60%,market,3,0.3538,-0.1295,0.656
+D_uar,acc25,<= p50 (6),stock,3,0.3512,-0.003201,0.6002
+D_uar,base_len,>= p60 (8),stock,3,0.3425,0.1227,0.3994
+D_uar,acc25,<= p40 (5),stock,3,0.3346,0.08245,0.4915
+D_pdh,acc_net25,<= p30 (0),stock,3,0.3292,0.001593,0.3122
+D_uar,m_trig_n5,<= p40 (25.4),market,3,0.3242,0.1274,0.4217
+D_uar,m_trig_n5,<= p50 (26.2),market,3,0.323,0.07491,0.5308
+D_uar,base_len,>= p50 (6),stock,3,0.3223,0.09231,0.5126
+D_uar,m_nhnl,middle 60%,market,3,0.3181,-0.02092,0.6492
+D_pdh,m_br200_min126,<= p50 (41.3),market,3,0.3147,-0.145,0.5193
+D_uar,acc25,<= p30 (4),stock,3,0.313,0.1405,0.3769
+D_uar,m_q_dd252,middle 60%,market,3,0.3096,0.04768,0.6061
+D_uar,n_ind_prev,<= p60 (2),stock,3,0.3064,0.1056,0.5551
+D_uar,n_ind_prev,<= p50 (1),stock,3,0.3064,0.1056,0.5551
+D_uar,n_ind_prev,<= p30 (1),stock,3,0.3064,0.1056,0.5551
+D_uar,n_ind_prev,<= p40 (1),stock,3,0.3064,0.1056,0.5551
+D_uar,rs_new_hi126,<= p30 (0),stock,3,0.3043,0.0803,0.6337
+D_uar,rs_new_hi126,<= p60 (0),stock,3,0.3043,0.0803,0.6337
+D_uar,rs_new_hi126,fifth 4,stock,3,0.3043,0.0803,0.6337
+D_uar,rs_new_hi126,<= p40 (0),stock,3,0.3043,0.0803,0.6337
+D_uar,rs_new_hi126,<= p50 (0),stock,3,0.3043,0.0803,0.6337
+D_uar,rs_new_hi126,<= p20 (0),stock,3,0.3043,0.0803,0.6337
+D_uar,rs_new_hi126,<= p10 (0),stock,3,0.3043,0.0803,0.6337
+D_uar,ind_rs_rank,<= p80 (3),stock,3,0.3009,-0.05346,0.7924
+D_uar,ind_rs_rank,middle 60%,stock,3,0.3009,-0.05346,0.7924
+D_uar,ind_rs_rank,<= p70 (2),stock,3,0.3009,-0.05346,0.7924
+D_pdh,acc_net25,<= p20 (0),stock,3,0.2989,0.02971,0.2698
+D_uar,base_len,>= p40 (4),stock,3,0.2934,0.08315,0.6102
+D_uar,acc_net25,<= p40 (1),stock,3,0.2911,0.1246,0.5032
+D_uar,base_len,>= p30 (3),stock,3,0.2882,-0.0004795,0.7345
+D_uar,f_fd_beat_n,middle 60%,stock,3,0.2876,0.05012,0.676
+D_uar,q_ext200,middle 60%,market,3,0.2836,0.09749,0.5918
+D_uar,acc_net25,<= p60 (2),stock,3,0.2832,0.08268,0.6362
+D_uar,rk_chg5,fifth 4,stock,3,0.283,0.1691,0.3242
+D_uar,f_fd_beat_n,<= p80 (7),stock,3,0.2802,-0.1725,0.8409
+D_uar,dist25,<= p50 (4),stock,3,0.2761,0.1035,0.5853
+D_uar,dist25,<= p30 (3),stock,3,0.2746,0.1526,0.4346
+D_uar,dist25,<= p40 (3),stock,3,0.2746,0.1526,0.4346
+D_uar,n_ind_prev,<= p70 (2),stock,3,0.2746,0.05335,0.7524
+D_uar,n_ind_prev,<= p80 (3),stock,3,0.2746,0.05335,0.7524
+D_uar,n_ind_prev,middle 60%,stock,3,0.2746,0.05335,0.7524
+D_uar,ind_ret63_pct,middle 60%,stock,3,0.2728,0.09428,0.6502
+D_uar,f_fd_ttm_g,fifth 5,stock,3,0.271,0.1383,0.4754
+D_pdh,acc_net25,<= p40 (1),stock,3,0.2709,-0.03129,0.4518
+D_uar,up_share20,<= p40 (0.55),stock,3,0.2664,0.1307,0.5782
+D_uar,up_share20,<= p50 (0.55),stock,3,0.2664,0.1307,0.5782
+D_uar,up_share20,<= p30 (0.5),stock,3,0.2622,0.1766,0.3646
+D_uar,up_share20,<= p20 (0.5),stock,3,0.2605,0.1852,0.3031
+D_uar,base_len,>= p20 (2),stock,3,0.2584,-0.03131,0.8332
+D_uar,dist25,<= p60 (5),stock,3,0.2487,0.09434,0.7135
+D_uar,dist25,<= p70 (5),stock,3,0.2486,0.06376,0.7491
+D_uar,ind_trend_pct,middle 60%,stock,3,0.2473,0.1322,0.6589
+D_pdh,acc25,<= p40 (5),stock,3,0.2426,-0.02169,0.4663
+D_uar,ind_ret63,middle 60%,stock,3,0.2409,0.1598,0.6193
+D_pdh,m40_pct,<= p40 (0.903),stock,3,0.2359,0.04727,0.3399
+D_pdh,acc25,<= p30 (4),stock,3,0.2236,0.03314,0.3528
+D_pdh,m_q_dd252,middle 60%,market,3,0.2165,-0.06696,0.5973
+D_pdh,m_nhnl10,middle 60%,market,3,0.2107,-0.1721,0.6706
+D_pdh,m40_pct,<= p50 (0.935),stock,3,0.2055,0.04005,0.4314
+D_pdh,f_fd_ttm_g,fifth 3,stock,3,0.2048,0.05009,0.3991
+D_pdh,acc25,<= p50 (6),stock,3,0.2037,-0.03377,0.5772
+D_pdh,m_nhnl,middle 60%,market,3,0.1963,-0.133,0.6665
+D_pdh,acc_net25,<= p50 (2),stock,3,0.1901,-0.01526,0.5858
+D_pdh,m_trig_n5,<= p50 (26.6),market,3,0.19,0.009913,0.4977
+D_pdh,base_len,>= p70 (10),stock,3,0.1899,0.06687,0.2955
+D_pdh,m_t30_med_ret5,<= p30 (1.07),market,3,0.1843,0.07463,0.2602
+D_pdh,m_trig_n5,<= p30 (25),market,3,0.183,0.06769,0.2955
+D_pdh,ind_rs_rank,middle 60%,stock,3,0.1796,-0.1326,0.8059
+D_pdh,ind_rs_rank,<= p70 (2),stock,3,0.1796,-0.1326,0.8059
+D_pdh,m_q_atrp,>= p30 (1.21),market,3,0.1794,-0.04512,0.669
+D_bo52,m_br200_min126,<= p30 (28.9),market,3,0.1774,-0.2469,0.3811
+D_pdh,m_q_atrp,middle 60%,market,3,0.1765,0.02945,0.5476
+D_pdh,q_ext200,<= p70 (10.2),market,3,0.1737,-0.02737,0.6767
+D_pdh,n_ind_prev,<= p80 (3),stock,3,0.1735,-0.1593,0.8308
+D_pdh,m_q_atrp,>= p20 (1.09),market,3,0.1695,-0.1169,0.7766
+D_pdh,m_trig_n5,<= p40 (25.6),market,3,0.1648,0.05767,0.4037
+D_pdh,m_trig_n5,<= p60 (27.2),market,3,0.1613,0.005021,0.607
+D_pdh,f_fd_ttm_g,fifth 5,stock,3,0.1609,0.03602,0.4793
+D_pdh,ind_ret63_pct,middle 60%,stock,3,0.1601,0.001499,0.649
+D_pdh,n_ind_prev,<= p20 (1),stock,3,0.1598,0.07057,0.4057
+D_pdh,ind_ret63,middle 60%,stock,3,0.1573,0.02879,0.6139
+D_pdh,base_len,>= p60 (6),stock,3,0.1568,0.06721,0.3957
+D_pdh,n_ind_prev,<= p70 (2),stock,3,0.1558,-0.01454,0.7312
+D_pdh,n_ind_prev,<= p60 (2),stock,3,0.1558,-0.01454,0.7312
+D_pdh,n_ind_prev,<= p30 (1),stock,3,0.1506,0.055,0.5192
+D_pdh,n_ind_prev,<= p40 (1),stock,3,0.1506,0.055,0.5192
+D_pdh,n_ind_prev,<= p50 (1),stock,3,0.1506,0.055,0.5192
+D_pdh,n_ind_prev,fifth 3,stock,3,0.148,0.07898,0.3397
+D_pdh,s50_tests60,>= p20 (1),stock,3,0.1455,-0.1748,0.8594
+D_pdh,up_share20,<= p40 (0.55),stock,3,0.1441,0.0621,0.495
+D_pdh,dist25,<= p40 (3),stock,3,0.1424,0.06462,0.4581
+D_pdh,m_t30_newhi20,<= p30 (5),market,3,0.1418,0.08752,0.2798
+D_pdh,ind_rs_rank,<= p40 (1),stock,3,0.1404,0.04948,0.6042
+D_pdh,ind_rs_rank,<= p30 (1),stock,3,0.1404,0.04948,0.6042
+D_pdh,ind_rs_rank,<= p60 (2),stock,3,0.1404,0.04948,0.6042
+D_pdh,ind_rs_rank,<= p50 (1),stock,3,0.1404,0.04948,0.6042
+D_pdh,ind_rs_rank,<= p20 (1),stock,3,0.1404,0.04948,0.6042
+D_pdh,ind_rs_rank,<= p10 (1),stock,3,0.1404,0.04948,0.6042
+D_lb15ur,q_ext200,middle 60%,market,3,0.1377,-0.1021,0.5268
+D_pdh,ind_br50,<= p40 (66.7),stock,3,0.1332,0.06922,0.5105
+D_pdh,s50_tests60,>= p30 (3),stock,3,0.1267,0.0383,0.7095
+D_pdh,base_len,>= p40 (2),stock,3,0.1211,0.06822,0.6237
+D_lb15ur,m_q_dd252,middle 60%,market,3,0.1205,-0.116,0.5805
+D_pdh,ind_br50,<= p50 (75),stock,3,0.1158,0.08003,0.5984
+D_lb15ur,q_ext200,<= p70 (10.1),market,3,0.0831,-0.07325,0.6265
+D_bo52,pocket_pivot,>= p90 (1),stock,3,0.07283,-0.1505,0.3566
+D_bo52,pocket_pivot,fifth 5,stock,3,0.07283,-0.1505,0.3566
+D_bo52,pocket_pivot,>= p80 (1),stock,3,0.07283,-0.1505,0.3566
+D_bo52,pocket_pivot,>= p70 (1),stock,3,0.07283,-0.1505,0.3566
+D_lb15ur,m_nhnl10,middle 60%,market,3,0.07002,-0.09255,0.6423
+D_lb15pdh,q_ext200,middle 60%,market,3,0.06425,-0.1194,0.5298
+D_lb15ur,m_q_atrp,middle 60%,market,3,0.05617,-0.02383,0.5285
+D_bo52,ind_ret63,<= p50 (10.5),stock,3,0.01802,-0.171,0.5429
+D_bo52,acc25,<= p40 (5),stock,3,0.01432,-0.1491,0.4693
+D_bo52,ind_rs_rank,<= p30 (1),stock,3,0.008412,-0.104,0.3406
+D_bo52,ind_rs_rank,<= p20 (1),stock,3,0.008412,-0.104,0.3406
+D_bo52,ind_rs_rank,<= p10 (1),stock,3,0.008412,-0.104,0.3406
+D_bo52,m_nhnl,middle 60%,market,3,0.00496,-0.2909,0.689
+D_bo52,m_nhnl10,middle 60%,market,3,0.004026,-0.3149,0.7214
+D_bo52,acc25,<= p30 (4),stock,3,0.003235,-0.1126,0.349
+D_bo52,ind_ret63,<= p60 (13),stock,3,0.001628,-0.1859,0.6266
+D_bo52,ind_trend_pct,<= p70 (0.912),stock,3,-9.428e-05,-0.2501,0.7249
+D_bo52,own_trig40,<= p20 (1),stock,3,-0.003055,-0.1087,0.3415
+D_bo52,own_trig40,<= p30 (1),stock,3,-0.003055,-0.1087,0.3415
+D_bo52,ind_ret63,<= p70 (16.1),stock,3,-0.004857,-0.222,0.7099
+D_bo52,m_rec_openR10,middle 60%,market,3,-0.01271,-0.1946,0.6591
+D_bo52,ind_ret63_pct,<= p80 (0.938),stock,3,-0.01564,-0.3011,0.8128
+D_bo52,q_rsi14,middle 60%,market,3,-0.02576,-0.143,0.6107
+D_bo52,m_q_atrp,middle 60%,market,3,-0.034,-0.1148,0.5517
