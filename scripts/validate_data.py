@@ -41,6 +41,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import picks_config as pc  # noqa: E402
 from delta_config import BENCH_CSV_COLUMNS, SNAPSHOT_COLS, delta_columns  # noqa: E402
 
 # Frozen picks header. picks columns are not declared as a constant anywhere (collect_picks
@@ -206,21 +207,21 @@ def check_numeric(label: str, df: pd.DataFrame, cols: list[str]) -> list[str]:
     return errors
 
 
-def check_latest_slice(latest: pd.DataFrame, history: pd.DataFrame) -> list[str]:
-    """picks_latest.csv must be exactly the max-date slice of the history."""
+def check_latest_slice(latest: pd.DataFrame, history: pd.DataFrame, label: str = "picks_latest") -> list[str]:
+    """A latest file must be exactly the max-date slice of its rows in the history."""
     if len(history) == 0:
         return []
     errors = []
     latest_dates = sorted(set(latest["date"])) if len(latest) else []
     hist_max = history["date"].max()
     if latest_dates != [hist_max]:
-        errors.append(f"picks_latest: dates {latest_dates} != newest history date {hist_max}")
+        errors.append(f"{label}: dates {latest_dates} != newest history date {hist_max}")
         return errors
     want = set(map(tuple, history[history["date"] == hist_max][PICKS_KEY].values))
     got = set(map(tuple, latest[PICKS_KEY].values))
     if want != got:
         errors.append(
-            f"picks_latest: {len(got - want)} rows not in history, {len(want - got)} history rows missing"
+            f"{label}: {len(got - want)} rows not in history, {len(want - got)} history rows missing"
         )
     return errors
 
@@ -259,6 +260,9 @@ def check_lab_trades_shape(label, obj):
     return errs
 
 
+LAB_TOPICS = ("entries", "leaders", "market", "book")   # = LAB_TABS in docs/index.html, less Tonight
+
+
 def check_lab_shape(label, obj):
     """LAB-TAB: data/research/lab.json (the Lab tab's file) must have sections[] with a title each,
     and any table must have cols[] and rows[][] no wider than cols. LAB-V2 (schema 2) keys are
@@ -284,6 +288,9 @@ def check_lab_shape(label, obj):
             errs.append(f"{w}.added must be YYYY-MM-DD")
         if "batch" in sec and not isinstance(sec["batch"], str):
             errs.append(f"{w}.batch must be a string")
+        # LAB-TABS: which Lab sub-tab it sits on. Once any section has one, all need it (the app shows a stray one under entries).
+        if any("topic" in s for s in secs if isinstance(s, dict)) and sec.get("topic") not in LAB_TOPICS:
+            errs.append(f"{w}.topic must be one of {', '.join(LAB_TOPICS)}")
         # MODEL-BOOK-LAB: `book: true` = the section lists data/research/model_book.json (needs an id).
         if "book" in sec and (sec["book"] is not True or not sec.get("id")):
             errs.append(f"{w}.book must be true, on a section with an id")
@@ -550,7 +557,15 @@ def run(root: Path = ROOT, base: str | None = None) -> tuple[list[str], list[str
     latest = _read(latest_p)
     errors += check_unique("picks/history", history, PICKS_KEY)
     errors += check_dates("picks/history", history["date"], holidays)
-    errors += check_latest_slice(latest, history)
+    # PICKS-FROM-LISTS: the Picks list and the old industry buckets are written by two runs, each with its own latest file
+    old = history["list_category"].isin(pc.LEGACY_BUCKETS)
+    # (old-bucket rows from before v10 were part of picks_latest, so it stays valid until the first list run replaces it)
+    unhooked = [pc.is_unhooked_row(c, v) for c, v in zip(history["list_category"], history["selector_version"])]
+    errors += check_latest_slice(latest, history[~pd.Series(unhooked, index=history.index, dtype=bool)])
+    legacy_p = d / "picks" / "picks_legacy_latest.csv"
+    if legacy_p.exists():
+        errors += check_header("picks/picks_legacy_latest", _header(legacy_p), picks_header)
+        errors += check_latest_slice(_read(legacy_p), history[old], "picks_legacy_latest")
 
     # --- session stores ---
     for name in ("morning", "pre_close", "morning_latest", "pre_close_latest"):

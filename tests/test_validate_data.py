@@ -196,6 +196,13 @@ def test_check_lab_shape_added_and_batch():
     assert vd.check_lab_shape("lab.json", {"sections": [{"title": "A", "batch": 3}]}) != []
 
 
+def test_check_lab_shape_topic():
+    sec = lambda **k: {"title": "A", "paras": ["x"], **k}  # noqa: E731
+    assert vd.check_lab_shape("lab.json", {"sections": [sec(topic="entries"), sec(topic="book")]}) == []
+    assert vd.check_lab_shape("lab.json", {"sections": [sec(topic="entry")]}) != []
+    assert vd.check_lab_shape("lab.json", {"sections": [sec(topic="entries"), sec()]}) != []   # one tagged = all tagged
+
+
 def test_check_lab_shape_model_book_key():
     assert vd.check_lab_shape("lab.json", {"sections": [{"title": "A", "id": "model-book", "book": True}]}) == []
     assert vd.check_lab_shape("lab.json", {"sections": [{"title": "A", "book": True}]}) != []          # needs an id

@@ -56,10 +56,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import leader_edges  # noqa: E402
 import leader_health  # noqa: E402
 import vars_days  # noqa: E402
+import char_read  # noqa: E402
 import yahoo_splits  # noqa: E402
 from price_history import yahoo_symbol  # noqa: E402
 from theme_breadth import (  # noqa: E402
-    BASKET_TYPE_INDUSTRY, BASKET_TYPE_THEME, MEMBERS_JSON, THEME_MEMBERS_JSON, THEMES_DIR,
+    BASKET_TYPE_INDUSTRY, BASKET_TYPE_THEME, MARKET_CAPS_JSON, MEMBERS_JSON, THEME_MEMBERS_JSON, THEMES_DIR,
     _et_dates, _now_et, drop_unsettled, load_subthemes, theme_baskets,
 )
 
@@ -67,7 +68,7 @@ RADAR_JSON = THEMES_DIR / "radar_recent.json"
 # RADAR_WAVES_JSON — burst counts per basket only (~1/10 the size), so the Today tab's "New burst
 # waves" line doesn't download the full radar file (RADAR-TODAY-SIZE).
 RADAR_WAVES_JSON = THEMES_DIR / "radar_waves.json"
-SCHEMA = 11  # 2: + coverage {symbols, priced}; 3: idx compounds the median daily move (was mean)
+SCHEMA = 13  # 2: + coverage {symbols, priced}; 3: idx compounds the median daily move (was mean)
 #            4: + trend template / RS / 52-week high (LEADERS: name fields rs, tt, h52, nh; counts tt, tt_n, nh)
 #            5: + RS line vs SPY (RS-LINE-RADAR: name field rsl; counts rsl, rslp; waves rsl_names)
 #            6: + close, ATR, ADR% and 9/21 EMA + 50 SMA levels per name (SCREEN-LEVELS: c, atr, adr, e9, e21, s50)
@@ -78,6 +79,8 @@ SCHEMA = 11  # 2: + coverage {symbols, priced}; 3: idx compounds the median dail
 #           10: + three study edges (LEADER-EDGES, scripts/leader_edges.py): `emergence` and `fallen` (both copied to waves),
 #               `group_slope` (radar_recent.json only: Themes → Ranks reads it there)
 #           11: + VARS days of tonight's RS 90+ names (VARS-DAYS: top-level `vars`, copied to waves; scripts/vars_days.py VD_*)
+#           12: + market cap and VARS-day count per name (SCREEN-MCAP / VARS-ALL: name fields mc, vd)
+#           13: + changes of character (CC-SCREEN: top-level `character`, copied to waves; scripts/char_read.py block())
 
 # ── Prices ──────────────────────────────────────────────────────────────────
 # CHART_URL — Yahoo v8 chart, one symbol, daily OHLCV.
@@ -583,6 +586,13 @@ LEVEL_NR_SESSIONS = 7    # NR7 window: today plus the 6 sessions before it
 # m40_ranks {ticker: rank} for ranks 1..MOM_WAVES_MAX_RANK so Picks rows needn't load this file.
 MOM_FIELDS = ["m40", "m40r"]
 NAME_FIELDS = NAME_FIELDS + MOM_FIELDS
+# SCREEN-MCAP / VARS-ALL (2026-12-29, schema 12): facts for the Leaders screen, null when unknown.
+#   mc: market cap in $M at the last close (market_caps_now: Finviz's figure moved with the stock's own closes);
+#   vd: VARS days, sessions of the last vars_days.VD_SESSIONS (126) that beat SPY in ATRs, for every stock with that history
+#       (the ranks and tested results in `vars` stay RS 90+ only).
+EXTRA_FIELDS = ["mc", "vd"]
+NAME_FIELDS = NAME_FIELDS + EXTRA_FIELDS
+CAP_MAX_AGE_DAYS = 120   # a stored cap older than this many days is left out (share counts drift a few % a quarter)
 MOM_SMA_SESSIONS = 40           # the video's 40-day column (its "two-month momentum")
 MOM_RANK_MIN_DOLLAR_VOL_M = 15.0  # = picks_config.TOP_RS_MIN_DOLLAR_VOL_M (same set Top RS ranks)
 MOM_RANK_NEAR_HIGH_PCT = 20.0     # = picks_config.TOP_RS_NEAR_HIGH_PCT
@@ -905,12 +915,11 @@ def rested_legs(names: dict[str, list], fields: list[str], bars: dict[str, pd.Da
 # RECLAIM-CARD (2026-12-23, owner yes; study knowledge/reclaim-study-2026-12.md): stocks that slipped off the Top RS
 # list and close back above a short average. The list ranks the radar's stocks as Picks' Top RS bucket does (same pre-filter
 # as mom_ranks, RS rating, ties by $ volume) but WITHOUT the $2B floor and Finviz filters Picks adds, so 7-11 of 30 names
-# differ a night; main() drops names that are in tonight's Picks Top RS (drop_picks). Definitions are the study's (scripts/analyze_entries_exits.py --app-list), so
+# differ a night. Definitions are the study's (scripts/analyze_entries_exits.py --app-list), so
 # changing one means rerunning it.
 #   RC_LIST_N        = picks_config.TOP_RS_SLOTS: the list a stock must have been on
 #   RC_LIST_SESSIONS   on that list on any of this many evenings before the reclaim, and not on the last one
 #   RC_MAX_UNDER       closes under the average before it: 1 to this (11-20 under the 9EMA did worse than the baseline; under the 21EMA they didn't, on 866 trades)
-PICKS_LATEST_CSV = THEMES_DIR.parent / "picks" / "picks_latest.csv"
 RC_LIST_N = 30
 RC_LIST_SESSIONS = 25
 RC_MAX_UNDER = 10
@@ -1123,14 +1132,6 @@ def stack(C: pd.DataFrame, H: pd.DataFrame, L: pd.DataFrame, flags: dict, indust
                       "share": RC_SIGN_SHARE, "ext_max_atr": RL_EXT_MAX_ATR}}
 
 
-def drop_picks(block: dict | None, picks: pd.DataFrame) -> dict | None:
-    """PURE. `reclaims` without the stocks in the Picks Top RS bucket of the same date: they haven't slipped off the list the owner sees."""
-    if not block or picks.empty:
-        return block
-    on = {yahoo_symbol(t) for t in picks[(picks["date"] == block["date"]) & (picks["list_category"] == "top_rs")]["ticker"]}
-    return {**block, **{k: {t: v for t, v in block[k].items() if t not in on} for k in ("items", "watch")}}
-
-
 def rested_signal_rows(rested: dict | None, existing: set, logged_at: str | None) -> list[list]:
     """PURE. New RL_SIGNALS_CSV rows for the triggered items of `rested` whose (date, ticker) isn't in
     `existing`."""
@@ -1193,16 +1194,43 @@ def mom_ranks(names: dict[str, list], fields: list[str]) -> dict[str, int]:
     return {t: k + 1 for k, (_, _, t) in enumerate(sorted(cands))}
 
 
+def market_caps_now(caps: dict | None, C: pd.DataFrame, d, max_age_days: int = CAP_MAX_AGE_DAYS) -> dict[str, int]:
+    """PURE. Yahoo symbol → market cap in $M on session d: the stored Finviz cap ([cap, date]) × close on d ÷ the last close on or
+    before that date. Both closes come from tonight's split-adjusted series, so a split since doesn't move it. Left out: no
+    price at either end, or a cap older than max_age_days."""
+    out = {}
+    for t, v in (caps or {}).items():
+        if t not in C.columns or not isinstance(v, (list, tuple)) or len(v) != 2 or not v[0]:
+            continue
+        day = pd.Timestamp(v[1])
+        c = C[t].loc[:d].dropna()
+        then = c.loc[:day]
+        if not len(then) or c.index[-1] != d or (d - day).days > max_age_days:
+            continue
+        out[t] = max(1, round(float(v[0]) * float(c.iloc[-1]) / float(then.iloc[-1])))
+    return out
+
+
+def load_caps(path: Path = MARKET_CAPS_JSON) -> dict | None:
+    try:
+        return json.loads(path.read_text()).get("caps")
+    except (OSError, ValueError, AttributeError) as e:
+        print(f"::warning::theme_radar: market caps not read, left out this run: {e!r}")
+        return None
+
+
 def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.DataFrame],
                   sessions=RADAR_SESSIONS, generated_at: str | None = None,
                   symbols_total: int | None = None, bench: pd.DataFrame | None = None,
-                  prev_rested: dict | None = None, lh_logged: list[dict] | None = None, lh_first_run: bool = False) -> dict:
+                  prev_rested: dict | None = None, lh_logged: list[dict] | None = None, lh_first_run: bool = False,
+                  caps: dict | None = None) -> dict:
     """PURE. Members per basket type + bars per Yahoo symbol → the radar_recent.json dict.
     bench: RS_BENCH_SYMBOL's bars (close column) for the RS line; None leaves it out.
     prev_rested: the stored file's `rested` block (rested_legs carries its forming names one session).
     lh_logged: the rows already in leader_health.LH_SIGNALS_CSV; when given, tonight's new rows go in
     payload["_lh_new"] (main() appends them and drops the key) and the live tally in leader_health.live.
     lh_first_run: no signal log yet, so tonight's rows catch up every break since leader_health.LH_LIVE_FROM once."""
+    # caps: MARKET_CAPS_JSON's {symbol: [$M, date]} for the mc field; None leaves it null.
     C = trim_thin_sessions(pd.DataFrame({s: b["close"] for s, b in bars.items()}).sort_index())
     V = pd.DataFrame({s: b["volume"] for s, b in bars.items()}).reindex(index=C.index, columns=C.columns)
     bclose = bench["close"].reindex(C.index) if bench is not None and len(bench) else None
@@ -1250,12 +1278,23 @@ def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.D
         i_r = NAME_FIELDS.index("m40r")
         for t, r in ranks.items():
             names[t][i_r] = r
+        H, L = (pd.DataFrame({s: b[f] for s, b in bars.items() if f in b}).reindex(index=C.index, columns=C.columns)
+                for f in ("high", "low"))
+        mc, vd_all = {}, None
+        try:
+            mc = market_caps_now(caps, C, d)
+        except Exception as e:  # noqa: BLE001  (one column must never cost the night's radar)
+            print(f"::warning::theme_radar: market caps failed, left out this run: {e!r}")
+        try:
+            vd_all = vars_days.day_counts(C, H, L, bench, d)
+        except Exception as e:  # noqa: BLE001
+            print(f"::warning::theme_radar: VARS day counts failed, left out this run: {e!r}")
+        for t, row in names.items():   # EXTRA_FIELDS, last in NAME_FIELDS
+            row.extend([mc.get(t), None if vd_all is None or t not in vd_all.index else int(vd_all[t])])
         payload["names"] = names
         prev_s = dates[-2].strftime("%Y-%m-%d") if len(dates) > 1 else None
         payload["rested"] = rested_legs(names, NAME_FIELDS, bars, d, prev=prev_rested, prev_session=prev_s,
                                         sessions=[x.strftime("%Y-%m-%d") for x in dates])
-        H, L = (pd.DataFrame({s: b[f] for s, b in bars.items() if f in b}).reindex(index=C.index, columns=C.columns)
-                for f in ("high", "low"))
         try:
             payload["reclaims"] = reclaims(C, H, L, flags, baskets.get(BASKET_TYPE_INDUSTRY, {}), d, bclose)
         except Exception as e:  # noqa: BLE001  (one card must never cost the night's radar)
@@ -1272,6 +1311,10 @@ def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.D
                 print(f"::warning::theme_radar: no VARS days for {d.date()} (SPY has no bar that day, or too few RS 90+ names)")
         except Exception as e:  # noqa: BLE001
             print(f"::warning::theme_radar: VARS days failed, left out this run: {e!r}")
+        try:
+            payload["character"] = char_read.block(C, H, L, V, flags["_rs"], d)
+        except Exception as e:  # noqa: BLE001
+            print(f"::warning::theme_radar: changes of character failed, left out this run: {e!r}")
         try:
             payload.update(leader_health_block(C, V, bars, flags["_rs"], baskets.get(BASKET_TYPE_INDUSTRY, {}), lh_logged,
                                                generated_at, first_run=lh_first_run))
@@ -1386,7 +1429,7 @@ def waves_payload(payload: dict) -> dict:
     for k in ("emergence", "fallen"):   # LEADER-EDGES (schema 10); group_slope stays in radar_recent.json
         if payload.get(k) is not None:
             out[k] = payload[k]
-    for k in ("stack", "vars"):
+    for k in ("stack", "vars", "character"):
         if payload.get(k) is not None:
             out[k] = payload[k]
     return out
@@ -1499,16 +1542,11 @@ def main(argv=None) -> int:
         print(f"::warning::theme_radar: leader-health signal log not read, no live tally this run: {e!r}")
         lh_logged = None
     payload = build_payload(baskets, bars, generated_at=stamp, symbols_total=len(symbols), bench=bench,
-                            prev_rested=prev_rested, lh_logged=lh_logged, lh_first_run=lh_first)
+                            prev_rested=prev_rested, lh_logged=lh_logged, lh_first_run=lh_first, caps=load_caps())
     lh_new = payload.pop("_lh_new", None)   # None: the block failed or the log wasn't read; write nothing (keeps the catch-up)
     if not payload["dates"]:
         print("::error::theme_radar: no session left after dropping thin ones; keeping the old radar files")
         return 1
-    try:
-        if payload.get("reclaims"):
-            payload["reclaims"] = drop_picks(payload["reclaims"], pd.read_csv(PICKS_LATEST_CSV, usecols=["date", "list_category", "ticker"], dtype=str))
-    except (OSError, ValueError) as e:
-        print(f"::warning::theme_radar: Picks list not read, reclaim list kept whole: {e!r}")
     latest = payload["dates"][-1] if payload["dates"] else "-"
     for btype, bs in payload["baskets"].items():
         hot = sorted(((v["burst"][-1], k) for k, v in bs.items()), reverse=True)[:5]

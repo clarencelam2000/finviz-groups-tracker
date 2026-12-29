@@ -23,7 +23,8 @@ const grabFn = f => { const i = s.indexOf('\n    function ' + f + '('); if (i < 
 const window = {}, state = { edgeBoard: null };
 function guideInfoBtn(id) { return '<i data-guide="' + id + '"></i>'; }
 const [fn, args] = JSON.parse(process.argv[2]);
-const api = eval(grabFn('escapeHtml') + s.slice(a, b) + ';({edgeBoardHtml, edgeScoreHtml, edgeDeck, ebScoreText, ebRows, ebAlso, ebData, ebEdges: () => { const G = ebEdges(); return Object.fromEntries(Object.keys(G).map(k => [k, { ...G[k], six: G[k].mark("6"), box: G[k].mark("lead10|with") }])); }, LEADER_EDGES, LEADER_HEALTH_SCORE, STACK_GRID, RECLAIM_HISTORY, RESTED_HISTORY})');
+const api = eval(grabFn('escapeHtml') + s.slice(a, b) + ';({WEEK_HISTORY, ebEdgesRaw: ebEdges, edgeBoardHtml, edgeScoreHtml, edgeDeck, ebScoreText, ebRows, ebAlso, ebData, ebEdges: () => { const G = ebEdges(); return Object.fromEntries(Object.keys(G).map(k => [k, { ...G[k], six: G[k].mark("6"), box: G[k].mark("lead10|with") }])); }, LEADER_EDGES, LEADER_HEALTH_SCORE, STACK_GRID, RECLAIM_HISTORY, RESTED_HISTORY})');
+api.week30 = () => { const g = api.ebEdgesRaw().w30; return [g.res, g.mark('90'), g.mark('75|50'), g.vs('90|50'), g.vs('75'), g.won('75')]; };
 const v = api[fn];
 console.log(JSON.stringify(typeof v === 'function' ? v(...args) : v));
 """
@@ -102,6 +103,16 @@ def test_numbers_are_the_ones_on_each_edges_card():
     assert "+0.80R a trade (2,521), 0–2 flags +0.31R" in G["lhg"]["res"]
     boxes = [K["breaks"][p][m][0] for p, m in eb.MAP_BOXES]
     assert f"+{min(boxes):.2f}R to +{max(boxes):.2f}R" in G["st_b"]["res"]
+
+
+def test_the_30_week_edge_states_its_own_rs_group():
+    H = _js("WEEK_HISTORY")
+    out = _js("week30")
+    s75 = H["steps"][2]
+    assert f"RS 90+ +{H['top']['r']:.2f}R a trade ({H['top']['n']:,})" in out[0] and out[1] == "RS 90+"
+    assert out[2] == f"RS 75–89, and broke a resisting 50-day: +{H['midBoth']['r']:.2f}R ({H['midBoth']['n']:,})"
+    assert out[3][:2] == [H["top"]["r"], H["topRest"]["r"]] and out[4][:2] == [s75[1]["r"], s75[2]["r"]] and out[5] == ["21%", s75[1]["aw"]]
+    assert s75[0] == eb.char_read.WEEK_RS and H["steps"][3][0] == eb.char_read.WEEK_RS_TOP
 
 
 def test_cards_named_for_a_tap_exist():

@@ -1,6 +1,136 @@
 {
-  "current": "2026.12.28.4",
+  "current": "2026.12.29.7",
   "releases": [
+    {
+      "version": "2026.12.29.7",
+      "date": "2026-12-29",
+      "title": "Picks is now the Top 30 and tonight's tested lists",
+      "tag": "feature",
+      "tab": "picks",
+      "go": "#picks/all",
+      "why": "The old industry picks did no better than any stock the same night. The Top 30 by RS did 0.17R a trade better, the 30-week list 0.42R.",
+      "notes": [
+        "Picks: one section per list, Top 30 by RS first, each with its rule and tested result. Starts with tonight's update",
+        "Picks: small names on a list now show; Focus ★ keeps its own rules, $5B+ included",
+        "Watchlist: the 10:05 and 3:30 reads cover the whole new list, Focus names first",
+        "App: Legacy has a new Old picks view with Rotation, Leaders and the rest. No other screen reads them now",
+        "Picks, Morning: filter by tonight's tested lists, market cap and VARS days (Filters → 21EMA distance, ranges, lists)",
+        "Today: ex-leader comebacks now read +0.25R a trade, was +0.32R; a day that hits both entry and stop now counts as stopped"
+      ]
+    },
+    {
+      "version": "2026.12.29.5",
+      "date": "2026-12-29",
+      "title": "Broke a 50-day, or back over the 30-week",
+      "tag": "feature",
+      "tab": "themes",
+      "go": "#themes/leaders",
+      "why": "New list: leaders back over their 30-week. At RS 90+ that made +1.06R a trade; the same trade in any other week above it, +0.01R.",
+      "notes": [
+        "Today: Live edges adds Back over the 30-week, RS 75+ with two weekly closes above it. Each stock shows its entry price and stop",
+        "Lookup: that list's results by RS, and the 50-day break's by how many stocks are above their 200-day, with tonight's marked",
+        "Themes, Picks: a 50-day row in two steps, 1 Broke above and 2 Now support. Pick one, or both for either; it adds to every other filter",
+        "Themes, Picks: also filter by the 30-week, 50-day now resistance, or 21EMA changes; Leaders counts what Trend template 8/8 hides",
+        "Charts: on W, the 10, 30 and 40-week MAs and 21-week EMA now say broke above or now support, in weeks; the 30-week line is new",
+        "Watchlist: Tested entries says when a price is hit. Lab: both studies; support turned resistance did not predict weakness"
+      ],
+      "shots": [
+        {
+          "src": "whatsnew/2026-12-29-broke-50-day.webp",
+          "w": 680,
+          "h": 520,
+          "cap": "Today: entry prices from the Dec 28 close"
+        }
+      ]
+    },
+    {
+      "version": "2026.12.29.3",
+      "date": "2026-12-29",
+      "title": "Watchlist gets the tab, and names stay twice as long",
+      "tag": "improvement",
+      "tab": "morning",
+      "go": "#morning/watchlist",
+      "why": "Your own list opens first; the 10:05 and 3:30 reads still land on it.",
+      "notes": [
+        "Morning: Tested entries lists every Live edges stock, its entry price, and whether it's been hit, at about 10:05 am and 3:30 pm ET",
+        "Morning: Watchlist comes first, and the tab opens on the view you used last",
+        "Watchlist: the Morning tab is now called Watchlist and opens on your list; Tested entries and the Picks read sit beside it",
+        "Watchlist: Focus, Ready and unsorted names stay 20 mornings, Later 42. Names already there keep their count until renewed",
+        "Watchlist: ↻ Renew is on each row, and Renew all does the whole list. It used to hide under Details, then ⋯",
+        "Lab: findings now sit on sub-tabs, newest first: Tonight, Entries & exits, Leaders, Market & groups and Model book"
+      ]
+    },
+    {
+      "version": "2026.12.29",
+      "date": "2026-12-29",
+      "title": "Leaders: market cap, tested lists, and marks on your stocks",
+      "tag": "feature",
+      "tab": "themes",
+      "go": "#themes/leaders",
+      "why": "Compare RS 90+ stocks by how steadily they beat SPY: over 23 years the steadiest fifth beat the least steady by 5.6 points in 6 months.",
+      "notes": [
+        "Themes: Leaders filters by market cap ($B, min and max) and sorts by it, largest or smallest first",
+        "Themes: Leaders filters by tonight's tested lists, such as Early leader or Moves with SPY; save a mix and its 🔔 works in the evening",
+        "Morning, Positions: a line on each stock (Watchlist too) names the tested lists it is on; tap it for its Lookup cards",
+        "Lookup: how many of 126 sessions a stock beat SPY in ATRs, its RS 90+ rank, and its fifth's result: +1.7% vs QQQ (most), −3.9% (fewest)",
+        "Lookup, Themes: every stock now has a VARS count, and Leaders sorts by it. RS 90+ only: amber = 59 or fewer; 34% of them fell 30%+ vs 23%",
+        "Lab: the VARS study, 2003–26, and where it didn't help. Every night is logged from now on"
+      ],
+      "shots": [
+        {
+          "src": "whatsnew/2026-12-28-tested-lists.webp",
+          "w": 780,
+          "h": 1688,
+          "cap": "Leaders: tonight’s early leaders, filtered"
+        },
+        {
+          "src": "whatsnew/2026-12-28-vars-days.webp",
+          "w": 680,
+          "h": 530,
+          "cap": "A leader that beat SPY on 77 of 126 sessions, #2 of 170"
+        }
+      ]
+    },
+    {
+      "version": "2026.12.28.7",
+      "date": "2026-12-28",
+      "title": "Charts: when an average changes character",
+      "tag": "feature",
+      "tab": "lookup",
+      "why": "See when resistance turns into support, or support into resistance, without counting days by hand.",
+      "notes": [
+        "Charts: on daily candles the 9EMA, 21EMA and 50MA each say days above or below, and whether price has respected them",
+        "Charts: the stages are resistance, broke above, now support (▲), and the same downward (▼); a cross straight back is a failed break",
+        "Tap an average to see the visits it held on the chart; ◆ marks the latest break and the change",
+        "Slide to a past day to read a break or change that happened then"
+      ],
+      "go": "#lookup/IONQ"
+    },
+    {
+      "version": "2026.12.28.6",
+      "date": "2026-12-28",
+      "title": "Charts: VWAP finder, and ranges in ATRs",
+      "tag": "feature",
+      "tab": "lookup",
+      "why": "See which average prices the stock keeps turning at, and how big a move is for it.",
+      "go": "#lookup/IONQ",
+      "notes": [
+        "Charts: ⚓ Find VWAPs offers lines from the main base high, its low, and the days price turned at most; + keeps one",
+        "Charts: tap a found VWAP to see each visit on the chart: a dot held, a ring broke",
+        "Charts: a VWAP kept from more than a year ago is now drawn, from up to 5 years of prices",
+        "Charts: slide to any candle to read its high to low in ATRs, beside H and L (weekly ATRs on W)",
+        "Charts: on 1D the opening range box shows its width in ATRs, and how far price is above it, below it or from each edge",
+        "Charts: Measure draws the average price paid since the stretch's high day and low day; + keeps one, ⚓ hides both"
+      ],
+      "shots": [
+        {
+          "src": "whatsnew/2026-12-28-vwap-finder.webp",
+          "w": 680,
+          "h": 1280,
+          "cap": "IONQ: the VWAP from its base high, each visit marked"
+        }
+      ]
+    },
     {
       "version": "2026.12.28.4",
       "date": "2026-12-28",
@@ -30,30 +160,6 @@
         "Charts: Entry & stop shows how many of the last year's overnight moves would open under your stop, and the worst one in R",
         "Charts: ⛶ in ▶ Flip charts now has Prev, Mark and Next; + Weekly, range and view stay as set from name to name",
         "Charts: ⛶ has + Weekly (+ Daily on 1D, 5D, 1H): slide on either to mark the other; lift on a past week to go there, Zoom out returns"
-      ]
-    },
-    {
-      "version": "2026.12.28",
-      "date": "2026-12-28",
-      "title": "VARS days: steady leaders vs a few big days",
-      "tag": "feature",
-      "tab": "themes",
-      "go": "#themes/leaders",
-      "why": "Compare RS 90+ stocks by how steadily they beat SPY: over 23 years the steadiest fifth beat the least steady by 5.6 points in 6 months.",
-      "notes": [
-        "Lookup: how many of the last 126 sessions a stock beat SPY in its own ATRs, and its rank among RS 90+ names",
-        "Lookup: its fifth next to what each made: +1.7% vs QQQ over the next 126 sessions with the most days, −3.9% with the fewest",
-        "Themes: Leaders → Stocks sorts by VARS days, and the chart flip follows that order",
-        "Lookup, Themes: amber when RS came from a few big days (59 or fewer); 34% of those fell 30%+ vs 23% of the rest",
-        "Lab: the study, 2003–26, and where it didn't help. Every night is logged from now on"
-      ],
-      "shots": [
-        {
-          "src": "whatsnew/2026-12-28-vars-days.webp",
-          "w": 680,
-          "h": 530,
-          "cap": "A leader that beat SPY on 77 of 126 sessions, #2 of 170"
-        }
       ]
     },
     {

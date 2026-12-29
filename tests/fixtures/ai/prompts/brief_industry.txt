@@ -19,7 +19,7 @@ PARTICIPATION (largest stocks in every industry, member-weighted):
   2026-06-22: 63% above their 21EMA, 51% above their 10SMA (5 sessions earlier: 74% above the 21EMA).
 
 GROUP LEADERSHIP (8 industries):
-  Rotation (top 14 by recent strength vs their own longer record; the Rotation picks bucket):
+  Rotation (top 14 by recent strength vs their own longer record):
     1. Semiconductors (Technology): 1wk +2.1%, 1mo +5.3%, 1mo rank 1 of 8, 6 picks
     2. Software: 1wk +1.3%, 1mo +3.1%, 1mo rank 2 of 8
     3. Airlines (Industrials): 1wk +1.5%, 1mo -0.9%, 1mo rank 6 of 8

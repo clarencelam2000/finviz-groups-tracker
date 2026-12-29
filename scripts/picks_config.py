@@ -25,7 +25,8 @@ CONFIG_PATH = PICKS_DIR / "screener_config.json"
 # collect_picks.main() can auto-migrate a stray copy via picks_store.migrate_legacy().
 PICKS_HISTORY_DIR = PICKS_DIR / "history"
 PICKS_CSV = PICKS_DIR / "picks.csv"
-PICKS_LATEST_CSV = PICKS_DIR / "picks_latest.csv"
+PICKS_LATEST_CSV = PICKS_DIR / "picks_latest.csv"          # the Picks list (PICK_LISTS rows), read by everything downstream
+PICKS_LEGACY_CSV = PICKS_DIR / "picks_legacy_latest.csv"   # the old industry buckets (LEGACY_BUCKETS rows), read by the Legacy tab only
 SLUGS_PATH = PICKS_DIR / "finviz_industry_slugs.csv"
 SELECTOR_VERSIONS_PATH = PICKS_DIR / "selector_versions.json"
 GOLDEN_HEADER_PATH = BASE_DIR / "tests" / "fixtures" / "probe_header_84col.txt"
@@ -100,7 +101,7 @@ GOLDEN_HEADER_PATH = BASE_DIR / "tests" / "fixtures" / "probe_header_84col.txt"
 # v8 (2026-12-17, TOP-RS-FILL): top_rs asks for TOP_RS_REQUEST candidates and keeps the
 # TOP_RS_SLOTS best-ranked that pass the screener's $2B floor (v7 filled 17 of 20).
 # v9 (2026-12-17, TOP-RS-30): TOP_RS_SLOTS 30 (was 20), TOP_RS_REQUEST 45, TOP_RS_PAGE_CAP 3.
-SELECTOR_VERSION = "v9"
+SELECTOR_VERSION = "v10"
 
 # ---------------------------------------------------------------------------
 # Daily cap + per-bucket slot split (ADR-007, VP-locked 2026-06-24/25)
@@ -213,9 +214,8 @@ RS_NH_RS_FLOOR = 0.6      # rs_new_high: IBD "true leadership", not a low-base p
 # The row's `group` is the stock's own Finviz industry and its grp_* fields are
 # that industry's deltas row, so Focus still weighs group strength (demote, not veto).
 #
-# Timing: the radar runs AFTER the picks job (theme_breadth.yml follows Daily
-# Picks), so the picks run reads the radar from the session before. The study
-# scored exactly that lag (rank on yesterday's RS, gate on today's close).
+# Since v10 the names come straight from the radar's own Top 30 (theme_radar.stack, same cuts as below) the same evening;
+# these constants are the shared definition theme_radar's tests hold it to.
 #
 # TOP_RS_SLOTS — tickers requested per day. In the 10-year study's lagged replica
 #   (50SMA exit, R per trade) top 20 scored +0.25R and top 30 +0.18R, vs -0.04R for
@@ -226,13 +226,6 @@ RS_NH_RS_FLOOR = 0.6      # rs_new_high: IBD "true leadership", not a low-base p
 #   per stock, "both" market: top 20 +0.48R, top 30 +0.46R, top 50 +0.38R; the checklist's 6/6 set
 #   grows 240 -> 273 positions at the same R. Ranks past ~30 add almost no RS >= 98 names.
 TOP_RS_SLOTS = 30
-# TOP_RS_REQUEST — candidates asked of the screener (v8, 2026-12-17). The radar ranks every
-# $1B+ stock, but the screener's cap_midover filter keeps only $2B+: on 2026-12-16 three of the
-# 20 (ETON $1.9B, ATEX $1.95B, SG $1.5B) came back missing. Asking for the top 30 and keeping
-# the TOP_RS_SLOTS best-ranked that come back fills the bucket under the same $2B floor as every
-# other pick. Must stay <= TOP_RS_PAGE_CAP * 20 (rows per page) so it fits the page budget.
-# v9 (TOP-RS-30): 45 = TOP_RS_SLOTS 30 plus the same 50% headroom v8 had.
-TOP_RS_REQUEST = 45
 # TOP_RS_MIN_DOLLAR_VOL_M — pre-filter: radar `dv` (20-day average $ volume, $M/day)
 #   at least this. Same floor as the study's trade universe.
 TOP_RS_MIN_DOLLAR_VOL_M = 15.0
@@ -245,18 +238,44 @@ TOP_RS_NEAR_HIGH_PCT = 20.0
 #   criterion 5 = close > SMA50 -> bit 4 -> 16). Focus excludes names under the 50MA
 #   anyway, so this keeps slots for names Focus can show.
 TOP_RS_SMA50_BIT = 1 << 4
-# TOP_RS_MAX_LAG_SESSIONS — the radar's last session may be at most this many
-#   trading sessions before the picks date (1 = the normal evening order; 2 allows
-#   one missed radar run). Older → the bucket is skipped with a warning (never fatal).
-TOP_RS_MAX_LAG_SESSIONS = 2
-# TOP_RS_PAGE_CAP — screener pages the top_rs scrape may use (20 rows/page).
-#   Scraped FIRST, before the groups, and counted against GLOBAL_FETCH_CAP.
-#   v9 (TOP-RS-30): 3 pages fit TOP_RS_REQUEST 45. The 2026-12-16 run used 29 of 50 pages.
-TOP_RS_PAGE_CAP = 3
-# STOCK_LEVEL_BUCKETS — list_category values chosen per stock, not per group.
-#   evaluate_picks.py (the GROUP alpha scoreboard) leaves them out.
-STOCK_LEVEL_BUCKETS = ("top_rs",)
+# PICK_LISTS — the nightly Picks list since selector v10 (PICKS-FROM-LISTS, owner yes 2026-12-29): the Top 30 by RS plus that
+#   night's tested lists, all read from the same evening's radar file by collect_picks.select_lists. Key = list_category, value =
+#   its label. Mirrored by the PWA's PICK_LISTS (test-enforced); each list's rule = the PWA's SCREEN_TESTED switch of that name.
+PICK_LISTS = {
+    "top_rs": "Top 30 by RS",
+    "w30": "Back over the 30-week",
+    "back200": "Crossed 200-day",
+    "broke50": "Broke a resisting 50-day",
+    "early": "Early leader",
+    "won": "Won back half",
+    "health3": "Leader health +3",
+    "rested": "Rested leg",
+    "reclaim": "Off-list reclaim",
+}
+# LEGACY_BUCKETS — the industry-group buckets. Still collected each night (a missed night can't be refetched) into the history
+#   and PICKS_LEGACY_CSV, and shown in Legacy > Old picks; nothing downstream reads them.
+LEGACY_BUCKETS = ("rotation", "leaders", "emerging", "accel", "rs_new_high", "all_green")
+STOCK_LEVEL_BUCKETS = tuple(PICK_LISTS)
+
+
+def is_unhooked_row(list_category, selector_version) -> bool:
+    """An old-bucket row collected since v10: kept in the history, not part of that day's Picks list."""
+    try:
+        return list_category in LEGACY_BUCKETS and int(str(selector_version).lstrip("v")) >= 10
+    except ValueError:
+        return False
+
+
 TOP_RS_CATEGORY = "top_rs"
+# Cuts of the lists whose radar block holds more than the list (= the PWA's: early leader points, LH_WON_*, health score).
+LIST_EARLY_POINTS = 5
+LIST_WON_HALF, LIST_WON_RS, LIST_WON_SESSIONS = 0.5, 70, (20, 119)
+LIST_HEALTH = 3
+# LIST_PAGE_CAP — screener pages the list scrape may use (20 rows a page; ~100 names on 2026-12-28 = 5-6 pages). Names past
+#   the budget are dropped from the end of PICK_LISTS order, with a warning.
+LIST_PAGE_CAP = 15
+# LIST_MIN_SHARE — under this share of the names coming back, the run keeps the last list (a blocked scrape).
+LIST_MIN_SHARE = 0.8
 
 # ---------------------------------------------------------------------------
 # Scrape guardrails (ADR-008 / D11)

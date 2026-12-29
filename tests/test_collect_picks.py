@@ -777,6 +777,8 @@ class TestSelectorRegistry:
             "v7": "cacc601f21f77699ec54573a54af8c984b4ee3703ed04e929765267146e28c16",
             # v8 frozen when v9 (top_rs keeps 30, asks for 45) became active 2026-12-17.
             "v8": "5ea6f553f17dd943e388573030fe0d4aabe97c961b4a5d0dfc2776c34fb7b531",
+            # v9 frozen when v10 (Picks list = Top 30 by RS + tested lists) became active 2026-12-29.
+            "v9": "7316058d79e4f2a2133686e1d96c1fef86a0437f61ce10d651326966d7a7e8a0",
         }
         for v in self._load()["versions"]:
             if v["version"] == SELECTOR_VERSION:

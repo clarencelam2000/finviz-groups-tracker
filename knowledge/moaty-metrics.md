@@ -318,6 +318,11 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   or radar-range filter (the Picks count line says how many).
 - **User one-liner:** "Your own limits: distance from the 9 or 21 EMA or the 10, 20, 50 or 200 SMA in ATRs or %, plus radar ranges, lists and last-bar facts. Save a Leaders screen as a scan."
 
+## Tested lists as Leaders filters (SCREEN-TESTED-LISTS, 2026-12-28)
+- **Definition:** switches in Themes → Leaders for the radar's nightly lists (`SCREEN_TESTED`), by the same rule as each list's own card.
+- **Counts:** "5 of 14" = 5 of the 14 on the list also pass the rest of the screen. "no list tonight" = that block didn't build; a saved scan using it waits.
+- **User one-liner:** "Tonight's tested lists as filters in Themes → Leaders. A stock must be on every list you turn on (the two 50-day steps count as one), and pass the rest."
+
 ## Rank Floor (new — Phase 1, client-side)
 - **Definition:** worst (numerically highest) rank across `rank_month`,
   `rank_quarter`, `rank_half`. "This group is never worse than #N over 1/3/6
@@ -923,8 +928,30 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 - **Formula:** from the anchor day on, Σ((high + low + close) ÷ 3 × volume) ÷ Σ volume, on daily bars
   (`avwapSeries` in `docs/index.html`). A week shows its last day's value; 1D / 5D / 1H each day's.
 - **Limits:** daily bars, so the anchor day counts whole; a minute-bar VWAP differs a little. Kept on the device, up to 3 per stock.
-  An anchor older than the chart's year of daily bars can't be drawn and says so.
+  An anchor older than the chart's year of daily bars loads the older prices once (up to 5 years).
 - **User one-liner:** "The average price paid for the stock since a day you pick, such as earnings, a gap or a low. Close above it = the average buyer since then is up; below it = down."
+
+## Character change on the price chart (CHARACTER-CHANGE, 2026-12-28)
+- **Formula:** daily bars against the 9EMA, 21EMA and 50SMA (`charRead` in `docs/index.html`). A visit = the low (from above) or high
+  (from below) within 0.25 ATR of the average, after a close 0.5 ATR away; held = a later close (or that one) 0.5 ATR away on the same side.
+  Respected = 3+ visits held in a row of days on one side. Broke = 2 closes in a row past it. Changed = the first visit held from the new
+  side. Failed = back across within 20 sessions of the break (also after a first retest held); the old respect then goes on, and ends at the second failed break in a row.
+- **How often (156 stocks, 5 years):** a full change 1.2 times a year per stock in each direction on the 21EMA, 0.7 on the 50SMA.
+- **First look (`knowledge/character_change/after_a_change.js`; next 20 sessions in ATR, any day +0.29):** 21EMA bullish +0.48, bearish +0.25;
+  9EMA +0.39 and +0.11; 50SMA +0.50 and +0.56. Tested as trades in `knowledge/character-change-study-2026-12.md`: a 50-day that had held a stock
+  down 3+ times and is broken made +0.34R against +0.07R for other 50-day breaks; the bearish change didn't predict weakness.
+- **On lists (CC-SCREEN, 2026-12-29):** the same read for every radar stock each night (`scripts/char_read.py` `block()`, radar `character`).
+- **Weekly (CC-WEEK, 2026-12-29):** on W the same rules on weekly closes and weekly ATRs, for the 10, 30 and 40-week MA and 21-week EMA; failed = back across within 8 weeks.
+- **Limits:** reads the chart's own bars, so a stretch older than that shows a "+". 
+- **User one-liner:** "An average that price respected from one side breaks, then holds from the other: resistance becomes support (▲) or support becomes resistance (▼)."
+
+## Find VWAPs on the price chart (AVWAP-FINDER, 2026-12-28)
+- **Formula:** every swing high and low (5 bars each side) of the last 504 sessions is tried as an anchor (`avwapFind` in
+  `docs/index.html`). Offered: the base high (highest high with no close over it for 40+ sessions, else the last one closed over), the
+  lowest day after it, then up to 2 lines by held − broke (+1 if both support and resistance) that held 3+ times, more than they broke,
+  within 6 ATR of price and 0.5 ATR apart. A visit = within 0.25 ATR; held = a close 1 ATR back; broke = 3 closes in a row past, or one 1 ATR past.
+- **Limits:** picked from about 60 lines a stock, so some look good by luck. Not tested as a prediction.
+- **User one-liner:** "Anchored VWAPs from the stock's main base high, that base's low, and the swing days whose line price turned at most often. Tap one to see each visit; + keeps it."
 
 ## Gap zones on the price chart + Picks gap chip (DRENDEL-GAPS, 2026-12-18; DRENDEL-SPEC rewrite)
 - **Source:** the owner's spec distilled from Nick Drendel's own teaching ("Mastering Unfilled Gaps")
@@ -956,11 +983,11 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   `wide` screener block (`build_ticker_list_url`), so the rows have the same 84 columns and base
   filters as every other pick. `list_category` = `top_rs`; `group` = the stock's Finviz industry;
   `grp_*` = that industry's deltas row (`grp_rank_basis` = `rs_rating`).
-- **Display:** a Picks bucket like the others (All view section, row chip, bucket filter). Focus scores
+- **Display:** the first section of Picks → All, then one section per tested list (PICKS-FROM-LISTS, 2026-12-29). Focus scores
   it with the same formula, group strength included.
-- **Limits:** RS is as of the radar's close, a session old on a normal evening. Left out of the group
+- **Limits:** RS and prices are from the same evening's close. Left out of the group
   scoreboard (`evaluate_picks.py`, `STOCK_LEVEL_BUCKETS`).
-- **User one-liner:** "The Picks bucket chosen per stock, not per group: the 30 highest RS ratings among the stocks the radar tracks, whatever industry they sit in."
+- **User one-liner:** "The nightly Picks list: the 30 highest RS ratings among the stocks the radar tracks, plus every stock on one of that night's tested lists."
 
 ## Market state — SPY/QQQ uptrend + follow-through day (MARKET-STATE, 2026-12-17)
 - **Source:** `scripts/market_state.py` (Yahoo 2y daily bars, SPY and QQQ) → DERIVED `data/picks/market_state.json`, written by a `continue-on-error` step in `collect_picks.yml`. Constants `MS_*`, `FTD_*` (README § Configurable parameters).
@@ -1058,7 +1085,7 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 - **User one-liner:** "Stocks that were in the radar's RS Top 30 in the last 25 sessions, dropped off, and closed back above the 21 or 9EMA after 1–10 closes under it."
 
 ## VARS days (VARS-DAYS, 2026-12-28)
-- **Source:** `scripts/vars_days.py` (constants `VD_*`), radar schema 11: top-level `vars` {date, n, sessions, min_rs, few, items: {ticker: [days, rank, fifth]}}, copied to `radar_waves.json`; every night's names appended to `data/themes/vars_days.csv`. RS 90+, $20M+ a day over 50 sessions, $5+.
+- **Source:** `scripts/vars_days.py` (constants `VD_*`), radar schema 11: top-level `vars` {date, n, sessions, min_rs, few, items: {ticker: [days, rank, fifth]}}, copied to `radar_waves.json`; every night's names appended to `data/themes/vars_days.csv`. RS 90+, $20M+ a day over 50 sessions, $5+. Schema 12 adds the plain count for every stock (name field `vd`, no rank).
 - **Display:** Lookup card with the five tested fifths, Themes → Leaders → Stocks sort and column, and the amber "RS from a few big days" mark. Numbers: `VARS_DAYS_HISTORY`. Research: `knowledge/vars-rs-2026-12.md` (Lab section `vars-days`).
 - **User one-liner:** "Of the last 126 sessions, on how many the stock's move in its own ATRs beat SPY's move in SPY's ATRs. Ranked among tonight's RS 90+ stocks."
 

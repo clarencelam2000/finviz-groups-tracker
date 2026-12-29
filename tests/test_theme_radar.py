@@ -645,8 +645,7 @@ def test_payload_names_carry_level_fields_in_order():
     p = tr.build_payload({"industry": {"G": list("ABCDEF")}}, bars, sessions=20, generated_at="x")
     assert p["schema"] == tr.SCHEMA
     F = p["name_fields"]
-    n_mom = len(tr.MOM_FIELDS)
-    assert F[-len(tr.LEVEL_FIELDS) - n_mom:-n_mom] == tr.LEVEL_FIELDS and F[-n_mom:] == tr.MOM_FIELDS
+    assert F[F.index("c"):] == tr.LEVEL_FIELDS + tr.MOM_FIELDS + tr.EXTRA_FIELDS
     for t, row in p["names"].items():
         assert len(row) == len(F)
         rec = dict(zip(F, row))
@@ -889,14 +888,6 @@ def test_reclaims_leaves_out_names_still_on_the_list_or_too_long_under():
     assert "SLIP" not in r["items"]
 
 
-def test_drop_picks_only_same_date_top_rs():
-    b = {"date": "2026-12-22", "items": {"AA": {}, "BRK-B": {}}, "watch": {"CC": {}, "DD": {}}, "first": {"AA": "x"}}
-    p = pd.DataFrame({"date": ["2026-12-22"] * 3 + ["2026-12-21"], "list_category": ["top_rs", "top_rs", "leaders", "top_rs"], "ticker": ["BRK.B", "CC", "DD", "AA"]})
-    out = tr.drop_picks(b, p)
-    assert list(out["items"]) == ["AA"] and list(out["watch"]) == ["DD"] and out["first"] == b["first"]
-    assert tr.drop_picks(None, p) is None
-
-
 def test_reclaims_never_lists_a_stock_twice():
     r, _ = _rc(0.965, off=4)
     assert not set(r["items"]) & set(r["watch"])
@@ -1032,3 +1023,29 @@ def test_stack_name_facts_by_hand():
     C2.iloc[-8:] = C2.iloc[-9].to_numpy() * .95        # above the 50-day, 21EMA turning down
     f = tr.stack(C2, C2 * 1.025, C2 * .975, tr.name_flags(C2, V), {}, C2.index[-1], pd.Series(np.arange(len(C2)) + 100., C2.index))
     assert f["names"] and all(v["up"] == 0 for v in f["names"].values())
+
+
+# ── SCREEN-MCAP / VARS-ALL (schema 12) ──────────────────────────────────────
+def test_market_cap_moves_with_the_close_since_its_date():
+    d = pd.bdate_range("2026-01-01", periods=10)
+    C = pd.DataFrame({"A": np.linspace(10, 19, 10), "GONE": [5.0] * 9 + [np.nan], "NEW": [np.nan] * 8 + [4.0, 8.0]}, index=d)
+    at = lambda i: d[i].strftime("%Y-%m-%d")
+    f = lambda caps, **k: tr.market_caps_now(caps, C, d[-1], **k)
+    assert f({"A": [1000, at(0)]}) == {"A": 1900} and f({"A": [1000, at(9)]}) == {"A": 1000}
+    # a weekend date uses the close before it
+    sat = next(x for x in pd.date_range(d[0], d[-1]) if x.dayofweek == 5)
+    assert f({"A": [1000, sat.strftime("%Y-%m-%d")]})["A"] == round(1000 * 19 / C["A"].loc[:sat].iloc[-1])
+    assert f({"GONE": [1000, at(0)], "NEW": [1000, at(0)], "ZZ": [1, at(0)], "A": [None, at(0)]}) == {}
+    assert f({"A": [1000, at(0)]}, max_age_days=5) == {} and f(None) == {}
+
+
+def test_radar_carries_cap_and_vars_count_for_every_stock():
+    bars = {s: _ohlc(n=300, start=50 + i, step=0.1 * (i + 1)) for i, s in enumerate("ABCDEF")}
+    spy = _ohlc(n=300, start=400, step=0.01)
+    day = bars["A"].index[-1].strftime("%Y-%m-%d")
+    p = tr.build_payload({"industry": {"G": list("ABCDEF")}}, bars, sessions=20, bench=spy, caps={"A": [2500, day]})
+    rec = {t: dict(zip(p["name_fields"], r)) for t, r in p["names"].items()}
+    assert rec["A"]["mc"] == 2500 and rec["B"]["mc"] is None
+    assert "vars" not in p and all(0 <= r["vd"] <= 126 for r in rec.values())   # under 20 RS 90+ names: no ranks, counts still there
+    q = tr.build_payload({"industry": {"G": list("ABCDEF")}}, bars, sessions=20)
+    assert all(r[-2:] == [None, None] for r in q["names"].values())

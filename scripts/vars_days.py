@@ -29,20 +29,26 @@ def atr_units(C: pd.DataFrame, H: pd.DataFrame, L: pd.DataFrame) -> pd.DataFrame
     return (c - p) / atr.where(atr > 0)
 
 
-def vars_days(C: pd.DataFrame, H: pd.DataFrame, L: pd.DataFrame, V: pd.DataFrame, rs: pd.DataFrame, bench: pd.DataFrame, d) -> dict | None:
-    """PURE. {date, n, sessions, min_rs, few, items: {ticker: [days, rank, fifth]}} on session d. rank 1 = most days (ties share the better one);
-    fifth 5 = most, 1 = fewest, from the average rank as in the study. None without SPY's bars or with under VD_MIN_NAMES names."""
+def day_counts(C: pd.DataFrame, H: pd.DataFrame, L: pd.DataFrame, bench: pd.DataFrame | None, d) -> pd.Series | None:
+    """PURE. Ticker → VARS days over the last VD_SESSIONS sessions, for every stock with all of them; None without SPY's bars.
+    The plain count (radar name field `vd`): ranks, fifths and the tested results are for vars_days()'s RS 90+ names only."""
     if bench is None or not len(bench) or not {"high", "low"} <= set(bench) or d not in bench.index:
         return None
-    C, H, L, V = (x.loc[:d].iloc[-(VD_SESSIONS + 120):] for x in (C, H, L, V))   # 120 sessions let the ATR settle
+    C, H, L = (x.loc[:d].iloc[-(VD_SESSIONS + 120):] for x in (C, H, L))   # 120 sessions let the ATR settle
     b = bench.reindex(C.index)
     spy = atr_units(*(b[[k]].rename(columns={k: "SPY"}) for k in ("close", "high", "low")))["SPY"]
     u = atr_units(C, H, L).sub(spy, axis=0).iloc[-VD_SESSIONS:]
-    if len(u) < VD_SESSIONS:
+    return (u > 0).sum()[u.notna().all()].astype(int) if len(u) == VD_SESSIONS else None
+
+
+def vars_days(C: pd.DataFrame, H: pd.DataFrame, L: pd.DataFrame, V: pd.DataFrame, rs: pd.DataFrame, bench: pd.DataFrame, d) -> dict | None:
+    """PURE. {date, n, sessions, min_rs, few, items: {ticker: [days, rank, fifth]}} on session d. rank 1 = most days (ties share the better one);
+    fifth 5 = most, 1 = fewest, from the average rank as in the study. None without SPY's bars or with under VD_MIN_NAMES names."""
+    cnt = day_counts(C, H, L, bench, d)
+    if cnt is None:
         return None
-    r, px = rs.loc[d], C.loc[d]
-    ok = u.notna().all() & (r >= VD_MIN_RS) & (px >= VD_MIN_PRICE) & ((C * V).iloc[-50:].mean() >= VD_MIN_DV)
-    n = (u > 0).sum()[ok].astype(int)
+    r, px, dv = rs.loc[d], C.loc[d], (C * V).loc[:d].iloc[-50:].mean()
+    n = cnt[[t for t in cnt.index if r[t] >= VD_MIN_RS and px[t] >= VD_MIN_PRICE and dv[t] >= VD_MIN_DV]]
     if len(n) < VD_MIN_NAMES:
         return None
     top, avg = n.rank(ascending=False, method="min").astype(int), n.rank() / len(n)

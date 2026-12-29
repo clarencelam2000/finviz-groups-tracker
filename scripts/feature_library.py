@@ -22,6 +22,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import char_read as cr  # noqa: E402
 import radar_measures as rm  # noqa: E402
 from theme_radar import rs_line_flags, rs_score, trend_template  # noqa: E402
 
@@ -364,8 +365,50 @@ def weekly(x):
     yield "w_rsl_hi26", "RS line vs SPY at a 26-week weekly high (1/0)", daily(line >= line.rolling(26).max())
 
 
+def character(x):
+    """The change-of-character read (scripts/char_read.py), as of each close."""
+    held, turn = ({ma: np.zeros(x.C.shape) for ma in ("e21", "s50")} for _ in range(2))
+    for j, s in enumerate(x.C.columns):
+        ok = np.nonzero(x.C[s].notna().to_numpy())[0]
+        if len(ok) < 70:
+            continue
+        h, l, c = (f[s].to_numpy(float)[ok[0]:] for f in (x.H, x.L, x.C))
+        ln = cr.lines(h, l, c)
+        for ma in held:
+            t: list = []
+            cr.read(h, l, c, ln[ma], ln["atr"], track=t)
+            held[ma][ok[0]:, j], turn[ma][ok[0]:, j] = zip(*t)
+    df = lambda a: pd.DataFrame(a, index=x.C.index, columns=x.C.columns)  # noqa: E731
+    yield "cc50_res", "Times the 50-day has held the stock down in this stretch under it", df(np.maximum(-held["s50"], 0))
+    yield "cc50_sup", "Times the 50-day has held the stock up in this stretch over it", df(np.maximum(held["s50"], 0))
+    yield "cc21_res", "Times the 21EMA has held the stock down in this stretch under it", df(np.maximum(-held["e21"], 0))
+    yield "cc21_turn", "21EMA's last change of character still stands: 1 now support, -1 now resistance", df(turn["e21"])
+    ext, run, before = (np.full(x.C.shape, np.nan) for _ in range(3))
+    for j, s in enumerate(x.C.columns):         # CC-WEEK: the 30-week average, as of the last finished week
+        ok = np.nonzero(x.C[s].notna().to_numpy())[0]
+        if len(ok) < 5 * cr.WEEK_MA + 10:
+            continue
+        w = cr.weekly(pd.DataFrame({"high": x.H[s], "low": x.L[s], "close": x.C[s]}).iloc[ok[0]:])
+        c, line, atr = w["close"].to_numpy(float), w["close"].rolling(cr.WEEK_MA).mean().to_numpy(), cr.lines(w["high"], w["low"], w["close"])["atr"]
+        r, b, n = np.full(len(c), np.nan), np.full(len(c), np.nan), 0
+        was = np.nan
+        for i in range(cr.WEEK_MA - 1, len(c)):
+            up = c[i] >= line[i]
+            if n and up != (n > 0):
+                was, n = (-n if up else np.nan), 0
+            n += 1 if up else -1
+            r[i], b[i] = n, was
+        at = np.searchsorted(w["last"].to_numpy(), np.arange(len(x.C) - ok[0]), side="right") - 1
+        for out, v in ((ext, (c - line) / atr), (run, r), (before, b)):
+            out[ok[0]:, j] = np.where(at >= 0, v[np.maximum(at, 0)], np.nan)
+    yield "w30_ext", "Last week's close vs the 30-week average, weekly ATRs", df(ext)
+    yield "w30_run", "Weeks in a row closing above the 30-week average (minus = below)", df(run)
+    yield "w30_before", "While above the 30-week average: weeks in a row it had closed below before", df(before)
+
+
 FAMILIES = {"strength": strength, "trend": trend, "volatility": volatility, "volume": volume, "pullback": pullback,
-            "entry day": entry_day, "group": group, "market": market, "list": listing, "weekly": weekly}
+            "entry day": entry_day, "group": group, "market": market, "list": listing, "weekly": weekly,
+            "character": character}
 
 
 def catalog(x, families=None):

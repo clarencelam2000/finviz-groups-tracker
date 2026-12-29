@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "updated": "2026-12-28",
+ "updated": "2026-12-29",
  "title": "Lab: backtest findings",
  "intro": [
   "Ten years of daily bars (2017–2026, ~1,600 stocks with full history in today's radar lists), each trade measured in **R** after 0.02 ATR slippage per side.",
@@ -10,7 +10,7 @@
  ],
  "sections": [
   {
-   "id": "headline",
+   "id": "headline", "topic": "entries",
    "title": "Round 4 in one screen",
    "added": "2026-12-17",
    "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
@@ -75,7 +75,7 @@
    }
   },
   {
-   "id": "chase3r",
+   "id": "chase3r", "topic": "entries",
    "title": "Chasing 3R+ (round 5)",
    "added": "2026-12-17",
    "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
@@ -219,7 +219,7 @@
    }
   },
   {
-   "id": "market",
+   "id": "market", "topic": "market",
    "title": "The market you're buying into",
    "added": "2026-12-17",
    "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
@@ -354,7 +354,7 @@
    }
   },
   {
-   "id": "checklist",
+   "id": "checklist", "topic": "entries",
    "title": "The six-point checklist, and what splits 6/6 from 6/6",
    "added": "2026-12-17",
    "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
@@ -498,7 +498,7 @@
    }
   },
   {
-   "id": "years",
+   "id": "years", "topic": "entries",
    "title": "Year by year: where the R came from",
    "added": "2026-12-17",
    "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
@@ -633,7 +633,7 @@
    }
   },
   {
-   "id": "topn",
+   "id": "topn", "topic": "leaders",
    "title": "How many Top RS names?",
    "added": "2026-12-17",
    "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
@@ -684,7 +684,7 @@
    }
   },
   {
-   "id": "build",
+   "id": "build", "topic": "entries",
    "title": "Adding the checks one at a time (both market) · round 3, every trigger counted",
    "added": "2026-12-17",
    "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
@@ -776,7 +776,7 @@
    "notes": []
   },
   {
-   "id": "mono",
+   "id": "mono", "topic": "entries",
    "title": "Does each split move in one direction? (both market, R/trade per bin) · round 3, every trigger counted",
    "added": "2026-12-17",
    "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
@@ -822,7 +822,7 @@
    ]
   },
   {
-   "id": "webster",
+   "id": "webster", "topic": "market",
    "title": "Webster follow-through states as market rules · round 3, every trigger counted",
    "added": "2026-12-17",
    "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
@@ -919,7 +919,7 @@
    ]
   },
   {
-   "id": "overlay",
+   "id": "overlay", "topic": "market",
    "title": "Selling everything when the market turns (both market) · round 3, every trigger counted",
    "added": "2026-12-17",
    "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
@@ -991,7 +991,7 @@
    "notes": []
   },
   {
-   "id": "throttle",
+   "id": "throttle", "topic": "entries",
    "title": "Cutting size after losses (both market) · round 3, every trigger counted",
    "added": "2026-12-17",
    "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
@@ -1063,7 +1063,7 @@
    ]
   },
   {
-   "id": "pullback",
+   "id": "pullback", "topic": "entries",
    "title": "First pullbacks (any market) · round 3, every trigger counted",
    "added": "2026-12-17",
    "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
@@ -1180,7 +1180,7 @@
    }
   },
   {
-   "id": "groups",
+   "id": "groups", "topic": "market",
    "title": "Participation and ranks: what 10 years of bars showed",
    "added": "2026-12-18",
    "batch": "Groups and themes: Participation, Ranks, group strength as trades",
@@ -1344,7 +1344,7 @@
    ]
   },
   {
-   "id": "groups_ev",
+   "id": "groups_ev", "topic": "market",
    "title": "Strong groups as trades: R per trade, 10 years",
    "added": "2026-12-18",
    "batch": "Groups and themes: Participation, Ranks, group strength as trades",
@@ -1567,7 +1567,7 @@
    ]
   },
   {
-   "id": "gaps",
+   "id": "gaps", "topic": "entries",
    "title": "Gap zones (Drendel gaps): entries, stops and context, 10 years",
    "added": "2026-12-18",
    "batch": "Gap zones (Drendel gaps)",
@@ -1738,7 +1738,7 @@
    }
   },
   {
-   "id": "stockbee",
+   "id": "stockbee", "topic": "leaders",
    "title": "Stockbee's momentum ranking (close ÷ its 40-day average) on top of Top RS",
    "added": "2026-12-19",
    "batch": "Stockbee momentum ranking",
@@ -1920,7 +1920,7 @@
    }
   },
   {
-   "id": "stockbee-rested",
+   "id": "stockbee-rested", "topic": "entries",
    "title": "Rested leg: a big 40-day move, a few quiet days, volume drying up",
    "added": "2026-12-20",
    "batch": "Stockbee momentum ranking",
@@ -2094,7 +2094,7 @@
    }
   },
   {
-   "id": "stockbee-v2",
+   "id": "stockbee-v2", "topic": "entries",
    "title": "Stockbee v2 and the metrics harness: what held up",
    "added": "2026-12-20",
    "batch": "Stockbee momentum ranking",
@@ -2195,7 +2195,7 @@
    ]
   },
   {
-   "id": "market-breadth",
+   "id": "market-breadth", "topic": "market",
    "title": "Market breadth: Nasdaq-100 washouts, and overheat rechecked on the app's list",
    "added": "2026-12-21",
    "batch": "Market breadth",
@@ -2334,7 +2334,7 @@
    }
   },
   {
-   "id": "divergence",
+   "id": "divergence", "topic": "entries",
    "added": "2026-12-23",
    "batch": "Divergence",
    "title": "RSI, MACD and PPO divergences: do they matter?",
@@ -2430,7 +2430,7 @@
    ]
   },
   {
-   "id": "reclaim-watch",
+   "id": "reclaim-watch", "topic": "entries",
    "added": "2026-12-23",
    "batch": "Entries and exits",
    "title": "Buy the cross or the close, and stocks that slipped off the list",
@@ -2497,7 +2497,7 @@
    ]
   },
   {
-   "id": "entries-exits",
+   "id": "entries-exits", "topic": "entries",
    "added": "2026-12-23",
    "batch": "Entries and exits",
    "title": "Late reclaims, and every entry and exit on the charts",
@@ -2619,7 +2619,7 @@
    ]
   },
   {
-   "id": "rank-volume",
+   "id": "rank-volume", "topic": "leaders",
    "added": "2026-12-24",
    "batch": "Entries and exits",
    "title": "#1 in its industry, RS rank and dollar volume",
@@ -2682,7 +2682,7 @@
    ]
   },
   {
-   "id": "stacked-edges",
+   "id": "stacked-edges", "topic": "leaders",
    "added": "2026-12-24",
    "batch": "Entries and exits",
    "title": "Stacked edges: #1 in industry, RS top 10, moves with SPY",
@@ -2781,7 +2781,7 @@
    ]
   },
   {
-   "id": "leader-greens",
+   "id": "leader-greens", "topic": "leaders",
    "title": "Leader green flags: a top RS leader's 15% pullback",
    "added": "2026-12-24",
    "batch": "Leader green flags",
@@ -2906,7 +2906,7 @@
    ]
   },
   {
-   "id": "leader-health-score",
+   "id": "leader-health-score", "topic": "leaders",
    "title": "Leader health score: a leader's 15% pullback, re-read every close",
    "added": "2026-12-24",
    "batch": "Leader green flags",
@@ -3052,7 +3052,7 @@
    ]
   },
   {
-   "id": "model-book",
+   "id": "model-book", "topic": "book",
    "title": "Model book: 3,176 leader runs, 1995–2026",
    "added": "2026-12-24",
    "batch": "Leader green flags",
@@ -3087,7 +3087,7 @@
    ]
   },
   {
-   "id": "leader-edges",
+   "id": "leader-edges", "topic": "leaders",
    "title": "Leader edges: early emergence, ex-leader comebacks, group 200-day trend",
    "added": "2026-12-24",
    "batch": "Leader green flags",
@@ -3105,8 +3105,8 @@
     },
     {
      "label": "Ex-leader back over the 200-day",
-     "value": "+0.32R vs +0.04R",
-     "sub": "vs never-leaders; noise test failed (p 0.11)"
+     "value": "+0.25R vs −0.01R",
+     "sub": "vs never-leaders; noise test failed (p 0.18)"
     },
     {
      "label": "Group 200-day trend, decile 9",
@@ -3118,7 +3118,7 @@
     "**Early emergence** (ours): liquid names with RS 40–89 that haven't been RS 90 in 63 sessions get a point for each of six inputs: RS 70+; a 63-session stdev of daily moves of 2.49%+; 60.9%+ over the 252-day closing low; the RS line 19.7%+ under its 252-day high; RS up 36+ from its 63-session low; 3+ industry peers at RS 90. 5–6 points = the list (median 18 names a night), 4 = the watch tier (4 or more: median 54 a night).",
     "**Why it can work:** model-book winners start as violent rebounds in groups that are already working, and the RS rating (a 12-month average) notices last. Volatility is the fuel; far off the low but far under the RS-line high picks the turn, not the extension; peers at RS 90 say money is already flowing into the group. The payoff is a fatter right tail (winners +10.5R vs +4.9R) on a lower win rate (18% vs 23%).",
     "**How it was judged:** walk-forward by year against a 347-feature LightGBM: the six inputs rank 2× leaders as well (AUC 0.837 vs 0.830) and beat it through entries (+0.58R matched vs +0.20R). Every entry and stop is positive: prior-day-low stop +0.66R, the signal-day close +0.65R, U&R at the close +0.58R, the 21EMA reclaim +0.70R. Weak spot: behind the rest in 2021–23 (ahead in 4 of 7 years).",
-    "**Ex-leader comebacks** (ours): a former RS 90 leader at a 52-week high that fell 35%+ and lost RS 50, on its first close back over the 200-day since the low. Ex-leaders bought on the next prior-day-high break with a prior-day-low stop made +0.32R a trade (1,071) vs +0.04R for never-leaders on the same signal, ahead in 7 of 9 years. RS crossing 80 (stage 2) made +1.24R vs +0.14R at the close, but 2025 alone was +8.54R a trade; without 2025, −0.16R a trade. Neither passed the noise test (p 0.11, 0.056); without the best 3 trades the 200-day line keeps +0.08R.",
+    "**Ex-leader comebacks** (ours): a former RS 90 leader at a 52-week high that fell 35%+ and lost RS 50, on its first close back over the 200-day since the low. Ex-leaders bought on the next prior-day-high break with a prior-day-low stop made +0.25R a trade (1,077) vs −0.01R for never-leaders on the same signal, ahead in 7 of 9 years. RS crossing 80 (stage 2) made +1.24R vs +0.14R at the close, but 2025 alone was +8.54R a trade; without 2025, −0.16R a trade. Neither passed the noise test (p 0.18, 0.056); without the best 3 trades the 200-day line keeps +0.01R. Restated 2026-12-29: a day that touched both the entry and the stop now counts as stopped (it was +0.32R vs +0.04R).",
     "**Group 200-day trend rank** (ours): the slope of each group's basket index 200-day average over 21 sessions, ranked within industries and within themes. Group level: IC +0.053 at 63 sessions for industries (t 4.6, 6 of 9 years), +0.215 for themes (today's lists: an upper bound). Member trades peak in decile 9 (RS 90+ breaks +1.03R) and fall at decile 10 (+0.34R); the top-20% gap failed the noise test (p 0.08). When an industry first enters the top 10%, its top 3 by RS stay leaders (RS 90 three months later 32% vs 9%) but entries in the first 20 sessions made −0.12R vs +0.29R for its other members (229 take-offs since 2018; a take-off needs 63 ranked sessions outside the top 10%)."
    ],
    "table": {
@@ -3155,13 +3155,13 @@
      ],
      [
       "Ex-leader 200-day, PDH, prior-low stop",
-      "+0.32R",
-      "+0.04R",
-      "1,071",
-      "+0.75 / +0.13",
+      "+0.25R",
+      "−0.01R",
+      "1,077",
+      "+0.60 / +0.09",
       "7 of 9 ahead",
-      "p 0.11",
-      "+0.08"
+      "p 0.18",
+      "+0.01"
      ],
      [
       "Ex-leader RS 80, close",
@@ -3203,7 +3203,7 @@
    ]
   },
   {
-   "id": "leader-fundamentals",
+   "id": "leader-fundamentals", "topic": "leaders",
    "title": "Sales growth finds future leaders before price does",
    "added": "2026-12-25",
    "batch": "Leader green flags",
@@ -3322,7 +3322,7 @@
    ]
   },
   {
-   "id": "vars-days",
+   "id": "vars-days", "topic": "leaders",
    "added": "2026-12-28",
    "batch": "Leader green flags",
    "title": "VARS days: which RS 90+ leaders keep going",
@@ -3376,6 +3376,126 @@
    ],
    "notes": [
     "$1B+ stocks as they were on each date, $20M+ a day. Most companies bought or closed before late 2024 are missing from the prices. About half the effect goes away without stocks that moved 15%+ in a day. RS 90+ stocks as a group trailed QQQ by 1.2% over 126 sessions."
+   ]
+  },
+  {
+   "id": "week30",
+   "topic": "entries",
+   "added": "2026-12-29",
+   "batch": "Leader green flags",
+   "title": "Leaders back over their 30-week average",
+   "callout": "A stock with an RS rating of 90+ that closes **two weeks in a row back over its 30-week average** made **+1.06R** a trade. The same trade in any other week above that line made **+0.01R**.",
+   "kpis": [
+    {
+     "label": "RS 90+, back over it",
+     "value": "+1.06R",
+     "sub": "480 trades, 2018–26"
+    },
+    {
+     "label": "RS 90+, any other week",
+     "value": "+0.01R",
+     "sub": "8,803 trades"
+    },
+    {
+     "label": "RS 75–89",
+     "value": "+0.35R vs −0.08R",
+     "sub": "1,498 and 14,347 trades"
+    },
+    {
+     "label": "Won, and the average winner",
+     "value": "22%, +6.0R",
+     "sub": "RS 75+, ahead in 6 of 9 years"
+    }
+   ],
+   "chart": {
+    "type": "bar",
+    "title": "Back over the 30-week, by RS rating",
+    "labels": [
+     "RS 45–59",
+     "60–74",
+     "75–89",
+     "90+"
+    ],
+    "values": [
+     -0.03,
+     0.09,
+     0.35,
+     1.06
+    ],
+    "unit": "R"
+   },
+   "paras": [
+    "**The idea is yours:** adding the 30-week average to the weekly charts. Testing it turned this up.",
+    "**Why it can work:** a top-rated stock that still spent weeks under its 30-week has had a real correction, and the impatient holders are gone. Two weekly closes back over the line say big buyers returned while it kept beating the market. A leader that never lost the line gives no such reset, and buying one on an ordinary week made nothing extra.",
+    "**How long it had been under mattered:** 4–8 weeks +0.99R, 0–3 weeks +0.30R, 9–20 weeks +0.50R, longer −0.24R.",
+    "**Two signals together:** when a 50-day that had held it down 3+ times also broke in the two weeks before, **+1.40R** (261 trades), otherwise +0.39R. Live edges and Lookup mark those.",
+    "**How it held up:** each step up in RS made more. RS 90+ made +1.33R in 2018–21 and +0.92R in 2022–26, and beat the same month's other leaders by +0.80R.",
+    "**What didn't carry over:** weekly averages that had been resistance. Three failed tries at the 30- or 40-week before the break added nothing; only the 10-week, about the 50-day, leaned that way."
+   ],
+   "notes": [
+    "Entry: over the prior day's high within 5 sessions of the second weekly close, stop at that day's low, out on a close under the 50-day; a day that touched both entry and stop counts as stopped. Lost money in 2018, 2021, 2022, 2024 and 2026.",
+    "Today's stocks only, so every R reads too high; the gap is the finding. Study: knowledge/weekly-character-study-2026-12.md; script scripts/analyze_char_week.py."
+   ]
+  },
+  {
+   "id": "character", "topic": "entries",
+   "added": "2026-12-29",
+   "batch": "Leader green flags",
+   "title": "Character change: breaking a 50-day that held it down",
+   "callout": "A 50-day average that had **held a stock down 3+ times** and then breaks made **+0.34R** a trade, against **+0.07R** for every other 50-day break. At RS 90+, +0.65R against +0.05R.",
+   "kpis": [
+    {
+     "label": "Held down 3+ times, then broken",
+     "value": "+0.34R",
+     "sub": "3,052 trades, RS 60+, 2018–26"
+    },
+    {
+     "label": "Other 50-day breaks",
+     "value": "+0.07R",
+     "sub": "12,769 trades"
+    },
+    {
+     "label": "Same at RS 90+",
+     "value": "+0.65R vs +0.05R",
+     "sub": "437 and 2,248 trades"
+    },
+    {
+     "label": "Won, and the average winner",
+     "value": "21%, +5.3R",
+     "sub": "ahead in 9 of 9 years"
+    }
+   ],
+   "chart": {
+    "type": "bar",
+    "title": "Bought at the break's close, by times the 50-day had held it down",
+    "labels": [
+     "0",
+     "1–2",
+     "3",
+     "4",
+     "5–6",
+     "7+"
+    ],
+    "values": [
+     0.14,
+     0.16,
+     0.34,
+     0.28,
+     0.6,
+     0.47
+    ],
+    "unit": "R"
+   },
+   "paras": [
+    "**The idea is yours:** a line price respects for a while breaks, and is then respected from the other side.",
+    "**Why it can work:** every failed try at the 50-day leaves people who bought there and want out even. A close above that sticks means someone bought all of it. A stock crossing a 50-day it never fought with has shown nothing like that.",
+    "**How it held up:** bought seven different ways and up to 10 sessions late, the 3+ group led every time. It also led without the best and worst 1% of trades (+0.10R against −0.15R). It was ahead in 9 of 9 years, and swapping labels inside each month matched the gap 1% of the time.",
+    "**When it was strongest:** in washed-out markets. With under 25% of stocks above their 200-day it made **+0.77R** (429 trades), then +0.65R, +0.33R and +0.12R, and +0.26R once 65%+ were above. Under 35% in all: +0.72R against +0.22R. 2022 was the exception: lower lows kept coming. Its Lookup card marks tonight's step.",
+    "**What didn't work:** the bearish version. After support became resistance, stocks did as well as the same day's others or better."
+   ],
+   "notes": [
+    "Entry: over the prior day's high within 5 sessions of the break, stop at that day's low, out on a close under the 50-day; a day that touched both entry and stop counts as stopped (without that, +0.46R against +0.20R). Both groups lost money in 2018, 2021, 2022 and 2026.",
+    "Today's stocks only, so every R reads too high; the gap is the finding. Study: knowledge/character-change-study-2026-12.md; script scripts/analyze_char_change.py."
    ]
   }
  ]

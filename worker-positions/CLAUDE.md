@@ -202,7 +202,7 @@ Python (P2, not yet built) and is unioned into `scripts/collect_morning.py`'s sc
   `GET /watchlist-tickers`'s response, which **omits `level_value`** on purpose: the your-level read
   is computed client-side in the PWA off the owner's own `GET /watchlist` (which DOES include
   `level_value`), so the private price target never has to leave this worker's owner-bearer surface.
-- **Two constants, both TTL/lifecycle, not scoring.** `WATCHLIST_TTL_SESSIONS = 10` (trading
+- **Two constants, both TTL/lifecycle, not scoring.** `WATCHLIST_TTL_SESSIONS = 20` (trading
   mornings a watch entry survives; `sessions_remaining`'s starting/renew value) and
   `WATCHLIST_PURGE_DAYS = 14` (calendar days an `expired` row lingers before purge). Both live in
   `src/watchlist.js` with in-code comments; see README § Configurable parameters › Watchlist

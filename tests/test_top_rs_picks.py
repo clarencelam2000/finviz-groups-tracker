@@ -1,10 +1,6 @@
-"""Tests for the stock-level top_rs Picks bucket (selector v7, PICKS-SOURCES) and its study.
-
-Covers: select_top_rs (pre-filter, ranking, lag guard, bad input), sessions_between,
-build_ticker_list_url, build_top_rs_rows (group + grp_* from the stock's industry),
-evaluate_picks leaving stock-level buckets out of the group scoreboard, and the pure
-pieces of scripts/analyze_picks_sources.py.
-"""
+"""The Picks list since selector v10 (PICKS-FROM-LISTS): select_lists, build_list_rows, the two runs that share the history,
+evaluate_picks leaving stock-level lists out of the group scoreboard, and the pure pieces of scripts/analyze_picks_sources.py."""
+import re
 import sys
 from pathlib import Path
 
@@ -15,83 +11,43 @@ BASE_DIR = Path(__file__).parent.parent
 sys.path.insert(0, str(BASE_DIR / "scripts"))
 
 import picks_config as pc  # noqa: E402
-from collect_picks import (build_ticker_list_url, build_top_rs_rows, select_top_rs,  # noqa: E402
-                           sessions_between)
+from collect_picks import build_list_rows, build_ticker_list_url, select_lists  # noqa: E402
 from evaluate_picks import load_selected_groups  # noqa: E402
 import analyze_picks_sources as aps  # noqa: E402
 
-FIELDS = ["r3", "r10", "dv", "vr", "x21", "list", "burst", "bonde", "surge", "rs", "tt", "h52",
-          "nh", "ttm", "tts", "rsl"]
-ABOVE50 = pc.TOP_RS_SMA50_BIT
+# ── select_lists ───────────────────────────────────────────────────────────
+D = "2026-12-28"
 
 
-def name(rs, dv=100.0, h52=-5.0, ttm=255):
-    v = dict.fromkeys(FIELDS, 0)
-    v.update(rs=rs, dv=dv, h52=h52, ttm=ttm)
-    return [v[f] for f in FIELDS]
+def radar(**blocks):
+    return {"dates": ["2026-12-24", D], **{k: {"date": D, **v} for k, v in blocks.items()}}
 
 
-def radar(names, last="2026-12-14"):
-    return {"name_fields": FIELDS, "dates": ["2026-12-11", last], "names": names}
+class TestSelectLists:
+    def test_every_list_and_its_cut(self):
+        lh = {"won": 0.5, "rs": 70, "ses": 20, "sc": 1}
+        got = select_lists(radar(
+            stack={"names": {"B": {}, "A": {}}}, character={"w30": {"W": {}}, "broke": {"K": {}}},
+            fallen={"items": {"F": {"ma200": 1}, "X": {"ma200": 0}}}, emergence={"items": {"E": {"p": 5}, "Y": {"p": 4}}},
+            leader_health={"items": {"H": {**lh, "sc": 3, "won": None}, "V": lh, "V2": {**lh, "ses": 119},
+                                     "N1": {**lh, "ses": 19}, "N2": {**lh, "ses": 120}, "N3": {**lh, "won": 0.49}, "N4": {**lh, "rs": 69}}},
+            rested={"items": {"R": {"st": "forming"}, "Z": {"st": "running"}}}, reclaims={"items": {"C": {}}}))
+        assert got == {"top_rs": ["B", "A"], "w30": ["W"], "back200": ["F"], "broke50": ["K"], "early": ["E"],
+                       "won": ["V", "V2"], "health3": ["H"], "rested": ["R"], "reclaim": ["C"]}
+        assert list(got) == list(pc.PICK_LISTS)
 
+    def test_older_or_missing_block_is_left_out(self):
+        r = radar(stack={"names": {"A": {}}}, character={"w30": {"W": {}}})
+        r["character"]["date"] = "2026-12-24"
+        assert select_lists(r) == {"top_rs": ["A"]}
+        assert select_lists({}) == {}
 
-# ── select_top_rs ──────────────────────────────────────────────────────────
-class TestSelectTopRs:
-    def test_ranks_by_rs_then_dollar_volume(self):
-        r = radar({"A": name(97), "B": name(99, dv=20), "C": name(99, dv=500), "D": name(50)})
-        picked, note = select_top_rs(r, "2026-12-15", slots=3)
-        assert [p["ticker"] for p in picked] == ["C", "B", "A"]
-        assert [p["rank"] for p in picked] == [1, 2, 3]
-        assert picked[0]["rs"] == 99
-        assert "3 of 4" in note
-
-    def test_prefilter_drops_illiquid_far_from_high_and_under_50sma(self):
-        r = radar({
-            "OK": name(90),
-            "THIN": name(99, dv=pc.TOP_RS_MIN_DOLLAR_VOL_M - 1),
-            "DEEP": name(99, h52=-pc.TOP_RS_NEAR_HIGH_PCT - 0.1),
-            "UNDER": name(99, ttm=255 & ~ABOVE50),
-            "EDGE": name(80, dv=pc.TOP_RS_MIN_DOLLAR_VOL_M, h52=-pc.TOP_RS_NEAR_HIGH_PCT, ttm=ABOVE50),
-        })
-        picked, _ = select_top_rs(r, "2026-12-15")
-        assert [p["ticker"] for p in picked] == ["OK", "EDGE"]
-
-    def test_missing_values_skipped(self):
-        r = radar({"A": name(None), "B": name(95, dv=None), "C": name(94, ttm=None), "D": name(60)})
-        picked, _ = select_top_rs(r, "2026-12-15")
-        assert [p["ticker"] for p in picked] == ["D"]
-
-    def test_slot_cap(self):
-        r = radar({f"T{i}": name(99 - i % 50) for i in range(60)})
-        picked, _ = select_top_rs(r, "2026-12-15")
-        assert len(picked) == pc.TOP_RS_SLOTS
-
-    def test_stale_radar_skipped(self):
-        # 12-09 → 12-15 is 4 sessions (10, 11, 14, 15) > TOP_RS_MAX_LAG_SESSIONS
-        picked, note = select_top_rs(radar({"A": name(99)}, last="2026-12-09"), "2026-12-15")
-        assert picked == [] and "sessions before" in note
-
-    def test_lag_of_two_allowed(self):
-        picked, _ = select_top_rs(radar({"A": name(99)}, last="2026-12-11"), "2026-12-15")
-        assert [p["ticker"] for p in picked] == ["A"]
-
-    def test_radar_ahead_of_picks_date_skipped(self):
-        picked, note = select_top_rs(radar({"A": name(99)}, last="2026-12-16"), "2026-12-15")
-        assert picked == [] and "after" in note
-
-    def test_bad_file_and_disabled(self):
-        assert select_top_rs({}, "2026-12-15")[0] == []
-        assert select_top_rs({"name_fields": ["rs"], "dates": ["2026-12-14"], "names": {}}, "2026-12-15")[0] == []
-        picked, note = select_top_rs(radar({"A": name(99)}), "2026-12-15", slots=0)
-        assert picked == [] and "disabled" in note
-
-
-def test_sessions_between_skips_weekends_and_holidays():
-    assert sessions_between("2026-12-14", "2026-12-15") == 1
-    assert sessions_between("2026-12-11", "2026-12-14") == 1        # Fri → Mon
-    assert sessions_between("2026-12-24", "2026-12-28") == 1        # Christmas holiday
-    assert sessions_between("2026-12-15", "2026-12-15") == 0
-    assert sessions_between("2026-12-16", "2026-12-15") == -1
+    def test_real_radar_has_a_full_top_30(self):
+        import json
+        r = json.loads((BASE_DIR / "data/themes/radar_recent.json").read_text())
+        got = select_lists(r)
+        assert len(got["top_rs"]) == pc.TOP_RS_SLOTS
+        assert len({t for v in got.values() for t in v}) <= pc.LIST_PAGE_CAP * pc.PAGE_SIZE
 
 
 # ── URL + rows ─────────────────────────────────────────────────────────────
@@ -109,43 +65,48 @@ def _deltas():
                           "momentum_score": 0.9, "regime_short_long": 0.2, "rs_score": 1.0}])
 
 
-def test_build_top_rs_rows_group_and_grp_fields():
+def test_build_list_rows_group_grp_fields_and_repeats():
     cfg = pc.load_config()
     cols = pc.finviz_cols(cfg)
-    picked = [{"ticker": "MRNA", "rs": 99, "rank": 1}, {"ticker": "ZZZ", "rs": 98, "rank": 2}]
     scraped = [{"Ticker": "MRNA", "Industry": "Biotechnology", "Price": "50"},
                {"Ticker": "ZZZ", "Industry": "Made Up Industry", "Price": "10"},
                {"Ticker": "EXTRA", "Industry": "Biotechnology"}]
-    rows = build_top_rs_rows("2026-12-15", "t", picked, scraped, cols, _deltas())
-    assert [r["ticker"] for r in rows] == ["MRNA", "ZZZ"]      # unrequested ticker dropped
-    m, z = rows
-    assert m["list_category"] == "top_rs" and m["selector_version"] == pc.SELECTOR_VERSION
-    assert m["group"] == "Biotechnology"
-    assert m["grp_rank_basis"] == "rs_rating" and m["grp_category_rank"] == 1
-    assert m["grp_sum_mid_rank"] == 35 and m["grp_rank_month"] == 5
-    assert m["grp_momentum_score_pctile"] == ""
-    assert z["group"] == "Made Up Industry" and z["grp_rank_month"] == "" and z["grp_category_rank"] == 2
+    lists = {"top_rs": ["GONE", "MRNA", "ZZZ"], "won": ["MRNA"]}
+    rows = build_list_rows("2026-12-29", "t", lists, scraped, cols, _deltas())
+    assert [(r["list_category"], r["ticker"], r["grp_category_rank"]) for r in rows] == \
+        [("top_rs", "MRNA", 2), ("top_rs", "ZZZ", 3), ("won", "MRNA", 1)]
+    m, z = rows[0], rows[1]
+    assert m["selector_version"] == pc.SELECTOR_VERSION and m["group"] == "Biotechnology"
+    assert m["grp_rank_basis"] == "list" and m["grp_sum_mid_rank"] == 35 and m["grp_rank_month"] == 5
+    assert z["group"] == "Made Up Industry" and z["grp_rank_month"] == ""
     assert set(pc.picks_columns(cfg)) >= set(m) - {"close_spark"}
+    assert build_list_rows("d", "t", {}, [], [], None) == []
 
 
-def test_build_top_rs_rows_keeps_best_ranked_slots_that_came_back():
-    # v8 TOP-RS-FILL: ask for more than the slots; ranks 1 and 3 are under the screener's $2B
-    # floor and don't come back, so the kept 2 are ranks 2 and 4 (not 5), in rank order.
+def test_ticker_list_url_held_block_has_no_filters():
     cfg = pc.load_config()
-    cols = pc.finviz_cols(cfg)
-    picked = [{"ticker": t, "rs": 99, "rank": i + 1} for i, t in enumerate("ABCDE")]
-    scraped = [{"Ticker": t, "Industry": "Biotechnology"} for t in ("E", "D", "B", "B")]
-    rows = build_top_rs_rows("2026-12-15", "t", picked, scraped, cols, _deltas(), slots=2)
-    assert sorted(r["ticker"] for r in rows) == ["B", "D"]
-    assert sorted(r["grp_category_rank"] for r in rows) == [2, 4]
+    url = build_ticker_list_url(cfg, ["XERS"], block="held")
+    assert "&f=&" in url and "&t=XERS" in url
+    assert [c["label"] for c in cfg["held"]["columns"]] == [c["label"] for c in cfg["wide"]["columns"]]
 
 
-def test_top_rs_request_fits_page_budget():
-    assert pc.TOP_RS_SLOTS <= pc.TOP_RS_REQUEST <= pc.TOP_RS_PAGE_CAP * 20
+def test_the_two_runs_keep_each_others_rows(tmp_path):
+    from collect_picks import is_list_row, write_picks
+    cols = pc.picks_columns()
+    old, new = tmp_path / "legacy.csv", tmp_path / "latest.csv"
+    row = lambda c, t: {"date": "2026-12-29", "list_category": c, "ticker": t, "selector_version": "v10"}
+    not_list = lambda r: not is_list_row(r)
+    write_picks(tmp_path / "h", old, [row("rotation", "A")], "2026-12-29", cols, mine=not_list)
+    write_picks(tmp_path / "h", new, [row("top_rs", "B")], "2026-12-29", cols, mine=is_list_row)
+    write_picks(tmp_path / "h", old, [row("leaders", "C")], "2026-12-29", cols, mine=not_list)
+    h = pd.read_csv(tmp_path / "h" / "picks_2026-12.csv")
+    assert sorted(h["ticker"]) == ["B", "C"]
+    assert list(pd.read_csv(new)["ticker"]) == ["B"] and list(pd.read_csv(old)["ticker"]) == ["C"]
 
 
-def test_build_top_rs_rows_empty():
-    assert build_top_rs_rows("2026-12-15", "t", [], [], [], None) == []
+def test_unhooked_rows_start_at_v10():
+    assert pc.is_unhooked_row("rotation", "v10") and not pc.is_unhooked_row("rotation", "v9")
+    assert not pc.is_unhooked_row("top_rs", "v10") and not pc.is_unhooked_row("rotation", "")
 
 
 # ── evaluate_picks keeps the GROUP scoreboard group-only ────────────────────
@@ -205,15 +166,17 @@ def test_pwa_stock_level_buckets_mirror_config():
     assert tuple(re.findall(r"'([^']+)'", m.group(1))) == pc.STOCK_LEVEL_BUCKETS
 
 
-# RADAR-NO-REWIND (2026-12-16): skipped or stale top_rs shows as a GitHub annotation.
-def test_top_rs_alert():
-    from collect_picks import top_rs_alert
-    radar = {"dates": ["2026-12-14", "2026-12-15"]}
-    picked = [{"ticker": "X", "rs": 99, "rank": 1}]
-    assert top_rs_alert(radar, "2026-12-16", picked, "ok") is None          # lag 1 = normal
-    assert top_rs_alert(radar, "2026-12-15", picked, "ok") is None          # lag 0
-    a = top_rs_alert({"dates": ["2026-12-14"]}, "2026-12-16", picked, "ok")  # lag 2
-    assert a.startswith("::warning::") and "2 sessions back" in a
-    s = top_rs_alert(None, "2026-12-16", [], "radar file missing")
-    assert s == "::warning::top_rs bucket skipped: radar file missing"
-    assert top_rs_alert({}, "2026-12-16", picked, "ok") is None
+def test_pwa_filter_labels_match_the_row_labels():
+    html = (BASE_DIR / "docs" / "index.html").read_text(encoding="utf-8")
+    pick = lambda name: dict(re.findall(r"(\w+): '([^']+)'", re.search(rf"const {name} = \{{(.*?)\}};", html, re.S).group(1)))
+    filt, rows = pick("PICK_FILTER_BUCKETS"), pick("CATEGORY_LABEL")
+    assert list(filt) == list(pc.PICK_LISTS) + list(pc.LEGACY_BUCKETS)
+    assert {k: rows[k] for k in filt} == filt
+
+
+def test_a_stock_on_two_lists_keeps_its_first_and_focus_leads():
+    from collect_morning import order_pick_levels
+    rows = [{"ticker": "A", "list_category": "top_rs"}, {"ticker": "B", "list_category": "top_rs"}, {"ticker": "A", "list_category": "health3"}]
+    got = order_pick_levels(["B", "GONE"], rows)
+    assert [(r["ticker"], r["list_category"]) for r in got] == [("B", "top_rs"), ("A", "top_rs")]
+    assert len(order_pick_levels([], rows, cap=1)) == 1
