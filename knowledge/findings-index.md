@@ -244,6 +244,18 @@ cat /tmp/bars10y/bars10y.tar.gz.part-* | tar xz -C /tmp` → `/tmp/bars10y/<TICK
 | Entries / exits | 21EMA U&R 2+ ATR below the 20-day high | +0.59R vs +0.23R | yes | Not shown: sprint UAR-DEPTH |
 | Entries / exits | Sell all at 7 ATR over the 50-day | +0.35R vs +0.25R | yes | Lab (entries-exits); exit rules are the owner's |
 | Entries / exits | First close back over the 9EMA after 1–10 closes under | +0.13R vs −0.01R since 2022 | yes | Lab (entries-exits) |
+| Narrow the net (`narrow-net-2026-12.md`) | 21EMA distance at a U&R close, bands (round 1, corrected in round 2) | today's names 1–2 ATR best; stocks as they were: under the 21EMA best, 2–3 ATR dead | yes (frozen lists in the repo; bars and earnings by sha256) | Not shown: sprint NARROW-NET-CARD |
+| Narrow the net | Three U&R cuts stacked; owner's 9-over-21 rule | Lab +0.69R vs +0.46R, account 38.4% vs 21.0%; owner's rule +0.56 vs +0.25R (Lab), +0.35 vs +0.32R (Top 30) | yes | Not shown: sprint NARROW-NET-CARD |
+| Narrow the net | Overbought: 5-session ATR move, RSI 2–21, % in 7 sessions | 2–4 ATR in 5 sessions −0.16R vs +0.45R; RSI 70+ dropped trades did better (+0.81R); breaks RSI(14) 75+ −0.55R (109) | yes | Lab (facts in the study); marker in sprint NARROW-NET-CARD |
+| Narrow the net | Earnings 0–2 sessions before entry; half risk | avg loss −1.49 / −1.82R vs −1.02 / −1.22R, mean mixed; account 20.5% vs 21.0% | yes | Facts; sprint NARROW-NET-CARD |
+| Narrow the net | Ranking a day's triggers (six-part score) | top 1 +0.70 / +0.88 / +0.34R vs +0.32 / +0.46 / +0.15R; account 32.0% vs 19.4% | yes | Not shown: sprint NARROW-NET-RANK |
+| Narrow the net | Breaks under $100M a day | +0.00R vs +0.28R | yes | Not shown: sprint NARROW-NET-DATED |
+| Narrow the net, round 2 | 115,220 single cuts on 47 lists (dated at 4 cap floors), luck check, 2,998 pairs picked on 2003–14 | 3,653 pass the strict bar; big dated lists 5–45x luck | yes (scripts; dated panel and earnings refetch) | Lab (tables in `knowledge/narrow_net/r2/`) |
+| Narrow the net, round 2 | 3-month move 27% or less; crowding; same-day industry triggers; RSI(21) on breaks | four together +0.47 to +0.91R vs +0.11 to +0.36R | yes | Not shown: sprint NARROW-NET-CARD |
+| Narrow the net, round 2 | Walk-forward ML ranker; accounts | top pick +0.50 to +0.60R vs +0.09 to +0.17R; account still trails QQQ | yes | Not shown: sprint NARROW-NET-RANK |
+| Narrow the net, round 3 | 103 new features (market, group, volume, base, earnings, calendar), 68,687 cuts on 28 lists, market reads judged by day, month-shuffle luck | 1,000 stock and 185 market cuts passed; 261 held walk-forward at 3 floors | yes | Lab (counts and tables in the study) |
+| Narrow the net, round 3 | Market zone (net new highs 0–10%); #1 in industry + healthy group on the four-cut list; account | breaks +0.23 vs −0.14R; four + adds + zone +1.03R breaks / +1.27R undercuts ($5B); account 13.9% and 26.0% vs QQQ 11.9% and 18.0% | yes | Not shown: sprints NARROW-NET-ZONE, NARROW-NET-CARD |
+| Narrow the net, round 3 | Textbook confirmations: pocket pivot, RS new high, QQQ 50 over 200, follow-through day, trend template, EPS growth | none helped; several worse | yes | Nowhere |
 
 ## Studies outside `knowledge/` before this audit
 
