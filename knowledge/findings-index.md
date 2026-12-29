@@ -36,7 +36,7 @@ cat /tmp/bars10y/bars10y.tar.gz.part-* | tar xz -C /tmp` → `/tmp/bars10y/<TICK
 | Study (doc) | Finding | Result vs baseline | Reruns from the repo | In the app |
 |---|---|---|---|---|
 | TimesFM rounds 1–4 (PR 738, `timesfm-2026-12.md`) | Scared model at leader breaks, width at +5R | Survivor names 2016–26; both partly a day-1 50SMA exit (see TFM-DATED) | VM scripts, frozen raw tables | Retested in TFM-DATED; sprint TFM-SKEW-LAB |
-| TimesFM dated retest (`timesfm-dated-2026-12.md`) | Fan skew at entry; day-3 read in working trades; +5R last-5-sessions check; plain pick score | +0.47R vs +0.15R; +2.93R vs +2.27R capped; −3.1R vs −0.7R capped; +1.71R vs +0.59R | `scripts/timesfm_dated/` + Colab T4 | Not yet: sprint TFM-DATED-POS5R, TFM-DATED-PICKSCORE and TFM-SKEW-LAB |
+| TimesFM dated retest (`timesfm-dated-2026-12.md`) | Fan skew at entry; day-3 read in working trades; +5R fast-bounce check; plain pick score (live cut); leader breaks above the 50SMA; avoid what the model loves | +0.84R vs +0.16R (PDH 15%); +6.64R vs +5.07R; −0.5R vs +1.7R; +1.94R vs +0.59R; +1.03R vs +0.27R; +0.51R vs +0.21R after plain columns (all plain means) | `scripts/timesfm_dated/` + Colab T4 | Not yet: sprint TFM-DATED-POS5R, TFM-DATED-PICKSCORE and TFM-SKEW-LAB |
 
 ## Market-wide reads
 
