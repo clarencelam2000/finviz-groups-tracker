@@ -34,6 +34,21 @@ on only 17.7%, on or fading 17.4%, half the names when fading 17.2%; QQQ 15.6%. 
 which leaders, it doesn't time the market:** when off, the top third and the bottom third both did about as badly, so selling the top third
 for QQQ changed little.
 
+## How robust: fifths and years (`switch_fifths.csv`, `switch_years.csv`)
+
+Owner, 2026-12-29: *"Can we correlate or monotonical testing or quintile testing ... with how much our switch being on or how strong affect
+performance of our found edge?"* and *"I'm not sure that mega caps only outperformed in these three years"*.
+
+- **Mega-cap lead is a floor, not a dial.** Weekly top-minus-bottom gap over 126 sessions by fifth of mega's own-past percentile, 2003–26:
+  −2.4, +4.2, +3.5, +4.4, +4.5 points; rank correlation 0.07. Before 2024: −2.4, +3.4, +2.0, +1.1, +1.9 (0.03). 2024–26: +10.6 to +22.7 in
+  fifths 2–5, no week in fifth 1. By its raw value the fifths climb (0.1 to 7.4) but that mostly sorts eras (2024–26 sits high); inside
+  2003–14 or 2015–23 neither cut climbs. The low third in the state rule is what carries it.
+- **Mega caps led in more than 2024–26:** mega's yearly mean was positive in 10 of 24 years (2008, 2015, 2017–20, 2022–25). The gap was
+  small or negative in several of them (2019 −1.0, 2020 −3.7, 2016 −1.2 points). Year level, mega vs the gap: 0.29 over 2003–26, −0.01
+  before 2024. So mega-cap leadership was necessary in 2024–26 but never enough on its own.
+- **The R steps** (`regime_entries.csv`) hold: by mega's third the top-minus-bottom break gap rises in both eras (−0.24 / −0.01 / +0.03R
+  before 2024). They are small before 2024.
+
 ## Is the fade a market read? (`switch_market.csv`, `switch_dial.csv`, `switch_fade_events.csv`, `switch_tops.csv`)
 
 - **QQQ after each state:** on +6.4% over the next 126 sessions, fading +11.5%, off +8.9%, all weeks +8.4%. Fell 10%+ within 126 sessions:
