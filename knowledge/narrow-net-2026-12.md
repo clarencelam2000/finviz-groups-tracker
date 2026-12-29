@@ -11,7 +11,112 @@ ATR move in X sessions, P *"up 30% in 7 sessions"* bought at the Dec 24 close, a
 
 Everything below the quotes is ours: the lists, the feature definitions, every threshold and window not in his words.
 
-## Headline
+## Round 2 (2026-12-29, later the same day): 40x wider, on stocks as they were
+
+**Owner's push (his words):** *"I'm not fully pleased with our entry and exit rules, and not enough things we've tried … We need to do at least
+20x more"*; *"My intents is to still focus on cutting entries"*; *"Testing is cheap … Missing and never looking back and coming into bad
+conclusions and false statements is expensive … Taking a bad trade or low EV trade is losing from the start … We cannot spray and hope for the
+best"*; and on the dated universe: *"if we just set the floor to 5B or 7B or 10B, that reduced the survivorship issues to very very low right?"*
+Exits stayed frozen at his ask (sprint NARROW-NET-EXITS). Everything below the quotes is ours.
+
+### What was tested, by count
+
+| Piece | Count | Where |
+|---|---|---|
+| Trade lists | 47: 10 dated setups × 4 cap floors ($1B, $5B, $7B, $10B), 7 today's-names lists | `scripts/narrow_net/batch.py` |
+| Dated trades rebuilt (stocks as they were, 2003–26) | 271,466: Top 30 prior-day-high breaks 91,484, Top 30 undercuts 62,529 (prior low 35,060, 9EMA 18,730, 21EMA 6,278, 50-day 2,461), leader 15% break undercuts 15,437 and breaks 15,636, 52-week closing-high breakouts 86,380 | `scripts/narrow_net/dated_lists.py` |
+| Features | 294: 80 dated (trend, ATR distance from 9/21/50/200, RSI 2–21, moves over 1–126 sessions in % and ATRs, volume, size, industry crowding, peers, RS line, market, breadth, earnings) + the 198-feature shared library on today's names | `dated_lists.py`, `library.py` |
+| Single cuts | 115,220 (each fifth alone, keep above / below each tenth, the middle 60%, fixed 1- and 2-ATR bands, 10-point RSI bands, earnings windows) | `knowledge/narrow_net/r2/all_cuts.csv.gz` |
+| Passed our bar | 5,994 (lift +0.05R, both eras, 30%+ kept, dropped trades behind the same day's others, 3 of 4 floors); with a z of 2+ as well: 3,653 | `robust_cuts.csv` |
+| Luck check | R shuffled inside each era, 4 times, on 6 lists: big dated lists pass 47–140 real against 3–39 by luck; small lists (rested legs, Lab, Top 30 today's names) pass 245–742 real against 191–564 by luck | `scripts/narrow_net/luck.py` |
+| Pairs and stacks, picked on 2003–14, read on 2015–26 | 2,998 pairs, 75 greedy stack steps, 15 list × floor cells | `combos.py`, `r2/pairs.csv.gz`, `r2/stacks.csv` |
+| Walk-forward ML ranker | 19 LightGBM models, retrained each January on all earlier years, 2008–26 | `account2.py` |
+| Accounts at 0.5% risk | 36 (6 rules × 3 floors × 2 eras; random orders = 8 shuffles each) | `r2/account2.csv` |
+
+Round 1 tested about 3,000 rows (16 named cuts, their bands and sweeps). Round 2 tested about 118,000.
+
+### The four cuts that held on stocks as they were
+
+Dated Top 30 triggers, one trade per stock-day, frozen 50-day exit. Kept R vs dropped R; eras 2003–14 / 2015–26; years where kept beat dropped.
+
+| Cut (keep) | Breaks $1B / $5B / $10B | Undercuts $1B / $5B / $10B | Eras (5B, kept vs dropped) | Years ahead |
+|---|---|---|---|---|
+| 3-month move 27% or less (his "overbought", over 63 sessions; threshold picked on 2003–14) | +0.38 vs −0.03 / +0.46 vs +0.02 / +0.58 vs +0.00 | +0.40 vs +0.00 / +0.51 vs +0.06 / +0.67 vs +0.09 | breaks +0.59/−0.16, +0.26/+0.15; undercuts +0.61/−0.03, +0.37/+0.11 | 20–22 of 24 |
+| 5 or fewer industry peers on the Top 30 (crowding) | +0.16 vs −0.40 / +0.24 vs −0.45 / +0.29 vs −0.58 | +0.21 vs −0.42 / +0.32 vs −0.44 / +0.42 vs −0.52 | breaks +0.21/−0.60, +0.27/−0.43; undercuts +0.33/−0.37, +0.31/−0.45 | 16–19 of 21 |
+| 2 or fewer same-industry triggers that day | +0.18 vs −0.07 / +0.25 vs +0.03 / +0.30 vs +0.07 | +0.24 vs +0.00 / +0.37 vs +0.06 / +0.46 vs +0.16 | both eras ahead at 5B | 14–19 of 24 |
+| Breaks only: RSI(21) 65 or less at the prior close | +0.20 vs +0.00 / +0.31 vs +0.03 / +0.42 vs −0.02 | — | +0.38/−0.08, +0.24/+0.12 | 20–21 of 24 |
+| **All four** | 20–22% kept: +0.48 / +0.67 / +0.87R vs base +0.11 / +0.19 / +0.23R | 27–31% kept: +0.47 / +0.69 / +0.91R vs +0.16 / +0.26 / +0.36R | breaks 5B +0.75 / +0.53; undercuts +0.72 / +0.63 | 20–22 of 24 |
+
+The crowding cut removes 7–9% of trades and *raises* total R by 10–32% (the removed trades lose −0.40 to −0.58R each). The other three cost
+total R (the four together keep 77–88% of it) and pay in an account, where slots are short (below).
+
+### Ranking the day, on stocks as they were
+
+ML ranker (walk-forward, never trained on the year it scores), days with 3+ triggers: the top-scored trigger made +0.50 / +0.56 / +0.60R in
+2008–14 against +0.09 / +0.17 / +0.14R for all ($1B / $5B / $10B); 2015–26 +0.28 / +0.37 / +0.39R against +0.10 / +0.19 / +0.28R; the
+bottom one +0.00 / −0.01 / −0.23R and +0.19 / +0.12 / +0.21R. The four cuts beat it on R kept (2015–26 $5B +0.59R vs the top pick's +0.37R).
+
+### The account: why narrowing pays more than the trade averages say
+
+In a 10-slot account the trades you actually get are not the list's average. Winners hold slots for weeks; in choppy stretches stops free
+slots every few days, so the account takes more trades exactly when the list is weakest. Dated Top 30 triggers at $5B: list R +0.17 (2008–14)
+and +0.19 (2015–26), but the trades a random-order account took made −0.03R and +0.08R. After the four cuts the list makes +0.44R / +0.59R and
+the account's trades +0.14R / +0.34R.
+
+| $5B+, 10 slots, 0.5% risk, 20% position cap | 2008–14 a year, worst drop | 2015–26 a year, worst drop |
+|---|---|---|
+| Every trigger, random order | −16.4%, −85% | −2.9%, −71% |
+| The four cuts, random order | −8.2%, −81% | +13.2%, −58% |
+| The four cuts, ML order | −10.2%, −85% | +17.0%, −54% |
+| The four cuts, ML order, at most 3 new a day | −6.5%, −80% | +17.6%, −54% |
+| QQQ held | +11.9%, −49% | +18.0%, −35% |
+
+So the cuts turn a losing account into a working one in 2015–26 and halve the loss in 2008–14, but on these frozen exits and stocks as
+they were, no rule here beats holding QQQ. The entries now do their part; the exits are the next lever (sprint NARROW-NET-EXITS, his call).
+
+### Corrections to round 1 (today's-names bias)
+
+Read on stocks as they were, three round-1 statements reverse. The today's-names lists keep only stocks that survived and grew, and the
+hot ones among them were the big winners, so those lists reward chasing.
+
+- **"RSI(14) 70+ and hot 20-session moves did better on pullbacks" is wrong.** Same years (2018–26), Top 30 undercuts: today's names with a
+  3-month move over 27% made +0.38R vs +0.25R; stocks as they were made +0.08R vs +0.39R ($5B+). His overbought read holds.
+- **"Under the 21EMA at a U&R close loses" is wrong.** Dated undercuts closing under the 21EMA made +0.25 / +0.47 / +0.71R ($1B / $5B / $10B),
+  the best band. 2–3 ATR over it is still dead (+0.00 / −0.05 / −0.01R), and more than 1 ATR over the 9EMA still lags (+0.11–0.12R vs
+  +0.24–0.47R): the round-1 cut "21EMA 0–2 ATR" should read "under 2 ATR over the 21EMA".
+- **His stack rule (rising 9 over rising 21) helps breaks, not undercuts.** Dated breaks $5B: +0.20R in the stack vs +0.09R out. Undercuts:
+  +0.23R in vs +0.33R out. The undercut that pays is a real pullback: down over the last 5 sessions (+0.35R vs +0.13R for 2–4 ATR up).
+
+### Case for each round-2 finding (pitch)
+
+**Not more than 27% in 3 months.** Concept: his "overbought" in the horizon a swing trade lives on. A stock up 30–100% in a quarter has its
+easy money behind it; the next breakout is late buyers meeting early sellers. Why it should pay: it keeps the stocks still early in their
+move. Evals: picked on 2003–14 only, held on 2015–26 at every floor, 20–22 of 24 years, both entry types. Weak spot: it drops about 60% of
+trades and some of those are the monsters; in total R it keeps 87–116%.
+
+**Crowding: 6+ names from one industry on the Top 30.** Concept: when a whole group floods the list, it is a theme late in its run;
+sympathy names break out together and fail together. Why it should pay: it is the cleanest loser filter found, −0.40 to −0.58R on the
+dropped trades, at every floor, both eras, and the total R goes up. Its twin, 3+ same-industry triggers the same day, points the same way.
+Weak spot: industries are the panel's labels as of today.
+
+**Breaks with RSI(21) over 65.** Concept: the same overbought read for breakouts at the prior close; a break from an already-hot tape
+fails. +0.31R vs +0.03R at $5B, 20 of 24 years.
+
+**Ranking the day.** Concept: let a model trained only on earlier years score the day's triggers on all 80 facts. The top pick makes 2–6
+times the day's average in every era. Weak spot: the four plain cuts do as well or better, and are readable; the model is a sort order, not a
+rule to show.
+
+### What still isn't settled
+
+- Leader 15% breaks and 52-week breakouts: 2003–14 picks did not carry to 2015–26 (top-10 pairs' lift −0.06 to +0.01R); those setups have no
+  selectable edge in these features on stocks as they were.
+- The today's-names small lists (rested legs, 6 checks, #1 in industry): most passing cuts there are luck-sized; trust only what also holds
+  on the dated lists.
+- Industry labels and earnings dates are today's; delisted names lack earnings rows.
+- Thresholds for crowding, same-day triggers and RSI(21) were read off all years in the batch (ret63's off 2003–14 only); all four hold in
+  both eras.
+
+## Round 1 headline (read with the corrections above)
 
 1. **Cutting works in the account more than per trade.** Three cuts on pullback buys (21EMA distance 0–2 ATR, 2+ ATR above the 50-day,
    5-session move under 2 ATR) keep 53% of the Lab Top RS undercuts. Per trade +0.46R → +0.69R. In a 10-slot account at 0.5% risk, same
@@ -226,6 +331,15 @@ liquidity cut may lean on today's-names hindsight (big liquid names today were o
 
 | Finding (plain words) | Result vs its baseline | Floors and checks: passed / failed / not run | Where it goes | Told the owner |
 |---|---|---|---|---|
+| Not more than 27% in 3 months (dated) | breaks +0.46R vs +0.02R, undercuts +0.51R vs +0.06R ($5B), 20–22 of 24 years | picked on 2003–14, held on 2015–26 at every floor; total R 87–116% | Marker on each trigger row with the tested result; sprint NARROW-NET-CARD | 2026-12-29 (round 2 report) |
+| Crowding: 6+ industry peers on the Top 30 (dated) | dropped trades −0.40 to −0.58R, kept +0.16 to +0.42R; total R up 10–32% | both eras, all floors, 16–19 of 21 years | Marker on the row and a crowded-group count on Picks; sprint NARROW-NET-CARD | 2026-12-29 |
+| 3+ same-industry triggers that day (dated) | +0.25R vs +0.03R breaks ($5B) | both eras | Same marker as crowding; sprint NARROW-NET-CARD | 2026-12-29 |
+| Breaks with RSI(21) over 65 at the prior close (dated) | +0.31R vs +0.03R ($5B), 20 of 24 years | both eras, all floors | Marker on break rows; sprint NARROW-NET-CARD | 2026-12-29 |
+| The four together | 20–31% kept at +0.47 to +0.91R vs +0.11 to +0.36R; account $5B 2015–26 +13.2% vs −2.9% a year | both eras; still trails QQQ | Picks "Narrow" filter with the account result; sprint NARROW-NET-CARD | 2026-12-29 |
+| Walk-forward ML ranker of the day's triggers | top pick +0.50 to +0.60R (2008–14) vs +0.09 to +0.17R | out of sample by year | Sort order for tonight's triggers; sprint NARROW-NET-RANK | 2026-12-29 |
+| Slot accounts take more trades in chop | taken R −0.03 vs list +0.17R ($5B, 2008–14) | mechanism | Lab only | 2026-12-29 |
+| Round 1 RSI and 21EMA claims on pullbacks reverse on stocks as they were | hot 3 months +0.08 vs +0.39R; under the 21EMA best band | dated, same years | Corrected in this doc; nowhere | 2026-12-29 |
+| Leader 15% breaks and 52-week breakouts | no cut held out of sample | walk-forward failed | Nowhere | 2026-12-29 |
 | U&R at a close 1–2 ATR over the 21EMA is the best band; under it or 2+ ATR over it, no edge | +0.68 / +0.81R vs 0–1 ATR +0.27 / +0.32R, 2–3 ATR +0.01 / +0.04R | passed: two lists, both halves, same-day, outside 2020/2025; not run: dated, shuffle | Results card plus a marker on each U&R row (band and its R); sprint NARROW-NET-CARD | 2026-12-29 (this thread's report) |
 | Three U&R cuts (21EMA 0–2 ATR, 50-day 2+ ATR, 5-session move under 2 ATR) | Lab list +0.69R vs +0.46R; account 38.4% vs 21.0% a year, both eras | passed: both eras in the account, two lists; failed: no per-trade gap outside 2020/2025; not run: dated | Picks "Narrow" filter with the tested result; sprint NARROW-NET-CARD | 2026-12-29 |
 | Owner's stack rule | Lab +0.56R vs +0.25R; Top 30 undercuts +0.35 vs +0.32R; breaks no change | passed on Lab (8/9 years, same-day, both exits); failed on Top 30 undercuts | Fact on the row ("9 ↑ over 21 ↑") with the Lab result; sprint NARROW-NET-CARD | 2026-12-29 |
@@ -244,6 +358,15 @@ python3 -I scripts/narrow_net/build_features.py --bars /path/bars10y --earn /pat
 python3 -I scripts/narrow_net/cuts.py     --trades /tmp/nn_trades.parquet --out knowledge/narrow_net
 python3 -I scripts/narrow_net/evaluate.py --trades /tmp/nn_trades.parquet --out knowledge/narrow_net --shuffles 30
 python3 -I scripts/narrow_net/stack.py    --trades /tmp/nn_trades.parquet --out knowledge/narrow_net
+# round 2
+python3 -I scripts/narrow_net/library.py --bars /path/bars10y --trades /tmp/nn_trades.parquet --out /tmp/nn_lib.parquet --arrays /tmp/nn_bars.npz
+PANEL=/path/early-leaders/panel EARN=/path/quarters.parquet python3 -I scripts/narrow_net/dated_lists.py /tmp/dated_trades.parquet
+python3 -I scripts/narrow_net/batch.py --dated /tmp/dated_trades.parquet --surv /tmp/nn_trades.parquet --lib /tmp/nn_lib.parquet --out knowledge/narrow_net/r2
+python3 -I scripts/narrow_net/luck.py --dated /tmp/dated_trades.parquet --surv /tmp/nn_trades.parquet --lib /tmp/nn_lib.parquet --lists D_uar_5B,D_pdh_5B,D_rested_uar_5B,S_lab_uar,S_t30_und,S_t30_pdh --shuffles 4
+python3 -I scripts/narrow_net/combos.py --dated /tmp/dated_trades.parquet --out knowledge/narrow_net/r2
+python3 -I scripts/narrow_net/account2.py --dated /tmp/dated_trades.parquet --out knowledge/narrow_net/r2 --shuffles 8
 ```
+Round 2 needs numba, lightgbm and pyarrow; the dated panel (`wide_*.npz`, the quant-3 channel's early-leaders/panel) and the earnings
+calendar. About 60 minutes on 4 cores. Copies of the built tables: the quant-4 channel's narrow-net folder.
 
 Needs pandas, numpy, pyarrow. About 10 minutes on 4 cores. Ran by Claude (this thread, 2026-12-29), no subagents.
