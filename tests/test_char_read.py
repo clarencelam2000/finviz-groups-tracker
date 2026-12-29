@@ -121,3 +121,12 @@ def test_back_over_the_30_week_lists_the_settling_week_and_drops_it_after_5_sess
 
 def test_both_is_a_break_in_the_ten_sessions_before():
     assert cr.both(100, [90]) and cr.both(100, [100]) and not cr.both(100, [89, 101])
+
+
+def test_above_200_counts_only_stocks_with_a_200_day():
+    ix = pd.bdate_range("2025-01-01", periods=260)
+    up, dn = np.linspace(50, 100, 260), np.linspace(100, 50, 260)
+    new = np.where(np.arange(260) < 150, np.nan, 10.0)
+    C = pd.DataFrame({"A": up, "B": dn, "C": up, "NEW": new}, index=ix)
+    assert cr.above_200(C, ix[-1]) == 66.7
+    assert cr.above_200(C, ix[100]) is None

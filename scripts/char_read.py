@@ -207,6 +207,14 @@ def both(t: int, breaks: list[int]) -> bool:
     return any(t - WEEK_BOTH <= x <= t for x in breaks)
 
 
+def above_200(C: pd.DataFrame, d) -> float | None:
+    """PURE. % of the stocks with a 200-day average on `d` that closed above it (the measure behind the 50-day break's market steps)."""
+    W = C.loc[:d].tail(200)
+    x, m = W.iloc[-1], W.mean().where(W.notna().sum() == 200)
+    ok = x.notna() & m.notna()
+    return round(float((x[ok] > m[ok]).mean() * 100), 1) if len(W) == 200 and ok.any() else None
+
+
 def block(C, H, L, V, rs, d) -> dict:
     """PURE. Tonight's changes of character over the radar's frames (sessions × tickers):
     broke: {ticker: {d: the close that settled it, held: times the 50-day had held the stock down before, days: sessions since, c}},
@@ -214,7 +222,8 @@ def block(C, H, L, V, rs, d) -> dict:
     turn:  {"s50" | "e21": {"up" | "down": {ticker: sessions since the change}}}, "now support" / "now resistance" of the last
            TURN_SESSIONS;
     w30: {ticker: {d: the week's last session that settled it, under: weeks spent under before, rs, days: sessions since, c, both: 1 = a resisting 50-day broke in the WEEK_BOTH sessions before}}, stocks back
-           over their 30-week average on two weekly closes, RS WEEK_RS+, still above it (rules in `week`). Price and dollar-volume gates at the signal's close. A stock with no bar on `d` is left out."""
+           over their 30-week average on two weekly closes, RS WEEK_RS+, still above it (rules in `week`). Price and dollar-volume gates at the signal's close. A stock with no bar on `d` is left out.
+    above200: % of stocks above their 200-day tonight."""
     dv = (C * V).rolling(20, min_periods=20).mean() / 1e6
     broke, w30, turn = {}, {}, {m: {"up": {}, "down": {}} for m in ("s50", "e21")}
     for t in C.columns:
@@ -244,4 +253,4 @@ def block(C, H, L, V, rs, d) -> dict:
                 if n - 1 - i < BROKE_SESSIONS and ok(i) and rating is not None and rating >= BROKE_RS:
                     broke[t] = {"d": ix[i].strftime("%Y-%m-%d"), "held": len(r["was"]["held"]), "days": n - 1 - i, "c": round(float(x[-1]), 4)}
     return {"date": d.strftime("%Y-%m-%d"), "rules": {"held": MIN_HELD, "rs": BROKE_RS, "sessions": BROKE_SESSIONS, "turn": TURN_SESSIONS},
-            "broke": broke, "turn": turn, "w30": w30, "week": {"ma": WEEK_MA, "rs": WEEK_RS, "top": WEEK_RS_TOP, "sessions": WEEK_SESSIONS}}
+            "above200": above_200(C, d), "broke": broke, "turn": turn, "w30": w30, "week": {"ma": WEEK_MA, "rs": WEEK_RS, "top": WEEK_RS_TOP, "sessions": WEEK_SESSIONS}}

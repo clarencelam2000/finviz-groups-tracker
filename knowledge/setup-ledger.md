@@ -330,8 +330,8 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 293 | RS 75+, two weekly closes back over the 30-week average (`back_over_30w`) | over the prior day's high within 5 sessions, stop that day's low | none | none | close < 50SMA | any | 1,978 | +0.52 (any Friday above it −0.05) | 22 | 6.0 | −1.0 | 4.0% | +0.83 / +0.36 | [cw] |
 | 294 | same as 293, RS 90+ | same | none | none | close < 50SMA | any | 480 | +1.06 (+0.01) | 24 | 7.7 | −1.0 | 5.8% | +1.33 / +0.92 | [cw] |
 | 295 | same as 293, and a 50-day that had held it down 3+ times broke in the 10 sessions before | same | none | none | close < 50SMA | any | 261 | +1.40 (without +0.39) | 27 | 7.9 | −1.0 | 7.7% | +1.53 / +1.33 | [cw] |
-| 296 | same as 288 | same | none | none | close < 50SMA | under 35% of stocks above their 200-day | 778 | +0.73 (other 50-day breaks +0.32) | 26 | 5.6 | −1.0 | 4.1% | +1.49 / +0.24 | [cw] |
-| 297 | same as 288 | same | none | none | close < 50SMA | 65%+ of stocks above their 200-day | 403 | −0.06 (−0.14) | 17 | 4.5 | −1.0 | 2.0% | −0.19 / +0.10 | [cw] |
+| 296 | same as 288 | same | none | none | close < 50SMA | under 35% of stocks above their 200-day | 722 | +0.72 (other 50-day breaks +0.31) | 27 | 5.5 | −1.0 | 4.2% | +1.45 / +0.27 | [cw] |
+| 297 | same as 288 | same | none | none | close < 50SMA | 65%+ of stocks above their 200-day | 499 | +0.26 (−0.08) | 18 | 5.8 | −1.0 | 3.0% | −0.07 / +0.58 | [cw] |
 
 Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-sources/tune.py`,
 `tune_results.csv`). [b] same doc § Round 2 (`knowledge/picks-sources/exits.py` + `cuts*.py`,

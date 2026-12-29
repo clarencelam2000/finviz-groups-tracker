@@ -110,7 +110,7 @@ def test_the_30_week_edge_states_its_own_rs_group():
     out = _js("week30")
     s75 = H["steps"][2]
     assert f"RS 90+ +{H['top']['r']:.2f}R a trade ({H['top']['n']:,})" in out[0] and out[1] == "RS 90+"
-    assert out[2] == f"RS 75–89, and broke a resisting 50-day: +{H['allBoth']['r']:.2f}R ({H['allBoth']['n']:,})"
+    assert out[2] == f"RS 75–89, and broke a resisting 50-day: +{H['midBoth']['r']:.2f}R ({H['midBoth']['n']:,})"
     assert out[3][:2] == [H["top"]["r"], H["topRest"]["r"]] and out[4][:2] == [s75[1]["r"], s75[2]["r"]] and out[5] == ["21%", s75[1]["aw"]]
     assert s75[0] == eb.char_read.WEEK_RS and H["steps"][3][0] == eb.char_read.WEEK_RS_TOP
 
