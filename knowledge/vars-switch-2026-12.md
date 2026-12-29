@@ -15,8 +15,8 @@ datapoint?"*. Every rule, line and cut below is **ours**. Builds on `knowledge/v
   their next 63 sessions, averaged, in points. Every one of those 63-session results is over by tonight, so nothing looks ahead.
 - **State:** on = mega not in its low third **and** fast above 0; fading = one of them; off = neither. Read at a close, used from the next session.
 
-The nightly code was checked on the study panel at six dates (2020–2026): mega within 0.5 points and fast within 2 points of the study's values
-(the app holds share counts fixed and measures close to close).
+The nightly code was checked on the study panel at six dates (2020–2026, `switch_parity.csv`, `scripts/vars_rs/switch_checks.py`): mega
+within 0.5 points and fast within 2 points of the study's values (the app holds share counts fixed and measures close to close).
 
 ## What each state did (2003–26, `switch_entries.csv`, `switch_sleeve.csv`)
 
@@ -39,24 +39,24 @@ for QQQ changed little.
 - **QQQ after each state:** on +6.4% over the next 126 sessions, fading +11.5%, off +8.9%, all weeks +8.4%. Fell 10%+ within 126 sessions:
   30% / 23% / 22% / 26%. **No state forecasts QQQ.**
 - **His setups after each state** (every break and undercut of RS 90+ $1B+ names, not just the top third): on −0.08R / −0.01R, fading +0.09R /
-  +0.18R, off −0.25R / −0.18R. Off looked bad, but by year it is 2021 (11.5k of 25k off-state breaks) and 2009–11; off breaks made money in 5 of the
-  13 years with any. **Not a market-condition sign yet.**
+  +0.18R, off −0.25R / −0.18R. Off looked bad, but by year it is 2021 (11,528 of 25,193 off-state breaks) and 2009–11; off breaks made money in 5 of the
+  13 years with any (`switch_off_years.csv`). **Not a market-condition sign yet.**
 - **The fast record as a dial:** in its top two fifths of its past, QQQ fell 10%+ within 126 sessions in 32–34% of weeks against 16–26% in the other
   three, and made 5.9–7.6% against 9.0–11.6%. A hot fast record = narrow, crowded leadership; a little more risk, not a timing line.
 - **Fade events** (fast falls to 0 or under after reaching +10 within 26 weeks): 2003-09, 2006-01, 2011-02, 2012-05, 2020-12 and **2026-10-02**.
-  After the five with 126 sessions done, QQQ made **−1.0%** on average against +8.4% for all weeks, and 3 of 5 fell 10%+ within 126 sessions
-  (40% vs 26% for all weeks). The newest one: the fast record had peaked at +23.7; QQQ topped four sessions later (Oct 6) and fell 19.9% by Nov 20.
+  After the five with 126 sessions done, QQQ made **−1.0%** on average against +8.4% for all weeks, QQQ was lower 126 sessions later in 3 of 5, and 2 of 5
+  fell 10%+ within 126 sessions (40% vs 26% for all weeks). The newest one: the fast record had peaked at +23.7; QQQ topped two sessions later (Oct 6) and fell 19.9% by Nov 20.
 - **QQQ falls of 15%+ since 2004 (10):** at the high, the fast record was at 0 or under in 5 (2006, 2011, 2015, 2020, 2026) and positive in 5
   (2004, 2007, 2018, 2021, 2025). The 2008 and 2022 bear markets started with the switch on.
 
-**Verdict (ours):** as a top finder, promising but far too rare to trust: 5 finished events, 3 hits. It is a **watch line**, tracked as sprint
+**Verdict (ours):** as a top finder, promising but far too rare to trust: 5 finished events, QQQ lower six months later in 3. It is a **watch line**, tracked as sprint
 `VARS-FADE-WATCH`: the nightly log (`data/themes/vars_switch.csv`) records every fade from now on, and the test reruns when there are more events
 or on a longer panel. As a market-condition read for his setups it doesn't hold up by year.
 
 ## Right now (the panel's last close, 2026-12-24)
 
-**Fading.** Mega-cap lead +3.0 points, 82nd percentile of its past (big companies leading again since late November); fast record −0.2 points
-(the lists of June to September 2026 have not paid). The path: fade event Oct 2; off Nov 13–20 (mega in its low third too); since Nov 30 it
+**Fading.** Mega-cap lead +3.0 points, 82nd percentile of its past (it turned positive the week of Dec 21; `switch_now.json`); fast record −0.2 points
+(the lists of June to September 2026 have not paid). The fast record sits near 0 and the nightly read can be up to 2 points off the study's, so the state can flip on small moves; the app says "near the line" then. The path: fade event Oct 2; off Nov 13–20 (mega in its low third too); since Nov 30 it
 flips between on and fading as the fast record sits near 0.
 
 ## How to capture it
@@ -65,7 +65,7 @@ flips between on and fading as the fast record sits near 0.
    when RS drops under 80 or VARS days under 60. Idle money stays in QQQ.
 2. **While fading:** keep the holds, add fewer. Fading still had a positive gap (+2.7 points, +12.7 since 2024).
 3. **While off:** the sort has no edge; fall back to plain RS and QQQ.
-4. **Watch the fade:** a fast record that falls from +10 or more to 0 has preceded weak QQQ in 3 of 5 cases; treat it as a reason to check stops,
+4. **Watch the fade:** a fast record that falls from +10 or more to 0 came before a lower QQQ six months later in 3 of 5 cases; treat it as a reason to check stops,
    not a sell signal.
 
 ## In the app (radar schema 14)
@@ -82,7 +82,7 @@ in the tested-lists line; Leaders' screen: the `$5B+ top third` list (saved scan
 | On / fading / off sorts the big-company VARS gap | Top minus bottom third over 126 sessions on +5.0 pts (+19.6 since 2024), fading +2.7, off −1.6 | Read with data up to the close ✓; steps the same way before 2024 (+1.4 / +2.3 / −1.6) only weakly ✗; nightly code within 0.5 / 2 pts of the study ✓ | Built: switch line on Leaders, Lookup, Today; Lab `vars-switch` | Report 2026-12-29 |
 | $5B+ top third by VARS days | Breaks since 2024 when on +0.71R vs −0.48R bottom third; before 2024 about level | Both entries ✓; 2003–23 ✗ | Built: Leaders sort and ▲ mark, Lookup third, screen list | Report 2026-12-29 |
 | The switch as a sleeve gate | 17.7% on only vs 17.6% always (QQQ 15.6%) | Changes little ✗ | Facts in the study | Report 2026-12-29 |
-| The fade as a top finder | 5 finished fade events, QQQ −1.0% vs +8.4%, 3 of 5 fell 10%+ | Too few events ✗ | Sprint VARS-FADE-WATCH | Report 2026-12-29 |
+| The fade as a top finder | 5 finished fade events, QQQ −1.0% vs +8.4%, lower in 3 of 5, 2 of 5 fell 10%+ | Too few events ✗ | Sprint VARS-FADE-WATCH | Report 2026-12-29 |
 | The off state as a market read for all RS 90+ setups | −0.25R breaks, −0.18R undercuts | Positive in 5 of 13 years ✗ | Sprint VARS-FADE-WATCH | Report 2026-12-29 |
 | The fast record's top fifths as a risk read | QQQ fell 10%+ in 32–34% of weeks vs 16–26% | Not monotonic (fifth 4 worst) ✗ | Sprint VARS-FADE-WATCH | Report 2026-12-29 |
 

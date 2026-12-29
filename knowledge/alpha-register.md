@@ -100,7 +100,7 @@ and that every dated study is listed. R = a trade under the study's exits, next 
 | Rested-leg breakout line for RS ranks 11–20, with each band's history | +0.3R | ranks 1–10 +2.0R (436) | `rested-leg-entries-2026-12.md` | `analyze_rested_leg_entries.py` | The top 10 only | RESTED-LEG-TOP20 |
 | Second entry and other exits beside each Lab finding | per finding, in the PR | the finding's own entry and exit | `findings-index.md` | `lab_trades.py` (more on PR #685's branch) | Nothing | LAB-TRADES-EXITS |
 | QQQ stretched above its 21EMA (most stretched fifth), Top 30 reclaims | −0.35R | least stretched fifth +0.82R; failed luck over all features | `winners-losers-2026-12.md` | `analyze_feature_split.py` | The QQQ overbought sign, a related read | QQQ-STRETCH-21 |
-| The VARS fast record falling to 0 after +10 as a top finder | 5 finished events: QQQ −1.0% over the next 126 sessions, 3 of 5 fell 10%+ | all weeks +8.4%, 26% fell 10%+ | `vars-switch-2026-12.md` | `vars_rs/switch_state.py` | The switch line shows the fast record, not the fade as a top read | VARS-FADE-WATCH |
+| The VARS fast record falling to 0 after +10 as a top finder | 5 finished events: QQQ −1.0% over the next 126 sessions, lower in 3 of 5, 2 of 5 fell 10%+ | all weeks +8.4%, 26% fell 10%+ | `vars-switch-2026-12.md` | `vars_rs/switch_state.py` | The switch line shows the fast record, not the fade as a top read | VARS-FADE-WATCH |
 | The 12-name VARS sleeve with ATR stops, risk scaled by the switch, or trims | untested | 12 × 2.5% with a 20% stop: 17.6% a year vs QQQ 15.6% | `vars-switch-2026-12.md` | `vars_rs/sizing.py` | Lab card with the fixed rules | VARS-SLEEVE-RULES |
 
 ## Tested, nothing here to act on

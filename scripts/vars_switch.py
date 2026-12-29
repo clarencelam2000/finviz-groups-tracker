@@ -24,6 +24,7 @@ VS_MEGA_SESSIONS = 126       # mega's window (the study's)
 VS_FAST_OFFSETS = tuple(range(66, 127, 5))   # lists formed 66..126 sessions ago, one every 5 sessions (13 lists), as the study's trail63
 VS_FAST_HOLD = 63            # each list's result: its next 63 sessions
 VS_MIN_SIDE = 3              # a list needs 3+ names in its top and bottom thirds
+VS_MIN_LISTS = 10            # fewer usable lists than this: no fast record tonight (the study always had 13)
 VS_MEGA_LOW = 1 / 3          # mega under this share of its own past = low third
 VS_FAST_ON = 0.0             # fast above this = the edge still pays
 ROOT = Path(__file__).resolve().parent.parent
@@ -33,8 +34,8 @@ VS_COLS = ["date", "state", "mega", "p_mega", "fast", "p_fast", "lists", "n_big"
 
 
 def _gates(C, V, d):
-    c, dv = C.loc[d], (C * V).loc[:d].iloc[-50:].mean()
-    return c, dv
+    x = (C * V).loc[:d].iloc[-50:]
+    return C.loc[d], x.mean().where(x.count() >= 20)   # the study's 50-session mean needs 20 sessions
 
 
 def caps_on(mc: dict, C: pd.DataFrame, s, d) -> pd.Series:
@@ -88,7 +89,7 @@ def fast(C, H, L, V, rs: pd.DataFrame, mc: dict, bench: pd.DataFrame, d) -> tupl
         a, b = r.reindex(th.index[th == 3]).dropna(), r.reindex(th.index[th == 1]).dropna()
         if len(a) >= VS_MIN_SIDE and len(b) >= VS_MIN_SIDE:
             gaps.append((a.mean() - b.mean()) * 100)
-    return (float(np.mean(gaps)), len(gaps)) if gaps else None
+    return (float(np.mean(gaps)), len(gaps)) if len(gaps) >= VS_MIN_LISTS else None
 
 
 def load_history(path: Path = VS_HISTORY) -> pd.DataFrame | None:
