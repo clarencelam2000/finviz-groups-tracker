@@ -222,11 +222,13 @@ def _entries(a) -> list:
     return out
 
 
-def entries(bars: Path, T: pd.DataFrame) -> None:
+def entries(bars: Path, T: pd.DataFrame, save: Path | None = None) -> None:
     jobs = [(str(bars / f"{s}.json"), list(zip(g["date"], g["was"], g["rs"], g["gap"]))) for s, g in crosses(T).groupby("t")]
     names = [*ENTRIES, *(f"bought {k} sessions later" for k in LATE)]
     with ProcessPoolExecutor(3) as ex:
         R = pd.DataFrame([r for x in ex.map(_entries, jobs, chunksize=30) for r in x], columns=["date", "was", "rs", *names])
+    if save:
+        R.to_pickle(save)        # read by analyze_char_week.py early
     for k in names:
         for tag, d in (("3+ holds", R[R["was"] >= cr.MIN_HELD]), ("others", R[R["was"] < cr.MIN_HELD])):
             print(line(f"{k}: {tag}"[:46].ljust(46), d, k), f" trimmed {trimmed(d[k].dropna()):+.2f}")
@@ -251,14 +253,14 @@ def _fam(fam):
     return fam, *fl.read(_X[0], fam, *_X[1:])
 
 
-def features(bars: Path, T: pd.DataFrame, log: bool) -> None:
-    """Every feature of feature_library.py on the broke50 trades: top fifth minus bottom fifth, against its own shuffles."""
+def features(bars: Path, A: pd.DataFrame, log: bool, trades: str = "broke50", study: str = STUDY) -> None:
+    """Every feature of feature_library.py on these trades (t, date, xapp and x50 = R with the app's and the 50-day exit): top fifth minus bottom fifth, against its own shuffles."""
     global _X
     from multiprocessing import Pool
 
     import analyze_feature_split as afs
     import feature_library as fl
-    A = broke50(T).sort_values(["date", "t"], kind="stable").reset_index(drop=True)
+    A = A.sort_values(["date", "t"], kind="stable").reset_index(drop=True)
     P = {s: json.loads((bars / f"{s}.json").read_text()) for s in sorted({p.stem for p in bars.glob("*.json")})}
     D = {s: d for s, p in P.items() if (d := tr.bars_from_chart(p)) is not None and len(d) > 60}
     day = D["SPY"].index
@@ -281,7 +283,7 @@ def features(bars: Path, T: pd.DataFrame, log: bool) -> None:
         g, own, al = afs.split_all(r, year, hi, lo)
         for i, (fam, n, _) in enumerate(meta.itertuples(index=False)):
             h = [float(r[hi[i] & p].mean() - r[lo[i] & p].mean()) if min((hi[i] & p).sum(), (lo[i] & p).sum()) >= 20 else np.nan for p in (year < afs.MAIN_FROM, year >= afs.MAIN_FROM)]
-            rows.append({"study": STUDY, "trades": "broke50", "exit": ex, "family": fam, "feature": n, "n": int(hi[i].sum() + lo[i].sum()), "gap": g[i], "gap_before": h[0], "gap_since": h[1],
+            rows.append({"study": study, "trades": trades, "exit": ex, "family": fam, "feature": n, "n": int(hi[i].sum() + lo[i].sum()), "gap": g[i], "gap_before": h[0], "gap_since": h[1],
                          "luck_own": own[i], "luck_all": al[i], "auc_big": afs.auc(X[:, i], r >= afs.BIG_R, r <= afs.STOPPED_R), "auc_win": afs.auc(X[:, i], r > 0, r <= 0)})
     Q = pd.DataFrame(rows)
     print(f"{len(A):,} trades, {len(meta)} features; mean xapp {A['xapp'].mean():+.2f}R, x50 {A['x50'].mean():+.2f}R")
@@ -293,7 +295,7 @@ def features(bars: Path, T: pd.DataFrame, log: bool) -> None:
             f = " ".join(f"{v:+.2f}" for v in afs.fifths(X[:, i[t.feature]], A["xapp" if ex == "eng_no2c" else "x50"].to_numpy(float), year))
             print(f"  {t.feature:<16} {f}  gap {t.gap:+.2f} ({t.gap_before:+.2f} / {t.gap_since:+.2f}) own {t.luck_own * 100:.1f}% all {t.luck_all * 100:.0f}%")
     if log:
-        old, afs.STUDY = afs.STUDY, STUDY
+        old, afs.STUDY = afs.STUDY, study
         afs.log(Q, meta)
         afs.STUDY = old
 
@@ -310,9 +312,9 @@ def main(argv=None) -> int:
     elif a.mode == "broke":
         broke(pd.read_pickle(a.out))
     elif a.mode == "entries":
-        entries(a.bars, pd.read_pickle(a.out))
+        entries(a.bars, pd.read_pickle(a.out), a.out.with_suffix(".entries.pkl"))
     elif a.mode == "features":
-        features(a.bars, pd.read_pickle(a.out), a.log)
+        features(a.bars, broke50(pd.read_pickle(a.out)), a.log)
     else:
         report(pd.read_pickle(a.out))
     return 0

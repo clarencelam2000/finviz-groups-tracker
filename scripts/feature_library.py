@@ -383,6 +383,27 @@ def character(x):
     yield "cc50_sup", "Times the 50-day has held the stock up in this stretch over it", df(np.maximum(held["s50"], 0))
     yield "cc21_res", "Times the 21EMA has held the stock down in this stretch under it", df(np.maximum(-held["e21"], 0))
     yield "cc21_turn", "21EMA's last change of character still stands: 1 now support, -1 now resistance", df(turn["e21"])
+    ext, run, before = (np.full(x.C.shape, np.nan) for _ in range(3))
+    for j, s in enumerate(x.C.columns):         # CC-WEEK: the 30-week average, as of the last finished week
+        ok = np.nonzero(x.C[s].notna().to_numpy())[0]
+        if len(ok) < 5 * cr.WEEK_MA + 10:
+            continue
+        w = cr.weekly(pd.DataFrame({"high": x.H[s], "low": x.L[s], "close": x.C[s]}).iloc[ok[0]:])
+        c, line, atr = w["close"].to_numpy(float), w["close"].rolling(cr.WEEK_MA).mean().to_numpy(), cr.lines(w["high"], w["low"], w["close"])["atr"]
+        r, b, n = np.full(len(c), np.nan), np.full(len(c), np.nan), 0
+        was = np.nan
+        for i in range(cr.WEEK_MA - 1, len(c)):
+            up = c[i] >= line[i]
+            if n and up != (n > 0):
+                was, n = (-n if up else np.nan), 0
+            n += 1 if up else -1
+            r[i], b[i] = n, was
+        at = np.searchsorted(w["last"].to_numpy(), np.arange(len(x.C) - ok[0]), side="right") - 1
+        for out, v in ((ext, (c - line) / atr), (run, r), (before, b)):
+            out[ok[0]:, j] = np.where(at >= 0, v[np.maximum(at, 0)], np.nan)
+    yield "w30_ext", "Last week's close vs the 30-week average, weekly ATRs", df(ext)
+    yield "w30_run", "Weeks in a row closing above the 30-week average (minus = below)", df(run)
+    yield "w30_before", "While above the 30-week average: weeks in a row it had closed below before", df(before)
 
 
 FAMILIES = {"strength": strength, "trend": trend, "volatility": volatility, "volume": volume, "pullback": pullback,

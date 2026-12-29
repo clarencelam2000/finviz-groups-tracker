@@ -1,21 +1,21 @@
 {
-  "current": "2026.12.29.4",
+  "current": "2026.12.29.5",
   "releases": [
     {
-      "version": "2026.12.29.4",
+      "version": "2026.12.29.5",
       "date": "2026-12-29",
-      "title": "A 50-day that held it down: broke above, now support",
+      "title": "Broke a 50-day, or back over the 30-week",
       "tag": "feature",
       "tab": "themes",
       "go": "#themes/leaders",
-      "why": "A 50-day that held a stock down 3+ times, then broken: +0.34R a trade over 3,052 trades, other 50-day breaks +0.07R.",
+      "why": "New list: leaders back over their 30-week. At RS 90+ that made +1.06R a trade; the same trade in any other week above it, +0.01R.",
       "notes": [
+        "Today: Live edges adds Back over the 30-week, RS 75+ with two weekly closes above it. Each stock shows its entry price and stop",
+        "Lookup: that list's results by RS, and the 50-day break's by how many stocks are above their 200-day, with tonight's marked",
         "Themes, Picks: a 50-day row in two steps, 1 Broke above and 2 Now support. Pick one, or both for either; it adds to every other filter",
+        "Themes, Picks: also filter by the 30-week, 50-day now resistance, or 21EMA changes; Leaders counts what Trend template 8/8 hides",
         "Charts: on W, the 10, 30 and 40-week MAs and 21-week EMA now say broke above or now support, in weeks; the 30-week line is new",
-        "Themes: if Trend template 8/8 hides stocks on a list you picked, Leaders says how many",
-        "Today: a new Live edges list with each stock's entry price and stop; Watchlist → Tested entries says when the price is hit",
-        "Themes, Picks: also filter by 50-day now resistance, or 21EMA now support or resistance, in the last 10 sessions",
-        "Lookup, Lab: how often the 50-day held the stock down, and the study. Support turned resistance did not predict weakness"
+        "Watchlist: Tested entries says when a price is hit. Lab: both studies; support turned resistance did not predict weakness"
       ],
       "shots": [
         {

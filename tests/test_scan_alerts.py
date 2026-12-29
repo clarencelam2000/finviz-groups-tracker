@@ -97,14 +97,14 @@ def test_tested_lists_filter_and_a_missing_list_skips_the_scan(tmp_path):
 def test_the_two_stages_of_a_50_day_break_match_either_and_combine(tmp_path):
     p = _radar(tmp_path)
     d = json.loads(p.read_text())
-    d["character"] = {"broke": {"AAA": {"held": 3}}, "turn": {"s50": {"up": {"CCC": 1}, "down": {}}, "e21": {"up": {"CCC": 2}, "down": {}}}}
+    d["character"] = {"broke": {"AAA": {"held": 3}}, "turn": {"s50": {"up": {"CCC": 1}, "down": {}}, "e21": {"up": {"CCC": 2}, "down": {}}}, "w30": {"DDD": {"under": 4}}}
     d["vars"] = {"few": 59, "items": {"CCC": [55, 9, 1], "DDD": [50, 9, 1]}}
     p.write_text(json.dumps(d))
     out = _run(tmp_path, [{"user_id": "o", "id": i, "scr": {"ttMin": 0, "tested": on}, "scr_key": "k", "last_syms": ["AAA"]}
-                          for i, on in (("1", ["broke50"]), ("either", ["broke50", "cc_s50_up"]), ("and", ["broke50", "cc_s50_up", "few"]), ("ema", ["broke50", "cc_e21_up"]))], radar=p)
+                          for i, on in (("1", ["broke50"]), ("either", ["broke50", "cc_s50_up"]), ("and", ["broke50", "cc_s50_up", "few"]), ("ema", ["broke50", "cc_e21_up"]), ("wk", ["w30"]))], radar=p)
     assert out.returncode == 0, out.stderr
     got = {r["id"]: r["syms"] for r in json.loads(out.stdout.strip().splitlines()[-1])["results"]}
-    assert got == {"1": ["AAA"], "either": ["AAA", "CCC"], "and": ["CCC"], "ema": []}
+    assert got == {"1": ["AAA"], "either": ["AAA", "CCC"], "and": ["CCC"], "ema": [], "wk": ["DDD"]}
 
 
 def test_a_cap_or_vars_column_blank_for_every_stock_skips_its_scans(tmp_path):

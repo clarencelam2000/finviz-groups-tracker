@@ -42,13 +42,13 @@ Seven entries and six delays: the 3+ hold group led every time (3+ holds vs othe
 - **Waiting for the first hold from above ("now support")** only paid at RS 90+ (+0.67 vs +0.07R, 345 trades); at RS 60+ no gain (+0.17 vs +0.15R).
 - **21EMA and 9EMA:** 21EMA change at RS 90+ +0.33 vs +0.20R; 9EMA change +0.16 vs +0.02R. Smaller, so filters only.
 - **Bearish change:** the next 20 sessions matched or beat the same day's median stock (50-day, RS 90+: +1.6 points). It is shown as what happened.
-- **Live-rule replay** (one trade a name, `scripts/edge_board_replay.py --only-cc`): +0.32R over 3,003 trades, 2018-21 +0.38, 2022-26 +0.29.
+- **Live-rule replay** (one trade a name, `scripts/edge_board_replay.py --only cc`): +0.32R over 3,003 trades, 2018-21 +0.38, 2022-26 +0.29.
 
 ## Features (all of `scripts/feature_library.py`, on these trades)
 Top fifth minus bottom fifth, 50-day exit; 35 of 195 at own luck ≤ 5% (10 expected by chance), none beats luck over all 195.
 Best when: the stock is barely over its 50-day (+0.93R vs +0.13R, fifths of `d_ext50`), its 63-day return is low (+0.86 vs +0.10),
 SPY is in a drawdown (+0.78 vs −0.08) and few stocks are above their 200-day (+0.98 vs +0.08). In plain words: early in a recovery, not late in
-a run. New in the library: family `character` (`cc50_res`, `cc50_sup`, `cc21_res`, `cc21_turn`). Untested as a rule: CC-EARLY-TAPE.
+a run. New in the library: family `character` (`cc50_res`, `cc50_sup`, `cc21_res`, `cc21_turn`). Tested since: `weekly-character-study-2026-12.md`.
 
 ## Rerun
 ```
@@ -58,14 +58,14 @@ python3 scripts/analyze_char_change.py report   --out cc.pkl
 python3 scripts/analyze_char_change.py broke    --out cc.pkl
 python3 scripts/analyze_char_change.py entries  --bars DIR --out cc.pkl    # writes knowledge/character_change/card_numbers.json
 python3 scripts/analyze_char_change.py features --bars DIR --out cc.pkl --log
-python3 scripts/edge_board_replay.py --only-cc DIR                          # adds the edge to knowledge/edge_board/backtest.json
+python3 scripts/edge_board_replay.py --only cc DIR                           # adds the edge to knowledge/edge_board/backtest.json
 ```
 Check figure: `broke` prints 3,159 trades at +0.40R for "3-99 holds", RS 60+. No subagent work in the study.
 
 ## Limits
 - Today's stocks only: companies that died are missing, so every R reads too high. The gap between groups is the finding.
 - The 3-hold and RS 60 cuts: 3 is the app's own definition from before the study; RS 60 was picked after seeing RS bands, 70+ gives the same gap.
-- The 0.25 / 0.5 ATR visit rules were not tuned. Weekly charts, AVWAP lines and the RS line are untested (CC-WEEK, CC-AVWAP, CC-RS).
+- The 0.25 / 0.5 ATR visit rules were not tuned. AVWAP lines and the RS line are untested (CC-AVWAP, CC-RS); weekly: `weekly-character-study-2026-12.md`.
 
 ## Where each finding goes
 | Finding | Result | Verdict | Where in the app | Told the owner |
@@ -73,6 +73,6 @@ Check figure: `broke` prints 3,159 trades at +0.40R for "3-99 holds", RS 60+. No
 | Break of a 50-day that held 3+ times | +0.34R vs +0.07R | passes: every entry, 9 of 9 years | Live edges (Today, Morning → Tested entries, chart lines), Leaders and Picks switch, Lookup card, list line; Lab | chat 2026-12-29 |
 | "Now support" / "now resistance", 50-day and 21EMA | small or none | no result claimed | Leaders and Picks switches, list line, chart | chat 2026-12-29 |
 | Bearish change as a warning | stocks did as well or better after | fails | Lab only | chat 2026-12-29 |
-| Best early in a recovery (SPY in a drawdown, few stocks above the 200-day) | +0.98R vs +0.08R, top and bottom fifth | lead, one of 195 features | none yet: CC-EARLY-TAPE | chat 2026-12-29 |
+| Best early in a recovery (SPY in a drawdown, few stocks above the 200-day) | +0.98R vs +0.08R, top and bottom fifth | tested, five steps in order: `weekly-character-study-2026-12.md` | Lookup card, by share of stocks above their 200-day | chat 2026-12-29 |
 | Waiting for the first hold | +0.67R vs +0.07R at RS 90+ only | small sample, stated with its trade count | Leaders, Picks: step 2 of the 50-day row (CC-TWO-STEP) | chat 2026-12-29 |
 | Entry-day-low stop and dip entry | +1.04R, +1.19R | stop not known at the buy | none: ledger | PR body |

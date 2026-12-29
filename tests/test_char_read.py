@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -87,3 +88,36 @@ def test_study_helpers():
     on = np.tile([True] * 3 + [False] * 7, 20)
     assert acc.month_luck(np.where(on, 2.0, 0.0), on, m, runs=100) == 0
     assert acc.month_luck(m.astype(float), on, m, runs=20) == 1      # nothing within a month: every shuffle ties
+
+
+def test_a_week_is_over_on_its_last_session_only():
+    assert [cr.week_over(pd.Timestamp(d)) for d in ("2026-12-18", "2026-12-17", "2026-12-24", "2026-12-23", "2026-12-28")] == [True, False, True, False, False]   # Dec 25 is a holiday
+    ix = pd.bdate_range("2026-12-14", "2026-12-22")
+    w = cr.weekly(pd.DataFrame({"high": range(2, 9), "low": range(7), "close": range(1, 8)}, index=ix, dtype=float))
+    assert w[["high", "low", "close", "last"]].to_numpy().tolist() == [[6, 0, 5, 4]]     # the week of the 21st is still trading
+
+
+def _back_over(end="2026-12-18"):
+    """Two years up, a dip of some weeks under the 30-week, then two weekly closes back over it. → daily close series"""
+    ix = pd.bdate_range(end=end, periods=520)
+    c = np.linspace(40, 100, 520)
+    c[-40:-8] = 78
+    c[-8:] = 102
+    return pd.Series(c, index=ix)
+
+
+def test_back_over_the_30_week_lists_the_settling_week_and_drops_it_after_5_sessions():
+    c = _back_over()
+    x, line = cr.back_over_30w(pd.DataFrame({"high": c * 1.01, "low": c * 0.99, "close": c}))
+    assert x[-1]["t"] == len(c) - 1 and x[-1]["under"] >= 4 and line < c.iloc[-1]
+    F = lambda s: pd.DataFrame({"UP": s})  # noqa: E731
+    run = lambda s, rs: cr.block(F(s), F(s * 1.01), F(s * 0.99), F(s * 0 + 1e7), F(s * 0 + rs), s.index[-1])  # noqa: E731
+    got = run(c, 93)["w30"]["UP"]
+    assert got == {"d": "2026-12-18", "under": x[-1]["under"], "rs": 93, "days": 0, "c": 102.0, "both": got["both"]}
+    assert run(c, cr.WEEK_RS - 1)["w30"] == {}
+    more = lambda n, v: pd.concat([c, pd.Series(v, index=pd.bdate_range("2026-12-21", periods=n), dtype=float)])  # noqa: E731
+    assert run(more(4, 103), 93)["w30"]["UP"]["days"] == 4 and run(more(5, 103), 93)["w30"] == {} and run(more(1, 50), 93)["w30"] == {}
+
+
+def test_both_is_a_break_in_the_ten_sessions_before():
+    assert cr.both(100, [90]) and cr.both(100, [100]) and not cr.both(100, [89, 101])

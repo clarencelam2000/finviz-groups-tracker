@@ -37,6 +37,8 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import char_read  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 THEMES = ROOT / "data" / "themes"
 RADAR_JSON = THEMES / "radar_recent.json"
@@ -81,6 +83,7 @@ EDGES = {
     "gs": dict(name="Industry take-off, top 3", entry="over", look=20, stop="day01", exit="s50", study="leader-edges-2026-12.md"),
     "fl": dict(name="Ex-leader back over the 200-day", entry="over", look=20, stop="prior", exit="s50", study="leader-edges-2026-12.md"),
     "cc": dict(name="Broke a 50-day that was resistance", entry="over", look=5, stop="prior", exit="s50", strict=True, study="character-change-study-2026-12.md"),
+    "w30": dict(name="Back over the 30-week", entry="over", look=5, stop="prior", exit="s50", strict=True, study="weekly-character-study-2026-12.md"),
     "rc": dict(name="Off the Top 30, coming back", entry="close", look=0, stop="day", exit="app", study="reclaim-study-2026-12.md"),
 }
 SIGNAL_COLS = ["date", "edge", "ticker", "tag", "close", "level", "logged_at"]
@@ -196,6 +199,11 @@ def log_since(radar: dict, stored: str | None) -> str:
     return max(LIVE_FROM, min(days[-min(len(days), CATCHUP + 1)], stored or LIVE_FROM))
 
 
+def week_tag(rs: float, both=0) -> str:
+    """PURE. The study's group of a stock back over its 30-week: RS 90+ or 75-89, and |50 when a resisting 50-day broke just before."""
+    return ("90" if rs >= char_read.WEEK_RS_TOP else "75") + ("|50" if both else "")
+
+
 def candidates(radar: dict) -> list[tuple]:
     """PURE. (edge, ticker, signal date, tag) for every edge in the radar file. Lists count for its last session; dated
     signals (a leader's break, a 200-day reclaim, a take-off) keep their own date."""
@@ -217,6 +225,7 @@ def candidates(radar: dict) -> list[tuple]:
     out += [("rl", t, last, "quiet" if v.get("quiet") else "heavy") for t, v in (block("rested").get("items") or {}).items() if v.get("st") == "triggered"]
     out += [("fl", t, v["ma200"], "ma200") for t, v in (block("fallen").get("items") or {}).items() if v.get("ma200")]
     out += [("cc", t, v["d"], str(v["held"])) for t, v in (block("character").get("broke") or {}).items()]
+    out += [("w30", t, v["d"], week_tag(v["rs"], v.get("both"))) for t, v in (block("character").get("w30") or {}).items()]
     out += [("gs", x[0], g["d"], g["g"]) for g in (block("group_slope").get("takeoff") or []) for x in g.get("top") or []]
     out += [("rc", t, last, v.get("ma") or "") for t, v in (block("reclaims").get("items") or {}).items()]
     return out
