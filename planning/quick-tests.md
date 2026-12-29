@@ -15,8 +15,9 @@ Owner, earlier (2026-12-23), on backtests: "I don't want you running the backtes
   average R, and whether it fired in the last few sessions. A tap on a row marks each past signal on the chart with its R.
 - Beside each stock's row, **the same trigger on all liquid stocks, same year**, and any day's close bought by the same rule. One
   stock's own year is too small to stand alone (table below).
-- 1 year by default, 5 years with one tap (`loadDeepBars` already fetches them for Replay).
-- The stock's rows are worked out in the browser from bars the chart has. The all-stocks rows come from the nightly radar's cached bars.
+- 1 year by default, 5 years with one tap (Replay already fetches those with `loadDeepBars`).
+- The stock's rows are worked out in the browser. The chart holds one year of bars, so the averages need older ones to warm up: the button
+  loads `loadDeepBars` for the 1-year view too, or the 50 over 200MA row would cover only about 50 sessions. The all-stocks rows come from the nightly radar's cached bars.
 - This replaces the note "One day at a time on purpose: no per-stock average, a year holds too few" (`PC_NEXT_MAX`): the owner asked
   for the average, and the all-stocks row is what makes it readable.
 
@@ -39,12 +40,13 @@ Last 252 sessions to 2026-12-28, 1,749 stocks trading $20M+ a day. Rerun: `pytho
 ## The trade rule (to agree)
 
 Proposed: buy the signal day's close, stop at that day's low, sell at the first close under the 50MA, **counted only once the price has
-closed above it**. Same as the rule already shown on undercut days, plus the last clause (used in `reclaim-study-2026-12.md`).
+closed above it**. Close to what the chart shows on undercut days: same buy and same 50MA exit. Two differences: a U&R there puts its stop
+0.1 ATR under the whole dip's low, not at the day's low, and the last clause is new to the app (used in `reclaim-study-2026-12.md`).
 Alternative: sell when the trigger flips back (MACD crosses down, and so on).
 
 ## What our studies already say
 
-On the Top 30 by RS, 2022–26 (`entries-exits-study-2026-12.md`): MACD cross up and the RS line back over its 21EMA had no edge over
+On stocks in the Top 30 by RS at any of the last 25 closes, 2022–26 (`entries-exits-study-2026-12.md`): MACD cross up and the RS line back over its 21EMA had no edge over
 buying any close of the same list. The 21EMA undercut (+0.21R) and the 9EMA reclaim after 4–10 closes under (+0.25R) did, against −0.01R.
 
 ## Trigger list (add to it)
