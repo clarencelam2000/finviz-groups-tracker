@@ -1,0 +1,54 @@
+"""SCREEN-TESTED-LISTS in the browser: the nightly lists as Leaders switches, saved in a scan, and what a missing list does."""
+import json
+
+from playwright.sync_api import sync_playwright
+
+from tests.test_pwa_leaders import _padded, _page
+
+BLOCKS = {"emergence": {"items": {"AAA": {"p": 5}, "CCC": {"p": 6}, "BBB": {"p": 4}}},
+          "fallen": {"items": {}, "armed": {"CCC": {}}},
+          "vars": {"date": "2026-12-11", "n": 170, "sessions": 126, "min_rs": 90, "few": 59, "items": {"AAA": [58, 166, 1]}}}
+
+
+def _syms(page):
+    return page.eval_on_selector_all(".leader-stock > button[data-sym]", "els => els.map(e => e.dataset.sym)")
+
+
+def _chip(page, k):
+    return page.locator(f".scr-tested-btn[data-tested={k}]")
+
+
+def test_lists_filter_combine_and_save(static_server):
+    with sync_playwright() as p:
+        b, page, errors = _page(p, static_server, {**_padded(), **BLOCKS})
+        page.wait_for_selector(".leader-row")
+        page.click(".leader-mode[data-mode='stocks']")
+        assert _chip(page, "early").inner_text().endswith("1 of 2")            # AAA passes 8/8, CCC doesn't; 4 of 6 isn't on the list
+        assert "Early leader" in page.inner_text(".leader-tested")             # named on its row before any filter
+        _chip(page, "early").click()
+        assert _syms(page) == ["AAA"] and _chip(page, "early").get_attribute("aria-pressed") == "true"
+        _chip(page, "few").click()
+        assert _syms(page) == ["AAA"]                                          # on both lists
+        saved = json.loads(page.evaluate("localStorage.getItem('fvt_leaders_prefs_v1')"))["scr"]
+        assert saved["tested"] == ["early", "few"]
+        _chip(page, "early").click()
+        _chip(page, "few").click()
+        assert "tested" not in json.loads(page.evaluate("localStorage.getItem('fvt_leaders_prefs_v1')"))["scr"]
+        assert errors == []
+        b.close()
+
+
+def test_a_list_the_template_hides_offers_any_and_a_missing_list_says_so(static_server):
+    with sync_playwright() as p:
+        b, page, errors = _page(p, static_server, {**_padded(), **BLOCKS})
+        page.wait_for_selector(".leader-row")
+        page.click(".leader-mode[data-mode='stocks']")
+        _chip(page, "armed").click()
+        assert _syms(page) == [] and "8/8" in page.inner_text(".leader-tested-hint")
+        page.click(".leader-tested-hint button")
+        assert _syms(page) == ["CCC"] and page.locator(".leader-tested-hint").count() == 0
+        _chip(page, "armed").click()
+        _chip(page, "rested").click()                                          # this file has no rested block
+        assert "no list tonight" in _chip(page, "rested").inner_text() and _syms(page) == []
+        assert errors == []
+        b.close()

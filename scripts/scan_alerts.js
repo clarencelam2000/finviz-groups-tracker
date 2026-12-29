@@ -68,13 +68,15 @@ function loadScreenCode(indexPath) {
     grab('    const NYSE_HOLIDAYS = new Set([', '    // Days strictly after the data date'),
     grab('    const TT_CRITERIA = ', '    const LEADERS_TT_CHOICES'),
     grab('    function radarName(', '    // "How the theme unfolds"'),
+    line('    const LH_WON_HALF = '),
+    line('    function leaderHealthComeback('),
     grab('    // ── SCREEN core', '    // ── end SCREEN core'),
     grab('    function leaderPass(', '    function loadLeadersPrefs('),
     line('    function leaderScrKey(scr) {'),
   ].join('\n');
   try {
     // eslint-disable-next-line no-new-func
-    return new Function(`${src}\nreturn { radarName, leaderPass, normalizeLeaderScr, leaderEffectiveScreen, leaderAnyOn, leaderScrKey };`)();
+    return new Function(`${src}\nreturn { radarName, leaderPass, normalizeLeaderScr, leaderEffectiveScreen, leaderAnyOn, leaderScrKey, leaderTestedMissing };`)();
   } catch (e) {
     fail(`extracted screen code did not load: ${e.message}`);
   }
@@ -87,7 +89,9 @@ function evaluate(code, data, defs) {
   const cov = (data && data.coverage) || {};
   const coverage = cov.symbols ? cov.priced / cov.symbols : 0;
   const keys = Object.keys(names);
-  const results = defs.map(d => {
+  // A tested list that didn't build tonight isn't an empty list: skip its scans, so the server keeps last night's names.
+  const skipped = d => code.leaderTestedMissing(code.normalizeLeaderScr(d.scr), data).length > 0;
+  const results = defs.filter(d => !skipped(d)).map(d => {
     const scr = code.normalizeLeaderScr(d.scr);
     const eff = code.leaderEffectiveScreen(scr, data);
     const syms = !code.leaderAnyOn(eff) ? [] : keys.filter(sym => {

@@ -80,6 +80,25 @@ def test_matches_carry_date_and_coverage(tmp_path):
     assert res["carry"] == ["GONE"]                  # only names missing from the file carry
 
 
+def test_tested_lists_filter_and_a_missing_list_skips_the_scan(tmp_path):
+    p = _radar(tmp_path)
+    d = json.loads(p.read_text())
+    d["emergence"] = {"items": {"AAA": {"p": 5}, "BRK-B": {"p": 4}}}            # 4 of 6 is the watch group, not the list
+    d["vars"] = {"few": 59, "items": {"AAA": [78, 1, 5], "DDD": [55, 9, 1]}}    # no `fallen` block: it didn't build
+    p.write_text(json.dumps(d))
+    out = _run(tmp_path, [{"user_id": "o", "id": i, "scr": {"ttMin": 0, "tested": on}, "scr_key": "k", "last_syms": ["AAA"]}
+                          for i, on in (("early", ["early"]), ("few", ["few"]), ("both", ["early", "few"]), ("gone", ["back200", "early"]))], radar=p)
+    assert out.returncode == 0, out.stderr
+    got = {r["id"]: r["syms"] for r in json.loads(out.stdout.strip().splitlines()[-1])["results"]}
+    assert got == {"early": ["AAA"], "few": ["DDD"], "both": []}   # "gone" isn't sent: the server keeps last night's names
+
+
+def test_a_scan_saved_before_the_tested_lists_keeps_its_key(tmp_path):
+    src = "const s = require(process.argv[1]).loadScreenCode(process.argv[2]); console.log(s.leaderScrKey({ ttMin: 8 }) + s.leaderScrKey({ tested: ['few', 'nope'] }));"
+    out = subprocess.run(["node", "-e", src, str(SCRIPT), str(INDEX)], capture_output=True, text=True, check=True).stdout
+    assert out.count('"tested"') == 1 and '"tested":["few"]' in out   # a new key would restart every saved alert
+
+
 def test_screen_with_nothing_on_matches_nothing(tmp_path):
     scans = [{"user_id": "owner", "id": "s2", "scr_key": "k", "scr": {"ttMin": 0}, "last_syms": None}]
     (res,) = _body(_run(tmp_path, scans))["results"]
