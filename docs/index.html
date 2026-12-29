@@ -1935,6 +1935,9 @@
         { id: 'screens', label: 'Your screens (MA distance, scans)', tabs: ['picks', 'morning', 'themes', 'today'],
           oneLiner: "Your own limits: distance from the 9 or 21 EMA or the 10, 20, 50 or 200 SMA in ATRs or %, plus radar ranges, lists and last-bar facts. Save a Leaders screen as a scan.",
           detail: ["(Price − MA) ÷ ATR, or % from the MA; below = negative. Leaders use the radar's last close. Picks: Finviz 20/50 SMA, the rest from the radar, 9/21 EMA rolled one session to the card's price if needed.", "Leading = above the 50 and 150 EMA, Lagging = below both. Last bar: inside day, NR7 (narrowest of 7), 10 > 21 > 50 > 200.", "New in a scan = not in it when you last opened it on an earlier radar day. Kept on this device."] },
+        { id: 'tested_lists', label: 'Tested lists (Leaders filters)', tabs: ['themes'],
+          oneLiner: "Tonight's tested lists as filters in Themes → Leaders. Each stock must be on every list you turn on, and pass the rest of the screen.",
+          detail: ["5 of 14 = 5 also pass the rest of your screen, 14 on the list. Won back half: RS 70+, half of a 15% drop won back. Health +3: the top score in a pullback.", "Nearest under 200-day: the 40 ex-leaders closest to it from below, not triggered yet.", "Results are on each list's card in Today or Lookup. Saved in a scan, its 🔔 tells you in the evening when a new name matches. If a list didn't build that night, the scan waits."] },
         { id: 'lookup_themes', label: 'Finviz themes (Lookup)', tabs: ['lookup'],
           oneLiner: "The Finviz themes this stock belongs to, and what share of each theme's stocks is above its 21EMA today.",
           detail: ["Themes are Finviz's lists of $1B+ stocks, refreshed weekly. Smallest theme first; tap one to open it on the Radar.","A stock in more than 3 themes (often a mega cap: NVDA is in 17) is listed behind a tap. Theme breadth counts such a stock only in its 2 main themes (★), so one name can't move many themes at once."] },
@@ -6372,7 +6375,24 @@
       if (!row) return null;
       const o = {};
       (data.name_fields || []).forEach((k, i) => { o[k] = row[i]; });
+      Object.defineProperty(o, 'on', { get: () => radarTested(data).by[key] || {} });   // the tested lists it's on, looked up when asked
       return o;
+    }
+    // SCREEN-TESTED-LISTS: which of the night's tested lists each stock is on, once per radar file →
+    // { by: {ticker: {key: 1}}, n: {key: how many}, missing: [keys whose list didn't build that night] }.
+    const _radarTestedMemo = new WeakMap();
+    function radarTested(data) {
+      let out = _radarTestedMemo.get(data);
+      if (out) return out;
+      out = { by: {}, n: {}, missing: [] };
+      Object.entries(SCREEN_TESTED).forEach(([k, q]) => {
+        if (!data[q.src]) { out.missing.push(k); return; }
+        const syms = q.pick(data[q.src]);
+        out.n[k] = syms.length;
+        syms.forEach(s => { (out.by[s] = out.by[s] || {})[k] = 1; });
+      });
+      _radarTestedMemo.set(data, out);
+      return out;
     }
 
     // "How the theme unfolds" chart: bars = names on the Leading list (above 50 & 150 EMA),
@@ -7156,6 +7176,7 @@
       if (screenRangeCount(scr.rr) && !screenRangePass(scr.rr, f)) return false;
       if (!screenListPass(scr.lists, f)) return false;
       if (!screenFlagPass(scr.flags, f)) return false;
+      if (!(scr.tested || []).every(k => f.on && f.on[k])) return false;
       return true;
     }
     // Pure: the screen with everything an older radar file can't answer switched off (not cleared,
@@ -7172,10 +7193,13 @@
       out.rr = rr;
       return out;
     }
+    // Pure: the tested lists this screen asks for that the night's file doesn't have. It then matches nothing, and saved
+    // scans and alerts skip the night: a list that failed to build isn't an empty list.
+    function leaderTestedMissing(scr, data) { const m = radarTested(data).missing; return (scr.tested || []).filter(k => m.includes(k)); }
     // Pure: is any screen on?
     function leaderAnyOn(s) {
       return !!(s.ttMin || s.newMax || s.nh || s.burst || s.bonde || s.surge || s.rsMin || s.offHigh || s.dvMin || s.rsl || s.rslp
-        || screenExtCount(s.ext) || screenRangeCount(s.rr) || (s.lists || []).length || (s.flags || []).length);
+        || screenExtCount(s.ext) || screenRangeCount(s.rr) || (s.lists || []).length || (s.flags || []).length || (s.tested || []).length);
     }
     // Pure: a saved / stored screen → a complete, clean one (defaults for anything missing or bad).
     // Numbers are free-form since SCREEN-EXT: any finite number ≥ 0 (template ≤ 8).
@@ -7189,6 +7213,9 @@
       out.rr = normalizeScreenRanges(p.rr, LEADERS_RANGE_KEYS);
       out.lists = normalizeScreenLists(p.lists);
       out.flags = normalizeScreenFlags(p.flags);
+      // Only when used: scans saved before this keep the same key, so their alerts don't start over.
+      const tested = screenKeyList(p.tested, SCREEN_TESTED);
+      if (tested.length) out.tested = tested;
       return out;
     }
     // Pure: does this radar file carry the RS line (schema 5 field, and SPY loaded on that run)?
@@ -7221,7 +7248,7 @@
     // template alone ('tt') or new highs alone ('nh') are stored; other screens are today-only.
     function leaderSeriesKey(scr) {
       const others = scr.offHigh || scr.dvMin || scr.burst || scr.bonde || scr.surge || scr.newMax
-        || screenExtCount(scr.ext) || screenRangeCount(scr.rr) || (scr.lists || []).length || (scr.flags || []).length;
+        || screenExtCount(scr.ext) || screenRangeCount(scr.rr) || (scr.lists || []).length || (scr.flags || []).length || (scr.tested || []).length;
       if (others) return null;
       const rl = scr.rsl || scr.rslp;
       if (scr.ttMin === 8 && !scr.nh && !rl && (!scr.rsMin || scr.rsMin <= 70)) return 'tt';
@@ -7428,6 +7455,11 @@
         </details>`;
     }
 
+    // The tested lists a stock is on tonight, named on its row (VARS has its own line and column).
+    function testedText(f) {
+      const on = Object.keys(SCREEN_TESTED).filter(k => SCREEN_TESTED[k].g !== 'v' && f.on[k]);
+      return on.length ? `<span class="leader-tested block text-emerald-300">${on.map(k => SCREEN_TESTED[k].label).join(' · ')}</span>` : '';
+    }
     function renderLeaders(container) {
       const data = state.radarData;
       if (data === null) {
@@ -7464,28 +7496,31 @@
       const escA = t => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
       let scansDirty = false;
       const scanChips = scans.map(x => {
-        const syms = leaderScanMatches(data, x.scr);
+        const syms = leaderScanMatches(data, x.scr), noList = leaderTestedMissing(x.scr, data).length > 0;
         const on = leaderScrKey(x.scr) === curKey;
         let fresh;
-        if (on) {
+        if (noList) fresh = [];   // a list that didn't build tonight: the last look stays as it was
+        else if (on) {
           const adv = scanAdvance(x.seen, radarDate, syms);
           if (JSON.stringify(adv.seen) !== JSON.stringify(x.seen)) { x.seen = adv.seen; scansDirty = true; }
           fresh = adv.fresh;
           freshSet = new Set(fresh);
         } else fresh = x.seen ? scanAdvance(x.seen, radarDate, syms).fresh : [];
-        return `<span class="leader-scan inline-flex items-center rounded-full ${on ? 'bg-sky-800 text-sky-100' : 'bg-slate-700 text-slate-300'}"><button class="px-2 py-0.5 text-[11px] font-medium" data-id="${escA(x.id)}" onclick="__leaderScan('apply', this.dataset.id)">${escA(x.name)} <span class="font-semibold">${syms.length}</span>${fresh.length ? ` <span class="text-amber-300">${fresh.length} new</span>` : ''}</button><button class="px-1 text-[11px] ${x.alert ? '' : 'opacity-40'}" data-id="${escA(x.id)}" aria-pressed="${x.alert ? 'true' : 'false'}" aria-label="${x.alert ? 'Turn off nightly alert for' : 'Get a nightly alert for'} ${escA(x.name)}" title="${x.alert ? 'Nightly alert on: a push when new names match' : 'Get a push at night when new names match'}" onclick="__leaderScan('bell', this.dataset.id)">${x.alert ? '🔔' : '🔕'}</button><button class="pr-1.5 text-[11px] text-slate-400" data-id="${escA(x.id)}" aria-label="Delete scan ${escA(x.name)}" onclick="__leaderScan('delete', this.dataset.id)">✕</button></span>`;
+        return `<span class="leader-scan inline-flex items-center rounded-full ${on ? 'bg-sky-800 text-sky-100' : 'bg-slate-700 text-slate-300'}"><button class="px-2 py-0.5 text-[11px] font-medium" data-id="${escA(x.id)}" onclick="__leaderScan('apply', this.dataset.id)">${escA(x.name)} <span class="font-semibold">${noList ? 'no list' : syms.length}</span>${fresh.length ? ` <span class="text-amber-300">${fresh.length} new</span>` : ''}</button><button class="px-1 text-[11px] ${x.alert ? '' : 'opacity-40'}" data-id="${escA(x.id)}" aria-pressed="${x.alert ? 'true' : 'false'}" aria-label="${x.alert ? 'Turn off nightly alert for' : 'Get a nightly alert for'} ${escA(x.name)}" title="${x.alert ? 'Nightly alert on: a push when new names match' : 'Get a push at night when new names match'}" onclick="__leaderScan('bell', this.dataset.id)">${x.alert ? '🔔' : '🔕'}</button><button class="pr-1.5 text-[11px] text-slate-400" data-id="${escA(x.id)}" aria-label="Delete scan ${escA(x.name)}" onclick="__leaderScan('delete', this.dataset.id)">✕</button></span>`;
       }).join('');
       if (scansDirty) saveLeaderScans(scans);
       const canSaveScan = leaderAnyOn(eff) && scans.length < SCREEN_SCANS_MAX && !scans.some(x => leaderScrKey(x.scr) === curKey);
       const scansRow = `<div class="leader-scans flex items-center gap-1 flex-wrap mt-2 pt-2 border-t border-slate-700 text-[10px] text-slate-500"><span class="mr-1">Saved scans:</span>${scanChips || '<span>none yet</span>'}${canSaveScan ? '<button class="px-2 py-0.5 text-[11px] rounded-full border border-slate-600 text-sky-300" onclick="__leaderScan(\'save\')">+ Save this screen</button>' : ''}</div>`;
       // List counts: names passing everything else, split by Martin Luk's list.
       // Flag counts: names passing everything else that have each last-bar fact.
-      const noList = { ...eff, lists: [] }, noFlags = { ...eff, flags: [] };
-      const listCounts = {}, flagCounts = {};
+      const noList = { ...eff, lists: [] }, noFlags = { ...eff, flags: [] }, tested = radarTested(data);
+      const listCounts = {}, flagCounts = {}, testedCounts = {};
       const countList = leaderAnyOn(noList), countFlags = levelsOk && leaderAnyOn(noFlags);
-      if (countList || countFlags) Object.keys(data.names || {}).forEach(sym => {
+      Object.keys(data.names || {}).forEach(sym => {
         const f = radarName(data, sym);
         if (!f) return;
+        // Each chip: what turning it on (or having it on) leaves, next to the size of its list.
+        if (leaderPass(f, eff)) Object.keys(f.on).forEach(k => { testedCounts[k] = (testedCounts[k] || 0) + 1; });
         if (countList && f.list && leaderPass(f, noList)) listCounts[f.list] = (listCounts[f.list] || 0) + 1;
         if (countFlags && leaderPass(f, noFlags)) Object.keys(SCREEN_FLAGS).forEach(k => { if (f[k] === 1) flagCounts[k] = (flagCounts[k] || 0) + 1; });
       });
@@ -7500,6 +7535,7 @@
           ${leaderTemplateHtml(data)}
           <div class="flex flex-wrap gap-1 mb-1.5">${tog('nh', 'New 52w high')}${rsLineOk ? `${tog('rsl', '<span class="text-teal-300">●</span> RS line high')}${tog('rslp', '<span class="text-blue-400">●</span> RS high before price')}` : ''}${tog('burst', '⚡ Burst')}${tog('bonde', '★ +15% in 10d')}${tog('surge', '◆ Vol surge')}</div>
           <div class="flex flex-wrap gap-x-3 gap-y-1">${num('rsMin', 'RS ≥', LEADERS_RS_CHOICES, '', 1)}${num('offHigh', 'Off high ≤', LEADERS_OFFHIGH_CHOICES, '%', 'any')}${num('dvMin', '$ vol ≥', LEADERS_DV_CHOICES, 'M', 'any')}</div>
+          <div class="space-y-1.5 mt-2">${screenTestedChipsHtml(scr.tested, '__setLeaderScreen', testedCounts, tested)}</div>
           <details class="leader-more-screens mt-2 text-[11px] text-slate-400"${moreOpen ? ' open' : ''} ontoggle="window.__leaderMoreToggle(this.open)"><summary class="cursor-pointer text-sky-400 text-[0.7rem]">MA distance, ranges, lists, last bar${moreN ? ` (${moreN} on)` : ''}</summary>
             <div class="space-y-2 mt-1.5">
               ${screenExtRowsHtml(scr.ext, LEADERS_EXT_KEYS, '__setLeaderScreen', extNote)}
@@ -7524,6 +7560,8 @@
       const eligibleAll = allNames.filter(sym => leaderEligible(radarName(data, sym), eff)).length;
       const headline = `<div class="leader-count text-[11px] text-slate-400 mb-2">${anyOn ? `<span class="text-slate-100 font-semibold">${passing.length.toLocaleString()}</span> of ${eligibleAll.toLocaleString()} stocks pass` : 'Pick at least one screen.'} · the radar's $1B+ industry and theme members</div>`;
       let body = '';
+      const anyTt = { ...eff, ttMin: 0 }, ttHides = !passing.length && (eff.tested || []).length && eff.ttMin ? allNames.filter(sym => leaderPass(radarName(data, sym), anyTt)).length : 0;
+      const hint = ttHides ? `<div class="leader-tested-hint text-[0.72rem] text-slate-300 mb-2">${ttHides} match without Trend template ≥ ${eff.ttMin}/8. <button class="tap touch-manipulation px-2 min-h-[32px] rounded border border-slate-500 text-sky-300" onclick="__leaderAnyTemplate()">Set template to Any</button></div>` : '';
       // CHART-FLIP-MORE: Stocks → every passing stock by RS; By group → the groups' passing stocks in the list's order.
       let leaderFlip = '';
       if (!anyOn) body = '';
@@ -7541,8 +7579,8 @@
             ${byBar}<div class="flex text-[10px] text-slate-500 uppercase tracking-wide gap-2 pb-1 border-b border-slate-700"><span class="w-14">Stock</span><span class="w-8 text-right">RS</span><span class="w-8 text-right">/8</span><span class="w-12 text-right">Off high</span>${m40Col ? '<span class="w-9 text-right" title="Rank of close ÷ 40-day average among stocks above their 50-day, within 20% of the 52-week closing high and $15M+/day">M40</span>' : ''}${byVars ? '<span class="w-9 text-right">VARS</span>' : ''}<span class="flex-1">Industry · themes</span></div>
             ${shown.map(({ sym, f }) => {
               const m = members[sym] || { industry: [], theme: [] }, vi = varsItem(vd, sym);
-              const grp = [...m.industry.map(g => `<button class="leader-grp text-left text-sky-300" data-kind="industry" data-name="${escapeHtml(g)}">${escapeHtml(g)}</button>`),
-                ...m.theme.map(t => `<button class="leader-grp text-left text-slate-400" data-kind="theme" data-name="${escapeHtml(t)}">${escapeHtml(t)}</button>`)].join(' · ');
+              const grp = [...m.industry.map(g => `<button class="leader-grp text-left [overflow-wrap:anywhere] text-sky-300" data-kind="industry" data-name="${escapeHtml(g)}">${escapeHtml(g)}</button>`),
+                ...m.theme.map(t => `<button class="leader-grp text-left [overflow-wrap:anywhere] text-slate-400" data-kind="theme" data-name="${escapeHtml(t)}">${escapeHtml(t)}</button>`)].join(' · ');
               const off = f.h52 === null || f.h52 === undefined ? '—' : f.h52 >= 0 ? '<span class="text-sky-400">NH</span>' : `${f.h52.toFixed(1)}%`;
               const tags = `${f.burst ? '<span class="text-amber-400">⚡</span>' : ''}${f.surge ? '<span class="text-sky-400">◆</span>' : ''}${f.bonde ? '<span class="text-fuchsia-400">★</span>' : ''}`;
               return `<div class="leader-stock flex items-start gap-2 py-1.5 border-b border-slate-700/50 last:border-0">
@@ -7552,7 +7590,7 @@
                   <span class="w-12 text-right text-xs text-slate-300">${off}</span>
                   ${m40Col ? `<span class="leader-m40 w-9 text-right text-xs ${Number.isInteger(f.m40r) && f.m40r <= MOM40_CHIP_MAX_RANK ? 'text-violet-300' : 'text-slate-500'}">${Number.isInteger(f.m40r) ? '#' + f.m40r : '—'}</span>` : ''}
                   ${byVars ? `<span class="leader-vars w-9 text-right text-xs ${vi ? 'text-slate-100' : 'text-slate-600'}">${vi ? vi.days : '—'}</span>` : ''}
-                  <span class="flex-1 min-w-0 text-[0.68rem] leading-snug">${vi && vi.few ? `<span class="leader-few block text-amber-300">${VARS_FEW_TEXT} · ${vi.days} of ${vd.sessions}</span>` : ''}${grp || '<span class="text-slate-600">—</span>'}</span>
+                  <span class="flex-1 min-w-0 text-[0.68rem] leading-snug">${vi && vi.few ? `<span class="leader-few block text-amber-300">${VARS_FEW_TEXT} · ${vi.days} of ${vd.sessions}</span>` : ''}${testedText(f)}${grp || '<span class="text-slate-600">—</span>'}</span>
                 </div>`;
             }).join('')}
             ${shown.length < passing.length ? `<button class="leader-more w-full text-xs text-sky-400 pt-2">Show all ${passing.length}</button>` : ''}
@@ -7608,7 +7646,7 @@
           </div>`;
       }
       const flipRow = leaderFlip ? `<div class="flex mb-2">${leaderFlip}</div>` : '';
-      container.innerHTML = `${top}${radarAsOfHtml(data, state.latestSnapshotDate)}${leaderMarketHtml(data)}${screenCard}${modeBar}${headline}${flipRow}${body}`;
+      container.innerHTML = `${top}${radarAsOfHtml(data, state.latestSnapshotDate)}${leaderMarketHtml(data)}${screenCard}${modeBar}${headline}${hint}${flipRow}${body}`;
       container.querySelectorAll('.leader-kind').forEach(b => b.addEventListener('click', () => { st.kind = b.dataset.kind; st.showAll = false; rerender(); }));
       container.querySelectorAll('.leader-mode').forEach(b => b.addEventListener('click', () => { st.mode = b.dataset.mode; st.showAll = false; rerender(); }));
       container.querySelectorAll('.leader-sort').forEach(b => b.addEventListener('click', () => { st.sort = b.dataset.sort; rerender(); }));
@@ -7667,6 +7705,7 @@
       renderThemes();
       screenRestoreFocus();
     };
+    window.__leaderAnyTemplate = function () { const L = state.leaders; L.scr = { ...L.scr, ttMin: 0 }; saveLeadersPrefs(); renderThemes(); };
     window.__leaderMoreToggle = function (open) { state.leaders.moreOpen = !!open; };
     window.__leaderScan = function (action, id) {
       const L = state.leaders;
@@ -7763,9 +7802,9 @@
       const esc = t => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
       const items = scans.map(x => {
         const syms = leaderScanMatches(data, x.scr);
-        const fresh = x.seen ? scanFreshCount(x.seen, date, syms) : 0;
+        const noList = leaderTestedMissing(x.scr, data).length > 0, fresh = x.seen && !noList ? scanFreshCount(x.seen, date, syms) : 0;
         const flip = chartFlipDeckButton(`scan:${x.id}`, syms.map(s => chartFlipStockItem(s, escapeHtml(x.name))).sort((a, b) => ((radarName(data, b.ticker) || {}).rs || 0) - ((radarName(data, a.ticker) || {}).rs || 0)), x.name, 'Flip');
-        return `<span class="inline-flex items-center gap-1 mr-1">${flip}<button class="today-scan px-2 py-0.5 rounded-full bg-slate-700 text-[11px] text-slate-200" data-id="${esc(x.id)}" onclick="__openLeaderScan(this.dataset.id)">${esc(x.name)} <span class="font-semibold text-slate-100">${syms.length}</span>${fresh ? ` <span class="text-amber-300">${fresh} new</span>` : ''}</button></span>`;
+        return `<span class="inline-flex items-center gap-1 mr-1">${flip}<button class="today-scan px-2 py-0.5 rounded-full bg-slate-700 text-[11px] text-slate-200" data-id="${esc(x.id)}" onclick="__openLeaderScan(this.dataset.id)">${esc(x.name)} <span class="font-semibold text-slate-100">${noList ? 'no list' : syms.length}</span>${fresh ? ` <span class="text-amber-300">${fresh} new</span>` : ''}</button></span>`;
       }).join('');
       el.innerHTML = `<div class="today-scans rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 mb-3"><div class="text-xs text-slate-300 mb-1"><span class="font-semibold">Your scans</span> <span class="text-slate-500">(radar ${date ? date.slice(5).replace('-', '/') : ''})</span></div><div class="flex flex-wrap gap-1">${items}</div></div>`;
     }
@@ -16657,6 +16696,24 @@
     const PICK_RANGE_KEYS = ['rs', 'tt', 'tts', 'rsloff', 'r3', 'r10', 'vr', 'dh', 'm40r'];
     const LEADERS_RANGE_KEYS = ['rsloff', 'r3', 'r10', 'vr', 'adr', 'dh', 'm40r'];
     const SCREEN_LISTS = { L: 'Leading', M: 'Mediocre', G: 'Lagging' };
+    // SCREEN-TESTED-LISTS (SURFACE-AUDIT, 2026-12-28): the night's tested lists as switches in Leaders, so a scan and its evening
+    // alert can use them. src = the radar block; pick(block) = the tickers on it, by the same rule as that list's own card.
+    // g = the row it sits in: 'e' lists with a tested entry, 't' reads of the Top 30 by RS, 'v' VARS days.
+    const SCREEN_TESTED = {
+      early: { g: 'e', label: '⇡ Early leader', src: 'emergence', pick: b => Object.keys(b.items || {}).filter(s => b.items[s].p >= 5) },
+      won: { g: 'e', label: 'Won back half', src: 'leader_health', pick: b => Object.keys(b.items || {}).filter(s => leaderHealthComeback(b.items[s])) },
+      health3: { g: 'e', label: 'Leader health +3', src: 'leader_health', pick: b => Object.keys(b.items || {}).filter(s => b.items[s].sc >= 3) },
+      back200: { g: 'e', label: '↺ Back over 200-day', src: 'fallen', pick: b => Object.keys(b.items || {}).filter(s => b.items[s].ma200) },
+      armed: { g: 'e', label: '↺ Nearest under 200-day', src: 'fallen', pick: b => Object.keys(b.armed || {}) },
+      rested: { g: 'e', label: 'Rested leg', src: 'rested', pick: b => Object.keys(b.items || {}).filter(s => b.items[s].st !== 'running') },
+      reclaim: { g: 'e', label: '↩ Off-list reclaim', src: 'reclaims', pick: b => Object.keys(b.items || {}) },
+      ind1: { g: 't', label: '#1 in industry', src: 'stack', pick: b => Object.keys(b.names || {}).filter(s => (b.names[s].p || '').startsWith('lead')) },
+      withspy: { g: 't', label: 'Moves with SPY', src: 'stack', pick: b => Object.keys(b.names || {}).filter(s => b.names[s].l === 'with') },
+      ownmv: { g: 't', label: 'Moves on its own', src: 'stack', pick: b => Object.keys(b.names || {}).filter(s => b.names[s].l === 'own') },
+      steady: { g: 'v', label: 'Steadiest fifth', src: 'vars', pick: b => Object.keys(b.items || {}).filter(s => b.items[s][2] === 5) },
+      few: { g: 'v', label: 'A few big days', src: 'vars', pick: b => Object.keys(b.items || {}).filter(s => b.items[s][0] <= b.few) },
+    };
+    const SCREEN_TESTED_ROWS = { e: 'Tested lists', t: 'Top 30 by RS', v: 'VARS days' };
     const SCREEN_FLAGS = { stk: '10 > 21 > 50 > 200', ins: 'Inside day', nr7: 'NR7' };
     // Saved scans (SCREEN-SCANS): named Leaders screens kept on this device. Each remembers the
     // names it matched on the last radar date you looked, so its chip can say "N new".
@@ -16859,11 +16916,18 @@
         return `<button class="px-2 py-0.5 text-[11px] rounded-full font-medium ${on ? 'bg-sky-800 text-sky-100' : 'bg-slate-700 text-slate-400'}" data-flag="${k}" onclick="window.${fn}('flags','${k}',null,null)">${SCREEN_FLAGS[k]}${c}</button>`;
       }).join('')}</div>`;
     }
+    // counts: names on the list that also pass the rest of the screen; tested = radarTested(data) for the list sizes.
+    function screenTestedChipsHtml(on, fn, counts, tested) {
+      return Object.entries(SCREEN_TESTED_ROWS).map(([g, title]) => `<div class="scr-tested flex items-center gap-1 flex-wrap"><span class="mr-1 text-[10px] text-slate-500">${title}${g === 'e' ? ' ' + guideInfoBtn('tested_lists') : ''}</span>${Object.entries(SCREEN_TESTED).filter(([, q]) => q.g === g).map(([k, q]) => {
+        const lit = (on || []).includes(k), n = tested.n[k], none = tested.missing.includes(k);
+        return `<button class="scr-tested-btn tap touch-manipulation px-2 min-h-[32px] text-[11px] rounded-full font-medium ${lit ? 'bg-emerald-700 text-white' : none ? 'bg-slate-800 text-slate-500' : 'bg-slate-700 text-slate-300'}" aria-pressed="${lit}" data-tested="${k}" onclick="window.${fn}('tested','${k}',null,null)">${q.label} <span class="${lit ? '' : 'text-slate-400'}">${none ? 'no list tonight' : counts ? `${counts[k] || 0} of ${n}` : n}</span></button>`;
+      }).join('')}</div>`).join('');
+    }
     // Pure: apply one input change to a screen object (Picks filters or a Leaders screen).
     // group 'ext' / 'rr' set one bound or the unit; 'lists' / 'flags' toggle one key. Returns a new object.
     function screenApplyInput(obj, group, key, field, value) {
       const o = { ...obj };
-      if (group === 'lists' || group === 'flags') {
+      if (group === 'lists' || group === 'flags' || group === 'tested') {
         const cur = o[group] || [];
         o[group] = cur.includes(key) ? cur.filter(x => x !== key) : cur.concat([key]);
         return o;
