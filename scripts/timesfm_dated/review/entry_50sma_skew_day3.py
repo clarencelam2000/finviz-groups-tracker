@@ -5,7 +5,6 @@ Run from the repo root: OUT=/tmp/tfmdated/out PANEL=/mnt/project-files/early-lea
 import os
 OUTD = os.environ.get("OUT", "/tmp/tfmdated/out"); RES = os.environ.get("REVIEW_OUT", "knowledge/timesfm_dated/review")
 import numpy as np, pandas as pd, json
-from pathlib import Path
 E=pd.read_parquet(OUTD + '/ev_tf.parquet'); E['week']=E.date.dt.to_period('W'); E['month']=E.date.dt.to_period('M')
 cap=lambda x: x.clip(upper=10).mean()
 def st(x): x=x.dropna(); return dict(n=len(x),R=round(x.mean(),2),cap=round(cap(x),2),med=round(x.median(),2),s5=round((x>=5).mean()*100,1),win=round((x>0).mean()*100,1),top1pct_share=round(x[x>=x.quantile(.99)].sum()/max(x[x>0].sum(),1e-9)*100,1))

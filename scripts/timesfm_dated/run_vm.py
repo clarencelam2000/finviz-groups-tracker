@@ -13,7 +13,7 @@ meta = {}
 r = subprocess.run("pip install -q 'timesfm[torch]' yfinance 2>&1 | tail -2; pip list 2>/dev/null | grep -i -E '^(timesfm|torch |yfinance|numpy )'", shell=True, capture_output=True, text=True)
 meta["pip"] = r.stdout[-1500:]; log("pip", r.stdout[-400:].replace("\n", " | "))
 try:
-    import yfinance as yf, pandas as pd
+    import yfinance as yf
     df = yf.download(["^VIX", "^VIX3M"], start="2001-01-01", end="2026-12-31", auto_adjust=False, progress=False)["Close"]
     df.to_csv("/content/vix.csv"); log("vix rows", len(df))
 except Exception as e:

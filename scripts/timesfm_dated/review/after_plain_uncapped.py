@@ -12,7 +12,7 @@ G={'all leader breaks':E.setup.str.startswith('lb'),'leader PDH (15%)':E.setup==
 rows=[]
 for g,m in G.items():
   for r in ['e_logrs256_skew','e_logrs256_q10','e_logrs256_fc20','e_logrs256_width']:
-    d=E[m & E[r].notna()].copy(); rk=lambda c: d[c].rank(pct=True).fillna(.5)
+    d=E[m & E[r].notna()].copy(); rk=lambda c, d=d: d[c].rank(pct=True).fillna(.5)
     X=np.column_stack([rk(c) for c in PL]); y=rk(r).to_numpy(); lr=LinearRegression().fit(X,y); d['res']=y-lr.predict(X)
     for kind in [r,'res']:
       f=np.ceil(d.groupby('month')[kind].rank(pct=True)*5).clip(1,5)

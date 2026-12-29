@@ -136,7 +136,7 @@ for gname, m in GROUPS.items():
     for col in [c for c in KEY if c in TF]:
         d = d0[d0[col].notna()].copy()
         if len(d) < 1000: continue
-        rk = lambda c: d[c].groupby(d.month).rank(pct=True)
+        rk = lambda c, d=d: d[c].groupby(d.month).rank(pct=True)
         Xc = pd.concat([rk(c).fillna(0.5) for c in CTRL], axis=1).to_numpy(); y = rk(col).to_numpy()
         d["resid"] = y - LinearRegression().fit(Xc, y).predict(Xc)
         T = dose(d, "resid")
@@ -195,7 +195,7 @@ for gname, m in GROUPS.items():
 WF = pd.DataFrame(rows); WF.to_csv(RES / "walkforward.csv", index=False)
 # which plain features carry the walk-forward model (permutation on the 2016-26 test set, drop in AUC)
 from sklearn.inspection import permutation_importance
-from sklearn.metrics import make_scorer, roc_auc_score
+from sklearn.metrics import roc_auc_score
 rows = []
 for gname in ["all leader breaks", "leader PDH (15%)", "early leaders"]:
     d = E[GROUPS[gname]]; tr, te = d[d.year <= 2015], d[d.year >= 2016]

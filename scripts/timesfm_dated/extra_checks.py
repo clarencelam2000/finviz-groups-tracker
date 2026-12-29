@@ -51,7 +51,7 @@ for lv in (2, 5):
     for y, v in yy: rows.append(dict(level=lv, years=str(y), split="top minus bottom fifth, by year", bucket="", n=np.nan, rem=np.nan, cap10=v, more5=np.nan))
     ctrl = ["ret5u", "ret20u", "atru", "ext50u", "speed", "atrpct", "risk_atr_a"]
     for col in [f"m{lv}_logrs256_fc20", f"m{lv}_logrs256_skew", f"m{lv}_logrs256_width"]:
-        dd = d[d[col].notna()].copy(); rk = lambda c: dd[c].rank(pct=True).fillna(0.5)
+        dd = d[d[col].notna()].copy(); rk = lambda c, dd=dd: dd[c].rank(pct=True).fillna(0.5)
         X = np.column_stack([rk(c) for c in ctrl]); y = rk(col).to_numpy(); lr = LinearRegression().fit(X, y); dd["resid"] = y - lr.predict(X)
         for kind in (col, "resid"):
             f = np.ceil(dd[kind].rank(pct=True) * 5)
