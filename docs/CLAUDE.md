@@ -523,7 +523,7 @@ reset-on-`__refresh()` convention as the rest of the AI tab's data (`loadAI`/`st
 **Tested entries (MORNING-TESTED, 2026-12-29).** Third pane, `#morning/tested`, `renderMorningTested()`: last night's Live edges rows (`edge_board.json`) against the newest read taken against
 that list (`ebLiveRead`: `MORNING_EDGES_URL` / `PRECLOSE_EDGES_URL`, `board` = the list's date). `ebLive(row, entry, quote)` states what the day's open/high/low/price show, per entry type:
 over = the high passed the line; dip = under it and back; undercut = never "reached" before the close, its tested entry is a close above; `in` = entered last session, now in R. The high and
-low don't say which came first, so entry and stop both touched are both named. Groups `EB_LIVE_GROUPS`. No read yet: the list, nearest entry first. Facts and tested results only.
+low don't say which came first, so entry and stop both touched are both named. No quote, or a split overnight (`EB_LIVE_BASIS`) = not compared; after `EB_READ_BY` with no read the pane says so. Groups `EB_LIVE_GROUPS`. No read yet: the list, nearest entry first. Facts and tested results only.
 Pane order Watchlist, Tested entries, Picks; the last pane used is remembered (`MORNING_PANE_KEY` `fvt_morning_pane_v1`; first visit = Picks), so "resets on reload" below no longer holds.
 **Shared filters:** Picks and Morning filters take the night's tested lists (`tested`, all must hold, `SCREEN_TESTED`) and the `mc` / `vd` ranges; `pickRangesOn()` skips a range the loaded
 radar file has no field for.

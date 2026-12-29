@@ -16,7 +16,7 @@ const fs = require('fs');
 const s = fs.readFileSync(process.argv[1], 'utf8');
 const grab = f => { const i = s.indexOf('\n    function ' + f + '('); if (i < 0) throw new Error(f); return s.slice(i, s.indexOf('\n    }\n', i) + 7); };
 const line = f => { const i = s.indexOf('    function ' + f + '('); return s.slice(i, s.indexOf('\n', i)); };
-const api = eval(line('_rlPx') + '\n' + line('_rcR') + grab('ebLive') + grab('ebLiveRead') + ';({ebLive, ebLiveRead})');
+const api = eval('const EB_LIVE_BASIS = 0.03, EB_READ_BY = 650;' + line('_rlPx') + '\n' + line('_rcR') + grab('ebLive') + grab('ebLiveRead') + grab('etClock') + grab('ebReadLate') + ';({ebLive, ebLiveRead, ebReadLate: (d, n) => ebReadLate(d, new Date(n))})');
 const [fn, args] = JSON.parse(process.argv[2]);
 console.log(JSON.stringify(api[fn](...args)));
 """
@@ -43,7 +43,11 @@ W = {"st": "wait", "lv": 100.0}
     (W, "dip", [99, 102, 103, 98, 1], "under", "1.0% under the line"),
     (W, "dip", [101, 102, 103, 98, 1], "in", "dipped to $98.00 and back"),
     (W, "undercut", [101, 102, 103, 98, 1], "under", "the tested entry is a close above"),   # not in before the close
-    (W, "over", None, "ahead", "no quote"),
+    (W, "dip", [99, 98, 103, 97, 1], "in", "opened under it, traded back up to it"),         # filled for certain
+    (W, "dip", [99, 98, 99.5, 97, 1], "under", "under the line"),
+    (W, "over", None, "none", ""),
+    ({**W, "c": 99}, "over", [51, 50, 52, 49, 3], "none", "a split?"),                        # 2 for 1 overnight
+    ({**W, "c": 99}, "over", [102, 99, 103, 98, 3], "in", "went over it"),
     (W, "over", [98, None, None, None, None], "ahead", "under it"),                       # blank high: nothing claimed
     ({"st": "in", "lv": 100.0, "s": 95}, "close", [104, 100, 105, 99, 1], "held", "+0.80R"),
     ({"st": "in", "lv": 100.0, "s": 95}, "close", [96, 100, 101, 94, 1], "held", "at or under the stop"),
@@ -58,9 +62,22 @@ def test_the_read_must_be_for_this_list():
     rd = lambda date, board, at: {"date": date, "board": board, "collected_at": at, "quotes": {}}
     am, pm = rd("2026-12-29", "2026-12-28", "2026-12-29T15:06:00Z"), rd("2026-12-29", "2026-12-28", "2026-12-29T20:31:00Z")
     old = rd("2026-12-28", "2026-12-24", "2026-12-28T20:31:00Z")
-    assert _js("ebLiveRead", b, [am, pm]) == pm and _js("ebLiveRead", b, [am, old]) == am
+    assert _js("ebLiveRead", b, [am, pm]) == {**pm, "older": {}} and _js("ebLiveRead", b, [am, old]) == am
     assert _js("ebLiveRead", b, [rd("2026-12-29", None, "2026-12-29T15:06:00Z")]) is None      # a run with no read
     assert _js("ebLiveRead", b, [old, False]) is None                                          # last session's quotes say nothing about tonight's prices
+
+
+def test_a_short_second_read_keeps_the_first_ones_quotes():
+    b = {"date": "2026-12-28"}
+    am = {"date": "2026-12-29", "board": "2026-12-28", "collected_at": "2026-12-29T15:06:00Z", "quotes": {"APP": [1], "BH": [2]}}
+    pm = {**am, "collected_at": "2026-12-29T20:31:00Z", "quotes": {"BH": [3]}}
+    got = _js("ebLiveRead", b, [am, pm])
+    assert got["quotes"] == {"APP": [1], "BH": [3]} and got["older"] == {"APP": "2026-12-29T15:06:00Z"}
+
+
+def test_a_read_that_never_came_is_said():
+    late = lambda t: _js("ebReadLate", "2026-12-29", t)
+    assert [late(t) for t in ("2026-12-29T04:00:00Z", "2026-12-29T15:49:00Z", "2026-12-29T15:50:00Z", "2026-12-30T05:30:00Z")] == [False, False, True, True]
 
 
 @pytest.fixture(scope="module")
@@ -120,7 +137,8 @@ def test_the_pane_groups_by_what_happened_and_is_remembered(server):
 def test_before_the_first_read_the_list_still_shows(server):
     with sync_playwright() as p:
         b, page, errors = _open(p, None)
-        assert "about 10:05 am ET" in page.inner_text(".mt-head") and page.locator(".mt-now").count() == 0
+        head = page.inner_text(".mt-head")
+        assert ("about 10:05 am ET" in head or "No price read came in" in head) and page.locator(".mt-now").count() == 0
         assert page.eval_on_selector_all(".mt-row", "e => e.map(x => x.dataset.sym)") == ["APP", "AVAH", "BH"]   # nearest first
         assert errors == []
         b.close()

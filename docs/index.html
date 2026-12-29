@@ -20433,16 +20433,25 @@
       if (fb) fb.addEventListener('click', () => { chartFlipRegister('edges', edgeDeck(b), 'Live edges'); window.__openChartFlip('edges', 0); });
     }
     // ── MORNING-TESTED (2026-12-29): last night's Live edges against this session's 10:05 / 15:30 quotes ──
-    const EB_LIVE_GROUPS = { in: 'Entry price reached', under: 'Under its line, or back above it', ahead: 'Not there yet', held: 'Entered last session' };
-    // Pure: which read goes with this list: the newest whose quotes were taken against it (its `board` date), or null.
+    // EB_LIVE_BASIS — the quote's own previous close may differ this much from the list's close before it isn't compared (a split).
+    // EB_READ_BY — minutes past midnight in New York by which the first read has normally landed (the job starts 10:05, its window ends 10:35).
+    const EB_LIVE_BASIS = 0.03, EB_READ_BY = 10 * 60 + 50;
+    const EB_LIVE_GROUPS = { in: 'Entry price reached', under: 'Under its line, or back above it', ahead: 'Not there yet', held: 'Entered last session', none: 'No quote in this read' };
+    // Pure: which read goes with this list: the newest whose quotes were taken against it (its `board` date), or null. A stock the newest one
+    // missed keeps the earlier read's quote; `older` = {ticker: that read's time}.
     function ebLiveRead(b, reads) {
-      return reads.filter(x => x && x.quotes && x.board === b.date && x.date > b.date).sort((x, y) => (x.collected_at < y.collected_at ? 1 : -1))[0] || null;
+      const [last, first] = reads.filter(x => x && x.quotes && x.board === b.date && x.date > b.date).sort((x, y) => (x.collected_at < y.collected_at ? 1 : -1));
+      if (!last || !first) return last || null;
+      return { ...last, quotes: { ...first.quotes, ...last.quotes }, older: Object.fromEntries(Object.keys(first.quotes).filter(t => !last.quotes[t]).map(t => [t, first.collected_at])) };
     }
     // Pure: one list row against its quote [price, open, high, low, change] → {g: group, tx, d: distance to the line in %}.
     // The day's high and low don't say which came first, so a row that touched both its entry and its stop says both.
     function ebLive(r, entry, q) {
-      if (!q) return { g: r.st === 'in' ? 'held' : 'ahead', tx: 'no quote in this read', d: null };
-      const [px, open, high, low] = q, at = `now ${_rlPx(px)}`, pct = v => `${Math.abs((v / r.lv - 1) * 100).toFixed(1)}%`, d = Math.abs(px / r.lv - 1) * 100;
+      if (!q) return { g: 'none', tx: '', d: null };
+      const [px, open, high, low, chg] = q;
+      // A split overnight: the quote and the list's prices are on different scales.
+      if (r.c > 0 && chg !== null && Math.abs(px / (1 + chg / 100) / r.c - 1) > EB_LIVE_BASIS) return { g: 'none', tx: `now ${_rlPx(px)}: its prices changed scale since the list (a split?), so not compared`, d: null };
+      const at = `now ${_rlPx(px)}`, pct = v => `${Math.abs((v / r.lv - 1) * 100).toFixed(1)}%`, d = Math.abs(px / r.lv - 1) * 100;
       const stop = r.s && low !== null && low <= r.s ? `; low ${_rlPx(low)} is at or under the stop` : '';
       if (r.st === 'in') return { g: 'held', d, tx: `${at}${r.s && r.lv > r.s ? `, ${_rcR((px - r.lv) / (r.lv - r.s))}` : ''}${stop}` };
       if (entry === 'over') {
@@ -20450,11 +20459,13 @@
         return { g: 'in', d, tx: `${open !== null && open > r.lv ? `opened over it at ${_rlPx(open)}` : 'went over it'}, ${at}${px < r.lv ? ', back under' : ` (+${pct(px)})`}${stop}` };
       }
       if (low === null || low >= r.lv) return { g: 'ahead', d, tx: `${at}, ${pct(px)} above it` };
+      // Opened under the line and traded back up to it: filled, wherever it is now. Opened over it: the order of the low and the bounce isn't known.
+      if (entry === 'dip' && px < r.lv && open !== null && open < r.lv && high !== null && high >= r.lv) return { g: 'in', d, tx: `opened under it, traded back up to it, ${at}, under it again` };
       if (px < r.lv) return { g: 'under', d, tx: `${at}, ${pct(px)} under the line` };
       return entry === 'dip' ? { g: 'in', d, tx: `dipped to ${_rlPx(low)} and back, ${at}` } : { g: 'under', d, tx: `dipped to ${_rlPx(low)}, ${at}: back above; the tested entry is a close above` };
     }
-    // Pure: the pane. b = edge_board.json, rd = its read or null, next = the session its entries are for.
-    function morningTestedHtml(b, rd, next) {
+    // Pure: the pane. b = edge_board.json, rd = its read or null, next = the session its entries are for, late = the first read's time has passed.
+    function morningTestedHtml(b, rd, next, late) {
       const G = ebEdges(), groups = {};
       Object.keys(G).forEach(id => ebRows(b, id).forEach(r => {
         if (r.x) return;   // stopped out the day it was entered
@@ -20462,22 +20473,28 @@
         (groups[v.g] = groups[v.g] || []).push({ r, id, entry, v });
       }));
       const row = ({ r, id, entry, v }) => {
-        const vs = G[id].vs && G[id].vs(r.tag), also = ebAlso(b, r);
+        const vs = G[id].vs && G[id].vs(r.tag), also = ebAlso(b, r), old = rd && rd.older && rd.older[r.t];
         return `<button class="mt-row block w-full text-left rounded-lg active:bg-slate-700 border border-slate-600 bg-slate-900/40 px-2 py-1.5 min-h-[44px]" data-sym="${escapeHtml(r.t)}" data-edge="${id}">
             <div class="flex items-baseline justify-between gap-2 text-xs"><span class="text-slate-100"><b>${escapeHtml(r.t)}</b> <span class="text-slate-300">${ebEntryText({ ...r, fd: b.date }, entry)}</span></span><span class="text-[0.65rem] text-slate-400 text-right">${G[id].on || EB_SHORT[id]}</span></div>
-            ${v.tx ? `<div class="mt-now text-xs text-slate-200 leading-snug mt-0.5">${v.tx}</div>` : ''}
-            ${vs || also.length ? `<div class="text-[0.65rem] text-slate-400 leading-snug mt-0.5">${[vs ? `tested ${_rcR(vs[0])} a trade, ${vs[2]} ${_rcR(vs[1])}` : '', also.length ? `also ${also.join(', ')}` : ''].filter(Boolean).join(' · ')}</div>` : ''}</button>`;
+            ${v.tx ? `<div class="mt-now text-xs text-slate-200 leading-snug mt-0.5">${v.tx}${old ? ` (${extTimeText(Date.parse(old) / 1000)} read)` : ''}</div>` : ''}
+            ${vs || also.length ? `<div class="text-[0.65rem] text-slate-400 leading-snug mt-0.5">${[vs ? `tested ${_rcR(vs[0])} a trade, ${vs[2]} ${_rcR(vs[1])}${vs[3] ? `; ${vs[3]}` : ''}` : '', also.length ? `also ${also.join(', ')}` : ''].filter(Boolean).join(' · ')}</div>` : ''}</button>`;
       };
       const n = g => (groups[g] || []).length, names = new Set(Object.values(groups).flat().map(x => x.r.t)).size;
       const head = rd ? `${rd.session === 'pre_close' ? 'Pre-close' : 'Morning'} read ${_ebWeekday(rd.date)}, ${extTimeText(Date.parse(rd.collected_at) / 1000)}. <b class="text-slate-200">${n('in')}</b> reached the tested entry price, ${n('under')} under or back above ${n('under') === 1 ? 'its' : 'their'} line.`
+        : late ? `No price read came in for ${_ebWeekday(next)}: these are the list's own prices, not checked against the day.`
         : `For ${_ebWeekday(next)}. The first read comes about 10:05 am ET, the next about 3:30 pm.`;
       return `<div class="morning-tested">
           <div class="flex items-center justify-between gap-2"><span class="text-sm font-semibold text-slate-100">Tested entries ${guideInfoBtn('live_edges')}</span><span class="text-[0.6rem] text-slate-500 whitespace-nowrap">prices to hit from ${_rlDay(b.date)}</span></div>
           <div class="mt-head text-xs text-slate-300 leading-snug mt-0.5">${head}</div>
           <div class="text-[0.65rem] text-slate-400 leading-snug mt-0.5">${rd ? 'Mid-session prices, not settled. ' : ''}Read every tested R as too high, perhaps double: the tests used today's stocks. Results and live record: Today → Live edges.</div>
           ${names ? `<button class="mt-flip text-[0.7rem] text-sky-400 min-h-[44px]">▶ Flip ${names} chart${names === 1 ? '' : 's'}</button>` : '<div class="text-xs text-slate-400 py-6 text-center">No stock has a tested entry for this session.</div>'}
-          ${Object.keys(EB_LIVE_GROUPS).filter(n).map(g => `<div class="mt-group mb-3" data-g="${g}"><div class="text-[0.7rem] font-semibold text-slate-200 mb-1">${rd || g !== 'ahead' ? EB_LIVE_GROUPS[g] : 'Still ahead'} <span class="text-slate-400 font-normal">${n(g)}</span></div><div class="space-y-1">${groups[g].sort((x, y) => (g === 'ahead' ? (x.v.d ?? 1e9) - (y.v.d ?? 1e9) : 0)).map(row).join('')}</div></div>`).join('')}
+          ${Object.keys(EB_LIVE_GROUPS).filter(n).map(g => `<div class="mt-group mb-3" data-g="${g}"><div class="text-[0.7rem] font-semibold text-slate-200 mb-1">${rd || g !== 'ahead' ? EB_LIVE_GROUPS[g] : 'Entry prices'} <span class="text-slate-400 font-normal">${n(g)}</span></div><div class="space-y-1">${groups[g].sort((x, y) => (g === 'ahead' ? (x.v.d ?? 1e9) - (y.v.d ?? 1e9) : 0)).map(row).join('')}</div></div>`).join('')}
         </div>`;
+    }
+    // Pure: is it past EB_READ_BY (New York) on `next`, or a later day? The 10:05 job has had its time by then.
+    function ebReadLate(next, now) {
+      const t = etClock(now);
+      return t.date > next || (t.date === next && t.mins >= EB_READ_BY);
     }
     function renderMorningTested() {
       const el = document.getElementById('morning-subtab-tested');
@@ -20489,7 +20506,7 @@
       }
       const b = ebData(state.edgeBoard);
       if (!b) { el.innerHTML = '<div class="text-xs text-slate-400 py-6 text-center">Last night\'s list of tested entries didn\'t load. Pull to refresh to try again.</div>'; return; }
-      el.innerHTML = morningTestedHtml(b, ebLiveRead(b, [state.morningEdges, state.preCloseEdges]), nyseNextSession(b.date));
+      el.innerHTML = morningTestedHtml(b, ebLiveRead(b, [state.morningEdges, state.preCloseEdges]), nyseNextSession(b.date), ebReadLate(nyseNextSession(b.date), new Date()));
       el.querySelectorAll('.mt-row').forEach(x => x.addEventListener('click', () => openEdgeCard(x.dataset.sym, x.dataset.edge)));
       const fb = el.querySelector('.mt-flip');
       if (fb) fb.addEventListener('click', () => { chartFlipRegister('edges', edgeDeck(b), 'Tested entries'); window.__openChartFlip('edges', 0); });
