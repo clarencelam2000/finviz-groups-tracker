@@ -15,6 +15,7 @@ Status: CHART-ATR-READ, CHART-OR-ATR and MEASURE-AVWAP built (release 2026.12.28
 - #751, #752, #753 merged and checked live. SURFACE-AUDIT done: `knowledge/surface-map.md`. No nightly tested list can be screened, saved or alerted on.
 - SCREEN-TESTED-LISTS built (release 2026.12.28.8): twelve switches in Themes → Leaders from `SCREEN_TESTED`, saved in scans, read by `scan_alerts.js`.
   Scans saved earlier keep their key; a list that didn't build that night skips its scans. Growth lists left as SCREEN-GROWTH.
-- Next: LIST-MARKS, then the CC-* follow-ups.
+- #754, #755 merged; #755 checked live. LIST-MARKS built (release 2026.12.28.9): one line from `listMarks()` on Morning, Watchlist and Positions, tap opens Lookup.
+- Next: the CC-* follow-ups.
 - My CSS line in #752 split the 24 px hit-box rule, so four small buttons shrank to 16-17 px live until #753. `pwa_smoke.js` listed them only as
   warnings (23 vs 3) under "all clear": compare the warning count, not just the last line. Test added.

@@ -18249,7 +18249,7 @@
       // render on their own wrapping line under the row. Inside the fixed w-16 ticker column
       // they overflowed onto the extension number on phones (e.g. DEO "3-up +2.3 ATR" over
       // "4.7×"). The short Focus score and E badges stay beside the ticker.
-      const rowChipsHtml = `${restedChipHtml(ticker)}${leaderHealthChipHtml(ticker)}${newSharesChipHtml(ticker)}${emergenceChipHtml(ticker)}${fallenChipHtml(ticker)}${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${waveChip}${ttChip}${rslChip}${mom40ChipHtml(ticker)}${rsDvolChipHtml(r)}${topRsChipHtml(r)}${stackChipHtml(ticker)}${trendChipHtml(r)}${gapPickChipHtml(r)}${rmvpChipHtml(ticker, opts.rmvpFilter ? state.pickFilters : null, _pF(r.Price), _pF(r.ATR))}${runRankChipHtml(r)}${extChipHtml(ticker)}`;
+      const rowChipsHtml = `${restedChipHtml(ticker)}${leaderHealthChipHtml(ticker)}${newSharesChipHtml(ticker)}${emergenceChipHtml(ticker)}${fallenChipHtml(ticker)}${varsPickChipHtml(ticker)}${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${waveChip}${ttChip}${rslChip}${mom40ChipHtml(ticker)}${rsDvolChipHtml(r)}${topRsChipHtml(r)}${stackChipHtml(ticker)}${trendChipHtml(r)}${gapPickChipHtml(r)}${rmvpChipHtml(ticker, opts.rmvpFilter ? state.pickFilters : null, _pF(r.Price), _pF(r.ATR))}${runRankChipHtml(r)}${extChipHtml(ticker)}`;
       const rowBorderCls = 'border-b border-slate-700/40 last:border-0';
 
       const rowClick = opts.expandable ? `onclick="__togglePickRow('${key}','${expandKey}')" style="cursor:pointer"` : '';
@@ -20061,6 +20061,37 @@
     function varsItem(vd, ticker) {
       const v = vd && vd.items[String(ticker || '').toUpperCase().replace(/\./g, '-')];
       return v ? { days: v[0], rank: v[1], fifth: v[2], few: v[0] <= vd.few } : null;
+    }
+    // LIST-MARKS (SURFACE-AUDIT, 2026-12-28): the tested lists a stock is on tonight that this screen doesn't already show, as one line that
+    // opens Lookup, where each list's card has its results. One function for Morning, Watchlist and Positions, so a new list reaches all of
+    // them. skip = keys the screen shows its own way. → [[key, text]]
+    function listMarks(ticker, skip = []) {
+      const out = [], k = _lhKey(ticker), add = (key, text) => { if (!skip.includes(key)) out.push([key, text]); };
+      const em = emergenceItemFor(ticker), fl = fallenFor(ticker), lhr = leaderHealthRadar(), lh = lhr && lhr.items[k];
+      const rc = (state.radarWaves || {}).reclaims || (state.radarData || {}).reclaims, v = varsItem(varsData(), ticker), ns = newSharesFor(ticker);
+      const st = stackItem(stackRadar(), ticker);
+      if (st && (st.p || '').startsWith('lead')) add('stack', `#1 in industry${st.p === 'lead10' ? ', RS top 10' : ''}`);
+      if (st && st.l === 'with') add('stack', 'moves with SPY');
+      if (st && st.l === 'own') add('stack', 'moves on its own');
+      if (em) add('early', `⇡ early ${em.p}/6${em.p >= 5 ? '' : ', watch'}`);
+      if (lh) add('health', `15% pullback${typeof lh.sc === 'number' ? `, health ${_lhSc(lh.sc)}` : ''}${typeof lh.won === 'number' ? `, ${_lhWonPct(lh.won)} won back` : ''}`);
+      if (fl) add('fallen', `↺ ex-leader ${fl.kind === 'armed' ? 'under the 200-day' : fl.it.ma200 ? 'back over the 200-day' : 'back'}`);
+      if (rc && rc.items && rc.items[k]) add('reclaim', `↩ back over the ${rc.items[k].ma === 'e9' ? '9EMA' : '21EMA'}`);
+      if (v && v.few) add('vars', `${VARS_FEW_TEXT} (${v.days} of ${varsData().sessions})`);
+      else if (v && v.fifth === 5) add('vars', `steadiest fifth of RS 90+ (${v.days} of ${varsData().sessions})`);
+      if (ns) add('shares', `◫ new shares ${_grPct(ns.sh)}`);
+      return out;
+    }
+    function listMarksHtml(ticker, skip) {
+      const m = listMarks(ticker, skip);
+      if (!m.length) return '';
+      return `<button type="button" class="list-marks tap touch-manipulation block w-full text-left min-h-[32px] py-1 text-[0.72rem] leading-snug text-slate-400" data-sym="${escapeHtml(String(ticker))}" onclick="event.stopPropagation();__lookupSym(this.dataset.sym)">Lists, last close: ${m.map(([k, t]) => `<span class="text-slate-200" data-list="${k}">${escapeHtml(t)}</span>`).join(' · ')} <span class="text-sky-400">›</span></button>`;
+    }
+    // Picks: the one list its rows had no mark for.
+    function varsPickChipHtml(ticker) {
+      const v = varsItem(varsData(), ticker);
+      if (!v || !(v.few || v.fifth === 5)) return '';
+      return `<span class="pick-vars-chip inline-flex items-center gap-1 text-[0.6rem] leading-none px-2 py-1 rounded-full border font-semibold ml-1 bg-slate-800 border-slate-600 text-slate-300">VARS days ${v.days}: ${v.few ? 'a few big days' : 'steady'}</span>`;
     }
     // Pure: Leaders → Stocks rows ([{sym, f}], RS order) by VARS rank; names without a read keep their order after them.
     function varsSorted(rows, vd) {
@@ -24295,6 +24326,7 @@
           ${posRestedLineHtml(p)}
           ${posLevelsHtml(d)}
           ${posFactsHtml(p.ticker)}
+          ${listMarksHtml(p.ticker, ['health'])}
           ${(b => b ? posHealthHtml(b.items[_lhKey(p.ticker)], p.ticker) : '')(leaderHealthRadar())}
           ${extLineHtml(p.ticker, p)}
           ${posStopMovedHtml(p, d)}
@@ -24812,6 +24844,7 @@
       }
       // RS-LINE-POS (2026-12-16): the RS-line chip on cards reads radar_waves.json; load it once.
       if (state.radarWaves === null && !state.radarData) loadRadarWaves().then(posRedrawWhenFree);
+      if (state.growthList === null) loadGrowthList().then(() => { if (state.growthList) posRedrawWhenFree(); });   // LIST-MARKS: new shares
       // POS-FACTS: the full radar file (per-stock RS / TT / 52w high / 21EMA) for the facts line.
       if (state.radarData === null) loadRadar().then(() => { if (state.radarData) posRedrawWhenFree(); });
 
@@ -26633,7 +26666,7 @@
       const header = `
         <div class="flex justify-between items-center">
           <span><span class="font-bold text-sm tracking-wide">${escapeHtml(ticker)}</span>${lrChip}${lrPos}${rsLineChipHtml(ticker)}${restedChipHtml(ticker)}${stackData(state.radarWaves) ? stackChipHtml(ticker) : ''} ${grp}</span>${pill}
-        </div>`;
+        </div>${listMarksHtml(ticker, stackData(state.radarWaves) ? ['stack'] : [])}`;
 
       const sessionsLeft = parseInt(entry.sessions_remaining, 10);
       const expiring = !isNaN(sessionsLeft) && sessionsLeft <= WATCHLIST_EXPIRING_AT;
@@ -26840,6 +26873,8 @@
       if (state.radarWaves === null && !(state.radarData && state.radarData.schema >= LEADERS_MIN_SCHEMA)) {
         loadRadarWaves().then(() => { if (state.tab === 'morning') { renderWatchlistSection(); renderMorning(); } });
       }
+
+      if (state.growthList === null) loadGrowthList().then(() => { if (state.growthList && state.tab === 'morning') { renderWatchlistSection(); renderMorning(); } });   // LIST-MARKS: new shares
 
       if (!state.morningViewUserSet) state.morningView = freshestSessionView();
       const view = state.morningView;
@@ -27061,6 +27096,7 @@
             <span><span class="font-bold text-sm tracking-wide">${r.ticker}</span>${launchReadyChip}${posChips || ''}${focusChip}${rsLineChipHtml(r.ticker)}${restedChipHtml(r.ticker)}${stackData(state.radarWaves) ? stackChipHtml(r.ticker) : ''}${deltaChip(r0)} ${grp}</span>
             <span class="text-[10.5px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${meta.pill}">${meta.label}</span>
           </div>
+          ${listMarksHtml(r.ticker, stackData(state.radarWaves) ? ['stack'] : [])}
           ${morningCardBody(r)}
         </div>`;
     }
