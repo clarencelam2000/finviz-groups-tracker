@@ -83,10 +83,10 @@ def test_change_of_character_filters_leaders_and_has_its_card_in_lookup(static_s
         page.evaluate("__lookupSym('AAA')")
         page.wait_for_selector(".char-card")
         t = " ".join(page.inner_text(".char-card").split())
-        assert "had held it down 4 times" in t and "broke above on Dec 9 and has stayed above" in t
+        assert "had held it down 4 times" in t and "broke above on Dec 9 and is above it now" in t
         H = json.loads((ROOT / "knowledge/character_change/card_numbers.json").read_text())
         assert f"+{H['flag']['r']:.2f}R" in t and f"+{H['rest']['r']:.2f}R" in t and f"{H['flag']['n']:,} trades" in t
-        assert "in 8 of 9 years; lost money in 2018, 2021, 2022, 2026" in t
+        assert "in 9 of 9 years; lost money in 2018, 2021, 2022, 2026" in t
         assert errors == []
         b.close()
 

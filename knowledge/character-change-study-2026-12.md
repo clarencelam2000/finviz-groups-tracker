@@ -1,8 +1,8 @@
 # Character change as a trade (CC-STUDY, 2026-12-29)
 
 **A 50-day average that has held a stock down three or more times, then gets broken, is the better 50-day break.** Bought over the prior
-day's high within 5 sessions, stop at that day's low, out on a close under the 50-day: **+0.46R a trade (3,052) against +0.20R (12,769)**
-for every other 50-day break. At RS 90+ it is +0.74R (437) against +0.22R. The bearish version (support becomes resistance) did not
+day's high within 5 sessions, stop at that day's low, out on a close under the 50-day: **+0.34R a trade (3,052) against +0.07R (12,769)**
+for every other 50-day break. At RS 90+ it is +0.65R (437) against +0.05R. The bearish version (support becomes resistance) did not
 predict weakness.
 
 ## The idea, and why it can pay
@@ -21,7 +21,8 @@ Seven entries and six delays: the 3+ hold group led every time (3+ holds vs othe
 
 | Entry | 3+ holds | Others | Trimmed | 2018-21 | 2022-26 |
 |---|---|---|---|---|---|
-| **Over the prior day's high in 5, stop that day's low, 50-day exit (in the app)** | **+0.46R** | **+0.20R** | +0.22 / −0.04 | +0.59 / +0.25 | +0.39 / +0.16 |
+| **Over the prior day's high in 5, stop that day's low, 50-day exit (in the app)** | **+0.34R** | **+0.07R** | +0.10 / −0.15 | +0.43 / +0.13 | +0.29 / +0.04 |
+| Same, entry-day stops not counted | +0.46R | +0.20R | +0.22 / −0.04 | +0.59 / +0.25 | +0.39 / +0.16 |
 | Same, the app's exits | +0.31R | +0.05R | +0.08 / −0.16 | +0.37 / +0.11 | +0.28 / +0.01 |
 | Over the prior day's high, stop under the entry day's low | +1.04R | +0.68R | +0.52 / +0.13 | +1.07 / +0.53 | +1.02 / +0.76 |
 | Dip under the prior day's low and back | +1.19R | +0.73R | +0.47 / +0.16 | +1.19 / +0.68 | +1.18 / +0.76 |
@@ -31,14 +32,17 @@ Seven entries and six delays: the 3+ hold group led every time (3+ holds vs othe
 
 - **Why the app shows the first row, not the biggest:** both its prices are known the evening before. The entry-day-low stop isn't known when you buy, so
   its R flatters both groups.
+- **Entry-day stops:** 19% of these entry days also traded at the stop, and daily bars can't say which came first. They count as losses (`strict` in
+  `scripts/edge_board.py`), as the app-exit rows always did. The truth lies between the two rows. The review of #760 found the first version hadn't.
 - **By holds (close entry):** 0: +0.14, 1-2: +0.16, 3: +0.34, 4: +0.28, 5-6: +0.60, 7+: +0.47R.
-- **By year, first row:** ahead in 8 of 9 (2026 level: −0.18 vs −0.17). Both groups lost in 2018, 2021, 2022 and 2026.
-- **Same month's other breaks:** +0.17R better. Swapping labels within a month beat the real gap 5.5% of the time (RS 90+: 0.8%).
+- **By year, first row:** ahead in 9 of 9. Both groups lost in 2018, 2021, 2022 and 2026.
+- **Same month's other breaks, first row:** +0.19R better. Swapping labels within a month beat the real gap 1.0% of the time (RS 90+: 0.2%). On the close
+  entry (last row): +0.17R, 5.5% and 0.8%.
 - **Waiting costs:** bought 0/1/2/3/5/10 sessions later +0.40/+0.35/+0.35/+0.28/+0.27/+0.18R. So the list keeps a stock 5 sessions.
 - **Waiting for the first hold from above ("now support")** only paid at RS 90+ (+0.67 vs +0.07R, 345 trades); at RS 60+ no gain (+0.17 vs +0.15R).
 - **21EMA and 9EMA:** 21EMA change at RS 90+ +0.33 vs +0.20R; 9EMA change +0.16 vs +0.02R. Smaller, so filters only.
 - **Bearish change:** the next 20 sessions matched or beat the same day's median stock (50-day, RS 90+: +1.6 points). It is shown as what happened.
-- **Live-rule replay** (one trade a name, `scripts/edge_board_replay.py --only-cc`): +0.45R over 2,991 trades, 2018-21 +0.54, 2022-26 +0.40.
+- **Live-rule replay** (one trade a name, `scripts/edge_board_replay.py --only-cc`): +0.32R over 3,003 trades, 2018-21 +0.38, 2022-26 +0.29.
 
 ## Features (all of `scripts/feature_library.py`, on these trades)
 Top fifth minus bottom fifth, 50-day exit; 35 of 195 at own luck ≤ 5% (10 expected by chance), none beats luck over all 195.
@@ -66,7 +70,7 @@ Check figure: `broke` prints 3,159 trades at +0.40R for "3-99 holds", RS 60+. No
 ## Where each finding goes
 | Finding | Result | Verdict | Where in the app | Told the owner |
 |---|---|---|---|---|
-| Break of a 50-day that held 3+ times | +0.46R vs +0.20R | passes: every entry, 8 of 9 years | Live edges (Today, Morning → Tested entries, chart lines), Leaders and Picks switch, Lookup card, list line; Lab | chat 2026-12-29 |
+| Break of a 50-day that held 3+ times | +0.34R vs +0.07R | passes: every entry, 9 of 9 years | Live edges (Today, Morning → Tested entries, chart lines), Leaders and Picks switch, Lookup card, list line; Lab | chat 2026-12-29 |
 | "Now support" / "now resistance", 50-day and 21EMA | small or none | no result claimed | Leaders and Picks switches, list line, chart | chat 2026-12-29 |
 | Bearish change as a warning | stocks did as well or better after | fails | Lab only | chat 2026-12-29 |
 | Best early in a recovery (SPY in a drawdown, few stocks above the 200-day) | +0.98R vs +0.08R, top and bottom fifth | lead, one of 195 features | none yet: CC-EARLY-TAPE | chat 2026-12-29 |

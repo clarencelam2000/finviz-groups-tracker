@@ -8,7 +8,7 @@
       "tag": "feature",
       "tab": "today",
       "go": "#today",
-      "why": "A 50-day that held a stock down 3+ times, then broken: +0.46R a trade over 3,052 trades, other 50-day breaks +0.20R.",
+      "why": "A 50-day that held a stock down 3+ times, then broken: +0.34R a trade over 3,052 trades, other 50-day breaks +0.07R.",
       "notes": [
         "Today: a new Live edges list with each stock's entry price and stop; Morning says when the price is hit",
         "Themes: Leaders filters by it, and by 50-day or 21EMA now support or now resistance in the last 10 sessions; Picks does too",

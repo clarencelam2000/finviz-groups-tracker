@@ -196,7 +196,8 @@ def broke(T: pd.DataFrame) -> None:
 
 # name: the edge board's own rule (scripts/edge_board.py), so a row here is what the live record would score
 ENTRIES = {"close, stop day's low": ("close", "day", "s50", 0), "close, stop day's low, app exits": ("close", "day", "app", 0),
-           "over prior high in 5, stop prior low": ("over", "prior", "s50", 5), "same, app exits": ("over", "prior", "app", 5),
+           "over prior high in 5, stop prior low": ("over", "prior", "s50", 5), "same, entry-day stops not counted": ("over", "prior", "s50", 5, False),
+           "same, app exits": ("over", "prior", "app", 5),
            "over prior high in 5, stop entry day": ("over", "day01", "s50", 5), "dip under prior low in 5": ("dip", "day01", "s50", 5),
            "undercut and close back in 5": ("undercut", "day", "app", 5)}
 LATE = (0, 1, 2, 3, 5, 10)
@@ -209,8 +210,8 @@ def _entries(a) -> list:
     L, S, out = cr.lines(h, l, c), eb.series(o, h, l, c), []
     for d, was, rs, gap in sig:
         t, r = df.index.get_loc(d), []
-        for e, st, x, look in ENTRIES.values():
-            k = eb.find_fill(S, rule := {"entry": e, "stop": st, "exit": x, "look": look}, t, len(c) - 1)
+        for e, st, x, look, *lenient in ENTRIES.values():      # strict: a day touching entry and stop is a loss
+            k = eb.find_fill(S, rule := {"entry": e, "stop": st, "exit": x, "look": look, "strict": not lenient}, t, len(c) - 1)
             r.append(np.nan if k is None else eb.walk(S, rule, *k, len(c) - 1)[0][-1])
         stop = l[t - gap:t + 1].min()
         for k in LATE:       # still valid k sessions later: no touch of the stop, no close back under
@@ -233,6 +234,9 @@ def entries(bars: Path, T: pd.DataFrame) -> None:
     R, on = R[R[k].notna()], R["was"] >= cr.MIN_HELD
     on = on[R.index]
     ya, yb = (R[q].groupby(y)[k].mean() for q in (on, ~on))
+    m = pd.to_datetime(R["date"]).dt.to_period("M").astype(str)
+    print(f"in the app: ahead in {(ya > yb).sum()} of {len(ya)} years; over the same month's others {(R[on][k] - m[on].map(R[~on].groupby(m[~on])[k].mean())).mean():+.2f}R; "
+          f"within-month luck {month_luck(R[k], on, m) * 100:.1f}%, RS 90+ {month_luck(R[k][R['rs'] >= 90], on[R['rs'] >= 90], m[R['rs'] >= 90]) * 100:.1f}%")
     st = lambda d: {"n": len(d), "r": round(d[k].mean(), 2), "win": round((d[k] > 0).mean(), 2), "aw": round(d[k][d[k] > 0].mean(), 1)}  # noqa: E731
     CARD.write_text(json.dumps({"entry": k, "flag": st(R[on]), "rest": st(R[~on]), "hot": st(R[on & (R["rs"] >= 90)]), "hotRest": st(R[~on & (R["rs"] >= 90)]),
                                 "years": [[int(i), round(ya[i], 2), round(yb[i], 2)] for i in ya.index]}, separators=(",", ":")) + "\n")

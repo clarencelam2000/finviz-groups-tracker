@@ -3383,27 +3383,27 @@
    "added": "2026-12-29",
    "batch": "Leader green flags",
    "title": "Character change: breaking a 50-day that held it down",
-   "callout": "A 50-day average that had **held a stock down 3+ times** and then breaks made **+0.46R** a trade, against **+0.20R** for every other 50-day break. At RS 90+, +0.74R against +0.22R.",
+   "callout": "A 50-day average that had **held a stock down 3+ times** and then breaks made **+0.34R** a trade, against **+0.07R** for every other 50-day break. At RS 90+, +0.65R against +0.05R.",
    "kpis": [
     {
      "label": "Held down 3+ times, then broken",
-     "value": "+0.46R",
+     "value": "+0.34R",
      "sub": "3,052 trades, RS 60+, 2018–26"
     },
     {
      "label": "Other 50-day breaks",
-     "value": "+0.20R",
+     "value": "+0.07R",
      "sub": "12,769 trades"
     },
     {
      "label": "Same at RS 90+",
-     "value": "+0.74R vs +0.22R",
+     "value": "+0.65R vs +0.05R",
      "sub": "437 and 2,248 trades"
     },
     {
      "label": "Won, and the average winner",
-     "value": "23%, +5.4R",
-     "sub": "ahead in 8 of 9 years"
+     "value": "21%, +5.3R",
+     "sub": "ahead in 9 of 9 years"
     }
    ],
    "chart": {
@@ -3430,12 +3430,12 @@
    "paras": [
     "**The idea is yours:** a line price respects for a while breaks, and is then respected from the other side.",
     "**Why it can work:** every failed try at the 50-day leaves people who bought there and want out even. A close above that sticks means someone bought all of it. A stock crossing a 50-day it never fought with has shown nothing like that.",
-    "**How it held up:** bought seven different ways and up to 10 sessions late, the 3+ group led every time. It also led without the best and worst 1% of trades (+0.22R against −0.04R). Swapping labels inside each month matched the gap 5.5% of the time on the close entry, 0.8% at RS 90+.",
+    "**How it held up:** bought seven different ways and up to 10 sessions late, the 3+ group led every time. It also led without the best and worst 1% of trades (+0.10R against −0.15R). It was ahead in 9 of 9 years, and swapping labels inside each month matched the gap 1% of the time.",
     "**When it was strongest:** early in a recovery, with SPY still in a drawdown and few stocks above their 200-day. That is a lead from 195 features tried, not a tested rule yet.",
     "**What didn't work:** the bearish version. After support became resistance, stocks did as well as the same day's others or better."
    ],
    "notes": [
-    "Entry: over the prior day's high within 5 sessions of the break, stop at that day's low, out on a close under the 50-day. Both groups lost money in 2018, 2021, 2022 and 2026.",
+    "Entry: over the prior day's high within 5 sessions of the break, stop at that day's low, out on a close under the 50-day; a day that touched both entry and stop counts as stopped (without that, +0.46R against +0.20R). Both groups lost money in 2018, 2021, 2022 and 2026.",
     "Today's stocks only, so every R reads too high; the gap is the finding. Study: knowledge/character-change-study-2026-12.md; script scripts/analyze_char_change.py."
    ]
   }

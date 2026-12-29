@@ -20096,7 +20096,7 @@
     // CC-SCREEN (2026-12-29): the night's changes of character (scripts/char_read.py block(), radar schema 13). CC_HISTORY =
     // knowledge/character_change/card_numbers.json (a test checks they're equal): buying over the prior day's high within 5 sessions of the break,
     // stop at that day's low, out on a close under the 50-day. flag = the 50-day had held it down 3+ times, rest = it hadn't; hot = the same at RS 90+.
-    const CC_HISTORY = {"entry":"over prior high in 5, stop prior low","flag":{"n":3052,"r":0.46,"win":0.23,"aw":5.4},"rest":{"n":12769,"r":0.2,"win":0.22,"aw":4.6},"hot":{"n":437,"r":0.74,"win":0.23,"aw":6.5},"hotRest":{"n":2248,"r":0.22,"win":0.21,"aw":4.7},"years":[[2018,-0.21,-0.34],[2019,1.45,0.73],[2020,1.4,0.85],[2021,-0.08,-0.14],[2022,-0.33,-0.4],[2023,1.62,0.75],[2024,0.83,0.38],[2025,0.61,0.47],[2026,-0.18,-0.17]]};
+    const CC_HISTORY = {"entry":"over prior high in 5, stop prior low","flag":{"n":3052,"r":0.34,"win":0.21,"aw":5.3},"rest":{"n":12769,"r":0.07,"win":0.19,"aw":4.4},"hot":{"n":437,"r":0.65,"win":0.22,"aw":6.5},"hotRest":{"n":2248,"r":0.05,"win":0.19,"aw":4.3},"years":[[2018,-0.24,-0.36],[2019,1.0,0.52],[2020,1.29,0.71],[2021,-0.18,-0.26],[2022,-0.4,-0.47],[2023,1.49,0.6],[2024,0.72,0.22],[2025,0.37,0.27],[2026,-0.19,-0.26]]};
     function charRadar() { const ok = d => d && d.character ? d.character : null; return ok(state.radarWaves) || ok(state.radarData); }
     // Lookup card: only while the stock is on the list.
     function charCardHtml(ticker) {
@@ -20106,8 +20106,8 @@
       const cell = (t, v) => `<div class="rounded bg-slate-900/50 px-1.5 py-1"><div class="text-[0.6rem] text-slate-400">${t}</div><div class="font-semibold tabular-nums text-slate-100">${_rcR(v.r)}</div><div class="text-[0.6rem] text-slate-500 tabular-nums">${v.n.toLocaleString('en-US')} trades</div></div>`;
       return `<div class="char-card mt-2 pt-2 border-t border-slate-700/50 text-[0.7rem]">
           <div class="font-semibold text-slate-200">◈ Broke a 50-day that was resistance ${guideInfoBtn('character_change')}</div>
-          <div class="text-slate-300 leading-snug mt-0.5">The 50-day had held it down <b>${it.held} times</b>. It broke above on ${_rlDay(it.d)}${it.days ? ` and has stayed above` : ''}.</div>
-          <div class="text-slate-400 mt-1.5 mb-1">Tested: bought over the prior day's high within ${cc.rules.sessions} sessions, stop at that day's low, out on a close under the 50-day</div>
+          <div class="text-slate-300 leading-snug mt-0.5">The 50-day had held it down <b>${it.held} times</b>. It broke above on ${_rlDay(it.d)}${it.days ? ` and is above it now` : ''}.</div>
+          <div class="text-slate-400 mt-1.5 mb-1">Tested: bought over the prior day's high within ${cc.rules.sessions} sessions, stop at that day's low, out on a close under the 50-day. A day that touched both counts as stopped</div>
           <div class="grid grid-cols-2 gap-1">${cell(`Held down ${cc.rules.held}+ times`, H.flag)}${cell('Other 50-day breaks', H.rest)}${cell('Same, RS 90+', H.hot)}${cell('Others, RS 90+', H.hotRest)}</div>
           <div class="text-slate-400 mt-1 leading-snug">${Math.round(H.flag.win * 100)}% won, winners averaged +${H.flag.aw.toFixed(1)}R. Better than other breaks in ${ahead} of ${H.years.length} years; lost money in ${lost.join(', ')}.</div>
           <div class="text-[0.6rem] text-slate-500 mt-1">RS ${cc.rules.rs}+, backtest ${H.years[0][0]}–${String(H.years[H.years.length - 1][0]).slice(2)}, today's stocks only. Past results, not a forecast. ${_rlDay(cc.date)} close. <button class="tap underline" onclick="event.stopPropagation();openLab('character')">Full study → Lab</button></div>

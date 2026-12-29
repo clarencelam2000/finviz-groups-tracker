@@ -939,7 +939,7 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 - **How often (156 stocks, 5 years):** a full change 1.2 times a year per stock in each direction on the 21EMA, 0.7 on the 50SMA.
 - **First look (`knowledge/character_change/after_a_change.js`; next 20 sessions in ATR, any day +0.29):** 21EMA bullish +0.48, bearish +0.25;
   9EMA +0.39 and +0.11; 50SMA +0.50 and +0.56. Tested as trades in `knowledge/character-change-study-2026-12.md`: a 50-day that had held a stock
-  down 3+ times and is broken made +0.46R against +0.20R for other 50-day breaks; the bearish change didn't predict weakness.
+  down 3+ times and is broken made +0.34R against +0.07R for other 50-day breaks; the bearish change didn't predict weakness.
 - **On lists (CC-SCREEN, 2026-12-29):** the same read for every radar stock each night (`scripts/char_read.py` `block()`, radar `character`).
 - **Limits:** reads the chart's daily bars, so a stretch older than that shows a "+". 
 - **User one-liner:** "An average that price respected from one side breaks, then holds from the other: resistance becomes support (▲) or support becomes resistance (▼)."
