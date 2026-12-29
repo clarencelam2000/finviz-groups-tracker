@@ -466,6 +466,7 @@
       <!-- Pick filters (PICK-FILTERS) — filled by renderPicks() via pickFiltersBarHtml(). -->
       <div id="picks-market"></div>
       <div id="picks-billboard"></div>
+      <div id="picks-vars-switch"></div>
       <div id="picks-filters"></div>
       <div id="picks-list" class="space-y-1"></div>
     </section>
@@ -479,6 +480,7 @@
          did to each setup. Provisional session — the banner/timestamp are non-negotiable per
          ADR-011: a mid-session read must never look settled. Rendered by renderMorning(). -->
     <section id="tab-morning" class="px-3 pt-3 pb-24 hidden">
+      <div id="morning-vars-switch"></div>
       <div id="morning-took"></div>
       <!-- Morning subtabs (morning-subtabs-watchlist): the picks confirmation read and the
            personal watchlist used to stack in one scroll (watchlist above picks) — split into
@@ -502,6 +504,7 @@
          (D1-backed trade lifecycle store). Sign-in card when signed out; open-positions list
          when signed in. Rendered by renderPositions(). -->
     <section id="tab-positions" class="px-3 pt-3 pb-24 hidden">
+      <div id="positions-vars-switch"></div>
       <div id="positions-content"></div>
     </section>
 
@@ -3671,6 +3674,7 @@
       if (!el) return;
       billboardEnsure(() => { if (state.tab === 'picks') renderPicksBillboard(); });
       el.innerHTML = billboardPicksHtml(billboardCtx());
+      renderVarsSwitchSlot('picks-vars-switch', 'picks');
       _wireBillboard(el);
     }
     // ── end Billboard
@@ -20202,6 +20206,14 @@
           <div class="text-slate-400 mt-0.5">${vs.state === 'off' ? `When off, the $5B+ top third by VARS days trailed the bottom third by ${Math.abs(H.gap).toFixed(1)} points over 126 sessions` : `When ${vs.state}, the $5B+ top third by VARS days beat the bottom third by ${H.gap.toFixed(1)} points over 126 sessions (${H.gapNew.toFixed(1)} since 2024, ${H.gapOld.toFixed(1)} before)`}. <button class="tap underline text-sky-300" onclick="event.stopPropagation();openLab('vars-switch')">Lab →</button></div>
         </div>`;
     }
+    // VARS-SWITCH-MORE (owner 2026-12-29: "add to Picks and Watchlist ... And maybe Positions too?"): the same line at the top of those tabs.
+    function renderVarsSwitchSlot(id, tab) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (state.radarWaves === null) loadRadarWaves().then(() => { if (state.tab === tab) renderVarsSwitchSlot(id, tab); });
+      const vsw = varsSwitchData();
+      el.innerHTML = vsw && vsw.state ? `<div class="${id}-line mb-3">${varsSwitchLineHtml(vsw)}</div>` : '';
+    }
     function varsBigThird(vs, ticker) { const v = vs && vs.big ? vs.big[String(ticker || '').toUpperCase().replace(/\./g, '-')] : null; return v || 0; }
     // CC-SCREEN (2026-12-29): the night's changes of character (scripts/char_read.py block(), radar schema 13). CC_HISTORY =
     // knowledge/character_change/card_numbers.json (a test checks they're equal): buying over the prior day's high within 5 sessions of the break,
@@ -25100,6 +25112,7 @@
     function renderPositions() {
       const el = document.getElementById('positions-content');
       if (!el) return;
+      renderVarsSwitchSlot('positions-vars-switch', 'positions');
 
       if (!posIsSignedIn()) {
         el.innerHTML = `
@@ -27167,6 +27180,7 @@
       if (!el) return;
       activeSessionRows().forEach(ws4ExpireChart);
       renderMarketReminder('morning-market', 'morning');
+      renderVarsSwitchSlot('morning-vars-switch', 'morning');
       renderTodayTook('morning-took');
       // RS-LINE-MORNING: the cards' RS line chip reads the radar (small waves file unless the full
       // one is loaded); load it once, then re-draw both panes.
