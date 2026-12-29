@@ -91,6 +91,7 @@ function evaluate(code, data, defs) {
   const keys = Object.keys(names);
   // A tested list that didn't build tonight isn't an empty list: skip its scans, so the server keeps last night's names.
   const skipped = d => code.leaderTestedMissing(code.normalizeLeaderScr(d.scr), data).length > 0;
+  defs.filter(skipped).forEach(d => console.log(`scan_alerts:   scan ${d.id}: skipped, one of its tested lists didn't build tonight`));
   const results = defs.filter(d => !skipped(d)).map(d => {
     const scr = code.normalizeLeaderScr(d.scr);
     const eff = code.leaderEffectiveScreen(scr, data);

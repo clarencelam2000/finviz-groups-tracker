@@ -44,11 +44,19 @@ def test_a_list_the_template_hides_offers_any_and_a_missing_list_says_so(static_
         page.wait_for_selector(".leader-row")
         page.click(".leader-mode[data-mode='stocks']")
         _chip(page, "armed").click()
-        assert _syms(page) == [] and "8/8" in page.inner_text(".leader-tested-hint")
+        assert _syms(page) == [] and page.inner_text(".leader-tested-hint").startswith("1 match without Trend template ≥ 8/8")
         page.click(".leader-tested-hint button")
         assert _syms(page) == ["CCC"] and page.locator(".leader-tested-hint").count() == 0
+        _chip(page, "few").click()
+        page.click(".leader-choice[data-key=ttMin][data-v='8']")
+        assert _syms(page) == [] and page.locator(".leader-tested-hint").count() == 0   # on no list pair: Any wouldn't help
+        _chip(page, "few").click()
         _chip(page, "armed").click()
         _chip(page, "rested").click()                                          # this file has no rested block
         assert "no list tonight" in _chip(page, "rested").inner_text() and _syms(page) == []
+        page.evaluate("localStorage.setItem('fvt_leader_scans_v1', JSON.stringify([{id: 's1', name: 'Rested', scr: {ttMin: 0, tested: ['rested']}, seen: {date: '2026-12-01', syms: []}}]))")
+        page.evaluate("switchTab('today', true)")
+        page.wait_for_selector(".today-scan")
+        assert "no list" in page.inner_text(".today-scan") and "new" not in page.inner_text(".today-scan")
         assert errors == []
         b.close()

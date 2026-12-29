@@ -1937,7 +1937,7 @@
           detail: ["(Price − MA) ÷ ATR, or % from the MA; below = negative. Leaders use the radar's last close. Picks: Finviz 20/50 SMA, the rest from the radar, 9/21 EMA rolled one session to the card's price if needed.", "Leading = above the 50 and 150 EMA, Lagging = below both. Last bar: inside day, NR7 (narrowest of 7), 10 > 21 > 50 > 200.", "New in a scan = not in it when you last opened it on an earlier radar day. Kept on this device."] },
         { id: 'tested_lists', label: 'Tested lists (Leaders filters)', tabs: ['themes'],
           oneLiner: "Tonight's tested lists as filters in Themes → Leaders. Each stock must be on every list you turn on, and pass the rest of the screen.",
-          detail: ["5 of 14 = 5 also pass the rest of your screen, 14 on the list. Won back half: RS 70+, half of a 15% drop won back. Health +3: the top score in a pullback.", "Each list's results are on its own card: Today or Lookup.", "Saved in a scan, its 🔔 tells you in the evening when a new name matches. If a list didn't build that night, the scan waits for the next."] },
+          detail: ["5 of 14 = 5 also pass the rest of your screen, 14 on the list. Won back half: RS 70+, half of a 15% drop won back. Health +3: the top score in a pullback.", "Nearest under 200-day: the 40 ex-leaders closest to it from below, not triggered yet.", "Results are on each list's card in Today or Lookup. Saved in a scan, its 🔔 tells you in the evening when a new name matches. If a list didn't build that night, the scan waits."] },
         { id: 'lookup_themes', label: 'Finviz themes (Lookup)', tabs: ['lookup'],
           oneLiner: "The Finviz themes this stock belongs to, and what share of each theme's stocks is above its 21EMA today.",
           detail: ["Themes are Finviz's lists of $1B+ stocks, refreshed weekly. Smallest theme first; tap one to open it on the Radar.","A stock in more than 3 themes (often a mega cap: NVDA is in 17) is listed behind a tap. Theme breadth counts such a stock only in its 2 main themes (★), so one name can't move many themes at once."] },
@@ -6386,8 +6386,8 @@
       if (out) return out;
       out = { by: {}, n: {}, missing: [] };
       Object.entries(SCREEN_TESTED).forEach(([k, q]) => {
-        const syms = data[q.src] ? q.pick(data[q.src]) : null;
-        if (!syms) { out.missing.push(k); return; }
+        if (!data[q.src]) { out.missing.push(k); return; }
+        const syms = q.pick(data[q.src]);
         out.n[k] = syms.length;
         syms.forEach(s => { (out.by[s] = out.by[s] || {})[k] = 1; });
       });
@@ -7560,8 +7560,8 @@
       const eligibleAll = allNames.filter(sym => leaderEligible(radarName(data, sym), eff)).length;
       const headline = `<div class="leader-count text-[11px] text-slate-400 mb-2">${anyOn ? `<span class="text-slate-100 font-semibold">${passing.length.toLocaleString()}</span> of ${eligibleAll.toLocaleString()} stocks pass` : 'Pick at least one screen.'} · the radar's $1B+ industry and theme members</div>`;
       let body = '';
-      const onLists = (eff.tested || []).reduce((n, k) => Math.max(n, tested.n[k] || 0), 0);
-      const hint = !passing.length && onLists && eff.ttMin ? `<div class="leader-tested-hint text-[0.72rem] text-slate-300 mb-2">None of them pass Trend template ≥ ${eff.ttMin}/8. A stock coming back from a deep drop rarely does. <button class="tap touch-manipulation px-2 min-h-[32px] rounded border border-slate-500 text-sky-300" onclick="__leaderAnyTemplate()">Set template to Any</button></div>` : '';
+      const anyTt = { ...eff, ttMin: 0 }, ttHides = !passing.length && (eff.tested || []).length && eff.ttMin ? allNames.filter(sym => leaderPass(radarName(data, sym), anyTt)).length : 0;
+      const hint = ttHides ? `<div class="leader-tested-hint text-[0.72rem] text-slate-300 mb-2">${ttHides} match without Trend template ≥ ${eff.ttMin}/8. <button class="tap touch-manipulation px-2 min-h-[32px] rounded border border-slate-500 text-sky-300" onclick="__leaderAnyTemplate()">Set template to Any</button></div>` : '';
       // CHART-FLIP-MORE: Stocks → every passing stock by RS; By group → the groups' passing stocks in the list's order.
       let leaderFlip = '';
       if (!anyOn) body = '';
@@ -7802,9 +7802,9 @@
       const esc = t => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
       const items = scans.map(x => {
         const syms = leaderScanMatches(data, x.scr);
-        const fresh = x.seen ? scanFreshCount(x.seen, date, syms) : 0;
+        const noList = leaderTestedMissing(x.scr, data).length > 0, fresh = x.seen && !noList ? scanFreshCount(x.seen, date, syms) : 0;
         const flip = chartFlipDeckButton(`scan:${x.id}`, syms.map(s => chartFlipStockItem(s, escapeHtml(x.name))).sort((a, b) => ((radarName(data, b.ticker) || {}).rs || 0) - ((radarName(data, a.ticker) || {}).rs || 0)), x.name, 'Flip');
-        return `<span class="inline-flex items-center gap-1 mr-1">${flip}<button class="today-scan px-2 py-0.5 rounded-full bg-slate-700 text-[11px] text-slate-200" data-id="${esc(x.id)}" onclick="__openLeaderScan(this.dataset.id)">${esc(x.name)} <span class="font-semibold text-slate-100">${syms.length}</span>${fresh ? ` <span class="text-amber-300">${fresh} new</span>` : ''}</button></span>`;
+        return `<span class="inline-flex items-center gap-1 mr-1">${flip}<button class="today-scan px-2 py-0.5 rounded-full bg-slate-700 text-[11px] text-slate-200" data-id="${esc(x.id)}" onclick="__openLeaderScan(this.dataset.id)">${esc(x.name)} <span class="font-semibold text-slate-100">${noList ? 'no list' : syms.length}</span>${fresh ? ` <span class="text-amber-300">${fresh} new</span>` : ''}</button></span>`;
       }).join('');
       el.innerHTML = `<div class="today-scans rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 mb-3"><div class="text-xs text-slate-300 mb-1"><span class="font-semibold">Your scans</span> <span class="text-slate-500">(radar ${date ? date.slice(5).replace('-', '/') : ''})</span></div><div class="flex flex-wrap gap-1">${items}</div></div>`;
     }
@@ -16704,12 +16704,12 @@
       won: { g: 'e', label: 'Won back half', src: 'leader_health', pick: b => Object.keys(b.items || {}).filter(s => leaderHealthComeback(b.items[s])) },
       health3: { g: 'e', label: 'Leader health +3', src: 'leader_health', pick: b => Object.keys(b.items || {}).filter(s => b.items[s].sc >= 3) },
       back200: { g: 'e', label: '↺ Back over 200-day', src: 'fallen', pick: b => Object.keys(b.items || {}).filter(s => b.items[s].ma200) },
-      armed: { g: 'e', label: '↺ Just under 200-day', src: 'fallen', pick: b => Object.keys(b.armed || {}) },
-      rested: { g: 'e', label: 'Rested leg', src: 'rested', pick: b => Object.keys(b.items || {}) },
+      armed: { g: 'e', label: '↺ Nearest under 200-day', src: 'fallen', pick: b => Object.keys(b.armed || {}) },
+      rested: { g: 'e', label: 'Rested leg', src: 'rested', pick: b => Object.keys(b.items || {}).filter(s => b.items[s].st !== 'running') },
       reclaim: { g: 'e', label: '↩ Off-list reclaim', src: 'reclaims', pick: b => Object.keys(b.items || {}) },
       ind1: { g: 't', label: '#1 in industry', src: 'stack', pick: b => Object.keys(b.names || {}).filter(s => (b.names[s].p || '').startsWith('lead')) },
-      withspy: { g: 't', label: 'Moves with SPY', src: 'stack', pick: b => Object.keys(b.names || {}).filter(s => b.names[s].corr >= ((b.rules || {}).with || 0.5)) },
-      ownmv: { g: 't', label: 'Moves on its own', src: 'reclaims', pick: b => Object.keys(b.own || {}) },
+      withspy: { g: 't', label: 'Moves with SPY', src: 'stack', pick: b => Object.keys(b.names || {}).filter(s => b.names[s].l === 'with') },
+      ownmv: { g: 't', label: 'Moves on its own', src: 'stack', pick: b => Object.keys(b.names || {}).filter(s => b.names[s].l === 'own') },
       steady: { g: 'v', label: 'Steadiest fifth', src: 'vars', pick: b => Object.keys(b.items || {}).filter(s => b.items[s][2] === 5) },
       few: { g: 'v', label: 'A few big days', src: 'vars', pick: b => Object.keys(b.items || {}).filter(s => b.items[s][0] <= b.few) },
     };

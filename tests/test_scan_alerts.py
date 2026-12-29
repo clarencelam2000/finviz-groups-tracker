@@ -84,13 +84,14 @@ def test_tested_lists_filter_and_a_missing_list_skips_the_scan(tmp_path):
     p = _radar(tmp_path)
     d = json.loads(p.read_text())
     d["emergence"] = {"items": {"AAA": {"p": 5}, "BRK-B": {"p": 4}}}            # 4 of 6 is the watch group, not the list
+    d["rested"] = {"items": {"AAA": {"st": "running"}, "CCC": {"st": "forming"}}}          # still running = hasn't rested
     d["vars"] = {"few": 59, "items": {"AAA": [78, 1, 5], "DDD": [55, 9, 1]}}    # no `fallen` block: it didn't build
     p.write_text(json.dumps(d))
     out = _run(tmp_path, [{"user_id": "o", "id": i, "scr": {"ttMin": 0, "tested": on}, "scr_key": "k", "last_syms": ["AAA"]}
-                          for i, on in (("early", ["early"]), ("few", ["few"]), ("both", ["early", "few"]), ("gone", ["back200", "early"]))], radar=p)
+                          for i, on in (("early", ["early"]), ("few", ["few"]), ("both", ["early", "few"]), ("gone", ["back200", "early"]), ("own", ["ownmv"]), ("rest", ["rested"]))], radar=p)
     assert out.returncode == 0, out.stderr
     got = {r["id"]: r["syms"] for r in json.loads(out.stdout.strip().splitlines()[-1])["results"]}
-    assert got == {"early": ["AAA"], "few": ["DDD"], "both": []}   # "gone" isn't sent: the server keeps last night's names
+    assert got == {"early": ["AAA"], "few": ["DDD"], "both": [], "rest": ["CCC"]}   # "gone" and "own" aren't sent: the server keeps last night's names
 
 
 def test_a_scan_saved_before_the_tested_lists_keeps_its_key(tmp_path):
