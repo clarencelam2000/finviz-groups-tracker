@@ -113,6 +113,11 @@ and that every dated study is listed. R = a trade under the study's exits, next 
 | QQQ stretched above its 21EMA (most stretched fifth), Top 30 reclaims | −0.35R | least stretched fifth +0.82R; failed luck over all features | `winners-losers-2026-12.md` | `analyze_feature_split.py` | The QQQ overbought sign, a related read | QQQ-STRETCH-21 |
 | The VARS fast record falling to 0 after +10 as a top finder | 5 finished events: QQQ −1.0% over the next 126 sessions, lower in 3 of 5, 2 of 5 fell 10%+ | all weeks +8.4%, 26% fell 10%+ | `vars-switch-2026-12.md` | `vars_rs/switch_state.py` | The switch line shows the fast record, not the fade as a top read | VARS-FADE-WATCH |
 | The 12-name VARS sleeve with ATR stops, risk scaled by the switch, or trims | untested | 12 × 2.5% with a 20% stop: 17.6% a year vs QQQ 15.6% | `vars-switch-2026-12.md` | `vars_rs/sizing.py` | Lab card with the fixed rules | VARS-SLEEVE-RULES |
+| U&R at a close 1–2 ATR over the 21EMA (best band); under it or 2+ ATR over it, no edge | +0.68R / +0.81R (Top 30 undercuts / Lab U&R) | 0–1 ATR +0.27R / +0.32R, 2–3 ATR +0.01R / +0.04R, under −0.05R / +0.11R | `narrow-net-2026-12.md` | `narrow_net/evaluate.py` | Lab trade facts only | NARROW-NET-CARD |
+| Three U&R cuts: 21EMA 0–2 ATR, 50-day 2+ ATR, 5-session move under 2 ATR | Lab U&R +0.69R (53% kept); 10-slot account 38.4% a year, −52.7% worst | all +0.46R; 21.0%, −62.7% (2018–21 5.3% vs 26.4%, 2022–26 26.3% vs 55.7%) | `narrow-net-2026-12.md` | `narrow_net/stack.py` | Nothing | NARROW-NET-CARD |
+| Owner's rule: above a rising 9EMA over a rising 21EMA (Lab U&R) | +0.56R, 8 of 9 years | outside it +0.25R; Top 30 undercuts +0.35 vs +0.32R | `narrow-net-2026-12.md` | `narrow_net/evaluate.py` | Trend facts on the row, no result | NARROW-NET-CARD |
+| A day's triggers ranked by a six-part score, top 1 | +0.70R / +0.88R / +0.34R; account 32.0% vs 19.4% random | all +0.32R / +0.46R / +0.15R; bottom 1 −0.12 / −0.30 / −0.26R | `narrow-net-2026-12.md` | `narrow_net/stack.py` | Nothing | NARROW-NET-RANK |
+| Top 30 breaks at $100M+ a day | +0.28R (half the breaks), total R 99% kept | under $100M +0.00R | `narrow-net-2026-12.md` | `narrow_net/evaluate.py` | Nothing | NARROW-NET-DATED |
 
 ## Tested, nothing here to act on
 

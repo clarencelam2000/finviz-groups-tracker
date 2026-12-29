@@ -250,6 +250,12 @@ cat /tmp/bars10y/bars10y.tar.gz.part-* | tar xz -C /tmp` → `/tmp/bars10y/<TICK
 | `gap-trend-width-2026-12.md` | The gap trade by the Nasdaq's averages (every major one, orders, directions) and by how much the stock moves | The turn (QQQ over a falling 50-day) +1.02 / +0.36 / +0.83R vs +0.02 / +0.08 / +0.09R; calm stocks in the zone +0.99 / +0.71 / +0.58R vs +0.52 / +0.13 / +0.12R | Yes: `analyze_gap_trend_width.py` | Yes: Today's gap card, Billboard `qqq_turn`, Picks live, Lookup |
 | `turn-edges-2026-12.md` | Do the gap trade's market reads sort the other tested entries? | Nasdaq 4–15% below its high: nine lists +0.64 / +0.21 / +0.60R vs +0.25 / +0.04 / +0.04R, also under the 200-day; calm stocks on the Top 30 lists; the turn does not carry over | Yes: `analyze_turn_edges.py` | Yes: Live edges, Tested entries, charts, Billboard `qqq_zone` |
 | `gap-through-2026-12.md` | The bigger the gap, the more often the day closes over the prior high | 51% to 91% by size; 50% for breaks during the day | Yes: same | Nowhere, on purpose: the R in the row above carries the decision |
+| Narrow the net (`narrow-net-2026-12.md`) | 21EMA distance at a U&R close, bands | 1–2 ATR +0.68 / +0.81R vs 0–1 +0.27 / +0.32R, 2–3 +0.01 / +0.04R | yes (frozen lists in the repo; bars and earnings by sha256) | Not shown: sprint NARROW-NET-CARD |
+| Narrow the net | Three U&R cuts stacked; owner's 9-over-21 rule | Lab +0.69R vs +0.46R, account 38.4% vs 21.0%; owner's rule +0.56 vs +0.25R (Lab), +0.35 vs +0.32R (Top 30) | yes | Not shown: sprint NARROW-NET-CARD |
+| Narrow the net | Overbought: 5-session ATR move, RSI 2–21, % in 7 sessions | 2–4 ATR in 5 sessions −0.16R vs +0.45R; RSI 70+ dropped trades did better (+0.81R); breaks RSI(14) 75+ −0.55R (109) | yes | Lab (facts in the study); marker in sprint NARROW-NET-CARD |
+| Narrow the net | Earnings 0–2 sessions before entry; half risk | avg loss −1.49 / −1.82R vs −1.02 / −1.22R, mean mixed; account 20.5% vs 21.0% | yes | Facts; sprint NARROW-NET-CARD |
+| Narrow the net | Ranking a day's triggers (six-part score) | top 1 +0.70 / +0.88 / +0.34R vs +0.32 / +0.46 / +0.15R; account 32.0% vs 19.4% | yes | Not shown: sprint NARROW-NET-RANK |
+| Narrow the net | Breaks under $100M a day | +0.00R vs +0.28R | yes | Not shown: sprint NARROW-NET-DATED |
 
 ## Studies outside `knowledge/` before this audit
 
