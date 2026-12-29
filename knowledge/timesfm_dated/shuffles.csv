@@ -1,0 +1,25 @@
+group,read,shuffle_share
+leader U&R (15%),e_logrs256_q10,0.07
+leader U&R (15%),e_logrs256_width,0.0
+leader U&R (15%),e_logatr128_fc20,0.46
+leader U&R (15%),atrpct,0.3
+leader PDH (15%),e_logrs256_q10,0.84
+leader PDH (15%),e_logrs256_width,0.65
+leader PDH (15%),e_logatr128_fc20,0.69
+leader PDH (15%),atrpct,0.39
+all leader breaks,e_logrs256_q10,0.56
+all leader breaks,e_logrs256_width,0.09
+all leader breaks,e_logatr128_fc20,0.81
+all leader breaks,atrpct,0.23
+early leaders,e_logrs256_q10,0.13
+early leaders,e_logrs256_width,0.22
+early leaders,e_logatr128_fc20,0.43
+early leaders,atrpct,0.73
+breakout 52w,e_logrs256_q10,0.01
+breakout 52w,e_logrs256_width,0.07
+breakout 52w,e_logatr128_fc20,0.43
+breakout 52w,atrpct,0.01
+21EMA U&R,e_logrs256_q10,0.76
+21EMA U&R,e_logrs256_width,0.06
+21EMA U&R,e_logatr128_fc20,0.59
+21EMA U&R,atrpct,0.51

@@ -444,6 +444,53 @@ his earlier words on "by the book" and how to judge a finding.
   these). Optimism is about how hard we look for the edge and how we present it, not about the numbers.
 
 
+### 20. Test on dated history, and say what the missing names would do (owner, 2026-12-29)
+
+**His words (TimesFM dated-retest doc comment, 2026-12-29):**
+
+> *"How easy is this to run for all of previous studies? Is it doable by a junior / Claude Sonnet? So let's say we "did the
+> right thing" here for TFM - is this being tracked for other studies as well? PLASTERED in our code and rules so future
+> Claude know what to do and why and the data behind company failures at various mcap floors?"*
+
+Earlier (quant-3 thread, 2026-12-28) he also said bigger caps "will reduce this survivorship bias thing a lot more", that big
+names that leave "usually get bought out which is bullish", and he worried that we'd read survivorship results too
+pessimistically and as ground truth when the data isn't perfect (paraphrased). The quotes are his; everything below is ours.
+
+**How (ours, he hasn't ruled on these):**
+- **Two biases, not one.** A list picked by who is big today (the radar's members, PR 738's 2,192 names) leans toward future
+  winners: on the same dated 2018–26 trades, names on PR 738's list made +0.59R vs +0.32R for the rest on 15% prior-day-high
+  leader breaks (`knowledge/timesfm-dated-2026-12.md`). A cap floor at the entry date doesn't undo that. Missing dead names are the
+  second bias, and at $5B+ they are mostly buyouts.
+- **The panel.** `scripts/early_leaders_hold/build_wide_panel.py` builds the dated $1B+ panel (defeatbeta Yahoo bars, 2001–26,
+  each name counted only on dates it was $1B+). It lacks most names delisted before about mid-2024; how many, by size and year,
+  is in `knowledge/investigations/delisted-coverage-2026-12-28.md` and `knowledge/delisted/coverage.csv`.
+- **How the missing names ended.** `knowledge/delisted/gone.csv` (Form 25 and SEC filings, `scripts/delisted/`): about 80% bought
+  out; in no year did more than 0.7% of $1B+ names fail within two years; at $5B+ failure is close to nil. So at $5B+ the
+  panel errs, if anything, toward missing buyout premiums (results a little low); at $1–2B failures matter more.
+- **Every study reports**: the dated result at cap floors $1B / $5B / $10B, the same years as the survivor run, and one line on
+  which way the missing names would move it. Neither list is ground truth; where they differ, the matched years say why.
+- **Effort.** A study whose script reads a price panel by symbol can switch to `wide_*.npz` plus the date gate in an hour or two;
+  a junior session can do it with this rule and `scripts/timesfm_dated/build_events.py` as the worked example. The backlog is
+  sprint DATED-PANEL-ALL.
+
+### 21. Read every input before the fill (ours, 2026-12-29, after a second-reader review of TFM-DATED)
+
+Entries that fill during the day (prior-day-high breaks, early-leader buys over a high, any buy-stop) must be judged only on
+inputs known before the order: the prior session's close and earlier, plus the fill price and a stop that is already known
+(the prior-day low). The entry day's close, low and volume come after the fill. TFM-DATED broke this first time round: its pick
+score, "above the 50SMA at entry", the day-3 TimesFM add-on and the +5R "fast bounce" card all used a close that came after the
+decision, and each lost most or all of its edge when read at the prior close or at the decision close
+(`knowledge/timesfm-dated-2026-12.md`, "Timing check"). Rules (ours):
+- A study saves prior-close versions of its features for intraday-fill entries and says, per feature, which close it uses.
+- A read used for a decision made at a close (keep, add, take profit at day 3 or at +5R) measures the rest of the trade from that
+  close, not from the entry or the touch level.
+- A tight stop taken from the entry day's low is the owner's stop rule and fine as the outcome, but not as an input to choose
+  the trade before the fill.
+- Watch inputs hidden inside other inputs: in TFM-DATED the prior-day-low stop width was divided by the entry day's ATR (rank
+  0.99 with the prior-day ATR, so minor, but still the wrong day).
+- A close-filled entry (U&R, breakout, 21EMA tag, all "buy the close") may use that day's close.
+Sprint ENTRY-DAY-AUDIT checks the earlier studies for the same slip.
+
 ### Where findings go: the setup ledger
 
 Every tested entry/exit/market combination goes into **`knowledge/setup-ledger.md`**: one row,

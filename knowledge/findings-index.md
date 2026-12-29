@@ -31,6 +31,13 @@ open, or a plain verdict (parked, superseded, nowhere, Lab, facts). "Not shown",
 Fetch the bar cache: `git fetch origin research-data:refs/remotes/origin/research-data && git archive origin/research-data bars10y | tar x -C /tmp &&
 cat /tmp/bars10y/bars10y.tar.gz.part-* | tar xz -C /tmp` → `/tmp/bars10y/<TICKER>.json`.
 
+## TimesFM
+
+| Study (doc) | Finding | Result vs baseline | Reruns from the repo | In the app |
+|---|---|---|---|---|
+| TimesFM rounds 1–4 (PR 738, `timesfm-2026-12.md`) | Scared model at leader breaks, width at +5R | Survivor names 2016–26; both partly a day-1 50SMA exit (see TFM-DATED) | VM scripts, frozen raw tables | Retested in TFM-DATED; sprint TFM-SKEW-LAB |
+| TimesFM dated retest (`timesfm-dated-2026-12.md`) | Timing check: fan skew, day-3, +5R reads, pick score, above-50SMA all gone when read before the decision; TimesFM flat on close-filled entries; survivor list flatters; PDH prior close above last week | skew at prior close +0.48R vs +0.36R (PDH 15%); +0.59R vs +0.32R; +1.12R vs +0.47R (plain means) | `scripts/timesfm_dated/` + Colab T4 | Partly: sprint LEADER-ENTRY-50, ENTRY-DAY-AUDIT, DATED-PANEL-ALL |
+
 ## Market-wide reads
 
 | Study (doc) | Finding | Result vs baseline | Reruns from the repo | In the app |

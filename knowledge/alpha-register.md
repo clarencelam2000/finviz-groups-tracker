@@ -54,6 +54,7 @@ and that every dated study is listed. R = a trade under the study's exits, next 
 | Low near a gap zone without testing it | −0.01R | +0.54R | `gap-zones-study-2026-12.md` | `analyze_gap_zones.py` | The ▭ chip, no result | GAP-NEAR-CARD |
 | Follow-through day only, no uptrend | −0.27R | +0.54R | `buried-findings-2026-12.md` | `check_buried_findings.py` | An amber line, no result | BILLBOARD-FTD-ONLY |
 | Also top 20 by close ÷ 40-day average | +1.18R | +0.26R | `stockbee-momentum-rank-2026-12.md` | `analyze_momentum_rank.py` | The M40 chip, no result | M40-RESULT |
+| Prior-day-high leader break whose prior close is above the close 5 sessions before (read before the fill) | +1.12R, 15 of 24 years | the rest +0.47R | `timesfm-dated-2026-12.md` | `timesfm_dated/review/decision_close.py` | Nothing | LEADER-ENTRY-50 |
 | Prior-low undercut with the 9EMA falling | −0.12R | rising +0.31R | `entries-exits-study-2026-12.md` | `analyze_entries_exits.py` | "9EMA ↓", no result | UAR-9EMA-RESULT |
 | 21EMA undercut 2+ ATR off the 20-day high | +0.59R | +0.23R | `entries-exits-study-2026-12.md` | `analyze_uar21_pullback.py` | Nothing | UAR-DEPTH |
 | 3+ green flags as the account's list at 0.5% risk (leader-break U&R) | 38.8% CAGR, Sharpe 1.05 with shares sized on the full-day stop; 11–14% sized on a width known at the fill (review) | all breaks 27.4% (1–8%), QQQ 17.6% | `leader-next-2026-12.md` | `leader_greens/next/portfolio` | Nothing (account result only in the doc) | LEADER-NEXT-LAB |
