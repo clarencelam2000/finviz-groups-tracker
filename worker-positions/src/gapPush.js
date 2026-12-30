@@ -3,7 +3,8 @@
 //
 // The names are the ones scripts/scan_alerts.js stored for that scan the evening before (saved_scans.last_syms), so the trade's rules stay
 // in one place. Prior high and low come from the nightly radar file. Prices: the ticker-lookup worker's /ext, as src/levels.js.
-// Each push belongs to one cron tick, so nothing needs remembering; a tick that fails is not repeated. Facts only: price, prior high, prior low.
+// Each push belongs to one cron tick, so nothing needs remembering. A tick that fails is not repeated, but it says so: silence must only ever mean
+// "no names". Facts only: price, prior high, prior low.
 // Why these minutes: knowledge/gap-preopen-2026-12.md.
 
 import { sendPush, listSubscriptionsForUser, pruneSubscriptionById } from "./push.js";
@@ -49,13 +50,19 @@ export function overHigh(syms, levels, Q, today, opened) {
   return out.sort((a, b) => b.by - a.by);
 }
 
-/** PURE. One push for one user. */
-export function buildGapPushPayload(items, opened, today) {
+/** PURE. The push for a check that couldn't be done. why: "list" | "levels" | "prices". */
+export function buildGapFailPayload(why, opened, today) {
+  const what = { list: "last night's list didn't arrive", levels: "the prior highs didn't load", prices: "no price loaded" }[why];
+  return JSON.stringify({ title: `Gap trade: ${opened ? "opening" : "pre-market"} check failed`, body: `Not checked: ${what}. See Watchlist, Picks live.`, tag: `finviz-gap-${today}-${opened ? "open" : "pre"}`, url: "#today" });
+}
+
+/** PURE. One push for one user. missing = names with no usable price. */
+export function buildGapPushPayload(items, opened, today, missing = 0) {
   const n = items.length, more = n - GAP_NAMES_MAX;
   const line = (x) => `${x.t} ${opened ? "opened" : "at"} ${px(x.px)}, over ${px(x.hi)} (prior low ${px(x.lo)})`;
   return JSON.stringify({
     title: opened ? `Gap trade: ${n} opened over the prior high` : `Gap trade: ${n} over the prior high before the open`,
-    body: items.slice(0, GAP_NAMES_MAX).map(line).join("; ") + (more > 0 ? `; +${more} more` : ""),
+    body: items.slice(0, GAP_NAMES_MAX).map(line).join("; ") + (more > 0 ? `; +${more} more` : "") + (missing ? `. No price: ${missing}` : ""),
     tag: `finviz-gap-${today}-${opened ? "open" : "pre"}`,
     url: "#today",
   });
@@ -69,41 +76,22 @@ export async function gapRun(db, { lookup, vapid, now = new Date(), sendPushFn =
   const opened = mins === GAP_OPEN_MIN, today = etDateStr(now), eve = prevSession(today);
 
   const { results } = await db
-    .prepare(`SELECT user_id, scr_json, last_syms FROM saved_scans WHERE alert = 1 AND deleted_at IS NULL AND last_date = ?`)
-    .bind(eve)
+    .prepare(`SELECT user_id, scr_json, last_date, last_syms FROM saved_scans WHERE alert = 1 AND deleted_at IS NULL AND last_date IS NOT NULL`)
     .all();
-  const byUser = new Map();
+  const byUser = new Map(), stale = new Set(); // stale: the bell is on, but the last evening's run left no list
   for (const r of results ?? []) {
     if (!isGapScan(parse(r.scr_json, {}))) continue;
+    if (r.last_date !== eve) {
+      if (r.last_date < eve) stale.add(r.user_id);
+      continue;
+    }
     const syms = parse(r.last_syms, []);
     if (!byUser.has(r.user_id)) byUser.set(r.user_id, new Set());
     for (const s of Array.isArray(syms) ? syms : []) byUser.get(r.user_id).add(s);
   }
   const subs = new Map();
-  for (const u of byUser.keys()) subs.set(u, await listSubscriptionsForUser(db, u));
-  const users = [...byUser.keys()].filter((u) => byUser.get(u).size && subs.get(u).length);
-  const names = [...new Set(users.flatMap((u) => [...byUser.get(u)]))];
-  out.names = names.length;
-  if (!names.length) return out;
-
-  let levels = {};
-  try {
-    const res = await fetchFn(GAP_LEVELS_URL, { signal: AbortSignal.timeout(LEVELS_TIMEOUT_MS) });
-    const s = ((await res.json()) || {}).stack;
-    if (s && s.date === eve) levels = s.names || {};
-  } catch {
-    // no levels, no push
-  }
-  const known = names.filter((t) => levels[t]);
-  if (!known.length) return { ...out, no_levels: true };
-  const Q = await quotes(lookup, known);
-  out.priced = known.filter((t) => Q[t] && !Q[t].error).length;
-
-  for (const u of users) {
-    const items = overHigh([...byUser.get(u)], levels, Q, today, opened);
-    out.over += items.length;
-    if (!items.length) continue;
-    const payload = buildGapPushPayload(items, opened, today);
+  for (const u of new Set([...byUser.keys(), ...stale])) subs.set(u, await listSubscriptionsForUser(db, u));
+  const tell = async (u, payload) => {
     let any = false;
     for (const sub of subs.get(u)) {
       try {
@@ -115,6 +103,44 @@ export async function gapRun(db, { lookup, vapid, now = new Date(), sendPushFn =
       }
     }
     if (any) out.pushed++;
+  };
+  const failed = async (why, who) => {
+    out.failed = why;
+    for (const u of who) await tell(u, buildGapFailPayload(why, opened, today));
+  };
+  if (stale.size && !opened) await failed("list", [...stale].filter((u) => !byUser.has(u))); // once a morning
+  const users = [...byUser.keys()].filter((u) => byUser.get(u).size && subs.get(u).length);
+  const names = [...new Set(users.flatMap((u) => [...byUser.get(u)]))];
+  out.names = names.length;
+  if (!names.length) return out;
+
+  let levels = {};
+  try {
+    const res = await fetchFn(GAP_LEVELS_URL, { signal: AbortSignal.timeout(LEVELS_TIMEOUT_MS) });
+    const s = ((await res.json()) || {}).stack;
+    if (s && s.date === eve) levels = s.names || {};
+  } catch {
+    // told below
+  }
+  const known = names.filter((t) => levels[t]);
+  if (!known.length) {
+    await failed("levels", users);
+    return out;
+  }
+  const Q = await quotes(lookup, known);
+  // Usable = today's quote on the same price basis as the stored levels (LEVEL_BASIS_TOL catches a split).
+  const usable = new Set(known.filter((t) => Q[t] && !Q[t].error && Q[t].date === today && Math.abs(levels[t].c / Q[t].prevClose - 1) <= LEVEL_BASIS_TOL));
+  out.usable = usable.size;
+  if (!usable.size) {
+    await failed("prices", users);
+    return out;
+  }
+
+  for (const u of users) {
+    const items = overHigh([...byUser.get(u)], levels, Q, today, opened);
+    out.over += items.length;
+    if (!items.length) continue;
+    await tell(u, buildGapPushPayload(items, opened, today, [...byUser.get(u)].filter((t) => !usable.has(t)).length));
   }
   return out;
 }

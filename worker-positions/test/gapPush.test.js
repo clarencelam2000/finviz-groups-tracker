@@ -57,24 +57,38 @@ describe("gapRun", () => {
     expect(sent.map((s) => s.title)).toEqual(["Gap trade: 2 over the prior high before the open", "Gap trade: 1 opened over the prior high"]);
     expect(sent[0].tag).not.toBe(sent[1].tag);
   });
-  it("stays quiet at any other minute, on another evening's list, with the bell off, or with a mixed scan", async () => {
+  it("stays quiet at any other minute, with the bell off, or with a mixed scan", async () => {
     const Q = { SN: q(247, 252, 252) };
     await scan("s1", ["gapcalm"], ["SN"]);
     for (const t of ["2026-12-30T14:15:25Z", "2026-12-30T14:40:25Z", "2027-01-02T14:20:25Z"]) expect((await run(Q, new Date(t))).idle).toBe(true);
     await db.prepare("DELETE FROM saved_scans").run();
-    await scan("s2", ["gapcalm"], ["SN"], { date: "2026-12-28" });
     await scan("s3", ["gapcalm"], ["SN"], { alert: 0 });
     await scan("s4", ["gapcalm", "rested"], ["SN"]);
     expect(await run(Q)).toEqual({ names: 0, over: 0, pushed: 0 });
     expect(asked).toEqual([]);
   });
-  it("sends nothing on a file from another evening, a failed file, or no names over", async () => {
+  it("says so when it could not check, and stays quiet only when no name is over", async () => {
     await scan("s1", ["gapcalm"], ["SN"]);
     file = { date: "2026-12-28", names: LV };
-    expect(await run({ SN: q(247, 252) })).toMatchObject({ no_levels: true });
-    expect(await run({}, PRE, { fetchFn: async () => { throw new Error("x"); } })).toMatchObject({ no_levels: true });
+    expect(await run({ SN: q(247, 252) })).toMatchObject({ failed: "levels", pushed: 1 });
+    expect(await run({}, PRE, { fetchFn: async () => { throw new Error("x"); } })).toMatchObject({ failed: "levels" });
     file = { date: EVE, names: LV };
     expect(await run({ SN: q(247, 250) })).toMatchObject({ over: 0, pushed: 0 });
-    expect(sent).toEqual([]);
+    expect(sent.length).toBe(2);
+    expect(await run({ SN: { error: "rate_limited" } }, OPEN)).toMatchObject({ failed: "prices", pushed: 1 });
+    expect(sent[2]).toMatchObject({ title: "Gap trade: opening check failed", body: "Not checked: no price loaded. See Watchlist, Picks live." });
+  });
+  it("counts names with no price beside those over", async () => {
+    await scan("s1", ["gapcalm"], ["SN", "GKOS"]);
+    await run({ SN: q(247, 252), GKOS: { error: "rate_limited" } });
+    expect(sent[0].body).toMatch(/SN at 252\.00.*\. No price: 1$/);
+  });
+  it("a missing evening list is told once, before the open; a bell switched on today is not a failure", async () => {
+    await scan("s1", ["gapcalm"], ["SN"], { date: null });
+    expect(await run({})).toMatchObject({ pushed: 0 });
+    await scan("s2", ["gapcalm"], ["SN"], { date: "2026-12-28" });
+    expect(await run({})).toMatchObject({ failed: "list", pushed: 1 });
+    expect(await run({}, OPEN)).toMatchObject({ pushed: 0 });
+    expect(sent.length).toBe(1);
   });
 });

@@ -37,9 +37,9 @@ def test_rows_and_reads():
 def test_the_guide_and_card_quote_the_saved_results():
     d = json.loads((ROOT / "knowledge/gap_preopen/results.json").read_text())
     app = (ROOT / "docs/index.html").read_text()
-    a = d["reads"]["all"]["9:20"]
-    assert round(a["opened_over"], 1) == .7 and round(a["opened_over_far"], 1) == .8 and "7 in 10 such prices" in app and "8 in 10 when 0.5% or more" in app
-    assert f"{d['at_935']['all']['mean_r']:.2f}R more paid on average" in app
+    a = d["reads"]["calm"]["9:20"]                     # the bell sends calm names, so their numbers are quoted
+    assert f"{a['opened_over']:.0%} of the time, {a['opened_over_far']:.0%} when 0.5% or more over" in app
+    assert f"calm names paid {d['at_935']['calm']['mean_r']:.2f}R more on average" in app
 
 
 def test_the_push_minutes_are_ticks_of_the_cron_and_the_branch_is_the_apps():

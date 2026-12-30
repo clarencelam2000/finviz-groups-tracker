@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 URL = "https://query1.finance.yahoo.com/v8/finance/chart/{}?range=60d&interval=5m&includePrePost=true&events=split"
 MIN_RS, MIN_DV_M, MIN_PRICE = 90, 20, 5   # which of tonight's stocks are read
 READS = (480, 540, 555, 560, 565)          # 8:00, 9:00, 9:15, 9:20, 9:25: minutes past midnight; a read uses bars finished by then
+HALF_DAYS = ("2026-11-27", "2026-12-24", "2027-11-26")   # 1 pm closes, as NYSE_EARLY_CLOSES in worker-cron/src/routing.js; extend for a later rerun
 CALM = 4.0                                 # gap_checks.CALM_ATR_PCT
 GAP_S = 1.0                                # seconds between Yahoo calls
 
@@ -46,7 +47,8 @@ def rows_of(sym, payload):
         return []                          # levels either side of a split don't compare
     days, out, prev, tr = days_of(payload), [], None, []
     for d in sorted(days):
-        reg = [b for b in days[d] if 570 <= b[0] < 960]
+        end = 780 if d in HALF_DAYS else 960     # half days end at 1 pm; later bars are after-hours
+        reg = [b for b in days[d] if 570 <= b[0] < end]
         if len(reg) < 30 or reg[0][0] != 570:
             prev = None
             continue
@@ -105,11 +107,11 @@ def main(argv=None):
                 if "429" in str(e):
                     sys.exit("Yahoo rate limit: stop, run again later (the cache keeps what is done)")
                 continue
-        rows += rows_of(s, json.loads(f.read_text()))
+        rows += [r for r in rows_of(s, json.loads(f.read_text())) if r["d"] <= rd["dates"][-1]]     # today's unfinished session never counts
     calm, big = [r for r in rows if r["atr"] <= CALM], [r for r in rows if r["atr"] > CALM]
     days = sorted({r["d"] for r in rows})
     half = days[len(days) // 2]
-    out = {"stocks": len(syms), "failed": failed, "days": [days[0], days[-1], len(days)], "rows": len(rows),
+    out = {"stocks": len(syms), "failed": failed, "days": [days[0], days[-1], len(days)], "rows": len(rows), "opened_over_share": round(sum(r["o"] > r["hi"] for r in rows) / len(rows), 3),
            "reads": {k: reads(v) for k, v in (("all", rows), ("calm", calm), ("bigger", big), ("first_half", [r for r in rows if r["d"] < half]), ("second_half", [r for r in rows if r["d"] >= half]))},
            "at_935": {k: later(v) for k, v in (("all", rows), ("calm", calm), ("bigger", big), ("first_half", [r for r in rows if r["d"] < half]), ("second_half", [r for r in rows if r["d"] >= half]))}}
     p = ROOT / a.out
