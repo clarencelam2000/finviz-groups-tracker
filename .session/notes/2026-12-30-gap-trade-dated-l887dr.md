@@ -1,6 +1,6 @@
 ## 2026-12-30 — Gap trade on companies as they were, near the 50-day, and the Picks live labels
 
-**Status:** first PR (#776) merged and checked live. Second PR (three checks) open for the owner to merge. Nothing blocking.
+**Status:** #776 and #777 merged, live app checked clean. Third PR (Lab → Reading, study-rounds write-up, rule 22): the owner authorized merging the write-up. Fourth, GAP-TODAY, is his to merge.
 
 - **GAP-DATED:** opens over the prior high, Top 30 by RS, on dated names: +0.12R (today's companies +0.21R with the same code). Split by distance from the 50-day the evening before: within 2 ATR +0.22R (2018–26) and +0.26R
   (2008–17), further above +0.05R and −0.01R; holds at $5B and $10B. Study `knowledge/live-labels-2026-12.md`, script `scripts/analyze_live_labels.py`.
@@ -17,3 +17,9 @@
 - Nightly `scripts/gap_checks.py` (after Closest ETFs) writes `data/themes/gap_checks.json` + append-only log; Picks live groups names by checks met; Billboard sign "Nasdaq 4–15% below its high" (on tonight, 11.2%, climbing out).
 - The feature library's `context()` takes `member=` (a dated member table), and has 26 new features.
 - **Next:** check the first nightly run wrote gap_checks (red step otherwise), GAP-CHECKS-LIVE after ~50 closed trades, ZONE-OTHER-ENTRIES.
+
+### Third PR: Lab → Reading and the surface check (LAB-READING / SURFACE-CHECK)
+
+- Owner asks (his words in rule 22 and SPRINT): a place in the Lab for dossiers and write-ups; a write-up of this conversation's rounds, merged; an honest look at what #777 left hidden; and all of it in rules, code and guidance.
+- `scripts/build_reading.py` → `data/research/reading.json`; the app fetches the markdown from `knowledge/` on the default branch when opened, so an unmerged write-up shows "didn't load" in the live app.
+- Surface check on #777: Today named none of the 3-of-3 stocks, Lookup and Picks said nothing. GAP-TODAY fixes that next.

@@ -73,6 +73,7 @@ push as him. So:
 
 The first section pitches the change to the owner (his words, 2026-12-29: "Pitch me, convince me … Don’t bury the lede"): template sections "The pitch" and "Alpha found, and how to trade it".
 The reviewer below also checks it: is the best thing first, does each finding have a recipe and a baseline, is anything from the commits or the study missing?
+It also runs the **surface check** (working agreement rule 22, owner 2026-12-30: "Is it evident? Does it help my decisions?") by opening the app's screens, not by reading the PR: would he meet the finding on Today, with names and prices, and on the stock itself?
 
 ### Review step (every PR, free)
 

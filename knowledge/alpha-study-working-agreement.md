@@ -509,6 +509,31 @@ decision, and each lost most or all of its edge when read at the prior close or 
 - A close-filled entry (U&R, breakout, 21EMA tag, all "buy the close") may use that day's close.
 Sprint ENTRY-DAY-AUDIT checks the earlier studies for the same slip.
 
+### 22. The surface check: evident, pitched in the app, and written up to read (owner, 2026-12-30)
+
+**His words, after PR #777 (the three gap checks):**
+
+> *"keep going autonomously, maybe with high value changes, delightful additions, helping me make better or earlier decisions, cool surprises, etc - Write this thoughts from me into rules and code and guidance"*
+
+> *"is there any "hidden alpha is no alpha" instances or issues? Do we surface everything? Champion and pitch to me the user in the app? Is it evident? Does it help my decisions? Anything else that can delight me? Cool surprises? Etc? Write this into rules and code and guidance"*
+
+> *"I wonder if Lab tab can have a separate sub tab or section for docs and stuff or dossiers and write ups like this? For some learning and reading for myself if I want to know more about what's behind certain things in the app and the work we've put in so far too - and also track my request too so other sessions and agents know about this from me"*
+
+**What the first check found.** #777 passed every test and review, yet Today, the first screen he opens, named none of the stocks that met all three checks. They sat one tab away, and Lookup and Picks didn't mark them at all. A finding can be "in the app" and still be hidden.
+
+**In practice (ours).** Before a study's PR is called ready, its doc gets a `## Surface check` table, one row per question, each answered with a place in the app or a sprint task:
+1. **Evident?** Would he meet it on Today without knowing where to look? Name the screen and what it says.
+2. **Pitched in the app?** Tonight's stocks by name, the price that triggers, the tested stop, and the result beside its baseline, together in one place.
+3. **Better or earlier?** Which decision changes, and when: the evening before, premarket, at the open. If it can be known the evening before, show it then.
+4. **Everywhere the stock is?** Looking at one of these stocks on Lookup, Picks, Watchlist or Positions, does he see it? Not a chip on everything: one line where it changes what he'd think.
+5. **Does it live on?** The live record or log that keeps scoring it.
+6. **What would delight?** One thing he didn't ask for that makes it easier or more fun to use, built or on the board. A cool surprise is part of the job.
+
+A study dated 2026-12-31 or later without the table fails `tests/test_repo_guards.py`. The template has the same questions, and the reviewer (OPS.md § 2) answers them from the live screens, not from the PR text.
+
+**Write it up to read.** Lab → Reading opens every study in the app. A big finding, or a run of rounds on one question, also gets a **dossier** in `knowledge/dossiers/`: a five-minute story in plain words, for him, not for the next session. What we asked, what each round found, how the answer changed, what we got wrong,
+what isn't settled, what it changed on screen. Charts and small tables welcome; no code names. Then `python3 scripts/build_reading.py`. `tests/test_reading.py` fails when a study or dossier isn't in the list. Update an old dossier when a later round changes its answer.
+
 ### Where findings go: the setup ledger
 
 Every tested entry/exit/market combination goes into **`knowledge/setup-ledger.md`**: one row,

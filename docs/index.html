@@ -602,6 +602,8 @@
     const LAB_URL       = `${BASE}/research/lab.json`;
     const LAB_TRADES_URL = `${BASE}/research/lab_trades.json`;   // LAB-LIVE: every trade behind the findings
     const LAB_LIVE_URL  = `${BASE}/research/lab_live.json`;     // LAB-LIVE: the newest trades + tonight's list
+    const READ_URL      = `${BASE}/research/reading.json`;      // LAB-READING: the list of dossiers and studies (scripts/build_reading.py)
+    const KNOWLEDGE_URL = `${BASE.replace(/\/data$/, '')}/knowledge`;   // LAB-READING: the write-ups themselves, one markdown file each
     const TREND_URL     = `${BASE}/picks/trend_latest.json`;  // TREND-PICKS: EMA9/21 rising + prior-low U&R + stop in ATR per pick ticker
     const MARKET_STATE_URL = `${BASE}/picks/market_state.json`; // MARKET-STATE: SPY/QQQ uptrend + follow-through-day state (Today line)
     const RMVP_URL      = `${BASE}/picks/rmvp_latest.json`;   // RMVP-PICKS: live RMVP pivots per pick ticker
@@ -744,7 +746,7 @@
       themes: { key: 'themesView', views: ['radar', 'participation', 'ranks', 'leaders', 'etfs'] },
       picks: { key: 'picksView', views: ['all', 'focus'] },
       morning: { key: 'morningSubtab', views: ['watchlist', 'tested', 'picks'] },
-      lab: { key: 'labTab', views: ['tonight', 'entries', 'leaders', 'market', 'book'] },
+      lab: { key: 'labTab', views: ['tonight', 'entries', 'leaders', 'market', 'book', 'reading'] },
     };
     let _navRouting = false; // true while Back/Forward replays a route: switchTab/doLookup must not push
     let _navCurrent = null;  // hash of the entry on screen (popstate already moved the URL)
@@ -758,13 +760,13 @@
       }
       if (!NAV_TABS.includes(route.tab)) return '';
       const nv = NAV_VIEWS[route.tab];
-      return '#' + route.tab + (nv && nv.views.includes(route.view) ? '/' + route.view : '');
+      return '#' + route.tab + (nv && nv.views.includes(route.view) ? '/' + route.view : '') + (route.tab === 'lab' && route.view === 'reading' && route.doc ? '/' + encodeURIComponent(route.doc) : '');
     }
 
     // Hash for a tab as it is on screen now (with its sub-view, if it has them).
     function navTabHash(tab) {
       const nv = NAV_VIEWS[tab];
-      return navHashFor({ tab, view: nv ? state[nv.key] : undefined });
+      return navHashFor({ tab, view: nv ? state[nv.key] : undefined, doc: tab === 'lab' ? state.labDoc : undefined });
     }
 
     // A sub-view toggle on the tab on screen: one history entry per view change.
@@ -783,6 +785,7 @@
       if (parts.length === 2 && NAV_VIEWS[dec[0]]) {
         return NAV_VIEWS[dec[0]].views.includes(dec[1]) ? { tab: dec[0], view: dec[1] } : null;
       }
+      if (parts.length === 3 && dec[0] === 'lab' && dec[1] === 'reading') return /^[a-z0-9-]{1,80}$/.test(dec[2]) ? { tab: 'lab', view: 'reading', doc: dec[2] } : null;   // LAB-READING: one write-up
       if (dec[0] !== 'lookup') return null;
       if (parts.length === 2) {
         const sym = dec[1].trim().toUpperCase();
@@ -948,6 +951,7 @@
       if (r.sym) return 'Lookup · ' + r.sym;
       if (r.group) return r.group + ' (' + ({ industries: 'industry', sectors: 'sector', themes: 'theme' }[r.key]) + ')';
       const name = (tabNames && tabNames[r.tab]) || r.tab;
+      if (r.doc) return name + ' · ' + readTitle(r.doc);
       return r.view ? name + ' · ' + r.view.charAt(0).toUpperCase() + r.view.slice(1) : name;
     }
 
@@ -1032,6 +1036,8 @@
       // primary job, watchlist is the user's opt-in radar.
       morningSubtab: 'watchlist',   // WATCHLIST-TAB (owner, 2026-12-29): the app always opens this tab on your list
       labTab: 'tonight',            // LAB-TABS: a LAB_TABS id; ids listed in NAV_VIEWS.lab
+      labDoc: null,                 // LAB-READING: id of the write-up open on Lab → Reading, null = the list
+      readIndex: null,              // LAB-READING: reading.json; null = not loaded, false = failed
       pickLevelsOpen: false,   // PICK-LEVELS sheet open (session-only)
       pickLevelsAll: false,    // PICK-LEVELS: show every row, not the top PICK_LEVELS_SHOWN
       morningSort: 'focus',       // PICKS-LIVE: a LIVE_SORTS key; orders the rows inside each section
@@ -3697,6 +3703,11 @@
       document.getElementById('peek-title').textContent = sign.title;
       const body = document.getElementById('peek-body');
       body.innerHTML = (sign.popup && r ? sign.popup(r) : '') + (sign.lab ? `<button class="billboard-lab tap text-[0.7rem] text-sky-400 underline mt-2">Full study → Lab</button>` : '');
+      const rd = sign.study && /([a-z0-9-]+)\.md$/.exec(sign.study);
+      if (rd) {
+        body.insertAdjacentHTML('beforeend', '<button class="billboard-read tap text-[0.7rem] text-sky-400 underline mt-2 ml-4">Read the write-up</button>');
+        body.querySelector('.billboard-read').addEventListener('click', () => { closeGroupPeek(); window.openRead(rd[1]); });
+      }
       const lab = body.querySelector('.billboard-lab');
       if (lab) lab.addEventListener('click', () => { closeGroupPeek(); window.openLab(sign.lab); });
       overlay.classList.remove('hidden');
@@ -9737,6 +9748,7 @@
       { id: 'morning-tested', label: 'Watchlist → Tested entries', keys: 'morning live edges triggered entries', tab: 'morning', morning: 'tested' },
       { id: 'positions', label: 'Positions', keys: 'trades stops risk open', tab: 'positions' },
       { id: 'lab', label: 'Lab', keys: 'backtest research study results expectancy', tab: 'lab' },
+      { id: 'lab-reading', label: 'Lab → Reading', keys: 'dossiers docs write-ups stories studies learn how we test', tab: 'lab', lab: 'reading' },
       { id: 'lab-book', label: 'Lab → Model book', keys: 'historical leaders winners runs examples', tab: 'lab', lab: 'book' },
       { id: 'guide', label: 'Guide', keys: 'help glossary metrics explain', hub: 'guide' },
       { id: 'whatsnew', label: "What's New", keys: 'release changes updates', hub: 'whatsnew' },
@@ -9910,7 +9922,7 @@
       // Set the sub-view first so switchTab pushes one entry (#picks/focus), not two.
       if (s.picks) state.picksView = s.picks;
       if (s.morning) state.morningSubtab = s.morning;
-      if (s.lab) state.labTab = s.lab;
+      if (s.lab) { state.labTab = s.lab; state.labDoc = null; }
       switchTab(s.tab, true);
       if (s.click) { const b = document.querySelector(s.click); if (b) b.click(); }
       if (s.picks) window.__setPicksView(s.picks);
@@ -27821,11 +27833,11 @@
     }
     // LAB-TABS (owner, 2026-12-29: "move model book to own sub tab in Lab?"): each finding's `topic` in lab.json picks its sub-tab.
     // LAB_TABS — [id, label]; ids = NAV_VIEWS.lab. LAB_NEWEST — findings linked from Tonight. A file with no topics shows one page.
-    const LAB_TABS = [['tonight', 'Tonight'], ['entries', 'Entries & exits'], ['leaders', 'Leaders'], ['market', 'Market & groups'], ['book', 'Model book']];
+    const LAB_TABS = [['tonight', 'Tonight'], ['entries', 'Entries & exits'], ['leaders', 'Leaders'], ['market', 'Market & groups'], ['book', 'Model book'], ['reading', 'Reading']];
     const LAB_NEWEST = 4;
     // pure: does this file use sub-tabs; which one a finding is on (an unknown topic lands on Entries & exits, never nowhere).
     function labHasTabs(data) { return !!(data && (data.sections || []).some(x => x && x.topic)); }
-    function labTopic(sec) { return LAB_TABS.some(([k]) => k === (sec && sec.topic)) ? sec.topic : 'entries'; }
+    function labTopic(sec) { return LAB_TABS.some(([k]) => k !== 'reading' && k === (sec && sec.topic)) ? sec.topic : 'entries'; }
     // pure: newest first, a round's own order kept.
     function labNewestFirst(sections) { return sections.filter(Boolean).map((x, i) => [x, i]).sort((a, b) => String(b[0].added || '').localeCompare(String(a[0].added || '')) || a[1] - b[1]).map(x => x[0]); }
     function labTabsHtml() {
@@ -27836,6 +27848,7 @@
       if (!nav) return;
       nav.outerHTML = labTabsHtml();
       document.querySelectorAll('#lab-content .lab-pane').forEach(p => p.classList.toggle('hidden', p.dataset.pane !== state.labTab));
+      if (state.labTab === 'reading') readPaint();
       if (state.labTab === 'book') document.querySelectorAll('#lab-content details.lab-section[open]').forEach(d => { if (d.querySelector('.lab-book')) __labBook(true, d); });
     }
     // Pure (LAB-BATCH): sections → HTML with a heading wherever `batch` changes, so each round of studies reads as its own group.
@@ -27892,7 +27905,7 @@
       const added = labAddedLabel(sec.added);
       const addedChip = added ? ` <span class="lab-added text-[0.6rem] font-normal text-slate-500 whitespace-nowrap">· added ${escapeHtml(added)}</span>` : '';
       return `<details${idAttr} class="lab-section bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 mb-2"${open ? ' open' : ''}>
-        <summary class="cursor-pointer text-sm font-semibold text-slate-100">${escapeHtml(sec.title)}${addedChip}${tr ? `<span class="lab-count hidden" data-sec="${id}"></span>` : ''}</summary>${callout}${kpis}${tr ? `<div id="labt-${id}" class="lab-trades mt-3"></div><div class="text-xs font-semibold text-slate-200 mt-4">The study</div>` : ''}${LAB_TONIGHT[id] ? `<div id="labn-${id}"></div>` : ''}${book ? `<div id="labb-${id}" class="lab-book mt-2"></div><div class="text-xs font-semibold text-slate-200 mt-4">How it was built</div>` : ''}${paras}${chart}${table}${examples}${notes}</details>`;
+        <summary class="cursor-pointer text-sm font-semibold text-slate-100">${escapeHtml(sec.title)}${addedChip}${tr ? `<span class="lab-count hidden" data-sec="${id}"></span>` : ''}</summary>${callout}${kpis}${tr ? `<div id="labt-${id}" class="lab-trades mt-3"></div><div class="text-xs font-semibold text-slate-200 mt-4">The study</div>` : ''}${LAB_TONIGHT[id] ? `<div id="labn-${id}"></div>` : ''}${book ? `<div id="labb-${id}" class="lab-book mt-2"></div><div class="text-xs font-semibold text-slate-200 mt-4">How it was built</div>` : ''}${paras}${chart}${table}${examples}${notes}${sec.study ? `<button type="button" class="lab-study tap touch-manipulation min-h-[44px] text-xs text-sky-400" onclick="openRead('${escapeHtml(String(sec.study).replace(/[^a-z0-9-]/g, ''))}')">Read the full study →</button>` : ''}</details>`;
     }
     // Pure: whole file → HTML. false/null/no sections → the "didn't load" state with Retry.
     function labHtml(data) {
@@ -27909,7 +27922,7 @@
         + `<p class="text-xs text-slate-500 mt-1">${escapeHtml(LAB_CAPTION)}</p>`;
       if (!tabs) return `<div class="mb-3">${head}${now}</div>${secs}`;
       return `<div class="mb-3">${head}</div>${labTabsHtml()}${pane('tonight', now + newest)}`
-        + LAB_TABS.slice(1).map(([k]) => pane(k, labSectionsHtml(labNewestFirst(data.sections.filter(x => labTopic(x) === k))))).join('');
+        + LAB_TABS.slice(1).map(([k]) => pane(k, k === 'reading' ? '<div id="read-body"></div>' : labSectionsHtml(labNewestFirst(data.sections.filter(x => labTopic(x) === k))))).join('');
     }
     // Deep link: switch to the Lab tab, open section `lab-<id>` and scroll to it (loads lab.json first if needed).
     window.openLab = function (sectionId) {
@@ -27928,7 +27941,172 @@
       });
     };
 
-    window.__setLabTab = function (k) { state.labTab = k; labPaintTab(); navViewChanged('lab'); };
+    window.__setLabTab = function (k) { state.labTab = k; state.labDoc = null; labPaintTab(); navViewChanged('lab'); };
+
+    // ── LAB-READING (owner ask 2026-12-30: "a separate sub tab or section for docs and stuff or dossiers and write ups like this ... for some learning and reading for myself") ──
+    // Lab → Reading: reading.json lists the plain-word dossiers (knowledge/dossiers/) and every dated study; a tap fetches that markdown file and draws it here.
+    // READ_TOPICS — filter chips [id, label]; ids = TOPICS in scripts/build_reading.py. READ_SEEN_KEY — ids opened on this device.
+    const READ_TOPICS = [['all', 'All'], ['method', 'How we test'], ['entries', 'Entries'], ['leaders', 'Leaders'], ['market', 'Market']];
+    const READ_SEEN_KEY = 'fvt_read_v1';
+    const _readText = new Map();   // id → markdown, or false when it didn't load
+    let _readTopic = 'all', _readFind = '';
+    function readItems() { return (state.readIndex && state.readIndex.items) || []; }
+    function readItem(id) { return readItems().find(x => x.id === id) || null; }
+    function readTitle(id) { const x = readItem(id); return x ? x.title : 'Reading'; }
+    function readSeen() { try { const a = JSON.parse(localStorage.getItem(READ_SEEN_KEY)); return Array.isArray(a) ? a : []; } catch { return []; } }
+    // Pure: one line of markdown → safe HTML. Code and links come out first, then everything is escaped, then **bold** and *italic*.
+    // A link or a `file.md` that is in the reading list opens here; another file in the repo opens on GitHub.
+    // path = where this write-up sits under knowledge/, so its relative links resolve.
+    function readInline(text, items, path = '') {
+      const raw = [], keep = [], hold = h => `\u0001${keep.push(h) - 1}\u0001`;
+      const known = f => { const m = /(?:^|\/)([a-z0-9-]+)\.md(#.*)?$/.exec(f); return m && items.find(x => x.id === m[1]); };
+      const open = (x, label) => `<button type="button" class="read-link text-sky-400 underline decoration-sky-400/40 underline-offset-2 text-left" data-read="${escapeHtml(x.id)}">${label}</button>`;
+      let s = String(text).replace(/[\u0000-\u0002]/g, '').replace(/`([^`]+)`/g, (_, c) => { const x = known(c); raw[keep.length] = c; return hold(x ? open(x, escapeHtml(x.title)) : `<code class="px-1 rounded bg-slate-700/60 text-slate-200 text-[0.85em] break-words">${escapeHtml(c)}</code>`); });
+      s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, lab, ref) => {
+        const bare = v => v.replace(/\u0001(\d+)\u0001/g, (_, i) => raw[+i] || ''), label = bare(lab), href = bare(ref);   // code inside a link is plain text: no button in a button
+        const x = known(href), l = escapeHtml(label);
+        if (x) return hold(open(x, l));
+        const url = /^https?:\/\//.test(href) ? href : /\.md(#.*)?$/.test(href) ? `https://github.com/${REPO}/blob/${BRANCH}${new URL(href, `https://x/knowledge/${path}`).pathname}` : null;
+        return url ? hold(`<a class="text-sky-400 underline decoration-sky-400/40 underline-offset-2" href="${escapeHtml(url)}" target="_blank" rel="noopener">${l}</a>`) : label;
+      });
+      s = escapeHtml(s).replace(/\*\*(.+?)\*\*/g, '<strong class="text-slate-50 font-semibold">$1</strong>').replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?!\w)/g, '$1<em>$2</em>');
+      for (let k = 0; k < 3 && s.includes('\u0001'); k++) s = s.replace(/\u0001(\d+)\u0001/g, (_, i) => keep[+i]);
+      return s;
+    }
+    // Pure: a write-up's markdown → {html, heads}. heads = its ## headings, for the jump list. The file's own title is left out (the page shows it). ```chart blocks hold a labBarChartSvg spec.
+    function readMd(md, items, path = '') {
+      const L = String(md).replace(/\r\n/g, '\n').replace(/^---\n[\s\S]*?\n---\n/, '').replace(/<!--[\s\S]*?-->/g, '').split('\n');
+      const out = [], heads = [], inl = s => readInline(s, items, path);
+      const starts = s => /^\s*(#{1,6} |```|[-*] |\d+\. |>|\||---+\s*$)/.test(s);
+      const cells = s => s.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, '|'));
+      let i = 0, titled = false;
+      while (i < L.length) {
+        const s = L[i];
+        let m;
+        if (!s.trim()) { i++; continue; }
+        if ((m = /^\s*```(\w*)/.exec(s))) {
+          const body = [];
+          for (i++; i < L.length && !/^\s*```/.test(L[i]); i++) body.push(L[i]);
+          i++;
+          let chart = '';
+          if (m[1] === 'chart') { try { chart = labBarChartSvg(JSON.parse(body.join('\n'))); } catch { chart = ''; } }
+          out.push(chart ? `<div class="rounded-lg bg-slate-800/60 border border-slate-700/60 px-3 pb-2 my-3">${chart}</div>` : m[1] === 'chart' ? '' : `<pre class="overflow-x-auto rounded-md bg-slate-900/70 border border-slate-700/60 px-3 py-2 my-3 text-[0.7rem] leading-relaxed text-slate-300">${escapeHtml(body.join('\n'))}</pre>`);
+        } else if ((m = /^\s*(#{1,6}) (.+)$/.exec(s))) {
+          i++;
+          if (m[1].length === 1 && !titled) { titled = true; continue; }
+          if (m[1].length <= 2) { heads.push(m[2].replace(/[*`]/g, '')); out.push(`<h3 id="read-h${heads.length - 1}" class="text-base font-bold text-slate-50 mt-6 mb-1.5">${inl(m[2])}</h3>`); }
+          else out.push(`<h4 class="text-sm font-semibold text-slate-100 mt-4 mb-1">${inl(m[2])}</h4>`);
+        } else if (/^\s*---+\s*$/.test(s)) { i++; out.push('<hr class="border-slate-700 my-4">'); }
+        else if (/^\s*\|/.test(s)) {
+          const rows = [];
+          for (; i < L.length && /^\s*\|/.test(L[i]); i++) rows.push(cells(L[i]));
+          const head = rows.length > 1 && rows[1].every(c => /^:?-+:?$/.test(c)) ? rows.shift() : null;
+          if (head) rows.shift();
+          const cls = c => (c.length > 60 ? 'whitespace-normal min-w-[11rem]' : c.length > 18 ? 'whitespace-normal min-w-[7rem]' : 'whitespace-nowrap');
+          out.push(`<div class="read-table overflow-x-auto my-3"><table class="text-xs w-full">${head ? `<thead><tr>${head.map(c => `<th class="px-2 py-1.5 text-left font-semibold text-slate-400 align-bottom ${c.length > 16 ? 'min-w-[7rem]' : 'whitespace-nowrap'}">${inl(c)}</th>`).join('')}</tr></thead>` : ''}<tbody>${rows.map(r => `<tr class="border-t border-slate-700/60">${r.map(c => `<td class="px-2 py-1.5 align-top tabular-nums text-slate-200 ${cls(c)}">${inl(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+        } else if (/^\s*>/.test(s)) {
+          const q = [];
+          for (; i < L.length && /^\s*>/.test(L[i]); i++) q.push(L[i].replace(/^\s*>\s?/, ''));
+          out.push(`<blockquote class="border-l-2 border-slate-600 pl-3 my-3 text-sm text-slate-400 leading-relaxed">${inl(q.join(' '))}</blockquote>`);
+        } else if (/^\s*([-*]|\d+\.) /.test(s)) {
+          const num = /^\s*\d+\. /.test(s), li = [], first = num ? parseInt(s, 10) : 1;
+          while (i < L.length && L[i].trim()) {
+            const b = /^(\s*)([-*]|\d+\.) (.*)$/.exec(L[i]);
+            if (b && b[1].length < 2 && /\d/.test(b[2]) !== num) break;
+            if (b) li.push([b[3], b[1].length >= 2]);
+            else if (/^\s*(#{1,6} |```|>|\|)/.test(L[i])) break;
+            else if (li.length) li[li.length - 1][0] += ' ' + L[i].trim();
+            i++;
+          }
+          out.push(`<${num ? `ol start="${first}"` : 'ul'} class="${num ? 'list-decimal' : 'list-disc'} pl-5 my-2 space-y-1.5 text-sm text-slate-300 leading-relaxed marker:text-slate-500">${li.map(([x, sub]) => `<li${sub ? ' class="ml-4 list-[circle]"' : ''}>${inl(x)}</li>`).join('')}</${num ? 'ol' : 'ul'}>`);
+        } else {
+          const para = [s];
+          for (i++; i < L.length && L[i].trim() && !starts(L[i]); i++) para.push(L[i]);
+          out.push(`<p class="text-sm text-slate-300 leading-relaxed my-2">${inl(para.join(' '))}</p>`);
+        }
+      }
+      return { html: out.join(''), heads };
+    }
+    function readDay(iso) { return labAddedLabel(iso) || 'Dec'; }
+    // Pure: the list. `seen` = ids opened before.
+    function readListHtml(items, topic, find, seen) {
+      const q = find.trim().toLowerCase(), hit = x => (topic === 'all' || x.topic === topic) && (!q || `${x.title} ${x.lead}`.toLowerCase().includes(q)), show = items.filter(hit);
+      const meta = x => `${readDay(x.added)} · ${x.mins} min${seen.includes(x.id) ? ' · <span class="text-emerald-400">read</span>' : ''}`;
+      const big = x => `<button type="button" class="read-item block w-full text-left rounded-xl bg-slate-800 border border-slate-600 px-3 py-3 mb-2 active:bg-slate-700" data-read="${escapeHtml(x.id)}"><span class="block text-sm font-bold text-slate-50 leading-snug">${escapeHtml(x.title)}</span><span class="block text-xs text-slate-300 leading-relaxed mt-1">${escapeHtml(x.lead)}</span><span class="block text-[0.65rem] text-slate-500 mt-1.5">${meta(x)}</span></button>`;
+      const small = x => `<button type="button" class="read-item block w-full text-left border-t border-slate-700/60 py-2 min-h-[44px] active:bg-slate-800" data-read="${escapeHtml(x.id)}"><span class="block text-xs font-semibold text-slate-200 leading-snug">${escapeHtml(x.title)}</span>${x.lead ? `<span class="block text-[0.7rem] text-slate-400 leading-snug mt-0.5">${escapeHtml(x.lead)}</span>` : ''}<span class="block text-[0.65rem] text-slate-500 mt-0.5">${meta(x)}</span></button>`;
+      const D = show.filter(x => x.kind === 'dossier'), S = show.filter(x => x.kind !== 'dossier');
+      return `${D.map(big).join('')}${S.length ? `<div class="text-xs font-semibold text-slate-200 mt-4">Full studies <span class="font-normal text-slate-500">${S.length}</span></div><p class="text-[0.7rem] text-slate-500 leading-snug mb-1.5">The working notes behind each finding, written for whoever reruns it: every table, what failed, and how.</p>${S.map(small).join('')}` : ''}${show.length ? '' : '<p class="text-sm text-slate-500 text-center py-6">Nothing matches.</p>'}`;
+    }
+    // Pure: one open write-up. text: undefined = loading, false = failed.
+    function readDocHtml(x, text, items) {
+      const back = '<button type="button" class="read-back tap touch-manipulation min-h-[44px] text-xs text-sky-400">‹ All reading</button>';
+      if (!x) return `${back}<p class="text-sm text-slate-400 py-6">This write-up isn't in the list.</p>`;
+      const head = `${back}<h2 class="read-title text-lg font-bold text-slate-50 leading-snug">${escapeHtml(x.title)}</h2><div class="text-[0.7rem] text-slate-500 mt-1 mb-2">${readDay(x.added)} · ${x.mins} min read${x.kind === 'dossier' ? '' : ' · full study notes'}</div>`;
+      if (text === undefined) return `${head}<p class="text-sm text-slate-500 py-6">Loading…</p>`;
+      if (text === false) return `${head}<p class="read-failed text-sm text-slate-400 py-6">It didn't load. <button type="button" class="read-retry text-sky-400 min-h-[44px]">Retry</button></p>`;
+      const { html, heads } = readMd(text, items, x.path);
+      const toc = heads.length > 3 ? `<details class="read-toc rounded-lg bg-slate-800/60 border border-slate-700/60 px-3 mb-3"><summary class="cursor-pointer text-xs text-slate-300 py-2.5">In this piece · ${heads.length} parts</summary>${heads.map((h, i) => `<button type="button" class="read-jump block w-full text-left text-xs text-sky-400 min-h-[36px]" data-h="${i}">${escapeHtml(h)}</button>`).join('')}</details>` : '';
+      const same = items.filter(y => y.id !== x.id && y.kind === x.kind), next = same.find(y => y.topic === x.topic) || same[0];
+      return `${head}${x.kind === 'dossier' ? `<p class="text-sm text-slate-200 leading-relaxed mb-3">${escapeHtml(x.lead)}</p>` : ''}${toc}<article class="read-article">${html}</article>
+        <div class="mt-6 pt-3 border-t border-slate-700">${x.lab ? `<button type="button" class="read-lab block text-xs text-sky-400 min-h-[44px]" data-lab="${escapeHtml(x.lab)}">The finding in the Lab, with its tables →</button>` : ''}${next ? `<button type="button" class="read-link block w-full text-left min-h-[44px] text-xs text-slate-400" data-read="${escapeHtml(next.id)}">Next: <span class="text-sky-400">${escapeHtml(next.title)}</span></button>` : ''}</div>`;
+    }
+    // Pure: dossiers first, newest first within each (the file itself is in id order, so two branches adding a study rarely touch the same line).
+    function readSort(items) { return [...items].sort((a, b) => (a.kind > b.kind) - (a.kind < b.kind) || (a.added < b.added) - (a.added > b.added) || (a.title > b.title ? 1 : -1)); }
+    async function readLoadIndex() {
+      if (state.readIndex) return;
+      try { const r = await fetchSide(READ_URL), d = r.ok && await r.json(); state.readIndex = d && Array.isArray(d.items) ? { ...d, items: readSort(d.items) } : false; } catch { state.readIndex = false; }
+    }
+    async function readLoadText(x) {
+      if (_readText.get(x.id)) return;
+      try { const r = await fetchSide(`${KNOWLEDGE_URL}/${x.path.split('/').map(encodeURIComponent).join('/')}`); _readText.set(x.id, r.ok ? await r.text() : false); } catch { _readText.set(x.id, false); }
+    }
+    function readPaint() {
+      const el = document.getElementById('read-body');
+      if (!el) return;
+      const on = () => state.tab === 'lab' && state.labTab === 'reading';
+      if (state.readIndex === null) {
+        el.innerHTML = '<p class="text-slate-500 text-sm text-center py-8">Loading…</p>';
+        readLoadIndex().then(() => { if (on()) readPaint(); });
+        return;
+      }
+      if (!state.readIndex) {
+        el.innerHTML = '<p class="read-failed text-slate-500 text-sm text-center py-8">The reading list didn\'t load. <button type="button" class="read-retry text-sky-400 min-h-[44px]">Retry</button></p>';
+        el.querySelector('.read-retry').addEventListener('click', () => { state.readIndex = null; readPaint(); });
+        return;
+      }
+      const items = readItems(), id = state.labDoc;
+      if (id) {
+        const x = readItem(id), text = x ? _readText.get(id) : null;
+        el.innerHTML = readDocHtml(x, text, items);
+        if (x && text === undefined) readLoadText(x).then(() => { if (on() && state.labDoc === id) readPaint(); });
+        if (text) { const s = readSeen(); if (!s.includes(id)) { try { localStorage.setItem(READ_SEEN_KEY, JSON.stringify([...s, id])); } catch {} } }
+        el.querySelector('.read-back').addEventListener('click', () => { state.labDoc = null; readPaint(); navViewChanged('lab'); window.scrollTo(0, 0); });
+        const again = el.querySelector('.read-retry');
+        if (again) again.addEventListener('click', () => { _readText.delete(id); readPaint(); });
+        el.querySelectorAll('.read-jump').forEach(b => b.addEventListener('click', () => jumpTo(() => document.getElementById(`read-h${b.dataset.h}`))));
+        const lab = el.querySelector('.read-lab');
+        if (lab) lab.addEventListener('click', () => window.openLab(lab.dataset.lab));
+      } else {
+        el.innerHTML = `<p class="text-xs text-slate-400 leading-snug mb-2">The stories behind the app, in plain words, then every study in full.</p>
+          <div class="flex flex-wrap gap-1 mb-2">${READ_TOPICS.map(([k, t]) => `<button type="button" class="read-topic tap touch-manipulation px-3 min-h-[36px] text-xs rounded-full ${_readTopic === k ? 'bg-slate-600 text-white' : 'bg-slate-800 text-slate-400'}" data-topic="${k}" aria-pressed="${_readTopic === k}">${t}</button>`).join('')}</div>
+          <input id="read-find" type="search" aria-label="Find a write-up" placeholder="Find: gap, VARS, breadth…" value="${escapeHtml(_readFind)}" class="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 min-h-[44px] mb-3 text-base text-slate-100 placeholder-slate-500">
+          <div id="read-list"></div>`;
+        const list = () => { document.getElementById('read-list').innerHTML = readListHtml(items, _readTopic, _readFind, readSeen()); readWire(document.getElementById('read-list')); };
+        el.querySelectorAll('.read-topic').forEach(b => b.addEventListener('click', () => { _readTopic = b.dataset.topic; readPaint(); }));
+        document.getElementById('read-find').addEventListener('input', e => { _readFind = e.target.value; list(); });
+        list();
+        return;
+      }
+      readWire(el);
+    }
+    function readWire(el) { el.querySelectorAll('[data-read]').forEach(b => b.addEventListener('click', () => window.openRead(b.dataset.read))); }
+    // Open one write-up from anywhere: a Lab finding, a Billboard sign, a link inside another write-up.
+    window.openRead = function (id) {
+      state.labTab = 'reading'; state.labDoc = String(id || '').replace(/[^a-z0-9-]/g, '') || null;
+      if (state.tab !== 'lab') switchTab('lab', true); else labPaintTab();
+      navViewChanged('lab');
+      window.scrollTo(0, 0);
+    };
 
     // ── LAB-LIVE (owner ask 2026-12-23: "click or expand a certain finding and it shows the current and
     // recent stocks meeting that criteria, plus past examples and winners and losers") ───────────────────
@@ -28605,6 +28783,7 @@
         labPaintChips(); labPaintExamples(); loadLabTrades(); labDayBars();
       }
       labPaintTonight();
+      if (state.labTab === 'reading') readPaint();
       el.querySelectorAll('details.lab-section[open] .lab-book').forEach(b => __labBook(true, b.closest('details')));
       if (state.radarWaves === null) loadRadarWaves().then(() => { if (state.tab === 'lab') labPaintTonight(); });
     }
@@ -29086,6 +29265,7 @@
         if (r.sym) { window.__lookupSym(r.sym); return; }
         if (r.group) { switchTab('lookup', true); doGroupLookup(r.group, r.key); return; }
         if (r.view && NAV_VIEWS[r.tab]) {
+          if (r.tab === 'lab') state.labDoc = r.doc || null;
           state[NAV_VIEWS[r.tab].key] = r.view;
           if (r.tab === 'themes') saveRadarPrefs();
         }
@@ -30162,6 +30342,7 @@
         if (e.data?.type === 'OPEN_URL') {
           const r = navParse(e.data.url);
           if (r && r.view && NAV_VIEWS[r.tab]) {
+            if (r.tab === 'lab') state.labDoc = r.doc || null;
             state[NAV_VIEWS[r.tab].key] = r.view;
             if (r.tab === 'themes') saveRadarPrefs();
           }
@@ -30206,6 +30387,7 @@
           doGroupLookup(r.group, r.key);
         } else {
           if (r.view && NAV_VIEWS[r.tab]) {
+            if (r.tab === 'lab') state.labDoc = r.doc || null;
             state[NAV_VIEWS[r.tab].key] = r.view;
             if (r.tab === 'themes') saveRadarPrefs();
           }
