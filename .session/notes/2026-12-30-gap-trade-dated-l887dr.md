@@ -35,3 +35,10 @@ The first surface check's two misses: names, price to open over and tested stop 
 - `gap_checks.json` gained `trend` and per-name `a` (additive, schema 1); the CSV header is unchanged. On Dec 29 the turn was on (4th close) and MRNA moved to the bigger movers.
 - First `--log` run wrote the feature library page from the wrong feature list and dropped rows; restored, `page_meta` now reads the page itself, with a test.
 - **Next:** TURN-OTHER-ENTRIES, CALM-BIG-CAPS; still to check: the first nightly gap_checks run.
+
+### Fifth PR: the gap trade's other surfaces, and its market reads on every Live edge (GAP-SURFACES / TURN-EDGES)
+
+- Owner asked for surfaces beyond Today ("Leaders tab or scanner, etc"). Missing were Leaders, saved scans and their evening alert, Picks filters, closed Picks rows and watch cards. All added; the bell on Today's gap card saves the scan and switches its alert on. The first night after switching it on is a silent baseline in the worker.
+- TURN-EDGES: the Nasdaq 4–15% below its high sorts all nine other Live edges (+0.64 / +0.20 / +0.60R vs +0.24 / +0.04 / +0.04R; 26 of 27), and under the 200-day it decides (+0.38 / +0.32 / +0.51R vs −0.17 / −0.40 / −0.28R). The turn doesn't carry over.
+- Live edges now shows each list's dated result for tonight's market; the old "QQQ under its 200-day" lines and the blanket "perhaps double" note are gone from the nine lists.
+- **Next:** check the first nightly gap_checks run and a first evening alert (needs the owner's tap), CALM-RECLAIMS, EDGES-DATED-REST.
