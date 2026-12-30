@@ -11,6 +11,28 @@ ATR move in X sessions, P *"up 30% in 7 sessions"* bought at the Dec 24 close, a
 
 Everything below the quotes is ours: the lists, the feature definitions, every threshold and window not in his words.
 
+## In the app (NARROW-NET-ZONE, built 2026-12-30 on the owner's "Build into the app")
+
+Every rule and line is ours, as tested below. The nightly radar computes them (`scripts/narrow_live.py`, top-level `narrow`, schema 15)
+for tonight's Top 30 read the way the dated study read it: $1B+ names ($20M+ a day over 50 sessions, $5+) over their 50-day, $15M+ a day,
+within 20% of the 252-session closing high, ranked by unrounded RS score. On eight past evenings the block, run on the dated panel, gave
+the study's list and every field of the next day's breaks (`scripts/narrow_net/live_parity.py`, `narrow_net/live_parity.csv`).
+
+| Where | What it shows |
+|---|---|
+| Billboard sign "Net new highs in the middle band" | On while the 10-day net new highs sit in 0.32-10.45%; rows: every break / undercut and breaks after the four cuts; pop-up with the bands, the rules in order at $1B / $5B / $10B and the account lines |
+| Picks, under the banners | Tonight's net new highs, inside or outside the band, with the in / out R |
+| Picks row chip ✂ | How many of 8 rules pass, and "full rule" when breaks or undercuts get through the zone step |
+| Picks card and sheet | One ✓ / ✗ per rule with tonight's reading, its line, kept vs dropped R ($5B) for breaks and undercuts, and the step reached |
+| Picks → Filters → Narrow the net | Breakout or undercut rules, passed up to a chosen step |
+
+The app's numbers (`NARROW_TESTED`) are `narrow_net/app_numbers.json` from `scripts/narrow_net/app_numbers.py`: every trade, breaks with
+the prior day's same-industry count, undercuts with the same day's (as tested), plain means. The single-cut R there (for example the
+3-month move on breaks, +0.33 vs -0.03R) is lower than round 2's table (+0.46 vs +0.02R), which counted one trade per stock-day on its
+own list build; the steps and the zone match rounds 3-4. Undercuts are bought at the close, so their reads were taken on the undercut's
+own day; the app's are from the evening before, and the same-industry count for undercuts (the same day's undercuts) isn't known until
+that close.
+
 ## Round 4 (2026-12-30): go wide, redo the survivor-only reads, try to break round 3
 
 **Owner's words:** *"Sure go with your suggestion to keep testing. Remember everything I've told you and my feedback and opinions and go

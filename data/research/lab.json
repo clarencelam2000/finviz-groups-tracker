@@ -3738,6 +3738,78 @@
     "The turn lost in 2002, 2006, 2008, 2009, 2011, 2021 and 2022, and undercuts did a little less on it in 2008–17. Calm is firm in 2002–17 and softer since 2018: there FTAI alone made the lead, a 3.5% cut turned it around, and $5B+ companies did worse calm. 4% is our round number.",
     "Same trade, list and companies as the three checks. 2002–07 had been read once before. Study: knowledge/gap-trend-width-2026-12.md; script scripts/analyze_gap_trend_width.py."
    ]
-  }
- ]
+  },
+ {
+  "id": "narrow-net",
+  "study": "narrow-net-2026-12",
+  "topic": "entries",
+  "added": "2026-12-30",
+  "batch": "Narrow the net",
+  "title": "Narrow the net: fewer, better Top 30 trades",
+  "callout": "Four cuts, then #1 in its industry with a healthy group, then the market's net new highs in their middle band: on $5B+ Top 30 breakouts that kept **6.9%** of trades and made **+1.03R** a trade, against **+0.11R** for every one. Undercuts: **+1.27R** against **+0.26R**.",
+  "kpis": [
+   {
+    "label": "Breakouts, full rule",
+    "value": "+1.03R",
+    "sub": "3,071 trades, 6.9% kept; 2003–14 +1.04R, 2015–26 +1.03R"
+   },
+   {
+    "label": "Undercuts, full rule",
+    "value": "+1.27R",
+    "sub": "2,888 trades, 9.7% kept; every undercut +0.26R"
+   },
+   {
+    "label": "Account, $5B+, 2015–26",
+    "value": "26.6% a year",
+    "sub": "worst drop −35%; QQQ 18.0%, −35%. 2008–14: 13.9% (−28%) vs 11.6% (−49%)"
+   },
+   {
+    "label": "+ 10% under its high at QQQ's low",
+    "value": "+1.62R",
+    "sub": "breakouts kept, +0.50R dropped; undercuts +2.24R vs +0.54R"
+   }
+  ],
+  "chart": {
+   "type": "bar",
+   "title": "R a trade, $5B+ Top 30, as each rule is added",
+   "labels": [
+    "Every trigger",
+    "Four cuts",
+    "+ #1 and group",
+    "+ zone",
+    "+ off-high"
+   ],
+   "values": [
+    0.11,
+    0.52,
+    0.85,
+    1.03,
+    1.62
+   ],
+   "series2": [
+    0.26,
+    0.61,
+    1.07,
+    1.27,
+    2.24
+   ],
+   "labels2": [
+    "Breakouts",
+    "Undercuts"
+   ],
+   "unit": "R"
+  },
+  "paras": [
+   "**You asked:** \"Taking a bad trade or low EV trade is losing from the start ... We cannot spray and hope for the best.\" So we froze every Top 30 trigger from 2003 to 2026 on companies as they were (the dated $1B+ panel) and the 50-day exit, and cut one thing at a time: about 206,000 cuts on some 430 features over four rounds.",
+   "**What held.** Four cuts on the stock: a 3-month move of 27% or less, 5 or fewer of its industry on the list, 2 or fewer same-industry triggers that day, and on breakouts RSI(21) 65 or less. Then #1 in its industry by RS score, with 63% or more of the industry over its 50-day. Then the market: net new 52-week closing highs, 10-day average, between 0.32% and 10.45% of names. Both ends did worse: the most new lows and the most new highs.",
+   "**Why it may work.** Crowded groups and stocks already up a lot have less room left; a broad group led by this name has buyers behind it; a market with some new highs, but not the most, is healthy without being stretched. The off-high add: leaders that were already 10%+ under their high when QQQ made its last low did better from here than those still within 10% of their high then: a fresh base after the market's reset, our reading, not tested apart.",
+   "**What the app shows.** A ✂ chip on each Top 30 row with how many of the 8 rules pass, a card with one ✓ / ✗ per rule and its tested R, a Narrow filter on Picks, and the net new highs zone on the Billboard and Picks."
+  ],
+  "notes": [
+   "Every rule and line is ours, picked in the study; the zone lines are the middle 60% of 2003–14 days. Plain means of R, no cap on winners.",
+   "Undercuts are bought at the close, so their reads were taken on the undercut's own day; the app's are from the evening before. The same-industry count for undercuts was the same day's undercuts.",
+   "The live list ranks the radar's names, not the study's panel; on eight past evenings it matched the study's list and every field (knowledge/narrow_net/live_parity.csv)."
+  ]
+ }
+]
 }

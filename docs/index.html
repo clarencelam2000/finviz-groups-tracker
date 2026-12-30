@@ -1049,7 +1049,7 @@
       // the chip group. See passesPickFilters() and docs/CLAUDE.md § Pick filters.
       pickFilters: { minDolVolM: null, adrMin: null, adrMax: null, earnDays: null, ext: {}, rr: {}, lists: [], flags: [], minFocus: null,
                      priceMin: null, priceMax: null, maxOffHigh: null, sectors: [], group: null, buckets: [], chips: [],
-                     rsl: [], minVsSpy: null, vsSpyTf: 'month', rmvpMaxAtr: null, rmvpSide: 'any', rmvpEma21: false },
+                     rsl: [], minVsSpy: null, vsSpyTf: 'month', rmvpMaxAtr: null, rmvpSide: 'any', rmvpEma21: false, narrow: null, narrowStep: 'full' },
       pickFiltersOpen: false,   // panel expanded? session-only
       // WS4 Phase B (ADR-014) trade-ticket UI state, keyed by ticker. Survives renderMorning()
       // re-renders (module-level, not rebuilt each render). { expanded, stopBasis, priceOverride,
@@ -1886,6 +1886,9 @@
         { id: 'stack', label: 'RS Top 30, where the R was', tabs: ['today', 'picks', 'lookup', 'morning'],
           oneLiner: "The radar's RS Top 30 on a map of nine boxes: its place in its industry by how closely it follows SPY, each with what trades there made since 2018.",
           detail: ["Rows: #1 of its industry by RS and top 10 on the list, #1 ranked 11–30, or not #1. Columns: 60-session correlation with SPY under 0.2, 0.2–0.5, 0.5+.", "Next session's prices: over the high (break), or a dip under a line that closes back above (undercut). ATR = how far away. Only stocks within 4 ATR of the 50-day.", "Drug and biotech stocks under 0.2 sit in the middle column: on their own they did fine. Lab → Stacked edges."] },
+        { id: 'narrow', label: 'Narrow the net', tabs: ['picks', 'today'],
+          oneLiner: "Tonight's RS Top 30 against the entry rules that held in our test of companies as they were, 2003–26: one mark per rule, with its tested R.",
+          detail: ["Four cuts: 3-month move 27% or less, 5 or fewer of its industry on the list, 2 or fewer same-industry triggers today, RSI(21) 65 or less (breakouts).", "Then #1 in its industry by RS with 63%+ of it over the 50-day, then net new highs (10-day) 0.32–10.45%, then 10%+ under its high at QQQ's 63-day low.", "$5B+, 50-day exit, plain means; every line is ours. Picks → Filters → Narrow the net."] },
         { id: 'vars_days', label: 'VARS days', tabs: ['lookup', 'themes'],
           oneLiner: "Of the last 126 sessions, on how many the stock's move in its own ATRs beat SPY's move in SPY's ATRs. Ranked among tonight's RS 90+ stocks.",
           detail: ["Example: a stock up 10% with a 20% ATR moved 0.5 ATR. SPY up 2% with a 1% ATR moved 2. Not a VARS day, though plain RS calls it one.", "RS 90+ stocks, 2003–26, next 126 sessions vs QQQ: most VARS days +1.7%, fewest −3.9%; 21% vs 30% fell 30%+. The top third led in 18 of 24 years.", "Amber = RS from a few big days: 59 or fewer of 126. From 71 up the return falls back. Rank and results: RS 90+, $5+, $20M+ a day only."] },
@@ -3605,6 +3608,103 @@
         </div>`;
     }
 
+    // ── NARROW-NET-ZONE (owner "Build into the app", 2026-12-30): the narrow-the-net rules ──
+    // radar `narrow` (scripts/narrow_live.py, schema 15): tonight's Top 30 read with the dated study's rules (four cuts, #1 in industry,
+    // healthy group, 10% under the high at QQQ's low) and the market's net new highs zone. Every rule and line is ours, from the study.
+    // NARROW_TESTED = knowledge/narrow_net/app_numbers.json (scripts/narrow_net/app_numbers.py), pasted; tests/test_narrow_live.py fails
+    // when they differ. Per floor ($1B / $5B / $10B): all = [R, trades]; steps = [R, % of trades, trades] after four cuts, + #1 and group,
+    // + zone, + off-high; at $5B also each rule's [kept R, dropped R, % kept] on the step it was tested on, zone bands, eras of the full rule.
+    const NARROW_TESTED = {"brk":{"1":{"all":[0.04,90688],"steps":[[0.36,23.0,20901],[0.53,9.8,8919],[0.72,6.6,6007],[1.02,3.3,3030]]},"5":{"all":[0.11,44806],"steps":[[0.52,25.0,11199],[0.85,9.9,4444],[1.03,6.9,3071],[1.62,3.3,1458]],"cut":{"ret63":[0.33,-0.03,40],"top":[0.16,-0.45,92],"trig":[0.17,-0.05,73],"rsi":[0.22,-0.06,62]},"on_four":{"first":[0.64,0.24,71],"group":[0.66,0.37,54],"zone":[0.73,0.24,57]},"zone_all":[0.23,-0.14,67],"offq":[1.62,0.5,47],"bands":[0.04,-0.12,0.22,0.49,0.27,0.05,0.05,-0.19,-0.26],"eras_full":[1.04,1.03]},"10":{"all":[0.16,25937],"steps":[[0.7,25.8,6700],[1.15,10.3,2660],[1.41,7.1,1846],[1.99,3.6,942]]}},"und":{"1":{"all":[0.16,61807],"steps":[[0.49,33.6,20770],[0.76,13.7,8459],[1.03,9.1,5608],[1.52,4.2,2585]]},"5":{"all":[0.26,29716],"steps":[[0.61,37.8,11221],[1.07,14.2,4220],[1.27,9.7,2888],[2.24,4.2,1234]],"cut":{"ret63":[0.51,0.06,44],"top":[0.32,-0.44,92],"trig":[0.33,-0.14,84]},"on_four":{"first":[0.81,0.26,65],"group":[0.77,0.42,56],"zone":[0.9,0.21,58]},"zone_all":[0.41,-0.03,66],"offq":[2.24,0.54,43],"bands":[0.0,-0.07,0.52,0.51,0.42,0.28,0.17,0.25,-0.21],"eras_full":[1.32,1.16]},"10":{"all":[0.36,16809],"steps":[[0.81,39.4,6617],[1.44,14.6,2446],[1.73,10.0,1687],[2.81,4.5,762]]}}};
+    // Accounts on the full rule, $5B, full trading calendar, 10 slots, 0.5% risk, 20% cap: [a year %, worst drop %] for 2008–14 and
+    // 2015–26 (knowledge/narrow-net-2026-12.md § Round 4, Accounts). QQQ = the same calendar, total return.
+    const NARROW_ACCOUNT = { full: [[13.9, -28], [26.6, -35]], add: [[16.4, -20], [28.6, -31]], qqq: [[11.6, -49], [18.0, -35]] };
+    const NARROW_STEPS = [['four', 'Four cuts'], ['fg', '+ #1 in its industry and a healthy group'], ['full', '+ net new highs zone'], ['add', '+ 10% under its high at QQQ\'s low']];
+    const NARROW_KINDS = { brk: 'Breakouts', und: 'Undercuts' };
+    const NARROW_BANDS = ['−5% or less', '−5 to 0%', '0–2%', '2–4%', '4–6%', '6–8%', '8–10%', '10–12%', '12% or more'];
+    const NNH_TITLE = 'Net new highs in the middle band';
+    // Pure: a radar file → its `narrow` block, or null (older file, or the block failed that night).
+    function narrowOf(d) { return d && d.narrow && d.narrow.zone && d.narrow.names ? d.narrow : null; }
+    function narrowData() { return narrowOf(state.radarWaves) || narrowOf(state.radarData); }
+    // Pure: one name's fields as an object (FIELDS in scripts/narrow_live.py), or null when it isn't on tonight's list.
+    function narrowItem(nd, ticker) {
+      const row = nd && nd.names[String(ticker || '').toUpperCase().replace(/\./g, '-')];
+      if (!row) return null;
+      const o = {};
+      nd.fields.forEach((f, i) => { o[f] = row[i]; });
+      return o;
+    }
+    const _nnPct = v => `${v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}%`;
+    // Pure: (item, block) → every rule with tonight's reading, pass, its line and its tested [kept, dropped, % kept] for breaks / undercuts.
+    function narrowRules(it, nd) {
+      const R = nd.rules, z = nd.zone, b = NARROW_TESTED.brk['5'], u = NARROW_TESTED.und['5'];
+      return [
+        { id: 'ret63', step: 'four', label: '3-month move', now: it.ret63 == null ? 'no 63 sessions yet' : _nnPct(it.ret63), pass: it.ret63 == null || it.ret63 <= R.ret63_max, line: `${R.ret63_max}% or less`, brk: b.cut.ret63, und: u.cut.ret63 },
+        { id: 'top', step: 'four', label: 'Its industry on the Top 30', now: String(it.top), pass: it.top <= R.ind_top_max, line: `${R.ind_top_max} or fewer`, brk: b.cut.top, und: u.cut.top },
+        { id: 'trig', step: 'four', label: 'Same-industry triggers today', now: String(it.trig), pass: it.trig <= R.ind_trig_max, line: `${R.ind_trig_max} or fewer`, brk: b.cut.trig, und: u.cut.trig },
+        { id: 'rsi', step: 'four', only: 'brk', label: `RSI(${R.rsi_len})`, now: it.rsi == null ? '–' : it.rsi.toFixed(1), pass: it.rsi == null || it.rsi <= R.rsi_max, line: `${R.rsi_max} or less, breakouts only`, brk: b.cut.rsi, und: null },
+        { id: 'first', step: 'fg', label: 'Place in its industry by RS score', now: it.rank == null ? 'no industry' : `#${it.rank} of ${it.members}`, pass: it.rank === 1, line: '#1', brk: b.on_four.first, und: u.on_four.first },
+        { id: 'group', step: 'fg', label: 'Its industry over the 50-day', now: it.br50 == null ? 'under 4 members' : `${Math.round(it.br50)}%`, pass: it.br50 == null || it.br50 >= R.group_min, line: `${R.group_min}% or more`, brk: b.on_four.group, und: u.on_four.group },
+        { id: 'zone', step: 'full', label: 'Net new highs, 10-day (the market)', now: z.now == null ? '–' : _nnPct(z.now), pass: !!z.on, line: `${z.lo}% to ${z.hi}%`, brk: b.on_four.zone, und: u.on_four.zone },
+        { id: 'offq', step: 'add', label: `Under its high at QQQ's low${nd.qlow ? ` (${_obMon(nd.qlow)})` : ''}`, now: it.offq == null ? '–' : _nnPct(it.offq), pass: it.offq != null && it.offq <= R.off_high, line: `${Math.abs(R.off_high)}% or more under`, brk: b.offq, und: u.offq },
+      ];
+    }
+    // Pure: the last step of NARROW_STEPS a name passes in order for that entry kind ('brk' / 'und'), or null.
+    function narrowStepOf(rules, kind) {
+      let out = null;
+      for (const [s] of NARROW_STEPS) {
+        if (!rules.filter(r => r.step === s && (!r.only || r.only === kind)).every(r => r.pass)) break;
+        out = s;
+      }
+      return out;
+    }
+    function narrowAtLeast(step, want) { const i = NARROW_STEPS.findIndex(x => x[0] === step); return i >= 0 && i >= NARROW_STEPS.findIndex(x => x[0] === want); }
+    // ── Sign: net new highs in the middle band ──
+    // Pure: the block's zone with what the board needs, or null.
+    function nnhRead(waves) {
+      const nd = narrowOf(waves);
+      if (!nd || nd.zone.now == null) return null;
+      const z = nd.zone, hist = z.hist || [], dates = z.dates || [];
+      let last = null;
+      if (!z.on) for (let i = hist.length - 1; i >= 0; i--) if (hist[i] != null && hist[i] >= z.lo && hist[i] <= z.hi) { last = dates[i]; break; }
+      return { ...z, date: nd.date, last, sessions: hist.length };
+    }
+    function nnhNeeds(o) {
+      return o.now < o.lo ? `Needs the 10-day net new highs to reach ${o.lo}% of names (now ${_nnPct(o.now)}).`
+        : `Needs the 10-day net new highs back to ${o.hi}% of names or under (now ${_nnPct(o.now)}).`;
+    }
+    function nnhResultsHtml() {
+      const b = NARROW_TESTED.brk, u = NARROW_TESTED.und, f = x => _obR(x[0]) + ' vs ' + _obR(x[1]);
+      return `<div class="text-[0.7rem] text-slate-300 leading-snug">Inside against outside, every trigger: breakouts ${f(b['5'].zone_all)}, undercuts ${f(u['5'].zone_all)} ($5B+). After the four cuts: ${f(b['5'].on_four.zone)} and ${f(u['5'].on_four.zone)}. About ${b['5'].zone_all[2]}% of trades fall inside.</div>
+            <div class="text-[0.7rem] text-slate-300 leading-snug mt-1">Both ends did worse: the most new lows and the most new highs. Each month given another month's reading 1,000 times: the real one did better than all of them on undercuts and on the four-cut lists, 997 of 1,000 on all breakouts. The lines are ours: the middle 60% of 2003–14 days.</div>`;
+    }
+    function nnhPopupHtml(o) {
+      const T = NARROW_TESTED, c = 'text-right tabular-nums', fl = T.brk ? Object.keys(T.brk) : [];
+      const steps = kind => NARROW_STEPS.map(([s, l], i) => `<span>${escapeHtml(l)}</span>${fl.map(k => `<span class="${c}">${_obR(T[kind][k].steps[i][0])} <span class="text-slate-500">${T[kind][k].steps[i][1]}%</span></span>`).join('')}`).join('');
+      const a = (l, x) => `<span>${l}</span>${x.map(([g, dd]) => `<span class="${c}">${g.toFixed(1)}% <span class="text-slate-500">${dd}%</span></span>`).join('')}`;
+      return `<div class="nnh-popup space-y-2 text-slate-300 text-[0.7rem] leading-snug">
+          <div>Each evening: $1B+ names at a 252-session closing high minus those at a closing low, as a share of names with a 200-day, averaged over 10 sessions. Last close: <b>${_nnPct(o.now)}</b> of ${o.n.toLocaleString('en-US')} names (the radar's, not the study's panel).</div>
+          <div class="grid grid-cols-3 gap-y-1"><span class="text-slate-400">Net new highs</span><span class="${c} text-slate-400">Breakouts</span><span class="${c} text-slate-400">Undercuts</span>
+            ${NARROW_BANDS.map((l, i) => `<span>${l}</span><span class="${c}">${_obR(T.brk['5'].bands[i])}</span><span class="${c}">${_obR(T.und['5'].bands[i])}</span>`).join('')}</div>
+          <div class="text-xs font-semibold text-slate-200 pt-1">The rules in order, R a trade (share of trades)</div>
+          <div class="grid gap-y-1 gap-x-2" style="grid-template-columns:minmax(0,1fr) repeat(${fl.length},auto)"><span class="text-slate-400">Breakouts</span>${fl.map(k => `<span class="${c} text-slate-400">$${k}B+</span>`).join('')}${steps('brk')}
+            <span class="text-slate-400 pt-1">Undercuts</span>${fl.map(() => '<span></span>').join('')}${steps('und')}</div>
+          <div class="text-xs font-semibold text-slate-200 pt-1">Account, both kinds, $5B+ (a year, worst drop)</div>
+          <div class="grid grid-cols-3 gap-y-1"><span></span><span class="${c} text-slate-400">2008–14</span><span class="${c} text-slate-400">2015–26</span>
+            ${a('Four cuts, #1, group, zone', NARROW_ACCOUNT.full)}${a('+ 10% under its high at QQQ\'s low', NARROW_ACCOUNT.add)}${a('QQQ held', NARROW_ACCOUNT.qqq)}</div>
+          <div>10 slots, 0.5% risk a trade, 20% of the account at most in one name, idle cash earning nothing. Dated Top 30 triggers, companies as they were, the frozen 50-day exit, plain means with no cap on winners.</div>
+        </div>`;
+    }
+    function nnhLastOn(o) {
+      return o.last ? `Last on ${_obMon(o.last)}, ${o.last.slice(0, 4)}.` : `Not on in the last ${o.sessions} sessions.`;
+    }
+    // Picks: one line with tonight's zone, on or off (the board posts it only while on).
+    function narrowPicksLineHtml(o) {
+      if (!o) return '';
+      const b = NARROW_TESTED.brk['5'].zone_all, u = NARROW_TESTED.und['5'].zone_all;
+      return `<div role="button" tabindex="0" class="narrow-zone-line billboard-open cursor-pointer block w-full text-left rounded-lg bg-slate-800/70 border-l-2 border-slate-500 px-3 py-2 mb-2 text-xs text-slate-300" data-sign="nnh_zone">
+          Net new highs, 10-day: <b class="text-slate-100">${_nnPct(o.now)}</b>, ${o.on ? 'inside' : 'outside'} the tested ${o.lo}% to ${o.hi}% (${escapeHtml(_obMon(o.date))} close). Inside, breakouts made ${_obR(b[0])} a trade and undercuts ${_obR(u[0])}; outside, ${_obR(b[1])} and ${_obR(u[1])} ($5B+, 2003–26) ›</div>`;
+    }
+
     // Tested market signs that didn't pass rule 15's floors, listed in the board's last fold so a tested
     // result isn't left untold (owner 2026-12-23). From the study's "Where each finding goes" table;
     // R figures = prior-day-high breaks vs the list unless said. Add a row when a tested sign fails.
@@ -3665,6 +3765,21 @@
         lastOn: o => _lastOn(o),
         results: () => qqqTurnResultsHtml(),
         popup: o => qqqTurnPopupHtml(o), more: 'All six Nasdaq trends, back to 2002 ›' },
+      { id: 'nnh_zone', title: NNH_TITLE, tags: ['other'],
+        lab: 'narrow-net', study: 'knowledge/narrow-net-2026-12.md',
+        read: ctx => nnhRead(ctx.waves),
+        asOf: o => o.date,
+        on: o => !!o.on,
+        run: o => `on ${o.run >= o.sessions ? 'over ' : ''}${_plural(o.run, 'session')}`,
+        facts: o => [['Net new highs, 10-day', _nnPct(o.now)], ['Tested band', `${o.lo}% to ${o.hi}%`], ['Names read', o.n.toLocaleString('en-US')]],
+        base: 'Net new highs sign: dated Top 30 RS, companies as they were, $5B+, 2003–26, 50-day exit',
+        tested: () => [['Prior-day-high breaks', NARROW_TESTED.brk['5'].zone_all[0], NARROW_TESTED.brk['5'].all[0], ''],
+                       ['Undercut & rally', NARROW_TESTED.und['5'].zone_all[0], NARROW_TESTED.und['5'].all[0], 'read on the undercut\'s own day; tonight\'s is a session early'],
+                       ['Breaks after the four cuts', NARROW_TESTED.brk['5'].on_four.zone[0], NARROW_TESTED.brk['5'].steps[0][0], `undercuts ${_obR(NARROW_TESTED.und['5'].on_four.zone[0])} against ${_obR(NARROW_TESTED.und['5'].steps[0][0])}`]],
+        needs: o => nnhNeeds(o),
+        lastOn: o => nnhLastOn(o),
+        results: () => nnhResultsHtml(),
+        popup: o => nnhPopupHtml(o), more: 'By band, and the rules in order ›' },
       { id: 'qqq_pullback', title: QQQ_PB_TITLE, tags: ['washout'],
         lab: 'market-breadth', study: 'knowledge/market-breadth-study-2026-12.md',
         read: ctx => qqqPbRead(ctx.ms),
@@ -3810,7 +3925,7 @@
       const el = document.getElementById('picks-billboard');
       if (!el) return;
       billboardEnsure(() => { if (state.tab === 'picks') renderPicksBillboard(); });
-      el.innerHTML = billboardPicksHtml(billboardCtx());
+      el.innerHTML = billboardPicksHtml(billboardCtx()) + narrowPicksLineHtml(nnhRead(state.radarWaves));
       _wireBillboard(el);
     }
     // ── end Billboard
@@ -17357,6 +17472,9 @@
     // (broken, by how much), any = either. Not tunable; default PICK_FILTER_RMVP_SIDE_DEFAULT.
     const PICK_FILTER_RMVP_SIDE = { any: 'either side', under: 'pivot above price', over: 'pivot below price' };
     const PICK_FILTER_RMVP_SIDE_DEFAULT = 'any';
+    // NARROW-NET-ZONE: the Narrow filter's entry kinds and steps (= NARROW_KINDS / NARROW_STEPS keys, kept here so the filter core stands alone).
+    const PICK_FILTER_NARROW = ['brk', 'und'];
+    const PICK_FILTER_NARROW_STEPS = ['four', 'fg', 'full', 'add'];
     function normalizePickFilters(p) {
       const num = v => { const n = parseFloat(v); return isFinite(n) && n >= 0 ? n : null; };
       const strs = v => Array.isArray(v) ? [...new Set(v.filter(x => typeof x === 'string' && x))] : [];
@@ -17393,6 +17511,9 @@
         rmvpSide: p.rmvpSide in PICK_FILTER_RMVP_SIDE ? p.rmvpSide : PICK_FILTER_RMVP_SIDE_DEFAULT,
         // Only count pivots flagged on the 21EMA (rmvp `ema21`); part of the same filter.
         rmvpEma21: p.rmvpEma21 === true || p.rmvpEma21 === 'true',
+        // NARROW-NET-ZONE: the study's rules for one entry kind ('brk' / 'und'), passed up to narrowStep (not counted as active).
+        narrow: PICK_FILTER_NARROW.includes(p.narrow) ? p.narrow : null,
+        narrowStep: PICK_FILTER_NARROW_STEPS.includes(p.narrowStep) ? p.narrowStep : 'full',
       };
     }
     function pickFiltersActiveCount(f) {
@@ -17401,7 +17522,7 @@
         + (f.minFocus != null ? 1 : 0) + (f.chips.length ? 1 : 0)
         + (f.priceMin != null || f.priceMax != null ? 1 : 0) + (f.maxOffHigh != null ? 1 : 0)
         + (f.sectors.length ? 1 : 0) + (f.group != null ? 1 : 0) + (f.buckets.length ? 1 : 0)
-        + (f.rsl.length ? 1 : 0) + (f.minVsSpy != null ? 1 : 0) + (f.rmvpMaxAtr != null ? 1 : 0);
+        + (f.rsl.length ? 1 : 0) + (f.minVsSpy != null ? 1 : 0) + (f.rmvpMaxAtr != null ? 1 : 0) + (f.narrow ? 1 : 0);
     }
     // A pick's industry group = its `group` column (the industry the selector picked it from;
     // equals Finviz `Industry` on every row today), falling back to `Industry`.
@@ -17534,6 +17655,7 @@
         const vv = r[PICK_VS_SPY_FIELD[f.vsSpyTf] || '_vsSpyM'];
         if (!(vv != null && isFinite(vv) && vv >= f.minVsSpy)) return false;
       }
+      if (f.narrow && !narrowFilterPass(r.Ticker || r.ticker, f, narrowData())) return false;
       if (f.rmvpMaxAtr != null) {
         const rv = rmvpFor(r.Ticker || r.ticker);
         const d = rv ? rmvpFilterDist(rmvpFilterLevels(rv.levels, f), _pF(r.Price), _pF(r.ATR), f.rmvpSide) : null;
@@ -17710,6 +17832,10 @@
           <div class="flex items-center gap-1 flex-wrap"><span class="mr-1">Chips (any):</span>${PICK_FILTER_CHIPS.map(chipBtn).join('')}</div>
           <div class="pf-rs flex items-center gap-1 flex-wrap"><span class="mr-1">RS vs SPY${rslReady || f.rsl.length ? ' (any)' : ''}:</span>${rslReady || f.rsl.length ? Object.keys(PICK_FILTER_RSL).map(k => listBtn('rsl', k, PICK_FILTER_RSL[k], (cnt._rsl || {})[k])).join('') : '<span class="text-slate-500">RS line chips arrive with the next radar run</span>'}
             <label class="flex items-center gap-1 ml-2">vs SPY <select class="${inp}" onchange="__setPickFilter('vsSpyTf', this.value)">${Object.keys(PICK_FILTER_VS_SPY_TF).map(k => `<option value="${k}"${f.vsSpyTf === k ? ' selected' : ''}>${PICK_FILTER_VS_SPY_TF[k]}</option>`).join('')}</select> ≥ <input type="number" step="any" inputmode="decimal" class="${inp}" value="${v(f.minVsSpy)}" placeholder="—" onchange="__setPickFilter('minVsSpy', this.value)">pts</label></div>
+          <div class="pf-narrow flex items-center gap-1 flex-wrap"><span class="mr-1">Narrow the net:</span>
+            <select class="bg-slate-800 border border-slate-600 rounded px-1.5 py-0.5 text-xs text-slate-200" onchange="__setPickFilter('narrow', this.value)"><option value="">off</option>${Object.entries({ brk: 'breakout rules', und: 'undercut rules' }).map(([k, l]) => `<option value="${k}"${f.narrow === k ? ' selected' : ''}>${l}</option>`).join('')}</select>
+            <select class="bg-slate-800 border border-slate-600 rounded px-1.5 py-0.5 text-xs text-slate-200 max-w-[16rem]" onchange="__setPickFilter('narrowStep', this.value)">${NARROW_STEPS.map(([k, l]) => `<option value="${k}"${f.narrowStep === k ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>
+            ${narrowData() ? `<span class="text-slate-500">(${cnt._narrow || 0} on tonight's Top 30 as tested)</span>` : `<span class="text-slate-500">(starts with the next radar run)</span>`}</div>
           <div class="pf-rmvp flex items-center gap-1 flex-wrap"><label class="flex items-center gap-1">RMVP pivot within <input type="number" min="0" step="any" inputmode="decimal" class="${inp}" value="${v(f.rmvpMaxAtr)}" placeholder="—" onchange="__setPickFilter('rmvpMaxAtr', this.value)">ATR,</label>
             <select class="bg-slate-800 border border-slate-600 rounded px-1.5 py-0.5 text-xs text-slate-200" onchange="__setPickFilter('rmvpSide', this.value)">${Object.keys(PICK_FILTER_RMVP_SIDE).map(k => `<option value="${k}"${f.rmvpSide === k ? ' selected' : ''}>${PICK_FILTER_RMVP_SIDE[k]}</option>`).join('')}</select>
             <label class="flex items-center gap-1"><input type="checkbox" class="accent-sky-500"${f.rmvpEma21 ? ' checked' : ''} onchange="__setPickFilter('rmvpEma21', this.checked)">on 21EMA</label>
@@ -17775,7 +17901,7 @@
     // label -> count for chips, plus _sector / _group / _bucket maps (value -> count) for the
     // sector chips, group dropdown and bucket chips. Labels never start with '_'.
     function pickFilterChipCounts(items) {   // items: [{row, launchLabel}]
-      const out = { _sector: {}, _group: {}, _bucket: {}, _rsl: {}, _rmvp: 0, _list: {}, _flag: {}, _tested: {}, _noRadar: 0 };
+      const out = { _sector: {}, _group: {}, _bucket: {}, _rsl: {}, _rmvp: 0, _list: {}, _flag: {}, _tested: {}, _noRadar: 0, _narrow: 0 };
       const bump = (m, k) => { if (k) m[k] = (m[k] || 0) + 1; };
       items.forEach(({ row, launchLabel }) => {
         if (!row) return;
@@ -17784,6 +17910,7 @@
         if (rsl === 'lead') bump(out._rsl, 'lead');
         const rv = rmvpFor(row.Ticker || row.ticker);
         if (rv && rv.levels.some(L => L && L.p > 0)) out._rmvp++;
+        if (typeof narrowData === 'function' && narrowItem(narrowData(), row.Ticker || row.ticker)) out._narrow++;
         const rn = pickRadarName(row.Ticker || row.ticker);
         if (rn) { bump(out._list, rn.list); Object.keys(SCREEN_FLAGS).forEach(k => { if (rn[k] === 1) bump(out._flag, k); }); Object.keys(rn.on).forEach(k => bump(out._tested, k)); }
         else if (state.radarData) out._noRadar++;
@@ -18624,6 +18751,7 @@
             ${volSetupSectionHtml(r)}
             ${restedCardHtml(ticker)}
             ${stackCardHtml(ticker)}
+            ${narrowCardHtml(ticker)}
             ${leaderHealthCardHtml(ticker)}
             ${growthCardHtml(ticker)}
             ${newSharesCardHtml(ticker)}
@@ -18646,7 +18774,7 @@
       // render on their own wrapping line under the row. Inside the fixed w-16 ticker column
       // they overflowed onto the extension number on phones (e.g. DEO "3-up +2.3 ATR" over
       // "4.7×"). The short Focus score and E badges stay beside the ticker.
-      const rowChipsHtml = `${restedChipHtml(ticker)}${leaderHealthChipHtml(ticker)}${newSharesChipHtml(ticker)}${emergenceChipHtml(ticker)}${fallenChipHtml(ticker)}${varsPickChipHtml(ticker)}${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${waveChip}${ttChip}${rslChip}${mom40ChipHtml(ticker)}${rsDvolChipHtml(r)}${topRsChipHtml(r)}${stackChipHtml(ticker)}${gapCalmChipHtml(ticker)}${trendChipHtml(r)}${gapPickChipHtml(r)}${rmvpChipHtml(ticker, opts.rmvpFilter ? state.pickFilters : null, _pF(r.Price), _pF(r.ATR))}${runRankChipHtml(r)}${extChipHtml(ticker)}`;
+      const rowChipsHtml = `${restedChipHtml(ticker)}${leaderHealthChipHtml(ticker)}${newSharesChipHtml(ticker)}${emergenceChipHtml(ticker)}${fallenChipHtml(ticker)}${varsPickChipHtml(ticker)}${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${waveChip}${ttChip}${rslChip}${mom40ChipHtml(ticker)}${rsDvolChipHtml(r)}${topRsChipHtml(r)}${stackChipHtml(ticker)}${narrowChipHtml(ticker)}${gapCalmChipHtml(ticker)}${trendChipHtml(r)}${gapPickChipHtml(r)}${rmvpChipHtml(ticker, opts.rmvpFilter ? state.pickFilters : null, _pF(r.Price), _pF(r.ATR))}${runRankChipHtml(r)}${extChipHtml(ticker)}`;
       const rowBorderCls = 'border-b border-slate-700/40 last:border-0';
 
       const rowClick = opts.expandable ? `onclick="__togglePickRow('${key}','${expandKey}')" style="cursor:pointer"` : '';
@@ -20593,6 +20721,54 @@
       if (!parts.length) return '';
       const best = it.p === 'lead10' && it.l === 'with';
       return `<span role="button" tabindex="0" class="pick-stack-chip tap cursor-pointer text-[0.6rem] px-1.5 py-0.5 rounded font-bold ml-1 ${best ? 'bg-emerald-700 text-white' : 'bg-slate-700 text-slate-200'}" onclick="event.stopPropagation();__stackPeek('${escapeHtml(String(ticker))}')" onkeydown="if(event.key==='Enter'){event.stopPropagation();__stackPeek('${escapeHtml(String(ticker))}')}">▦ ${parts.join(' · ')} ›</span>`;
+    }
+    // ── NARROW-NET-ZONE on Picks rows: one mark per rule (narrowRules), the card, and the Narrow filter (passesPickFilters) ──
+    // A name gets the chip only while it is on tonight's Top 30 as the study read it ($1B+, by unrounded RS score): the rules were tested there.
+    function narrowCardBody(nd, ticker) {
+      const it = narrowItem(nd, ticker);
+      if (!it) return '';
+      const rules = narrowRules(it, nd), c = 'text-right tabular-nums';
+      const kd = x => x ? `${_obR(x[0])} <span class="text-slate-500">/ ${_obR(x[1])}</span>` : '<span class="text-slate-500">–</span>';
+      const reach = k => {
+        const s = narrowStepOf(rules, k), i = NARROW_STEPS.findIndex(x => x[0] === s), T = NARROW_TESTED[k]['5'];
+        return `<div><b class="text-slate-200">${NARROW_KINDS[k]}:</b> ${i < 0 ? 'not past the four cuts' : `through “${escapeHtml(NARROW_STEPS[i][1].replace(/^\+ /, ''))}”, tested ${_obR(T.steps[i][0])} a trade (${T.steps[i][1]}% of trades kept)`}; every trigger ${_obR(T.all[0])}.</div>`;
+      };
+      return `<div class="text-slate-300">#${it.k} on tonight's Top 30 as the study read it ($1B+, by RS score)${it.ind ? `, ${escapeHtml(it.ind)}` : ''}.</div>
+          <div class="narrow-rules grid gap-x-2 gap-y-0.5 mt-1" style="grid-template-columns:auto minmax(0,1fr) auto auto auto">
+            <span></span><span class="text-slate-500">Rule (line)</span><span class="${c} text-slate-500">Tonight</span><span class="${c} text-slate-500">Breaks kept / dropped</span><span class="${c} text-slate-500">Undercuts</span>
+            ${rules.map(r => `<span class="narrow-mark ${r.pass ? 'text-slate-100' : 'text-slate-500'}" data-rule="${r.id}">${r.pass ? '✓' : '✗'}</span><span class="text-slate-300">${escapeHtml(r.label)} <span class="text-slate-500">(${escapeHtml(r.line)})</span></span><span class="${c} text-slate-100">${escapeHtml(r.now)}</span><span class="${c}">${kd(r.brk)}</span><span class="${c}">${kd(r.und)}</span>`).join('')}
+          </div>
+          <div class="mt-1 space-y-0.5 text-slate-300">${reach('brk')}${reach('und')}</div>
+          <div class="text-[0.6rem] text-slate-500 mt-1">Dated Top 30 triggers 2003–26, $5B+, companies as they were, the 50-day exit; plain means. Kept / dropped: the four cuts on every trigger, #1, group and zone after the four cuts, the last rule after the rest. Undercuts were read on the undercut's own day and counted that day's undercuts; tonight's reads are a session early for them. Every line is ours. Past results, not a forecast. ${escapeHtml(_obMon(nd.date))} close. <button class="tap underline" onclick="event.stopPropagation();window.openLab('narrow-net')">Full study → Lab</button></div>`;
+    }
+    function narrowCardHtml(ticker) {
+      const b = narrowCardBody(narrowData(), ticker);
+      return b ? `<div class="narrow-card mt-2 pt-2 border-t border-slate-700/50 text-[0.7rem]"><div class="font-semibold text-slate-200 mb-1">✂ Narrow the net ${guideInfoBtn('narrow')}</div>${b}</div>` : '';
+    }
+    // Pure: the row chip: how many rules pass, and the full rule when a kind gets through the zone step.
+    function narrowChipText(it, nd) {
+      const rules = narrowRules(it, nd), n = rules.filter(r => r.pass).length;
+      const full = ['brk', 'und'].filter(k => narrowAtLeast(narrowStepOf(rules, k), 'full'));
+      return `✂ ${n} of ${rules.length}${full.length ? ` · full rule${full.length === 1 ? ` (${full[0] === 'brk' ? 'breaks' : 'undercuts'})` : ''}` : ''}`;
+    }
+    function narrowChipHtml(ticker) {
+      const nd = narrowData(), it = narrowItem(nd, ticker);
+      if (!it) return '';
+      const t = escapeHtml(String(ticker));
+      return `<span role="button" tabindex="0" class="pick-narrow-chip tap cursor-pointer text-[0.6rem] px-1.5 py-0.5 rounded font-bold ml-1 bg-slate-700 text-slate-200" onclick="event.stopPropagation();__narrowPeek('${t}')" onkeydown="if(event.key==='Enter'){event.stopPropagation();__narrowPeek('${t}')}">${escapeHtml(narrowChipText(it, nd))} ›</span>`;
+    }
+    window.__narrowPeek = function (ticker) {
+      const overlay = document.getElementById('peek-overlay'), b = narrowCardBody(narrowData(), ticker);
+      if (!overlay || !b) return;
+      document.getElementById('peek-title').textContent = `${ticker}: narrow the net`;
+      document.getElementById('peek-body').innerHTML = `<div class="narrow-peek text-[0.7rem]">${b}</div>`;
+      overlay.classList.remove('hidden');
+      requestAnimationFrame(() => document.getElementById('peek-sheet').classList.remove('translate-y-full'));
+    };
+    // Pure: does a row pass the Narrow filter (f.narrow = 'brk' / 'und', f.narrowStep)? Off the list, or no block: no.
+    function narrowFilterPass(ticker, f, nd) {
+      const it = narrowItem(nd, ticker);
+      return !!it && narrowAtLeast(narrowStepOf(narrowRules(it, nd), f.narrow), f.narrowStep);
     }
     // ── VARS days (VARS-DAYS, 2026-12-28) ── radar `vars` {date, n, sessions, few, items: {ticker: [days, rank, fifth]}}: RS 90+ names only.
     function varsData() { const ok = d => d && d.vars && d.vars.items ? d.vars : null; return ok(state.radarWaves) || ok(state.radarData); }

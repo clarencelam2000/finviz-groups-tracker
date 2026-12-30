@@ -110,8 +110,17 @@ TURN_OFF = dict(state="", over50=-2.4, run=9, last_on={"start": "2026-11-20", "e
 ZONE_OFF = dict(below=2.1, worst=2.4, zone=False, out=False, on_sessions=0, last_on={"start": "2026-11-20", "end": "2026-12-01"})
 
 
+def _nn(now, on, run, hist=None):
+    """A radar `narrow` block (scripts/narrow_live.py) with only the zone filled in."""
+    hist = hist or [now] * 5
+    return {"narrow": {"date": "2026-12-29", "fields": ["k"], "names": {}, "rules": {},
+                       "zone": {"now": now, "lo": 0.32, "hi": 10.45, "on": on, "run": run, "n": 1850, "hist": hist,
+                                "dates": [f"2026-12-{23 + i:02d}" for i in range(len(hist))]}}}
+
+
 SIGNS = {
     "qqq_zone": {"on": {"gc": _gz()}, "off": {"gc": _gz(**ZONE_OFF)}},
+    "nnh_zone": {"on": {"waves": _nn(3.2, True, 5)}, "off": {"waves": _nn(-1.4, False, 2, [2.1, 0.8, 0.2, -0.6, -1.4])}},
     "qqq_turn": {"on": {"gc": _tr()}, "off": {"gc": _tr(**TURN_OFF)}},
     "leaders_linked": {"on": {"waves": _lk([.3] * 8 + [.43, .5], True, 2, None)},
                        "off": {"waves": _lk([None, .43] + [.17] * 8, False, 0, {"start": "2026-06-17", "end": "2026-06-29"})}},
