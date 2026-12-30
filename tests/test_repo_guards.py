@@ -168,6 +168,29 @@ def test_studies_say_where_each_finding_goes():
     assert not missing, f"add a '{FINDINGS_HEADING}' table (working agreement rule 15) to: {missing}"
 
 
+SURFACE_FROM = "2026-12-31"      # studies whose heading carries this date or a later one need the table
+SURFACE_ROWS = ("Evident", "Pitched", "Better or earlier", "Where the stock is", "Lives on", "Delight")
+
+
+def _surface_gaps(text: str) -> list[str]:
+    """PURE. The surface-check questions a study leaves without an answer."""
+    body = text.split("## Surface check", 1)[1].split("\n## ", 1)[0] if "## Surface check" in text else ""
+    rows = [[c.strip(" *") for c in ln.strip().strip("|").split("|")] for ln in body.splitlines() if ln.startswith("|")]
+    return [q for q in SURFACE_ROWS if not any(r[0].startswith(q) and len(r) > 1 and r[1] for r in rows)]
+
+
+def test_studies_answer_the_surface_check():
+    """Working agreement rule 22. Owner, 2026-12-30: is it surfaced, pitched in the app, and evident?"""
+    bad = {}
+    for p in sorted((ROOT / "knowledge").glob("*-20[0-9][0-9]-[0-9][0-9]*.md")):
+        text = p.read_text()
+        dates = re.findall(r"20\d\d-\d\d-\d\d", text.lstrip().splitlines()[0])
+        if _is_study(text) and ((dates and max(dates) >= SURFACE_FROM) or p.stem == "gap-filters-2026-12") and _surface_gaps(text):
+            bad[p.name] = _surface_gaps(text)
+    assert not bad, f"add a '## Surface check' table (rule 22; example: gap-filters-2026-12.md): {bad}"
+    assert _surface_gaps("## Surface check\n| Evident? | |") == list(SURFACE_ROWS)
+
+
 FINDINGS_INDEX = ROOT / "knowledge" / "findings-index.md"
 # Docs in knowledge/ that report figures but aren't studies (rules, ledgers, inventories, metric definitions).
 NOT_STUDIES = {"alpha-study-working-agreement", "app-feature-inventory", "eval-metrics-harness", "feature-library",

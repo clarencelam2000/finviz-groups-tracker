@@ -109,6 +109,19 @@ EL=/tmp/el python3 scripts/analyze_gap_filters.py report --out /tmp/gf --save kn
 Check figure: `top30_pub` 3 of 3 = 989 trades, +0.669R; `top30_first` 3 of 3 = 854, +0.500R. Order of work: 240 reads on 2008–26, then the three rules, then 2002–07 read once. Two changes came after that read, from the PR's review: the near check now uses the app's plain 14-day ATR (`ext_app`; the feature library's `ext_s50` uses Wilder's, which gave 3 of 3 +0.73 / +0.47 / +0.51R), and results are also split by zone. No limit was moved. A subagent reviewed the PR; it ran none of the study.
 **Gaps:** open fills aren't checked on 5-minute bars; other exits not run; the Top 30 trades with every read are saved (`gap_trades.csv.gz`) for 2018–26 only. **2002–07 is a weaker test of the ETF check:** 12 of the 30 ETFs started during that period, TAN after it, and 141 trades in early 2002 have no ETF read (counted as passed, as in the nightly job). Industry labels are one per stock across all years.
 
+## Surface check
+
+Written the day after the PR, when the owner asked "is there any "hidden alpha is no alpha" instances or issues?". There were.
+
+| Question | Answer |
+|---|---|
+| Evident on Today? | Only the Nasdaq zone, on the Billboard. **Miss:** no stock named. Task GAP-TODAY |
+| Pitched, with names and prices? | Yes, on Watchlist → Picks live: stocks by checks met, trigger, stop, result against the other counts |
+| Better or earlier? | Yes, the evening before: which stocks to watch at the open, and whether the Nasdaq is where this trade has paid |
+| Where the stock is? | On its open row in Picks live. **Miss:** Lookup and the expanded Picks row say nothing. Task GAP-TODAY |
+| Lives on? | Logged nightly in `gap_checks.csv`; the result by count isn't shown yet. Task GAP-CHECKS-LIVE |
+| Delight? | The story of the three rounds on Lab → Reading. An alert at the open is GAP-NEAR-PUSH |
+
 ## Where each finding goes
 
 | Finding (plain words) | Result vs its baseline | Floors and checks: passed / failed / not run | Where it goes | Told the owner |

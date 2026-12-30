@@ -26,6 +26,17 @@ Append a phase in parens if relevant, e.g. "feat: ... (Phase 3d)".
      - Where the app shows it, and what tracks it from here (live record, alpha-register row, sprint task)
      - What isn't proven, once -->
 
+## Surface check
+
+<!-- Findings and app changes; "N/A" for pure ops. Owner, 2026-12-30: "Do we surface everything? Champion and pitch to me the user in the app? Is it evident? Does it help my decisions? Anything else that can delight me?" (rule 22)
+     - Evident: what he sees on Today without looking for it
+     - Pitched: names, trigger, stop and result beside its baseline, where
+     - Better or earlier: which decision changes, and when he now knows
+     - Where the stock is: Lookup, Picks, Watchlist, Positions
+     - Lives on: live record or log. Delight: the thing he didn't ask for
+     - To read: the dossier or study on Lab → Reading
+     Anything still "no" names its sprint task. -->
+
 ## Summary
 
 <!-- 2-4 sentences: what changed and why. Link the SPRINT.md task ID, planning doc, or issue. -->
