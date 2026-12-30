@@ -12,7 +12,7 @@ Inputs   the leader studies' folder (LG_ROOT, default /mnt/project-files/leader-
          bars, today's radar members, 2016-12-19 to 2026-12-18), (ex-leader triggers come from the bars since 2026-12-29),
          next/edges/edge3_takeoff_members.parquet (industry take-offs); data/research/lab_trades.json (rested legs)
 Rerun    python3 scripts/edge_board_replay.py            # under a minute on 4 cores, needs polars (or pandas + pyarrow)
-         python3 scripts/edge_board_replay.py --only cc,w30 DIR   # just these edges (cc, w30, fl), from saved 10-year charts; keeps the rest
+         python3 scripts/edge_board_replay.py --only cc,w30 DIR   # just these edges (cc, w30, fl, gp), from saved 10-year charts; keeps the rest
 Check    the last block printed: the same trades without the one-at-a-time rule against each study's own R
 Limits   today's member lists (stocks that died are missing); the early-leader cuts were fitted on 2018-25, so that edge's
          replay is in-sample; rested legs come from the Lab's table (Top 20 by RS, stop within 1 ATR)
@@ -290,7 +290,19 @@ def fallen_200(P, rs) -> list:
     return out
 
 
-CHARACTER = {"cc": broke_50, "w30": back_30w, "fl": fallen_200}        # edges found from the bars alone: --only can rerun them
+def gap_over(P, rs) -> list:
+    """The evening before every Top 30 stock opened over the prior day's high (the edge board's `gp`): the gap study's own trades
+    (knowledge/entries_exits/top30_trades.csv.gz holds every prior-day-high break of that list, and a gap over the high is one). Evenings with no gap
+    aren't in it, so this edge's `signals` / `filled` count entries only. The study's list drops names over 4 ATR above the 50-day before taking 30."""
+    d = pd.read_csv(eb.ROOT / "knowledge/entries_exits/top30_trades.csv.gz", usecols=["date", "sym", "kind"])
+    pos = {x.strftime("%Y-%m-%d"): i for i, x in enumerate(P["c"].index)}
+    ci = {t: j for j, t in enumerate(P["c"].columns)}
+    o, h = P["o"].to_numpy(float), P["h"].to_numpy(float)
+    d = d[(d.kind == "pdh") & d.sym.isin(ci) & d.date.isin(pos)]
+    return [(pos[x] - 1, ci[s], "") for x, s in zip(d.date, d.sym) if o[pos[x], ci[s]] > h[pos[x] - 1, ci[s]]]
+
+
+CHARACTER = {"cc": broke_50, "w30": back_30w, "fl": fallen_200, "gp": gap_over}        # edges found from the bars alone (gp: and the saved Top 30 trades): --only can rerun them
 
 
 def only(edges: list[str], folder: Path) -> None:

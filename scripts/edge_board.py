@@ -68,14 +68,16 @@ EM_POINTS = 5              # early leaders: points needed
 EXT_MAX_ATR = 4.0          # RS Top 30 boxes: at most this many ATR over the 50-day (= theme_radar.RL_EXT_MAX_ATR)
 TRADES_KEPT = 150          # newest live trades kept in the board file (the CSVs keep all)
 
-# entry: over = first break of a prior day's high; dip = low under the prior low that trades back up to it (filled there);
+# entry: gap = opens over the prior day's high, bought at that open; over = first break of a prior day's high; dip = low under the prior low that trades back up to it (filled there);
 # undercut = low under a line, close back above it (filled at the close); close = bought at the signal's close.
 # stop: day01 = 0.1 ATR under the entry day's low; day = that low; prior = the day before's low.
 # exit: s50 = first close under the 50-day; app = the app's own exit rules (engine()). look = sessions the entry may take.
+# quiet: logged and scored, but not listed the evening before (every Top 30 name waits for one: Watchlist → Picks live shows them at the open).
 # strict: a day that touches both the entry and the stop counts as stopped, with the 50-day exit too (the app exits always do).
 EDGES = {
     "st_u": dict(name="RS Top 30, best boxes: undercut", entry="undercut", look=1, stop="day", exit="app", study="stacked-edges-study-2026-12.md"),
     "st_b": dict(name="RS Top 30, best boxes: break", entry="over", look=1, stop="prior", exit="app", study="stacked-edges-study-2026-12.md"),
+    "gp": dict(name="RS Top 30, opens over the prior high", entry="gap", look=1, stop="prior", exit="s50", quiet=True, study="gap-through-2026-12.md"),
     "em": dict(name="Early leaders", entry="over", look=20, stop="day01", exit="s50", study="leader-edges-2026-12.md"),
     "lhg": dict(name="Leader pullback, 3+ green flags", entry="dip", look=40, stop="day01", exit="s50", study="leader-greens-2026-12.md"),
     "lh3": dict(name="Leader pullback, health +3", entry="dip", look=1, stop="day01", exit="s50", study="leader-greens-2026-12.md"),
@@ -117,7 +119,12 @@ def find_fill(S: dict, rule: dict, t: int, end: int) -> tuple | None:
         a = S["am"][k - 1] if app else S["aw"][k]
         if not a > 0:
             continue
-        if rule["entry"] == "over":
+        if rule["entry"] == "gap":       # filled at the open, so that day's low always came after it: a touch of the stop is a loss
+            if not o[k] > h[k - 1]:
+                continue
+            e, s = o[k], l[k - 1]
+            dead = l[k] <= s
+        elif rule["entry"] == "over":
             if not h[k] > h[k - 1]:
                 continue
             e = max(o[k], h[k - 1])
@@ -216,6 +223,8 @@ def candidates(radar: dict) -> list[tuple]:
     for t, v in (block("stack").get("names") or {}).items():
         if (v.get("p"), v.get("l")) in MAP_BOXES and v.get("ext") is not None and v["ext"] <= EXT_MAX_ATR:
             out += [(e, t, last, f"{v['p']}|{v['l']}") for e in ("st_u", "st_b")]
+        if v.get("ext") is not None and v["ext"] <= EXT_MAX_ATR:
+            out.append(("gp", t, last, ""))
     out += [("em", t, last, str(v["p"])) for t, v in (block("emergence").get("items") or {}).items() if (v.get("p") or 0) >= EM_POINTS]
     for t, v in (block("leader_health").get("items") or {}).items():
         if (v.get("n") or 0) >= LHG_MIN and v.get("bd"):
@@ -305,7 +314,7 @@ def new_signals(cands: list[tuple], signals: list[dict], settled: dict, book: Bo
             continue
         i = got[0].index(d)
         S = got[1]
-        level = {"over": S["h"][i], "dip": S["l"][i], "undercut": undercut_line(S, i), "close": S["c"][i]}[EDGES[e]["entry"]]
+        level = {"over": S["h"][i], "gap": S["h"][i], "dip": S["l"][i], "undercut": undercut_line(S, i), "close": S["c"][i]}[EDGES[e]["entry"]]
         row = {"date": d, "edge": e, "ticker": t, "tag": tag, "close": _px(S["c"][i]), "level": _px(level), "logged_at": stamp or ""}
         latest[(e, t)] = row
         out.append(row)
@@ -346,6 +355,8 @@ def tonight(cands: list[tuple], signals: list[dict], book: Book) -> list[dict]:
         a = S["am"][i] if rule["exit"] == "app" else S["aw"][i]
         row = {"t": t, "e": e, "tag": tag, "d": d, "c": _px(S["c"][i])}
         if r["st"] == "wait":
+            if rule.get("quiet"):
+                continue
             lv = {"over": S["h"][i], "dip": S["l"][i], "undercut": undercut_line(S, i)}[rule["entry"]]
             if lv is None:
                 continue

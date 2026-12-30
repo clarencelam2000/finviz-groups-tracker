@@ -46,15 +46,24 @@ still closed over the prior high (51%, 60%, 67%, 80%, 91% from the smallest gap 
 - Watchlist → Picks live: an open row of a stock that opened over its high shows the tested numbers, both sides (`GAP_TESTED`).
 - One number in the app was mixed before release (0.38 from the app's exits beside 50-day numbers); all are the 50-day exit.
 
-## Next
+## Follow-ups (2026-12-30)
 
-`GAP-ORDER` (SPRINT): read which came first from the archived 5-minute bars (branch `bars`, since September 2026) to narrow the +0.14R to +0.33R range. A few months of bars today, more each week.
+**Live record (GAP-LIVE-EDGE).** The trade is now one of Live edges (`gp` in `edge_board.py`): every Top 30 name within 4 ATR of its 50-day waits for the next open, and one that opens over the prior high is
+bought there. Under the board's rule of one trade a stock at a time, the ten-year replay made **+0.31R over 2,692 trades**, 23% won, +0.32R in 2018–21 and +0.30R in 2022–26; it lost in 2021, 2022 and 2026.
+Every signal counted, the replay makes +0.27R on the same 6,456 trades (the table above says +0.25R: the board exits on the first close under the 50-day and charges slippage slightly differently).
+The study dropped names over 4 ATR above the 50-day before taking 30; the live list drops them after, so it is a little shorter.
+
+**Which came first on the unclear days (GAP-ORDER), a small note.** 5-minute bars since September 11, 2026: 127 of 499 breaks during the day touched both prices, 101 could be read. 50 hit the stop after the break,
+49 dipped first and then broke out, 2 did both in one bar. So about half and half, which puts breaks during the day somewhere inside the range above, not at either end. The owner (2026-12-30): *"just treat as a small
+finding and pls do not use these three months as some big datapoint or jump to conclusions"*. It is one weak market, so no R is quoted from it and nothing in the app changed.
 
 ## Rerun
 
 ```bash
 python3 scripts/analyze_gap_through.py --cache exports/gap_through --fetch     # Yahoo daily bars, about 10 minutes
 python3 scripts/analyze_gap_through.py --cache exports/gap_through --md knowledge/entries_exits/gap_through.md
+python3 scripts/edge_board_replay.py --only gp exports/gap_through               # the live edge's yardstick, 10 seconds
+git fetch origin bars:refs/remotes/origin/bars && python3 scripts/analyze_gap_order.py --cache exports/gap_through
 ```
 
 Check figure (first line of the output): matched 20,822 of 20,822 trades; opened over the high 6,456, +0.247R; broke it in the day 14,366, +0.099R (app exits). No subagent was used.
@@ -66,4 +75,4 @@ Not run: a market split, hourly bars, lists other than the Top 30 and Top 10.
 |---|---|---|---|---|
 | Opening over the prior high isn't poor R | +0.25R, +0.18 to +0.40R at every size; breaks during the day +0.14 to +0.33R | Passed: both eras, both exits, each size. Not run: market split, other lists | Picks live, an open row that opened over (`GAP_TESTED`) | 2026-12-29, chat |
 | The bigger the gap, the more often the day closes over the prior high | 51% to 91%, steps up at each size; 50% for breaks during the day | Passed: climbs in every step. Close minus entry is about zero, so it isn't a day trade | This doc; the R line above already carries the decision | 2026-12-29, chat |
-| Gaps against breaks during the day | +0.25R against +0.14 to +0.33R | Open: 20% of the day breaks have an unknown order | `GAP-ORDER` | 2026-12-29, chat |
+| Gaps against breaks during the day | +0.25R against +0.14 to +0.33R | Open: 20% of the day breaks have an unknown order; about half stopped first on 101 of them (Sep–Dec 2026, small) | This doc only | 2026-12-30, chat |

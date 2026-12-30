@@ -20466,6 +20466,10 @@
       return `<span class="pick-rsl-chip text-[0.55rem] px-1 rounded font-bold ml-1 ${k === 'lead' ? 'bg-blue-900/40 text-blue-300' : 'bg-teal-900/30 text-teal-300'}" title="${k === 'lead' ? 'RS line vs SPY at a 52-week high while the price is below its own 52-week closing high' : 'RS line vs SPY at a 52-week high'} (radar, last close)">${k === 'lead' ? 'RS high before price' : 'RS line high'}</span>`;
     }
     // ── EDGE-BOARD (2026-12-25) ─────────────────────────────────────────────────────────────
+    // Average R a trade of a break of the prior day's high on the Top 30 by RS, 2018-26, 50SMA exit (knowledge/gap-through-2026-12.md):
+    // opened over the high; lowest and highest across five gap sizes; broke during the day with the day's order unknown (worst, best case);
+    // trades, win % and average winner of the opens. Live edges (`gp`) and Picks live both read it.
+    const GAP_TESTED = { over: 0.25, lo: 0.18, hi: 0.40, inday: [0.14, 0.33], n: 6456, win: 21, aw: 4.9 };
     // Today's one list of every name with a tested entry for the next session (data/themes/edge_board.json, written each
     // evening by scripts/edge_board.py after the radar), grouped by edge, best-tested first, and the live record of every
     // signal beside ten-year records of the same length. The tested numbers on the groups are the ones on each edge's own
@@ -20474,8 +20478,8 @@
     const EB_SCHEMA = 1;
     const EB_SHOWN = 6;          // names per edge shown as chips while its list is closed
     const EB_TRADES_SHOWN = 12;  // newest live trades listed under the scoreboard
-    const EB_FAMILY = { st_u: 'st', st_b: 'st', lhg: 'lh', lh3: 'lh' };   // edges that read the same thing count as one list
-    const EB_SHORT = { rl: 'Rested leg', st_u: 'RS Top 30', st_b: 'RS Top 30', lh3: 'Leader pullback', lhg: 'Leader pullback', em: 'Early leader', fl: 'Ex-leader', cc: 'Broke resistance', w30: 'Back over 30-week', rc: 'Off the Top 30', gs: 'Industry take-off' };
+    const EB_FAMILY = { st_u: 'st', st_b: 'st', gp: 'st', lhg: 'lh', lh3: 'lh' };   // edges that read the same thing count as one list
+    const EB_SHORT = { rl: 'Rested leg', st_u: 'RS Top 30', st_b: 'RS Top 30', gp: 'RS Top 30 gap', lh3: 'Leader pullback', lhg: 'Leader pullback', em: 'Early leader', fl: 'Ex-leader', cc: 'Broke resistance', w30: 'Back over 30-week', rc: 'Off the Top 30', gs: 'Industry take-off' };
     let _ebOpen = {}, _ebTrades = false;
     // Pure: per edge → {h: heading, how: the tested entry, stop and exit, res: its tested result and weak spot, card: selector
     // of its card in Lookup (null: it has none there), vs(tag): [its R, the baseline's R, the baseline, weak spot], won(tag): [share won, average winner in R] or null and stop (when the
@@ -20507,6 +20511,8 @@
           res: `${R(mix(g3, 'r'))} a trade (${n(g3[0].tn + g3[1].tn)}), 0–2 flags ${R(mix(g0, 'r'))}. ${pct(mix(g3, 'win'))} won, winners ${R1(mix(g3, 'aw'))}.`, mark: t => `${t} of 4 flags`, vs: () => [mix(g3, 'r'), mix(g0, 'r'), '0–2 flags'], won: () => [pct(mix(g3, 'win')), mix(g3, 'aw')], stop: day01S },
         st_b: { on: 'RS Top 30 break', h: '▦ RS Top 30, best boxes: break', card: '.stack-card', how: "The next session's break of the prior day's high, stop at that day's low, the app's exits.",
           res: `These boxes ${boxes('breaks')} a trade, the whole list ${R(STACK_ALL.breaks)}. ${STACK_SHAPE.breaks.lead10[0]}% won in the top row, winners ${R1(STACK_SHAPE.breaks.lead10[1])}.`, mark: box('breaks'), vs: boxVs('breaks'), won: boxWon('breaks') },
+        gp: { h: '⇈ RS Top 30, opened over the prior high', card: '.stack-card', how: `Bought at the open when a Top 30 stock opens over the prior day's high, stop at that day's low, ${s50}. Listed the evening after it opens over, unless an earlier one is still open; today's opens show on Watchlist → Picks live.`,
+          res: `${R(GAP_TESTED.over)} a trade (${n(GAP_TESTED.n)}), ${R(GAP_TESTED.lo)} to ${R(GAP_TESTED.hi)} at every gap size; breaks during the day ${R(GAP_TESTED.inday[0])} to ${R(GAP_TESTED.inday[1])}. ${GAP_TESTED.win}% won, winners ${R1(GAP_TESTED.aw)}.`, mark: () => '', vs: () => [GAP_TESTED.over, GAP_TESTED.inday[1], 'breaks during the day, at best'], won: () => [GAP_TESTED.win + '%', GAP_TESTED.aw] },
         fl: { h: '↺ Ex-leader back over the 200-day', card: '.fl-card', how: `The first break of a prior day's high within 20 sessions, stop at the prior day's low, ${s50}.`,
           res: `${R(f.exl.r)} a trade (${n(f.exl.n)}), never-leaders ${R(f.never.r)}. ${pct(f.exl.win)} won; ${R(f.exl.t3)} without its best 3 trades, and it did not pass the noise test.`, tape: [fl.tape.ma200.up[0], fl.tape.ma200.down[0]], mark: () => '', vs: () => [f.exl.r, f.never.r, 'never-leaders', 'did not pass the noise test'], won: () => [pct(f.exl.win), f.exl.aw] },
         cc: { h: '◈ Broke a 50-day that was resistance', card: '.char-card', how: `Over the prior day's high within 5 sessions, stop at that day's low, ${s50}.`,
@@ -20603,7 +20609,7 @@
         </details>`;
     }
     // Pure: chart deck in the card's order, one card per name, with its nearest entry price drawn.
-    // CHART-EDGE-LINES (2026-12-28): the board's edges a chart draws. Not rl / rc (restedChartLevels and reclaimChart draw those) nor gs.
+    // CHART-EDGE-LINES (2026-12-28): the board's edges a chart draws. Not rl / rc (restedChartLevels and reclaimChart draw those) nor gs, nor gp (listed only once in).
     const EC_EDGES = ['st_u', 'st_b', 'lh3', 'lhg', 'em', 'w30', 'cc', 'fl'];
     const EC_CLOSE_TOL = 0.02;   // how far the chart's close on the board's date may be from the board's own (0-1)
     const EC_SAME = 0.0005;   // two prices within this share of each other are one line (the board rounds its prices)
@@ -22286,7 +22292,7 @@
       } catch { subscribed = false; }
       if (subscribed) {
         box.innerHTML = `<div class="flex items-center justify-between gap-2">
-          <span class="text-[11px] text-slate-400">🔔 Exit alerts on — you'll get a push when a position hits an exit signal.</span>
+          <span class="text-[11px] text-slate-400">🔔 Alerts on: exit signals, saved scans and watchlist levels. Turning off stops all three.</span>
           <button onclick="posDisableAlerts()" class="text-[11px] text-slate-500 hover:text-slate-300 underline shrink-0">Turn off</button>
         </div>`;
         return;
@@ -22336,6 +22342,7 @@
       try {
         const res = await posPushSubscribe();
         if (res !== 'on') { setS(res); return; }
+        _watchPushOn = null;
         posRenderAlerts();
       } catch (e) {
         if (e && e.unauth) { setS('Sign in to turn on alerts.'); return; }
@@ -22350,6 +22357,7 @@
         if (sub) {
           const endpoint = sub.endpoint;
           await sub.unsubscribe().catch(() => {});
+          _watchPushOn = null;
           try { await posApi('/push/unsubscribe', { method: 'POST', body: { endpoint } }); } catch {}
         }
       } catch {}
@@ -26513,8 +26521,36 @@
       const copyAll = active.length ? `<button class="tap text-[0.65rem] px-2 py-0.5 rounded bg-slate-700 text-slate-300" title="All lists in TradingView's import format (###List,TICKER,…)" data-t="${escapeHtml(watchCopyAllText(groups))}" onclick="__watchCopy(this)">Copy all</button>` : '';
       const canRenew = active.filter(watchCanRenew).length, allErr = _watchRenewErr === 'all';
       const renewAll = canRenew > 1 || (allErr && canRenew) ? `<button type="button" class="watch-renew-all tap touch-manipulation text-[0.65rem] px-2 py-0.5 rounded bg-slate-700 ${allErr ? 'text-amber-300' : 'text-slate-300'}" ${_watchRenewBusy ? 'disabled' : ''} title="Every name back to its list's full count" onclick="__watchRenewAll()">${_watchRenewBusy ? 'Renewing…' : allErr ? 'Some not saved, try again' : `↻ Renew all ${canRenew}`}</button>` : '';
-      el.innerHTML = head + (watchFlip || renewAll ? `<div class="flex flex-wrap items-center gap-2 mb-3">${watchFlip}${copyAll}${renewAll}</div>` : '') + `<div class="watch-tiers">${activeHtml}</div>` + expiredHtml + removedHtml;
+      el.innerHTML = head + (watchFlip || renewAll ? `<div class="flex flex-wrap items-center gap-2 mb-3">${watchFlip}${copyAll}${renewAll}</div>` : '') + watchAlertsHtml(active, _watchPushOn) + `<div class="watch-tiers">${activeHtml}</div>` + expiredHtml + removedHtml;
+      if (_watchPushOn === null) watchPushCheck();
     }
+
+    // ── LIVE-CROSS-PUSH (2026-12-30): level alerts, sent by worker-positions/src/levels.js every 5 minutes in market hours ──
+    let _watchPushOn = null, _watchPushErr = '';   // null = not checked yet on this device
+    // Pure: one line above the lists. n = stocks that can alert: the Focus list, plus any with a level of the owner's.
+    function watchAlertsHtml(active, on) {
+      const n = active.filter(e => e.level_type || (e.meta && e.meta.tier === 'focus')).length;
+      if (on === null) return '<div class="watch-alerts min-h-[44px] mb-2"></div>';   // holds the line's place
+      const what = 'Focus: over the prior high, or undercut and back over the prior low. Any list: a level you set.';
+      return `<div class="watch-alerts flex items-center justify-between gap-2 min-h-[44px] mb-2 text-[0.65rem] text-slate-400 leading-snug"><span>${on ? `🔔 <b class="text-slate-200">${n} stock${n === 1 ? '' : 's'}</b> can alert this phone. ${what}` : `Get a push when a stock crosses. ${what}`}${_watchPushErr ? ` <span class="text-amber-300">${escapeHtml(_watchPushErr)}</span>` : ''}</span>${on ? '' : '<button type="button" class="watch-alerts-on tap touch-manipulation shrink-0 min-h-[44px] px-3 rounded-lg bg-slate-700 text-slate-100" onclick="__watchAlertsOn()">🔔 Turn on</button>'}</div>`;
+    }
+    async function watchPushCheck() {
+      let on = false;
+      try {
+        if (posAlertsSupported() && Notification.permission === 'granted') {
+          const reg = await navigator.serviceWorker.getRegistration();
+          on = !!(reg && await reg.pushManager.getSubscription());
+        }
+      } catch {}
+      _watchPushOn = on;
+      if (state.tab === 'morning') watchSafeRerender();
+    }
+    window.__watchAlertsOn = async function () {
+      const r = await posPushEnsure();
+      _watchPushOn = r === 'on';
+      _watchPushErr = r === 'on' ? '' : r;
+      watchSafeRerender();
+    };
 
     window.__toggleWatchExpired = function (btn) {
       state.watchExpiredOpen = !state.watchExpiredOpen;
@@ -26986,9 +27022,6 @@
     // minutes, at most LIVE_JUST_MAX names. LIVE_ROWS — rows a section shows before "Show all". LIVE_LAG_MIN — a quote older than the
     // newest one by more than this shows its own time. LIVE_LEVEL_TOL_ATR — a level counts as crossed only by more than this many ATR.
     const LIVE_MAX_NAMES = 150, LIVE_JUST_MIN = 30, LIVE_JUST_MAX = 10, LIVE_ROWS = 8, LIVE_LAG_MIN = 15, LIVE_LEVEL_TOL_ATR = 0.01;
-    // Average R a trade of a break of the prior day's high on the Top 30 by RS, 2018-26, 50SMA exit (knowledge/gap-through-2026-12.md):
-    // opened over the high; lowest and highest across five gap sizes; broke during the day with the day's order unknown (worst, best case).
-    const GAP_TESTED = { over: 0.25, lo: 0.18, hi: 0.40, inday: [0.14, 0.33] };
     const LIVE_SECTIONS = {
       over: { t: 'Over prior-day high', cls: 'text-emerald-400' },
       back: { t: 'Undercut and back over', cls: 'text-sky-300' },

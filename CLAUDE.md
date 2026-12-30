@@ -421,6 +421,7 @@ All Playwright-in-cloud work should first read
 - Trigger: `workflow_dispatch` also available for manual runs.
 - On failure: GitHub emails automatically. `collect.py` itself retries each fetch 3x with backoff (30s/60s/120s); there is **no workflow-level job retry** — a job that fails after script retries stays failed until the next scheduled trigger.
 - **Positions sign-in is sliding (POS-HUB, 2026-12-18):** `worker-positions` `POST /auth/refresh` swaps a valid owner token for a fresh 30-day one; the PWA calls it once the token is `POS_TOKEN_REFRESH_DAYS` (1) old. See `docs/CLAUDE.md` § Positions tab.
+- **Watchlist level alerts (LIVE-CROSS-PUSH, 2026-12-30):** `worker-positions` has its own cron (every 5 min in market hours; the account allows 5 triggers, 3 used) that pushes when a Focus stock crosses its prior high or wins back its prior low, or any watch crosses the owner's level. `worker-positions/src/levels.js`, constants `LEVEL_*`.
 - **Worker auto-deploy: `.github/workflows/deploy-workers.yml`** — triggers on push to the
   default branch when `worker/**`, `worker-cron/**`, or `worker-positions/**` change. Runs
   `build:taxonomy` (ticker-lookup only) + tests before deploying; three independent jobs (one per

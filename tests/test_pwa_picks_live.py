@@ -127,7 +127,7 @@ def test_every_row_line_is_a_fact_not_advice():
 def test_the_tested_numbers_match_the_study():
     src = INDEX.read_text(encoding="utf-8")
     doc = (ROOT / "knowledge" / "gap-through-2026-12.md").read_text(encoding="utf-8")
-    assert "GAP_TESTED = { over: 0.25, lo: 0.18, hi: 0.40, inday: [0.14, 0.33] }" in src
+    assert "GAP_TESTED = { over: 0.25, lo: 0.18, hi: 0.40, inday: [0.14, 0.33], n: 6456, win: 21, aw: 4.9 }" in src
     for v in ("+0.25R", "+0.18", "+0.40R", "+0.14R", "+0.33R"):
         assert v in doc, v
 
