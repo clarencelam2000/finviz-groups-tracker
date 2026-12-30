@@ -1216,6 +1216,14 @@ def market_caps_now(caps: dict | None, C: pd.DataFrame, d, max_age_days: int = C
     return out
 
 
+def load_industries(path: Path = MARKET_CAPS_JSON) -> dict[str, str]:
+    """{Yahoo symbol: Finviz industry} seen on the screener pages (theme_breadth.save_caps), or {} (NARROW-NET-ZONE)."""
+    try:
+        return json.loads(path.read_text()).get("industry") or {}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
 def load_caps(path: Path = MARKET_CAPS_JSON) -> dict | None:
     try:
         return json.loads(path.read_text()).get("caps")
@@ -1228,7 +1236,7 @@ def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.D
                   sessions=RADAR_SESSIONS, generated_at: str | None = None,
                   symbols_total: int | None = None, bench: pd.DataFrame | None = None, qqq: pd.DataFrame | None = None,
                   prev_rested: dict | None = None, lh_logged: list[dict] | None = None, lh_first_run: bool = False,
-                  caps: dict | None = None) -> dict:
+                  caps: dict | None = None, industries: dict[str, str] | None = None) -> dict:
     """PURE. Members per basket type + bars per Yahoo symbol → the radar_recent.json dict.
     bench: RS_BENCH_SYMBOL's bars (close column) for the RS line; None leaves it out.
     prev_rested: the stored file's `rested` block (rested_legs carries its forming names one session).
@@ -1236,6 +1244,7 @@ def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.D
     payload["_lh_new"] (main() appends them and drops the key) and the live tally in leader_health.live.
     lh_first_run: no signal log yet, so tonight's rows catch up every break since leader_health.LH_LIVE_FROM once."""
     # caps: MARKET_CAPS_JSON's {symbol: [$M, date]} for the mc field; None leaves it null.
+    # industries: load_industries() for names outside an industry basket's 40 (the narrow-the-net block only).
     C = trim_thin_sessions(pd.DataFrame({s: b["close"] for s, b in bars.items()}).sort_index())
     V = pd.DataFrame({s: b["volume"] for s, b in bars.items()}).reindex(index=C.index, columns=C.columns)
     bclose = bench["close"].reindex(C.index) if bench is not None and len(bench) else None
@@ -1327,6 +1336,9 @@ def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.D
             for g, tickers in baskets.get(BASKET_TYPE_INDUSTRY, {}).items():
                 for t in tickers:
                     ind_of.setdefault(yahoo_symbol(t), g)
+            for t, g in (industries or {}).items():   # an industry's names past its basket's 40 largest, as the study counted them
+                if t in C.columns:
+                    ind_of.setdefault(t, g)
             nb = narrow_live.block(C, H, L, V, rs_score(C), mc, ind_of, qqq["close"] if qqq is not None and len(qqq) else None, d)
             if nb:
                 payload["narrow"] = nb
@@ -1566,7 +1578,8 @@ def main(argv=None) -> int:
         print(f"::warning::theme_radar: leader-health signal log not read, no live tally this run: {e!r}")
         lh_logged = None
     payload = build_payload(baskets, bars, generated_at=stamp, symbols_total=len(symbols), bench=bench, qqq=qqq,
-                            prev_rested=prev_rested, lh_logged=lh_logged, lh_first_run=lh_first, caps=load_caps())
+                            prev_rested=prev_rested, lh_logged=lh_logged, lh_first_run=lh_first, caps=load_caps(),
+                            industries=load_industries())
     lh_new = payload.pop("_lh_new", None)   # None: the block failed or the log wasn't read; write nothing (keeps the catch-up)
     if not payload["dates"]:
         print("::error::theme_radar: no session left after dropping thin ones; keeping the old radar files")

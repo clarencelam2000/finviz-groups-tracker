@@ -15,7 +15,9 @@ Everything below the quotes is ours: the lists, the feature definitions, every t
 
 Every rule and line is ours, as tested below. The nightly radar computes them (`scripts/narrow_live.py`, top-level `narrow`, schema 15)
 for tonight's Top 30 read the way the dated study read it: $1B+ names ($20M+ a day over 50 sessions, $5+) over their 50-day, $15M+ a day,
-within 20% of the 252-session closing high, ranked by unrounded RS score. On eight past evenings the block, run on the dated panel, gave
+within 20% of the 252-session closing high, ranked by unrounded RS score. A stock's industry is its Finviz industry; the app's
+industry lists keep 40 names each, so names past the 40 take theirs from the screener pages (`market_caps.json` `industry`, filled by
+the weekly member refreshes; until the first one, 67 of 1,818 $1B+ names in 11 big industries have none). On eight past evenings the block, run on the dated panel, gave
 the study's list and every field of the next day's breaks (`scripts/narrow_net/live_parity.py`, `narrow_net/live_parity.csv`).
 
 | Where | What it shows |

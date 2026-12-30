@@ -520,10 +520,10 @@ def test_fetch_theme_lists_challenge_page_is_a_failure():
 
 # ── Market caps (SCREEN-MCAP) ───────────────────────────────────────────────
 def test_fetcher_collects_caps_from_every_page(monkeypatch):
-    page = '"rows":[{"text":{"ticker":"BRK.B","type":"stock"},"numbers":{"marketCap":1060000.4}},{"text":{"ticker":"X","type":"stock"},"numbers":{}}]'
+    page = '"rows":[{"text":{"ticker":"BRK.B","type":"stock","industry":"Insurance - Diversified"},"numbers":{"marketCap":1060000.4}},{"text":{"ticker":"X","type":"stock"},"numbers":{}}]'
     f = tb.PageFetcher()
     monkeypatch.setattr(f, "_get", lambda url: page)
-    assert f.get("u") == page and f.caps == {"BRK-B": 1060000.4}
+    assert f.get("u") == page and f.caps == {"BRK-B": 1060000.4} and f.industries == {"BRK-B": "Insurance - Diversified"}
     monkeypatch.setattr(tb, "parse_screener_rows", lambda p: 1 / 0)
     assert f.get("u") == page   # a page still comes back when its caps can't be read
 
@@ -545,3 +545,16 @@ def test_save_caps_keeps_stocks_it_did_not_see(tmp_path):
     assert json.loads(p.read_text())["caps"] == {"A": [120, "2026-12-08"], "B": [50, "2026-12-01"]}
     p.write_text("broken")
     assert tb.save_caps({"A": 1}, tb.datetime(2026, 12, 8, 22), p) == 0 and p.read_text() == "broken"
+
+
+def test_save_caps_keeps_each_stocks_industry(tmp_path):
+    """NARROW-NET-ZONE: the screener pages' industry per stock, merged like the caps, read back by theme_radar.load_industries."""
+    from scripts import theme_radar as tr
+    p = tmp_path / "caps.json"
+    tb.save_caps({"A": 100, "B": 50}, tb.datetime(2026, 12, 1, 22), p, industries={"A": "Semiconductors", "B": "Banks - Regional"})
+    tb.save_caps({"A": 120}, tb.datetime(2026, 12, 8, 22), p, industries={"A": "Semiconductor Equipment & Materials"})
+    d = json.loads(p.read_text())
+    assert d["industry"] == {"A": "Semiconductor Equipment & Materials", "B": "Banks - Regional"} and d["caps"]["B"] == [50, "2026-12-01"]
+    assert tr.load_industries(p) == d["industry"] and tr.load_industries(tmp_path / "none.json") == {}
+    tb.save_caps({"C": 10}, tb.datetime(2026, 12, 8, 22), tmp_path / "plain.json")
+    assert "industry" not in json.loads((tmp_path / "plain.json").read_text())   # no industries seen: the file stays as it was

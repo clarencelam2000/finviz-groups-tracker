@@ -348,12 +348,14 @@ class PageFetcher:
         self._pw = self._browser = self._page = None
         self.mode = "http"
         self.caps: dict[str, float] = {}   # Yahoo symbol → $M, from every screener page this run loaded
+        self.industries: dict[str, str] = {}   # Yahoo symbol → Finviz industry, same pages (NARROW-NET-ZONE: the 40-a-basket cap)
 
     def get(self, url: str) -> str:
         page = self._get(url)
         try:
-            self.caps.update({yahoo_symbol(r["ticker"]): r["market_cap_m"] for r in parse_screener_rows(page)
-                              if r["market_cap_m"]})
+            rows = parse_screener_rows(page)
+            self.caps.update({yahoo_symbol(r["ticker"]): r["market_cap_m"] for r in rows if r["market_cap_m"]})
+            self.industries.update({yahoo_symbol(r["ticker"]): r["industry"] for r in rows if r.get("industry")})
         except Exception as e:  # noqa: BLE001 — caps are a side read, never worth a failed page
             print(f"[warn] market caps not read from a page: {e!r}")
         return page
@@ -805,18 +807,24 @@ def cap_session(now_et: datetime) -> str | None:
     return (d if (now_et.hour, now_et.minute) >= SETTLED_ET else d - timedelta(days=1)).isoformat()
 
 
-def save_caps(seen: dict[str, float], now_et: datetime, path: Path | None = None) -> int:
-    """Merge the caps seen this run into MARKET_CAPS_JSON; stocks not seen keep their older number and date. Never fatal."""
+def save_caps(seen: dict[str, float], now_et: datetime, path: Path | None = None, industries: dict[str, str] | None = None) -> int:
+    """Merge the caps seen this run into MARKET_CAPS_JSON; stocks not seen keep their older number and date. Never fatal.
+    industries: Finviz industry per symbol from the same pages, merged into the file's `industry` key the same way (NARROW-NET-ZONE:
+    industry_members.json keeps 40 names an industry, the narrow-the-net rules count every $1B+ name)."""
     path = path or MARKET_CAPS_JSON
     if not seen or cap_session(now_et) is None:
         return 0
     try:
-        caps = (json.loads(path.read_text()).get("caps") or {}) if path.exists() else {}
+        old = json.loads(path.read_text()) if path.exists() else {}
+        caps, ind = old.get("caps") or {}, old.get("industry") or {}
         day = cap_session(now_et)
         caps.update({t: [round(v), day] for t, v in seen.items()})
+        ind.update(industries or {})
+        out = {"source": "Finviz screener, $M, as of each date", "caps": dict(sorted(caps.items()))}
+        if ind:
+            out["industry"] = dict(sorted(ind.items()))
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps({"source": "Finviz screener, $M, as of each date", "caps": dict(sorted(caps.items()))},
-                                   separators=(",", ":")) + "\n")
+        path.write_text(json.dumps(out, separators=(",", ":")) + "\n")
     except Exception as e:  # noqa: BLE001
         print(f"::warning::theme_breadth: market caps not saved: {e!r}")
         return 0
@@ -835,7 +843,7 @@ def refresh_members(path: Path, today: date) -> dict | None:
         return old
     finally:
         fetcher.close()
-        save_caps(fetcher.caps, _now_et())
+        save_caps(fetcher.caps, _now_et(), industries=getattr(fetcher, "industries", None))
     if len(failed) > FINVIZ_MAX_FAILED_INDUSTRIES:
         print(f"::warning::theme_breadth: {len(failed)} industries failed to load; keeping the old member file")
         return old
@@ -864,7 +872,7 @@ def refresh_theme_members(path: Path, today: date) -> dict | None:
         return old
     finally:
         fetcher.close()
-        save_caps(fetcher.caps, _now_et())
+        save_caps(fetcher.caps, _now_et(), industries=getattr(fetcher, "industries", None))
     if len(failed) > FINVIZ_MAX_FAILED_INDUSTRIES:
         print(f"::warning::theme_breadth: {len(failed)} themes failed to load; keeping the old theme file")
         return old
@@ -900,7 +908,7 @@ def refresh_subthemes(path: Path, today: date, budget=SUBTHEME_REQUESTS_PER_RUN)
         return old
     finally:
         fetcher.close()
-        save_caps(fetcher.caps, _now_et())
+        save_caps(fetcher.caps, _now_et(), industries=getattr(fetcher, "industries", None))
     if len(failed) > FINVIZ_MAX_FAILED_INDUSTRIES:
         print(f"::warning::theme_breadth: {len(failed)} sub-themes failed to load; keeping the old sub-theme file")
         return old

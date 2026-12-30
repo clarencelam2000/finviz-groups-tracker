@@ -107,6 +107,21 @@ def test_block_without_qqq_or_list():
     assert nl.block(C.iloc[:200], H, L, V, tr.rs_score(C), mc, ind_of, q, C.index[199]) is None
 
 
+def test_names_past_the_basket_get_their_industry():
+    """industry_members.json keeps the 40 largest an industry; the block also counts names the screener pages tagged (load_industries)."""
+    C, H, L, V, mc, ind_of, q = _market()
+    bars = {t: pd.DataFrame({"open": C[t], "high": H[t], "low": L[t], "close": C[t], "volume": V[t]}) for t in C.columns}
+    in_basket = [t for t in C.columns if ind_of[t] == "G0"][:5]
+    extra = {t: "G0" for t in C.columns if ind_of[t] == "G0" and t not in in_basket}
+    base = {"industry": {"G0": in_basket}, "theme": {"T": [t for t in C.columns if t not in in_basket]}}
+    caps = {t: [5000, C.index[-1].strftime("%Y-%m-%d")] for t in C.columns}
+    a = tr.build_payload(base, bars, sessions=20, generated_at="x", caps=caps)
+    b = tr.build_payload(base, bars, sessions=20, generated_at="x", caps=caps, industries=extra)
+    i = nl.FIELDS.index("members")
+    g0 = lambda p: [r[i] for r in p["narrow"]["names"].values() if r[1] == "G0"]  # noqa: E731
+    assert set(g0(a)) <= {5} and g0(b) and set(g0(b)) == {10}
+
+
 def test_radar_carries_the_block_to_waves():
     assert tr.SCHEMA >= 15
     w = tr.waves_payload({"schema": 15, "generated_at": "x", "dates": [], "baskets": {}, "narrow": {"zone": {"now": 1}}})
