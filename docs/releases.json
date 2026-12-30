@@ -1,6 +1,23 @@
 {
-  "current": "2026.12.30.5",
+  "current": "2026.12.30.6",
   "releases": [
+    {
+      "version": "2026.12.30.6",
+      "date": "2026-12-30",
+      "title": "The gap trade, sorted by three checks",
+      "tag": "feature",
+      "tab": "today",
+      "go": "#today",
+      "why": "The names and prices for the next open are the first thing on Today, the evening before.",
+      "notes": [
+        "Today: opens with the gap trade's names for the next open: the price to open over, the tested stop, and ▶ Charts of all of them",
+        "Lookup, Picks: a Top 30 stock shows its own three checks, its price to open over and what that count made",
+        "Watchlist: Picks live opens with the gap trade by checks met. All 3 made +0.67R a trade since 2018, none −0.16R",
+        "Watchlist: open a stock to see each check: the Nasdaq's distance from its high, the stock's from its 50-day, its ETF's from its own",
+        "Today: Billboard sign, Nasdaq 4–15% below its high: +0.52R in it, −0.10R outside; climbing out of a deeper drop +0.75R (+0.54R ex-2020)",
+        "Lab: which of your ideas held up and which didn't. A full Nasdaq uptrend was no help, −0.01R"
+      ]
+    },
     {
       "version": "2026.12.30.5",
       "date": "2026-12-30",
@@ -14,22 +31,6 @@
         "Lab → Reading: every study in full as well, 63 of them, with search, topics and a mark on what you've read",
         "Lab: each finding ends with a link to its full study",
         "Today: a Billboard sign's pop-up opens its write-up"
-      ]
-    },
-    {
-      "version": "2026.12.30.4",
-      "date": "2026-12-30",
-      "title": "The gap trade, sorted by three checks",
-      "tag": "feature",
-      "tab": "morning",
-      "go": "#morning/picks",
-      "why": "See the evening before which gap ups had the odds behind them. The same order showed in three periods since 2002.",
-      "notes": [
-        "Watchlist: Picks live opens with the gap trade by checks met. All 3 made +0.67R a trade since 2018, none −0.16R",
-        "Watchlist: open a stock to see each check: the Nasdaq's distance from its high, the stock's from its 50-day, its ETF's from its own",
-        "Today: new Billboard sign, Nasdaq 4–15% below its high: Top 30 opens over the high made +0.52R in it, −0.10R outside",
-        "Today: the sign says when the Nasdaq is climbing out of a deeper drop, +0.75R over 25 years, +0.54R without 2020",
-        "Lab: which of your ideas held up and which didn't. A full Nasdaq uptrend was no help, −0.01R"
       ]
     },
     {

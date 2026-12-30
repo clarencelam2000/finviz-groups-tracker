@@ -217,6 +217,7 @@
       <div id="today-watch"></div>
       <div id="today-week"></div>
       <div id="today-since-last"></div>
+      <div id="today-gap" style="display:flow-root"></div>
       <div id="today-edges" style="display:flow-root"></div>
       <div id="market-tape" class="mb-3"></div>
       <div id="today-stack"></div>
@@ -2083,7 +2084,7 @@
         { id: 'picks_live', label: 'Picks live', tabs: ['morning', 'picks'],
           oneLiner: "Last night's picks at live prices, one line each: where the price is against the prior day's high and low, and since when.",
           detail: ["Yahoo prices, 4 AM to 8 PM ET, about every 3 minutes. Small line = the day so far; grey band = the prior day's range.", "Undercut and back over: went under the prior low, 21EMA or 50SMA today, over it again now. Since = when it crossed.", "Off low = ATRs above the day's low: green to 0.6, amber to 1.0, then red; Focus order puts over 0.6 last. On top: the gap trade's stocks, by how many of three checks they met."] },
-        { id: 'gap_checks', label: 'Gap trade: the three checks', tabs: ['morning', 'today'],
+        { id: 'gap_checks', label: 'Gap trade: the three checks', tabs: ['today', 'morning', 'lookup', 'picks'],
           oneLiner: "Three facts from the evening before that sorted the gap trade's results in 2002–07, 2008–17 and 2018–26: the Nasdaq, the stock's 50-day and its ETF.",
           detail: ["1: QQQ closed 4–15% below its 52-week closing high. 2: the stock closed up to 2 ATR above its 50-day. 3: the ETF it moves with most is 7% or less above its own 50-day.", "The Nasdaq does most of the work. In its zone, a stock with both, one or none of its own two made +0.67, +0.56, −0.02R since 2018; outside, +0.01, −0.14, −0.16R.", "Top 30 by RS. With all three about 1 in 4 wins, with none 1 in 6."] },
         { id: 'ext_hours', label: 'Premarket / live / after hours', tabs: ['picks', 'morning', 'lookup'],
@@ -4915,6 +4916,7 @@
       renderMarketTape();
       renderMarketStateLine();
       renderTodayEdges();
+      renderTodayGap();
       renderTodayStack();
       renderTodayBillboard();
       renderTodayBreadth();
@@ -20370,8 +20372,75 @@
           <div class="text-[0.6rem] text-slate-500 mt-1">Backtest 2018–26, the app's exits; past results, not a forecast. ${_rlDay(rd.date)} close. <button class="tap underline" onclick="event.stopPropagation();__stackLab()">Full study → Lab</button></div>`;
     }
     function stackCardHtml(ticker) {
-      const b = stackCardBody(stackRadar(), ticker);
-      return b ? `<div class="stack-card mt-2 pt-2 border-t border-slate-700/50"><div class="font-semibold text-slate-200 mb-1">▦ Where it sits in the RS Top 30 ${guideInfoBtn('stack')}</div>${b}</div>` : '';
+      const b = stackCardBody(stackRadar(), ticker), g = gapStockHtml(ticker);
+      return b ? `<div class="stack-card mt-2 pt-2 border-t border-slate-700/50">${g}<div class="font-semibold text-slate-200 mb-1">▦ Where it sits in the RS Top 30 ${guideInfoBtn('stack')}</div>${b}</div>` : '';
+    }
+    // ── GAP-TODAY (owner 2026-12-30: "Is it evident? Does it help my decisions?"): the gap trade's names for the next open, on Today and on the stock itself ──
+    // GAP_TODAY_MIN — fewest checks met to be listed. In the zone, 2 of 3 made +0.56R and 3 of 3 +0.67R; outside it 3 of 3 can't happen, so the card stays away and the Billboard says why.
+    // GAP_TODAY_H_KEY — the card's last height on this device, held while its files load so the page doesn't move under a finger.
+    const GAP_TODAY_MIN = 2, GAP_TODAY_H_KEY = 'fvt_gap_today_h';
+    let _gapOpen = false;
+    // Pure: gap_checks.json + the radar's Top 30 → {q, date, items: [{t, n, c, it, away, stop}]}, most checks first, then closest to the trigger; null unless both are from the same evening and the Nasdaq is in the zone.
+    // away = how far the open has to be above the last close, stop = how far the prior low sits below the trigger, both %.
+    function gapTonight(gc, rd) {
+      const g = gapChecksData(gc);
+      if (!g || !rd || g.date !== rd.date || !g.qqq.zone) return null;
+      const items = Object.entries(g.names).map(([t, c]) => ({ t, c, n: c.n, it: stackItem(rd, t) })).filter(x => x.n >= GAP_TODAY_MIN && x.c.ext > 0 && x.c.ext <= GAP_CHECKS_TESTED.max && x.it && x.it.hi > x.it.lo && x.it.lo > 0 && x.it.c > 0)
+        .map(x => ({ ...x, away: (x.it.hi / x.it.c - 1) * 100, stop: (1 - x.it.lo / x.it.hi) * 100 })).sort((a, b) => b.n - a.n || a.away - b.away);
+      return { q: g.qqq, date: g.date, items };
+    }
+    function gapStepText(n, zone) { const s = gapCell(n, zone); return `<b class="text-slate-200">${n} of 3 checks</b> made <b class="${s.r > 0 ? 'text-emerald-400' : 'text-red-400'}">${_rcR(s.r)}</b> a trade, ${_rcR(s.x20)} without 2020`; }
+    function gapTodayHtml(g, behind, open) {
+      if (!g || !g.items.length) return '';
+      const T = GAP_CHECKS_TESTED, w = gapCell(3, true), day = _ebWeekday(nyseNextSession(g.date));
+      const row = x => `<button class="gap-name block w-full text-left rounded-lg active:bg-slate-700 border border-slate-600 bg-slate-900/40 px-2 py-1.5 min-h-[44px] tabular-nums" data-sym="${escapeHtml(x.t)}">
+          <span class="flex items-baseline justify-between gap-2 text-xs"><b class="text-slate-100">${escapeHtml(x.t)}</b><span class="text-slate-100">opens over ${_mNum(x.it.hi)} <span class="text-slate-400">· stop ${_mNum(x.it.lo)}</span></span></span>
+          <span class="flex items-baseline justify-between gap-2 text-[0.65rem] text-slate-400 mt-0.5"><span>${x.c.k[1] ? '' : `${x.c.ext.toFixed(1)} ATR over its 50-day`}${x.c.k[1] || x.c.k[2] ? '' : ' · '}${x.c.k[2] ? '' : x.c.etf ? `${escapeHtml(x.c.etf)} ${_obPct(x.c.x)} over its 50-day` : 'no ETF read'}</span><span>${x.away.toFixed(1)}% above the close · stop ${x.stop.toFixed(1)}% lower</span></span></button>`;
+      const three = g.items.filter(x => x.n === 3), two = g.items.filter(x => x.n === 2), show2 = open || !three.length;
+      return `<div class="today-gap rounded-xl bg-slate-800 border border-slate-600 px-3 py-2 mb-3">
+          <div class="flex items-center justify-between gap-2"><span class="text-xs font-semibold text-slate-200">⇈ Gap trade for ${day}'s open ${guideInfoBtn('gap_checks')}</span><span class="text-[0.6rem] text-slate-500 whitespace-nowrap">${_rlDay(g.date)} close</span></div>
+          ${behind ? `<div class="gap-behind text-[0.65rem] text-amber-300 mt-1">Prices end ${_rlDay(g.date)}, behind the newest group data.</div>` : ''}
+          <div class="text-[0.7rem] text-slate-300 leading-snug mt-0.5">A Top 30 stock opens over its prior high. The more of the three checks it met the evening before, the more that made. Nasdaq ${_zoneNow(g.q)}, in the ${T.zone[0]}–${T.zone[1]}% zone${g.q.out ? ', climbing out of a deeper drop' : ''}.</div>
+          ${three.length ? `<div class="text-[0.7rem] text-slate-400 mt-2 mb-1">${gapStepText(3, true)}</div><div class="gap-three space-y-1.5">${three.map(row).join('')}</div>` : ''}
+          ${two.length ? `<div class="text-[0.7rem] text-slate-400 mt-2 mb-1">${gapStepText(2, true)}</div>${show2 ? `<div class="gap-two space-y-1.5">${two.map(row).join('')}</div>` : `<button class="gap-more tap w-full text-left text-[0.7rem] text-sky-400 min-h-[44px]">${two.map(x => escapeHtml(x.t)).join(', ')} ▾</button>`}` : ''}
+          <div class="text-[0.65rem] text-slate-500 leading-snug mt-1.5">Tested: bought at the open, stop at the prior low, out on a close under the 50-day. ${w.win}% won, winners averaged +${w.aw.toFixed(1)}R. 2018–26, past results.</div>
+          <div class="flex flex-wrap gap-x-4 text-xs text-sky-400"><button class="gap-flip tap min-h-[44px]">▶ Charts</button><button class="gap-live tap min-h-[44px]">At live prices</button><button class="gap-read tap min-h-[44px]">How we found it</button></div></div>`;
+    }
+    function gapDeck(g) {
+      return g.items.map(x => ({ ticker: x.t, badge: `${x.n} of 3 checks`, sub: `Opened over ${_mNum(x.it.hi)}, stocks like it made ${_rcR(gapCell(x.n, g.q.zone).r)} a trade`,
+        levels: [{ p: x.it.hi, label: 'Prior high', cls: 'text-emerald-300' }, { p: x.it.lo, label: 'Tested stop', cls: 'text-rose-300' }] }));
+    }
+    function renderTodayGap() {
+      const el = document.getElementById('today-gap');
+      if (!el) return;
+      const again = () => { if (state.tab === 'today') renderTodayGap(); };
+      if ((state.radarWaves === null || state.gapChecks === null) && !el.firstElementChild) {
+        let h = 0;
+        try { h = parseInt(localStorage.getItem(GAP_TODAY_H_KEY), 10) || 0; } catch {}
+        el.style.minHeight = `${Math.min(Math.max(h, 0), 2000)}px`;
+      }
+      if (state.radarWaves === null) { loadRadarWaves().then(() => { if (state.radarWaves !== null) again(); }); return; }
+      if (state.gapChecks === null) { loadGapChecks().then(() => { if (state.gapChecks !== null) again(); }); return; }
+      const g = gapTonight(state.gapChecks, stackData(state.radarWaves)), fr = radarFreshness(state.radarWaves, state.latestSnapshotDate);
+      try { el.innerHTML = gapTodayHtml(g, !!(fr && fr.behind), _gapOpen); } catch (e) { console.warn('Gap trade:', e); el.innerHTML = ''; }
+      el.style.minHeight = '';
+      if (el.offsetParent && !_gapOpen) { try { localStorage.setItem(GAP_TODAY_H_KEY, String(Math.round(el.getBoundingClientRect().height))); } catch {} }
+      el.querySelectorAll('.gap-name').forEach(b => b.addEventListener('click', () => window.__lookupSym(b.dataset.sym)));
+      const on = (c, f) => { const b = el.querySelector(c); if (b) b.addEventListener('click', f); };
+      on('.gap-more', () => { _gapOpen = true; renderTodayGap(); });
+      on('.gap-flip', () => { chartFlipRegister('gap', gapDeck(g), 'Gap trade, most checks first'); window.__openChartFlip('gap', 0); });
+      on('.gap-live', () => { state.morningSubtab = 'picks'; switchTab('morning', true); navViewChanged('morning'); });
+      on('.gap-read', () => window.openRead('gap-trade-rounds'));
+    }
+    // One stock's own checks: Lookup, the open Picks row and the full-screen chart's card. '' when it isn't on tonight's list.
+    function gapStockHtml(ticker) {
+      if (state.gapChecks === null) {     // opened before the file landed: hold a spot and fill it
+        loadGapChecks().then(() => { if (state.gapChecks !== null) document.querySelectorAll('.gap-slot').forEach(x => { x.outerHTML = gapStockHtml(x.dataset.sym); }); });
+        return `<div class="gap-slot" data-sym="${escapeHtml(ticker)}"></div>`;
+      }
+      const g = gapChecksData(state.gapChecks), rd = stackRadar(), sym = String(ticker || '').toUpperCase().replace(/\./g, '-'), c = g && g.names[sym], it = stackItem(rd, ticker);
+      if (!c || !it || g.date !== rd.date || !(it.hi > it.lo) || !(c.ext > 0 && c.ext <= GAP_CHECKS_TESTED.max)) return '';
+      return `<div class="gap-stock text-[0.7rem] mb-2"><div class="font-semibold text-slate-200">⇈ If it opens over ${_mNum(it.hi)} ${guideInfoBtn('gap_checks')}</div><div class="text-slate-400">${gapStepText(c.n, g.qqq.zone)}. Tested stop ${_mNum(it.lo)}.</div>${gapCheckRows(c, g.qqq).map(([ok, s]) => `<div class="${ok ? 'text-emerald-300' : 'text-slate-400'}">${ok ? '✓' : '✗'} ${escapeHtml(s)}</div>`).join('')}</div>`;
     }
     // The one chip for all three reads (it replaces "#1 in industry" and "Moves on its own" once the radar has `stack`); tap = the map.
     // Shown when at least one read is out of the ordinary: #1 in its industry, or on its own / with SPY.
