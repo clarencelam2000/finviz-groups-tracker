@@ -24,4 +24,4 @@
 - `GAP-ORDER` (SPRINT): settle gaps vs breaks during the day from the archived 5-minute bars.
 - Follow-up (same night): `Tests` went red on default after the merge because `test_pwa_vars_days` read tonight's real radar file; the stale-data check had been crashing since the Quick tests PR. Both fixed.
 - Ideas pitched to the owner next: GAP-LIVE-EDGE, LIVE-CROSS-PUSH, GAP-ORDER, EXT-BATCH.
-- 2026-12-30, owner: "Sure go ahead, proceed autonomously"; on the 5-minute check: "just treat as a small finding and pls do not use these three months as some big datapoint". Added to PR #774: Live edges `gp`, the order note, level alerts (`worker-positions/src/levels.js`, new cron, no migration).
+- 2026-12-30, owner: "Sure go ahead, proceed autonomously"; on the 5-minute check: "just treat as a small finding and pls do not use these three months as some big datapoint". 774 merged first, so the follow-up PR carries: Live edges `gp`, the order note, level alerts (`worker-positions/src/levels.js`, new cron, no migration).

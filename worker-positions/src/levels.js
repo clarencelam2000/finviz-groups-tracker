@@ -20,6 +20,8 @@ export const LEVEL_TO_MIN = 16 * 60;
 // Most stocks priced in one run, and per /ext call (= the lookup worker's EXT_MAX_SYMBOLS).
 export const LEVEL_MAX_STOCKS = 72;
 export const LEVEL_CHUNK = 12;
+// The lookup worker's public address, as the app uses it: /ext keys its price cache and its Yahoo cooldown by origin, so both are shared.
+const LOOKUP_ORIGIN = "https://finviz-ticker-lookup.salmonbaby8.workers.dev";
 // The stored bar must be the session before the quote: its close may differ from the quote's previous close by this share at most.
 // Catches a bar a day old and an overnight split, whose levels would be wrong.
 export const LEVEL_BASIS_TOL = 0.005;
@@ -98,7 +100,7 @@ async function quotes(lookup, tickers) {
   const out = {};
   for (let i = 0; i < tickers.length; i += LEVEL_CHUNK) {
     try {
-      const res = await lookup.fetch(`https://lookup/ext?t=${tickers.slice(i, i + LEVEL_CHUNK).map(encodeURIComponent).join(",")}`);
+      const res = await lookup.fetch(`${LOOKUP_ORIGIN}/ext?t=${tickers.slice(i, i + LEVEL_CHUNK).map(encodeURIComponent).join(",")}`);
       Object.assign(out, ((await res.json()) || {}).quotes || {});
     } catch {
       // best effort: the next run asks again
