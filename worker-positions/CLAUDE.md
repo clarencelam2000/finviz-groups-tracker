@@ -399,8 +399,8 @@ Four things to internalize before editing this file:
 ## Level alerts: `src/levels.js` (LIVE-CROSS-PUSH, 2026-12-30)
 
 This worker's only cron (`wrangler.toml` `[triggers]`, every 5 minutes; `levelRun()` keeps to 9:35 AM–4:00 PM ET). It reads active Focus watches and any watch with a level, prices them through the
-ticker-lookup worker (`LOOKUP` service binding, `GET /ext`), and sends one combined push a run. Rules: a level counts only when the last close was on the other side; the stored bar's close must match the
-quote's previous close (`LEVEL_BASIS_TOL`), else its levels are old or split; each kind (`high`, `low`, `level`) alerts once a day, noted in the watch's `meta.alerts` (`json_set`, no migration) after a push went out.
+ticker-lookup worker (`LOOKUP` service binding, `GET /ext`), and sends one combined push a run. Rules: a level counts only when the last close was on the other side and the price is past it now (a spike that comes and goes between two runs is missed); the stored bar must be the previous session's
+(`prevSession`, `NYSE_HOLIDAYS` = a copy of `market_calendar.py`, extend both) with a close matching the quote's previous close (`LEVEL_BASIS_TOL`, a split); each kind (`high`, `low`, `level:type:price`) alerts once a day, noted in the watch's `meta.alerts` (`json_set`, no migration) after a push went out.
 A stock added today has no stored bar until the evening, so it alerts from the next session. Not advice: it names the price crossed and the price now. Reads and writes nothing in `positions`.
 
 ## Saved scans and scan alerts: `src/scans.js` (SCAN-ALERTS, 2026-12-17)

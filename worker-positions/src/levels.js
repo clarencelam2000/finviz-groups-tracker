@@ -20,10 +20,9 @@ export const LEVEL_TO_MIN = 16 * 60;
 // Most stocks priced in one run, and per /ext call (= the lookup worker's EXT_MAX_SYMBOLS).
 export const LEVEL_MAX_STOCKS = 72;
 export const LEVEL_CHUNK = 12;
-// The lookup worker's public address, as the app uses it: /ext keys its price cache and its Yahoo cooldown by origin, so both are shared.
+// The lookup worker's public address, as the app uses it: /ext keys its price cache and its Yahoo cooldown by origin, so a run in the same Cloudflare location shares both.
 const LOOKUP_ORIGIN = "https://finviz-ticker-lookup.salmonbaby8.workers.dev";
-// The stored bar must be the session before the quote: its close may differ from the quote's previous close by this share at most.
-// Catches a bar a day old and an overnight split, whose levels would be wrong.
+// The stored bar's close may differ from the quote's previous close by this share at most. Catches an overnight split, whose levels would be wrong.
 export const LEVEL_BASIS_TOL = 0.005;
 // Crossings spelled out in the push body; the rest are counted.
 export const LEVEL_NAMES_MAX = 5;
@@ -47,22 +46,40 @@ export function etMinutes(now) {
   return { mins: Number(p.hour) * 60 + Number(p.minute), weekend: p.weekday === "Sat" || p.weekday === "Sun" };
 }
 
+// NYSE holidays, a copy of scripts/market_calendar.py (tests/test_level_holidays.py keeps them equal). Extend both together.
+export const NYSE_HOLIDAYS = new Set([
+  "2026-12-25", "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31", "2027-06-18", "2027-07-05",
+  "2027-09-06", "2027-11-25", "2027-12-24", "2028-01-17", "2028-02-21", "2028-04-14", "2028-05-29", "2028-06-19",
+  "2028-07-04", "2028-09-04", "2028-11-23", "2028-12-25", "2029-01-01", "2029-01-15", "2029-02-19", "2029-03-30",
+  "2029-05-28", "2029-06-19", "2029-07-04", "2029-09-03", "2029-11-22", "2029-12-25",
+]);
+
+/** PURE. The trading day before `day` (YYYY-MM-DD). */
+export function prevSession(day) {
+  const d = new Date(`${day}T12:00:00Z`);
+  do d.setUTCDate(d.getUTCDate() - 1);
+  while (d.getUTCDay() % 6 === 0 || NYSE_HOLIDAYS.has(d.toISOString().slice(0, 10)));
+  return d.toISOString().slice(0, 10);
+}
+
 /** PURE. What one watch has crossed today: [{key, tx, level, px}]. bar = its last settled bar, q = its /ext quote. A level counts only
- * when yesterday's close was on the other side, so a stock already over it doesn't alert every morning. */
+ * when yesterday's close was on the other side, so a stock already over it doesn't alert every morning, and only while the price is past it
+ * now, so a level set in the afternoon doesn't alert on the morning's high. The owner's level carries its type and price in its key: move it and it can alert again. */
 export function crossings(watch, bar, q, today) {
   const r = q && q.reg;
   if (!bar || !r || q.date !== today || !(r.last > 0) || !(bar.close > 0) || !(q.prevClose > 0)) return [];
-  if (!bar.trade_date || bar.trade_date >= today || Math.abs(bar.close / q.prevClose - 1) > LEVEL_BASIS_TOL) return [];
+  if (bar.trade_date !== prevSession(today) || Math.abs(bar.close / q.prevClose - 1) > LEVEL_BASIS_TOL) return [];
   const out = [];
   const add = (key, tx, level) => out.push({ key, tx: `${tx} ${px(level)}`, level, px: r.last });
   const type = watch.level_type, own = type === "reclaim_20ma" ? bar.sma20 : type === "reclaim_50ma" ? bar.sma50 : watch.level_value;
+  const mine = `level:${type}:${watch.level_value ?? ""}`;
   if (own > 0) {
-    if (type === "above" && bar.close <= own && r.high > own) add("level", "over your", own);
-    else if (type === "below" && bar.close >= own && r.low < own) add("level", "under your", own);
-    else if (type && type.startsWith("reclaim") && bar.close < own && r.last > own) add("level", `back over the ${type === "reclaim_20ma" ? 20 : 50}-day`, own);
+    if (type === "above" && bar.close <= own && r.last > own) add(mine, "over your", own);
+    else if (type === "below" && bar.close >= own && r.last < own) add(mine, "under your", own);
+    else if (type && type.startsWith("reclaim") && bar.close < own && r.last > own) add(mine, `back over the ${type === "reclaim_20ma" ? 20 : 50}-day`, own);
   }
   if (parse(watch.meta).tier === LEVEL_TIER) {
-    if (bar.high > 0 && r.high > bar.high) add("high", "over prior high", bar.high);
+    if (bar.high > 0 && r.last > bar.high) add("high", "over prior high", bar.high);
     if (bar.low > 0 && r.low < bar.low && r.last > bar.low) add("low", "undercut, back over prior low", bar.low);
   }
   return out;

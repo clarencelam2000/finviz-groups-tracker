@@ -4,7 +4,7 @@ import { makeD1 } from "./helpers/d1.js";
 import worker from "../src/index.js";
 import { subscribePush } from "../src/push.js";
 import { addWatch, patchWatch, listWatch } from "../src/watchlist.js";
-import { crossings, buildLevelPushPayload, etMinutes, levelRun, LEVEL_NAMES_MAX } from "../src/levels.js";
+import { crossings, buildLevelPushPayload, etMinutes, levelRun, LEVEL_NAMES_MAX, prevSession } from "../src/levels.js";
 
 const VAPID = { publicKey: "pk", privateKey: "sk", contactEmail: "x@example.com" };
 const TODAY = "2026-12-30", NOW = new Date("2026-12-30T15:00:00Z"); // Wed 10:00 ET
@@ -23,14 +23,16 @@ describe("crossings", () => {
   });
   it("reads the owner's own level on any list, only when yesterday closed on the other side", () => {
     const w = (level_type, level_value = null) => ({ meta: null, level_type, level_value });
-    expect(keys(w("above", 103), quote(103, 103.5, 99))).toEqual(["level"]);
+    expect(keys(w("above", 103), quote(103.2, 103.5, 99))).toEqual(["level:above:103"]);
+    expect(keys(w("above", 103), quote(101, 106, 99))).toEqual([]);       // back under: a level set after the spike stays quiet
     expect(keys(w("above", 99), quote(103, 103.5, 99))).toEqual([]);
-    expect(keys(w("below", 97), quote(97.5, 99, 96.5))).toEqual(["level"]);
-    expect(keys(w("reclaim_20ma"), quote(101.5, 102, 99))).toEqual(["level"]);
+    expect(keys(w("below", 97), quote(96.7, 99, 96.5))).toEqual(["level:below:97"]);
+    expect(keys(w("reclaim_20ma"), quote(101.5, 102, 99))).toEqual(["level:reclaim_20ma:"]);
     expect(keys(w("reclaim_50ma"), quote(101.5, 102, 99))).toEqual([]);
   });
   it("says nothing on a stale bar, a split, a holiday or a failed quote", () => {
     const hit = quote(103, 103, 97);
+    expect(keys(focus(), hit, { ...BAR, trade_date: "2026-12-28" })).toEqual([]);   // a night the quote job missed
     expect(keys(focus(), hit)).toEqual(["high", "low"]);
     expect(keys(focus(), { ...hit, prevClose: 101 })).toEqual([]);
     expect(keys(focus(), { ...hit, date: "2026-12-29" })).toEqual([]);
@@ -81,6 +83,16 @@ describe("levelRun", () => {
     expect(await run(q, { sendPushFn: async () => ({ ok: false }) })).toMatchObject({ crossed: 1, pushed: 0 });
     expect(await run(q)).toMatchObject({ pushed: 1 });
   });
+  it("a level moved up after it went alerts again", async () => {
+    const id = (await listWatch(db, "owner")).find((x) => x.ticker === "BBB").id;
+    const move = (v) => patchWatch(db, { user_id: "owner", id, level_type: "above", level_value: v, now: NOW });
+    await move(103);
+    expect(await run({ BBB: quote(104, 104, 99) })).toMatchObject({ pushed: 1 });
+    await move(106);
+    expect(await run({ BBB: quote(104, 104, 99) })).toMatchObject({ pushed: 0 });
+    expect(await run({ BBB: quote(107, 107, 99) })).toMatchObject({ pushed: 1 });
+    expect(sent[1].title).toBe("BBB over your 106.00");
+  });
   it("a removed or moved stock goes quiet", async () => {
     const [w] = (await listWatch(db, "owner")).filter((x) => x.ticker === "AAA");
     await patchWatch(db, { user_id: "owner", id: w.id, tier: "later", now: NOW });
@@ -98,6 +110,10 @@ describe("levelRun", () => {
     await worker.scheduled({ scheduledTime: +new Date("2027-01-02T15:00:00Z") }, { POSITIONS_DB: db }, { waitUntil: (x) => (p = x) });
     await expect(p).resolves.toBeUndefined();
   });
+});
+
+it("the session before skips weekends and holidays", () => {
+  expect(["2026-12-30", "2026-12-28", "2027-01-04"].map(prevSession)).toEqual(["2026-12-29", "2026-12-24", "2026-12-31"]);
 });
 
 it("New York time follows the clock change", () => {
