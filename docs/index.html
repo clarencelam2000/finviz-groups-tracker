@@ -21088,6 +21088,13 @@
     // chip shows only when |move| ≥ this (the levels sheet shows every value). Display only.
     const EXT_CHUNK = 12;
     const EXT_REFRESH_MS = 3 * 60 * 1000;
+    // EXT_SHUT_REFRESH_MS — the same while nothing trades (20:10 to 04:00 ET, weekends, holidays): prices can't move, so asking Yahoo every 3 minutes is waste.
+    const EXT_SHUT_REFRESH_MS = 30 * 60 * 1000;
+    // Pure: how old a read may get before it is asked for again. A failed read is always retried on the short clock.
+    function extMaxAge(e, now) {
+      const c = etClock(new Date(now)), shut = c.dow === 0 || c.dow === 6 || NYSE_HOLIDAYS.has(c.date) || c.mins >= 20 * 60 + 10 || c.mins < 4 * 60;
+      return shut && e.q && !e.q.error ? EXT_SHUT_REFRESH_MS : EXT_REFRESH_MS;
+    }
     const EXT_CHIP_MIN_PCT = 1.0;
     // EXT-TICK — while the app is visible and an ext window is open, the view's last ensureExt()
     // call is re-run this often; loadExt() still skips any ticker read within EXT_REFRESH_MS, so
@@ -21143,7 +21150,7 @@
     // (stable chunk → worker cache hits). Resolves true when anything new arrived.
     async function loadExt(tickers, now = Date.now(), path = false) {
       const want = [...new Set((tickers || []).filter(t => t && /^[A-Z0-9][A-Z0-9.\-]{0,9}$/.test(t)))].sort()
-        .filter(t => !_extInflight.has(t) && (!_ext[t] || now - _ext[t].at > EXT_REFRESH_MS || (path && !_ext[t].path && !TAPE_INDEX_TICKERS.includes(t))));
+        .filter(t => !_extInflight.has(t) && (!_ext[t] || now - _ext[t].at > extMaxAge(_ext[t], now) || (path && !_ext[t].path && !TAPE_INDEX_TICKERS.includes(t))));
       if (!want.length) return false;
       want.forEach(t => _extInflight.add(t));
       const chunks = [];

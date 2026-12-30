@@ -34,7 +34,7 @@ const src = 'const window = {}; const state = {};'
   + grab('    function fmtPerSh(v)', '\n') + '\n'
   + grab('    // A cached read is shown only', '    function extChipHtml')
   + grab('    // EXT-LOOKUP / EXT-POS', '    function extLineHtml')
-  + ';({etClock, extWindow, extRead, '
+  + ';({etClock, extWindow, extRead, extMaxAge, '
   + 'extLine: (q, pos, now) => { _ext.X = { q, at: 0 }; const D = Date; const t = new D(now); Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(t); } }; '
   + 'const out = extLineInner("X", pos).replace(/<[^>]+>/g, ""); Date = D; return out; }})';
 const fns = eval(src);
@@ -237,3 +237,14 @@ def test_ext_read_follows_the_client_window():
     assert _run("extRead", q, "live", "2026-12-15")["last"] == 103
     assert _run("extRead", _q("post"), "pre", "2026-12-16") is None        # yesterday's read at 04:00
     assert _run("extRead", _q("pre"), "pre", "2026-12-15")["label"] == "Pre"
+
+
+def test_reads_are_refetched_slowly_only_while_nothing_trades():
+    import datetime as dt
+    good, bad = {"q": {"date": "2026-12-29"}, "at": 0}, {"q": {"error": "network_error"}, "at": 0}
+
+    def minutes(iso, e=good):
+        return _run("extMaxAge", e, int(dt.datetime.fromisoformat(iso).timestamp() * 1000)) / 60000
+    assert [minutes(f"2026-12-29T{t}-05:00") for t in ("04:00", "09:31", "15:59", "20:05")] == [3, 3, 3, 3]
+    assert [minutes(t) for t in ("2026-12-29T20:10-05:00", "2026-12-30T03:59-05:00", "2027-01-02T12:00-05:00", "2027-01-01T12:00-05:00")] == [30] * 4
+    assert minutes("2026-12-29T23:00-05:00", bad) == 3        # a failed read is retried soon
