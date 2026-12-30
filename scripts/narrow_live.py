@@ -37,7 +37,7 @@ NN_ZONE_SESSIONS = 10
 NN_OFF_HIGH = -10.0          # % under the closing high at QQQ's low
 NN_QLOW_SESSIONS = 63
 NN_HIST = 130                # zone readings kept for the Billboard's run and last-on
-FIELDS = ["k", "ind", "ret63", "top", "trig", "rsi", "rank", "members", "br50", "offq"]
+FIELDS = ["k", "ind", "ret63", "top", "trig", "rsi", "rank", "members", "br50", "offq", "mc"]   # mc = cap tonight, $M (the app picks its floor)
 
 
 def _roll(X: pd.DataFrame, n: int, how: str, minp: int) -> pd.DataFrame:
@@ -152,7 +152,8 @@ def block(C: pd.DataFrame, H: pd.DataFrame, L: pd.DataFrame, V: pd.DataFrame, sc
             offq = round(float(C.at[ql, t] / hc.at[ql, t] - 1) * 100, 1)
         r63, rv = ret63.get(t, np.nan), r21.get(t, np.nan)
         names[t] = [rank, g, None if not np.isfinite(r63) else round(float(r63), 1), ind_top.get(g, 1) if g else 1,
-                    ind_trig.get(g, 0) if g else 0, None if not np.isfinite(rv) else round(float(rv), 1), place, len(mem), br, offq]
+                    ind_trig.get(g, 0) if g else 0, None if not np.isfinite(rv) else round(float(rv), 1), place, len(mem), br, offq,
+                    None if mc is None or t not in mc else round(float(mc[t]))]
     z = zone_series(C, uni).iloc[-NN_HIST:]
     zv = [None if not np.isfinite(x) else round(float(x), 2) for x in z]
     inside = [x is not None and NN_ZONE[0] <= x <= NN_ZONE[1] for x in zv]

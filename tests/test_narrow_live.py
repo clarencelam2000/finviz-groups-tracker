@@ -191,7 +191,7 @@ def _nd(zone_on=True):
     F = nl.FIELDS
     rows = {
         # all pass, both kinds through the last rule
-        "AAA": [1, "Semis", 12.0, 2, 1, 60.0, 1, 9, 70.0, -14.0],
+        "AAA": [1, "Semis", 12.0, 2, 1, 60.0, 1, 9, 70.0, -14.0, 2000],
         # RSI over the line: breakouts stop at the four cuts, undercuts go on
         "BBB": [2, "Software", 20.0, 1, 0, 71.0, 1, 12, 66.0, -12.0],
         # not #1: both stop at the four cuts
@@ -217,17 +217,17 @@ def _run(waves):
 def test_picks_rules_steps_chip_and_filter():
     out = _run(_nd())
     it = {x["t"]: x for x in out["items"]}
-    assert (it["AAA"]["brk"], it["AAA"]["und"]) == ("add", "add") and it["AAA"]["chip"] == "✂ 8 of 8 · full rule"
-    assert (it["BBB"]["brk"], it["BBB"]["und"]) == (None, "add") and it["BBB"]["chip"] == "✂ 7 of 8 · full rule (undercuts)"
-    assert (it["CCC"]["brk"], it["CCC"]["und"]) == ("four", "four") and "full rule" not in it["CCC"]["chip"]
+    assert (it["AAA"]["brk"], it["AAA"]["und"]) == ("add", "add") and it["AAA"]["chip"] == "✂ full rule + off-high"
+    assert (it["BBB"]["brk"], it["BBB"]["und"]) == (None, "add") and it["BBB"]["chip"] == "✂ breaks none · undercuts full rule + off-high"
+    assert (it["CCC"]["brk"], it["CCC"]["und"]) == ("four", "four") and it["CCC"]["chip"] == "✂ four cuts" and it["DDD"]["chip"] == "✂ no step"
     assert (it["DDD"]["brk"], it["DDD"]["und"]) == (None, None)
-    assert it["EEE"]["pass"] == [True, True, True, True, True, True, True, False] and it["EEE"]["und"] == "full"
+    assert it["EEE"]["pass"] == [True, True, True, True, True, True, True, None] and it["EEE"]["und"] == "full"
     assert it["AAA"]["f"] == [[True, True]] * 4
     assert it["BBB"]["f"] == [[False, True]] * 4
     assert it["CCC"]["f"] == [[True, True], [False, False], [False, False], [False, False]]
     assert out["none"] == "" and out["offlist"] is False
     card = it["AAA"]["card"]
-    assert card.count('class="narrow-mark') == 8 and "+1.62R" in card and "+2.24R" in card and "Every line is ours" in card
+    assert card.count('class="narrow-mark') == 8 and "+1.02R" in card and "+1.52R" in card and "$1B+ test" in card and "Every line is ours" in card
     assert "Net new highs, 10-day: <b" in out["line"] and "inside the tested 0.32% to 10.45%" in out["line"]
     for x in out["items"]:
         for word in ("skip", "avoid", "size down", "hold off"):
@@ -238,5 +238,5 @@ def test_picks_rules_steps_chip_and_filter():
 def test_zone_off_stops_the_full_rule():
     out = _run(_nd(zone_on=False))
     it = {x["t"]: x for x in out["items"]}
-    assert (it["AAA"]["brk"], it["AAA"]["und"]) == ("fg", "fg") and it["AAA"]["chip"] == "✂ 7 of 8"
+    assert (it["AAA"]["brk"], it["AAA"]["und"]) == ("fg", "fg") and it["AAA"]["chip"] == "✂ #1 and group"
     assert "outside the tested" in out["line"]

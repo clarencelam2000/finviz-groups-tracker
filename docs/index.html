@@ -3640,23 +3640,25 @@
       return [
         { id: 'ret63', step: 'four', label: '3-month move', now: it.ret63 == null ? 'no 63 sessions yet' : _nnPct(it.ret63), pass: it.ret63 == null || it.ret63 <= R.ret63_max, line: `${R.ret63_max}% or less`, brk: b.cut.ret63, und: u.cut.ret63 },
         { id: 'top', step: 'four', label: 'Its industry on the Top 30', now: String(it.top), pass: it.top <= R.ind_top_max, line: `${R.ind_top_max} or fewer`, brk: b.cut.top, und: u.cut.top },
-        { id: 'trig', step: 'four', label: 'Same-industry triggers today', now: String(it.trig), pass: it.trig <= R.ind_trig_max, line: `${R.ind_trig_max} or fewer`, brk: b.cut.trig, und: u.cut.trig },
+        { id: 'trig', step: 'four', label: 'Same-industry breaks and undercuts today', now: String(it.trig), pass: it.trig <= R.ind_trig_max, line: `${R.ind_trig_max} or fewer`, brk: b.cut.trig, und: u.cut.trig },
         { id: 'rsi', step: 'four', only: 'brk', label: `RSI(${R.rsi_len})`, now: it.rsi == null ? '–' : it.rsi.toFixed(1), pass: it.rsi == null || it.rsi <= R.rsi_max, line: `${R.rsi_max} or less, breakouts only`, brk: b.cut.rsi, und: null },
         { id: 'first', step: 'fg', label: 'Place in its industry by RS score', now: it.rank == null ? 'no industry' : `#${it.rank} of ${it.members}`, pass: it.rank === 1, line: '#1', brk: b.on_four.first, und: u.on_four.first },
         { id: 'group', step: 'fg', label: 'Its industry over the 50-day', now: it.br50 == null ? 'under 4 members' : `${Math.round(it.br50)}%`, pass: it.br50 == null || it.br50 >= R.group_min, line: `${R.group_min}% or more`, brk: b.on_four.group, und: u.on_four.group },
         { id: 'zone', step: 'full', label: 'Net new highs, 10-day (the market)', now: z.now == null ? '–' : _nnPct(z.now), pass: !!z.on, line: `${z.lo}% to ${z.hi}%`, brk: b.on_four.zone, und: u.on_four.zone },
-        { id: 'offq', step: 'add', label: `Under its high at QQQ's low${nd.qlow ? ` (${_obMon(nd.qlow)})` : ''}`, now: it.offq == null ? '–' : _nnPct(it.offq), pass: it.offq != null && it.offq <= R.off_high, line: `${Math.abs(R.off_high)}% or more under`, brk: b.offq, und: u.offq },
+        { id: 'offq', step: 'add', label: `Under its high at QQQ's low${nd.qlow ? ` (${_obMon(nd.qlow)})` : ''}`, now: it.offq == null ? (nd.qlow ? '–' : 'QQQ not loaded') : _nnPct(it.offq), pass: it.offq == null ? null : it.offq <= R.off_high, line: `${Math.abs(R.off_high)}% or more under`, brk: b.offq, und: u.offq },
       ];
     }
     // Pure: the last step of NARROW_STEPS a name passes in order for that entry kind ('brk' / 'und'), or null.
     function narrowStepOf(rules, kind) {
       let out = null;
       for (const [s] of NARROW_STEPS) {
-        if (!rules.filter(r => r.step === s && (!r.only || r.only === kind)).every(r => r.pass)) break;
+        if (!rules.filter(r => r.step === s && (!r.only || r.only === kind)).every(r => r.pass === true)) break;
         out = s;
       }
       return out;
     }
+    // Pure: the tested floor a name's cap falls in ('1' / '5' / '10', $B), for the step R; '5' when the cap is unknown (the study's main floor).
+    function narrowFloor(it) { const m = it && it.mc; return m == null ? '5' : m >= 10000 ? '10' : m >= 5000 ? '5' : '1'; }
     function narrowAtLeast(step, want) { const i = NARROW_STEPS.findIndex(x => x[0] === step); return i >= 0 && i >= NARROW_STEPS.findIndex(x => x[0] === want); }
     // ── Sign: net new highs in the middle band ──
     // Pure: the block's zone with what the board needs, or null.
@@ -17835,7 +17837,7 @@
           <div class="pf-narrow flex items-center gap-1 flex-wrap"><span class="mr-1">Narrow the net:</span>
             <select class="bg-slate-800 border border-slate-600 rounded px-1.5 py-0.5 text-xs text-slate-200" onchange="__setPickFilter('narrow', this.value)"><option value="">off</option>${Object.entries({ brk: 'breakout rules', und: 'undercut rules' }).map(([k, l]) => `<option value="${k}"${f.narrow === k ? ' selected' : ''}>${l}</option>`).join('')}</select>
             <select class="bg-slate-800 border border-slate-600 rounded px-1.5 py-0.5 text-xs text-slate-200 max-w-[16rem]" onchange="__setPickFilter('narrowStep', this.value)">${NARROW_STEPS.map(([k, l]) => `<option value="${k}"${f.narrowStep === k ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>
-            ${narrowData() ? `<span class="text-slate-500">(${cnt._narrow || 0} on tonight's Top 30 as tested)</span>` : `<span class="text-slate-500">(starts with the next radar run)</span>`}</div>
+            <span class="text-slate-500">(${narrowData() ? `${cnt._narrow || 0} on the tested Top 30` : state.radarWaves === false ? 'the radar didn\'t load, so this hides every name' : state.radarWaves === null ? 'loading the radar…' : 'starts with the next radar run'})</span></div>
           <div class="pf-rmvp flex items-center gap-1 flex-wrap"><label class="flex items-center gap-1">RMVP pivot within <input type="number" min="0" step="any" inputmode="decimal" class="${inp}" value="${v(f.rmvpMaxAtr)}" placeholder="—" onchange="__setPickFilter('rmvpMaxAtr', this.value)">ATR,</label>
             <select class="bg-slate-800 border border-slate-600 rounded px-1.5 py-0.5 text-xs text-slate-200" onchange="__setPickFilter('rmvpSide', this.value)">${Object.keys(PICK_FILTER_RMVP_SIDE).map(k => `<option value="${k}"${f.rmvpSide === k ? ' selected' : ''}>${PICK_FILTER_RMVP_SIDE[k]}</option>`).join('')}</select>
             <label class="flex items-center gap-1"><input type="checkbox" class="accent-sky-500"${f.rmvpEma21 ? ' checked' : ''} onchange="__setPickFilter('rmvpEma21', this.checked)">on 21EMA</label>
@@ -20730,26 +20732,26 @@
       const rules = narrowRules(it, nd), c = 'text-right tabular-nums';
       const kd = x => x ? `${_obR(x[0])} <span class="text-slate-500">/ ${_obR(x[1])}</span>` : '<span class="text-slate-500">–</span>';
       const reach = k => {
-        const s = narrowStepOf(rules, k), i = NARROW_STEPS.findIndex(x => x[0] === s), T = NARROW_TESTED[k]['5'];
-        return `<div><b class="text-slate-200">${NARROW_KINDS[k]}:</b> ${i < 0 ? 'not past the four cuts' : `through “${escapeHtml(NARROW_STEPS[i][1].replace(/^\+ /, ''))}”, tested ${_obR(T.steps[i][0])} a trade (${T.steps[i][1]}% of trades kept)`}; every trigger ${_obR(T.all[0])}.</div>`;
+        const s = narrowStepOf(rules, k), i = NARROW_STEPS.findIndex(x => x[0] === s), fl = narrowFloor(it), T = NARROW_TESTED[k][fl];
+        return `<div><b class="text-slate-200">${NARROW_KINDS[k]}:</b> ${i < 0 ? 'not past the four cuts' : `through “${escapeHtml(NARROW_STEPS[i][1].replace(/^\+ /, ''))}”, tested ${_obR(T.steps[i][0])} a trade (${T.steps[i][1]}% of trades kept)`}; every trigger ${_obR(T.all[0])} ($${fl}B+ test).</div>`;
       };
-      return `<div class="text-slate-300">#${it.k} on tonight's Top 30 as the study read it ($1B+, by RS score)${it.ind ? `, ${escapeHtml(it.ind)}` : ''}.</div>
+      return `<div class="text-slate-300">#${it.k} of the radar's $1B+ names ranked as the study ranked them (by RS score)${it.ind ? `, ${escapeHtml(it.ind)}` : ''}.</div>
           <div class="narrow-rules grid gap-x-2 gap-y-0.5 mt-1" style="grid-template-columns:auto minmax(0,1fr) auto auto auto">
-            <span></span><span class="text-slate-500">Rule (line)</span><span class="${c} text-slate-500">Tonight</span><span class="${c} text-slate-500">Breaks kept / dropped</span><span class="${c} text-slate-500">Undercuts</span>
-            ${rules.map(r => `<span class="narrow-mark ${r.pass ? 'text-slate-100' : 'text-slate-500'}" data-rule="${r.id}">${r.pass ? '✓' : '✗'}</span><span class="text-slate-300">${escapeHtml(r.label)} <span class="text-slate-500">(${escapeHtml(r.line)})</span></span><span class="${c} text-slate-100">${escapeHtml(r.now)}</span><span class="${c}">${kd(r.brk)}</span><span class="${c}">${kd(r.und)}</span>`).join('')}
+            <span></span><span class="text-slate-500">Rule (line)</span><span class="${c} text-slate-500">Tonight</span><span class="${c} text-slate-500">Breaks kept / dropped ($5B+)</span><span class="${c} text-slate-500">Undercuts</span>
+            ${rules.map(r => `<span class="narrow-mark ${r.pass ? 'text-slate-100' : 'text-slate-500'}" data-rule="${r.id}">${r.pass == null ? '–' : r.pass ? '✓' : '✗'}</span><span class="text-slate-300">${escapeHtml(r.label)} <span class="text-slate-500">(${escapeHtml(r.line)})</span></span><span class="${c} text-slate-100">${escapeHtml(r.now)}</span><span class="${c}">${kd(r.brk)}</span><span class="${c}">${kd(r.und)}</span>`).join('')}
           </div>
           <div class="mt-1 space-y-0.5 text-slate-300">${reach('brk')}${reach('und')}</div>
-          <div class="text-[0.6rem] text-slate-500 mt-1">Dated Top 30 triggers 2003–26, $5B+, companies as they were, the 50-day exit; plain means. Kept / dropped: the four cuts on every trigger, #1, group and zone after the four cuts, the last rule after the rest. Undercuts were read on the undercut's own day and counted that day's undercuts; tonight's reads are a session early for them. Every line is ours. Past results, not a forecast. ${escapeHtml(_obMon(nd.date))} close. <button class="tap underline" onclick="event.stopPropagation();window.openLab('narrow-net')">Full study → Lab</button></div>`;
+          <div class="text-[0.6rem] text-slate-500 mt-1">Dated Top 30 triggers 2003–26, $5B+, companies as they were, the 50-day exit; plain means. Kept / dropped: the four cuts on every trigger, #1, group and zone after the four cuts, the last rule after the rest. Undercuts were read on the undercut's own day, and their same-industry count was that day's undercuts only; tonight's reads are a session early for them and count breaks too. Every line is ours. Past results, not a forecast. ${escapeHtml(_obMon(nd.date))} close. <button class="tap underline" onclick="event.stopPropagation();window.openLab('narrow-net')">Full study → Lab</button></div>`;
     }
     function narrowCardHtml(ticker) {
       const b = narrowCardBody(narrowData(), ticker);
       return b ? `<div class="narrow-card mt-2 pt-2 border-t border-slate-700/50 text-[0.7rem]"><div class="font-semibold text-slate-200 mb-1">✂ Narrow the net ${guideInfoBtn('narrow')}</div>${b}</div>` : '';
     }
-    // Pure: the row chip: how many rules pass, and the full rule when a kind gets through the zone step.
+    // Pure: the row chip: the last tested step each entry kind gets through, in order (a count of single rules was never tested).
+    const NARROW_CHIP_STEP = { four: 'four cuts', fg: '#1 and group', full: 'full rule', add: 'full rule + off-high' };
     function narrowChipText(it, nd) {
-      const rules = narrowRules(it, nd), n = rules.filter(r => r.pass).length;
-      const full = ['brk', 'und'].filter(k => narrowAtLeast(narrowStepOf(rules, k), 'full'));
-      return `✂ ${n} of ${rules.length}${full.length ? ` · full rule${full.length === 1 ? ` (${full[0] === 'brk' ? 'breaks' : 'undercuts'})` : ''}` : ''}`;
+      const rules = narrowRules(it, nd), b = narrowStepOf(rules, 'brk'), u = narrowStepOf(rules, 'und'), w = s => s ? NARROW_CHIP_STEP[s] : 'none';
+      return b === u ? `✂ ${b ? w(b) : 'no step'}` : `✂ breaks ${w(b)} · undercuts ${w(u)}`;
     }
     function narrowChipHtml(ticker) {
       const nd = narrowData(), it = narrowItem(nd, ticker);

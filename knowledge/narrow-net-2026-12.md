@@ -17,15 +17,17 @@ Every rule and line is ours, as tested below. The nightly radar computes them (`
 for tonight's Top 30 read the way the dated study read it: $1B+ names ($20M+ a day over 50 sessions, $5+) over their 50-day, $15M+ a day,
 within 20% of the 252-session closing high, ranked by unrounded RS score. A stock's industry is its Finviz industry; the app's
 industry lists keep 40 names each, so names past the 40 take theirs from the screener pages (`market_caps.json` `industry`, filled by
-the weekly member refreshes; until the first one, 67 of 1,818 $1B+ names in 11 big industries have none). On eight past evenings the block, run on the dated panel, gave
+the theme and sub-theme page refreshes, since the industry pages stop at 40; until then, 67 of 1,818 $1B+ names in 11 big
+industries have none and fail "#1"). The live list also reads only the radar's names (tonight 1,769 $1B+ with a 200-day), not the
+full panel; the parity run used the panel, so how much of the list that changes is not measured. On eight past evenings the block, run on the dated panel, gave
 the study's list and every field of the next day's breaks (`scripts/narrow_net/live_parity.py`, `narrow_net/live_parity.csv`).
 
 | Where | What it shows |
 |---|---|
 | Billboard sign "Net new highs in the middle band" | On while the 10-day net new highs sit in 0.32-10.45%; rows: every break / undercut and breaks after the four cuts; pop-up with the bands, the rules in order at $1B / $5B / $10B and the account lines |
 | Picks, under the banners | Tonight's net new highs, inside or outside the band, with the in / out R |
-| Picks row chip ✂ | How many of 8 rules pass, and "full rule" when breaks or undercuts get through the zone step |
-| Picks card and sheet | One ✓ / ✗ per rule with tonight's reading, its line, kept vs dropped R ($5B) for breaks and undercuts, and the step reached |
+| Picks row chip ✂ | The last tested step breakouts and undercuts get through, in order (a count of single rules was never tested) |
+| Picks card and sheet | One ✓ / ✗ per rule with tonight's reading, its line, kept vs dropped R ($5B) for breaks and undercuts, and the step reached with its R at the stock's own floor |
 | Picks → Filters → Narrow the net | Breakout or undercut rules, passed up to a chosen step |
 
 The app's numbers (`NARROW_TESTED`) are `narrow_net/app_numbers.json` from `scripts/narrow_net/app_numbers.py`: every trade, breaks with

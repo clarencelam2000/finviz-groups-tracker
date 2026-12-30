@@ -70,7 +70,8 @@ MEMBERS_JSON = THEMES_DIR / "industry_members.json"
 # view of theme breadth. De-duplication is applied at compute time (THEME_MAX_SHARED), so the
 # raw lists stay reusable if the cutoff changes.
 THEME_MEMBERS_JSON = THEMES_DIR / "theme_members.json"
-# MARKET_CAPS_JSON (SCREEN-MCAP, 2026-12-29): {source, caps: {Yahoo symbol: [cap in $M, session date]}}. Filled from the
+# MARKET_CAPS_JSON (SCREEN-MCAP, 2026-12-29): {source, caps: {Yahoo symbol: [cap in $M, session date]}, industry: {Yahoo symbol:
+# Finviz industry} (NARROW-NET-ZONE, 2026-12-30)}. Filled from the
 # screener pages the member refreshes already load (no extra requests), so each stock's number is up to
 # ~a week old; theme_radar.market_caps_now() moves it with the stock's close since that date.
 MARKET_CAPS_JSON = THEMES_DIR / "market_caps.json"
