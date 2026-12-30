@@ -3559,26 +3559,26 @@
    "added": "2026-12-30",
    "batch": "Leader green flags",
    "title": "The gap trade: three checks the evening before",
-   "callout": "A Top 30 stock that opens over the prior day's high made **+0.73R** a trade when three facts lined up the evening before, and **−0.17R** when none did. The same order held in 2008–17 and in 2002–07, a period left unread until the rules were written.",
+   "callout": "A Top 30 stock that opens over the prior day's high made **+0.67R** a trade when three facts lined up the evening before, and **−0.16R** when none did. The same order held in 2008–17 and in 2002–07, a period left unread until the rules were written. The Nasdaq check does most of the work.",
    "kpis": [
     {
      "label": "All three checks",
-     "value": "+0.73R",
-     "sub": "943 trades, 2018–26; +0.45R without 2020"
+     "value": "+0.67R",
+     "sub": "989 trades, 2018–26; +0.43R without 2020"
     },
     {
      "label": "None",
-     "value": "−0.17R",
-     "sub": "942 trades"
+     "value": "−0.16R",
+     "sub": "916 trades"
     },
     {
      "label": "All three, 2008–17 and 2002–07",
-     "value": "+0.47R, +0.51R",
-     "sub": "1,422 and 829 trades"
+     "value": "+0.44R, +0.50R",
+     "sub": "1,452 and 854 trades"
     },
     {
      "label": "Won, and the average winner",
-     "value": "23%, +6.2R",
+     "value": "24%, +6.0R",
      "sub": "2 or 3 checks beat 0 or 1 in 23 of 25 years"
     }
    ],
@@ -3592,17 +3592,18 @@
      "3"
     ],
     "values": [
-     -0.17,
+     -0.16,
      -0.12,
-     0.23,
-     0.73
+     0.24,
+     0.67
     ],
     "unit": "R"
    },
    "paras": [
     "**The checks:** 1) QQQ closed 4–15% below its 52-week closing high. 2) The stock closed no more than 2 ATR above its 50-day. 3) The ETF it moves with most is no more than 7% above its own 50-day.",
-    "**You had it:** \"in a downtrending market, gap ups get sold into\" and \"coming out of a correction, they're even stronger\". With QQQ over 20% down, gap opens made −0.38R (2,571 trades). In the zone after a deeper drop they made **+0.75R** (1,858), against +0.34R on a first dip.",
-    "**The surprise:** a full uptrend was no help. With QQQ over its 21EMA, 50-day and 200-day in order, −0.01R (7,237 trades). Within 1% of its high it lost in all three periods.",
+    "**You had it:** \"in a downtrending market, gap ups get sold into\" and \"coming out of a correction, they're even stronger\". With QQQ over 20% down, gap opens made −0.38R (2,571 trades). In the zone after a deeper drop they made **+0.75R** (1,858), against +0.34R on a first dip; without 2020, +0.54R against +0.30R, and level in 2008–17.",
+    "**Which check matters most:** the Nasdaq's. In its zone a stock with both of its own checks made +0.67R, with one +0.56R, with none −0.02R. Outside the zone: +0.01R, −0.14R, −0.16R.",
+   "**The surprise:** a full uptrend was no help. With QQQ over its 21EMA, 50-day and 200-day in order, −0.01R (7,237 trades). Within 1% of its high it lost in all three periods.",
     "**Why it can work:** after a pullback the sellers are done and few people own the leaders yet. Near the 50-day the stop is close to where the trend is wrong. A stretched ETF means the whole group has already had its run.",
     "**What didn't separate them:** all four averages in order and rising (+0.05R), peers opening over their highs too (+0.10R), and whether recent gaps had worked (+0.03R)."
    ],

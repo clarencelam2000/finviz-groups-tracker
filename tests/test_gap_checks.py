@@ -1,6 +1,7 @@
 """GAP-CHECKS (2026-12-30): the gap trade's three evening-before checks (scripts/gap_checks.py), the study behind them (scripts/analyze_gap_filters.py) and the numbers the app shows."""
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -26,10 +27,16 @@ def _q(vals):
 def test_the_rules_are_the_studys():
     assert (gc.ZONE_LOW, gc.ZONE_HIGH) == (-gf.ZONE[1], -gf.ZONE[0]) and (gc.NEAR_ATR, gc.ETF_MAX, gc.EXT_MAX, gc.ETFS) == (gf.NEAR, gf.ETF_MAX, ll.EXT_MAX, gf.ETFS)
     assert gc.NEAR_ATR == eb.GAP_NEAR_ATR
-    Z = pd.DataFrame({"qqq_dd": [-4, -15, -3.9, -15.1, -10], "ext_s50": [2, .1, 2.1, 1, 1], "etf_ext50": [7, 7.1, -3, 0, np.nan]})
+    Z = pd.DataFrame({"qqq_dd": [-4, -15, -3.9, -15.1, -10], "ext_app": [2, .1, 2.1, 1, 1], "etf_ext50": [7, 7.1, -3, 0, np.nan]})
     want = gf.checks(Z).astype(int).to_numpy().tolist()
     zone = [gc.ZONE_LOW <= -x <= gc.ZONE_HIGH for x in Z.qqq_dd]
-    assert [gc.checks(z, e, None if np.isnan(x) else x) for z, e, x in zip(zone, Z.ext_s50, Z.etf_ext50)] == want
+    assert [gc.checks(z, e, None if np.isnan(x) else x) for z, e, x in zip(zone, Z.ext_app, Z.etf_ext50)] == want
+
+
+def test_the_study_measures_distance_as_the_radar_does():
+    """The nightly job reads the radar's plain 14-day ATR; the library's ext_s50 uses Wilder's, which moved 4% of trades across the limit."""
+    src = (ROOT / "scripts" / "analyze_gap_filters.py").read_text()
+    assert '"ext_app"' in src and "Z.ext_app <= near" in src and "rolling(14, min_periods=14).mean()" in (ROOT / "scripts" / "analyze_live_labels.py").read_text()
 
 
 def test_qqq_read():
@@ -100,16 +107,26 @@ def test_the_app_shows_the_studys_numbers():
     block = re.sub(r"\s+", " ", src[src.index("const GAP_CHECKS_TESTED = {"):src.index("// Pure: gap_checks.json")])
     f = lambda v: f"{v:.2f}"  # noqa: E731
     row = lambda v: "[" + ", ".join(map(f, v)) + "]"  # noqa: E731
-    for i in "0123":
-        s = q[0]["steps"][i]
-        assert f"{{ r: {f(s['R'])}, x20: {f(q[0]['ex2020'][i])}, r0: {f(q[1]['steps'][i]['R'])}, r02: {f(q[2]['steps'][i]['R'])}, n: {s['n']}, win: {s['win'] * 100:.0f}, aw: {s['aw']:.1f} }}" in block
+    for app, z in (("on", "in"), ("off", "out")):
+        cells = [[x["cells"][z][i] for x in q] for i in range(3)]
+        assert f"{app}: [" + ", ".join(f"{{ r: {f(a['R'])}, x20: {f(a['ex2020'])}, r0: {f(b['R'])}, r02: {f(c['R'])}, n: {a['n']}, win: {a['win'] * 100:.0f}, aw: {a['aw']:.1f} }}" for a, b, c in cells) + "]" in block
+    assert f"x20: {row(q[0]['zone_ex2020'])}" in block
     for k, v in (("on", "yes"), ("off", "no")):
         assert f"{k}: {row(x['rules']['zone'][v]['R'] for x in q)}" in block
         assert all(row(x[t]["zone"][v == "no"]["R"] for x in q) in block for t in ("break", "undercut"))
     assert f"all: {row(x['all']['R'] for x in q)}" in block and all(row(x["depth"][d]["R"] for x in q) in block for d in q[0]["depth"])
     for k, name in (("out", "zone, climbing out (was 15%+ down within 60 sessions)"), ("fresh", "zone, not deeper than 15% in 60 sessions")):
         c = r["conditions"][name]
-        assert f"{k}: {row([c[f'top30_{w}'][0] for w in ('pub', 'early', 'first')] + [c['top30_all'][0]])}" in block
+        assert f"{k}: {row([c[f'top30_{w}'][0] for w in ('pub', 'early', 'first')] + [c['top30_all'][0], c['top30_all_x2020'][0]])}" in block
     assert f"zone: [{gc.ZONE_LOW:.0f}, {gc.ZONE_HIGH:.0f}], near: {gc.NEAR_ATR:.0f}, etf: {gc.ETF_MAX:.0f}, max: {gc.EXT_MAX:.0f}" in block
     years = {**q[0]["years"], **q[1]["years"], **q[2]["years"]}
     assert f"years: [{sum(b[0] > a[0] for a, b in years.values())}, {len(years)}]" in block
+
+
+def test_the_app_keeps_evenings_in_and_out_of_the_zone_apart():
+    """2 of 3 made +0.56R in the zone and +0.01R outside it, so one number for both would mislead on every evening."""
+    src = (ROOT / "docs" / "index.html").read_text()
+    js = src[src.index("const GAP_CHECKS_TESTED = {"):src.index("// Pure: gap_checks.json")]
+    out = subprocess.run(["node", "-e", js + "console.log(JSON.stringify([gapCell(3, true).r, gapCell(2, true).r, gapCell(1, true).r, gapCell(2, false).r, gapCell(0, false).r]))"], capture_output=True, text=True, check=True).stdout
+    assert json.loads(out) == [0.67, 0.56, -0.02, 0.01, -0.16]
+    assert src.count("state.gapChecks = null;") == 1        # pull-to-refresh reloads the file

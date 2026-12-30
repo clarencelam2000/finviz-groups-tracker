@@ -310,7 +310,7 @@ def test_the_strip_groups_names_by_the_three_checks():
             page.wait_for_selector(".gap-step")
             assert page.eval_on_selector_all(".gap-step", "e => e.map(x => [x.dataset.n, [...x.querySelectorAll('.lv-gap')].map(b => b.dataset.t).sort()])") == [["3", ["GAP", "LOW"]], ["2", ["OVR"]], ["1", []]]
             gap = page.inner_text("#live-gap")
-            assert "Nasdaq 11.2% below its high" in gap and "+0.73R" in gap and "+0.23R" in gap and "INS" in gap and "BCK" not in gap and "NaN" not in gap
+            assert "Nasdaq 11.2% below its high" in gap and "+0.67R" in gap and "+0.56R" in gap and "INS" in gap and "BCK" not in gap and "NaN" not in gap
             page.locator(".lv-gap[data-t=OVR]").click()
             t = page.inner_text("#lv-OVR .lv-tested")
             assert "2 of 3 checks" in t and "✗ 3.1 ATR above its 50-day" in t and "SMH, the ETF it moves with most, 2.0% above" in t and "in 2002–07" in t

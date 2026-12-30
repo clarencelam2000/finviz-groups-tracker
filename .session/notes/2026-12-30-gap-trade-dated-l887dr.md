@@ -13,7 +13,7 @@
 
 ### Second PR: what separates winners from losers (GAP-FILTERS / GAP-CHECKS)
 
-- Owner ask: more filters on the gap trade (market state, ETF, industry, peers, averages). 240 reads, then three rules, then 2002–07 read once: 3 of 3 +0.73 / +0.47 / +0.51R, none −0.17 / −0.45 / −0.27R. Study `knowledge/gap-filters-2026-12.md`, script `scripts/analyze_gap_filters.py`.
+- Owner ask: more filters on the gap trade (market state, ETF, industry, peers, averages). 240 reads, then three rules, then 2002–07 read once: 3 of 3 +0.67 / +0.44 / +0.50R, none −0.16 / −0.43 / −0.27R. Review caught two things, both fixed: the study's near check used Wilder's ATR while the nightly job uses the radar's plain average (`ext_app` now), and "2 of 3" mixed evenings in and out of the zone (+0.56R vs +0.01R), so the app keeps them apart (`gapCell`). Study `knowledge/gap-filters-2026-12.md`, script `scripts/analyze_gap_filters.py`.
 - Nightly `scripts/gap_checks.py` (after Closest ETFs) writes `data/themes/gap_checks.json` + append-only log; Picks live groups names by checks met; Billboard sign "Nasdaq 4–15% below its high" (on tonight, 11.2%, climbing out).
-- The feature library's `context()` takes `member=` (a dated member table), and has 21 new features.
+- The feature library's `context()` takes `member=` (a dated member table), and has 26 new features.
 - **Next:** check the first nightly run wrote gap_checks (red step otherwise), GAP-CHECKS-LIVE after ~50 closed trades, ZONE-OTHER-ENTRIES.
