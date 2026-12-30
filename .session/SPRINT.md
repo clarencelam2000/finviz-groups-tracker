@@ -92,7 +92,7 @@
 - ✅ Done 2026-12-29 **PICKS-LIVE**: Watchlist → Picks live, last night's picks at live Yahoo prices, one line a stock; My list and Tested entries use the same quotes.
 - ✅ Done 2026-12-30 **GAP-LIVE-EDGE**: opens over the prior high are a Live edge (`gp`), logged and scored; replay +0.31R over 2,692 trades, one at a time.
 - **EXT-BATCH** (idea): Yahoo's spark call takes 20 symbols, so Picks live could ask 6 times a refresh instead of 118; check it carries the day's high and low (closes only as of 2026-12-10), else use it only for names far from a level.
-- **LIVE-CROSS-PUSH** (idea): a push when a pick, watched or Live edges stock crosses its level, checked on the server so the app needn't be open.
+- ✅ Built 2026-12-30 **LIVE-CROSS-PUSH** (PR 774): Focus stocks and own levels push within minutes. Left: ⬜ **LEVEL-PUSH-LIVE**: read the worker's log and one real push on the first market day; ⬜ **LEVEL-PUSH-MORE** (idea): Live edges stocks or Top 30 opens too, if he wants more than Focus.
 - ✅ Done 2026-12-29 **FRESH-READER**: the stale-data check crashed on every full run since quick_tests.json joined it (its reader gave text, not a date).
 - ✅ Done 2026-12-29 **PR-PITCH** (owner): PR template, OPS, exec-brief, commit rules and working agreement rule 19 ask for a pitch, the recipe and everything found.
 - ✅ Done 2026-12-30 **GAP-ORDER**: on 101 unclear days since September the order split about half and half. Kept small on the owner's word; no app change.

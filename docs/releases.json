@@ -1,6 +1,31 @@
 {
-  "current": "2026.12.30",
+  "current": "2026.12.30.2",
   "releases": [
+    {
+      "version": "2026.12.30.2",
+      "date": "2026-12-30",
+      "title": "Watchlist: live prices, and a push when a level goes",
+      "tag": "feature",
+      "tab": "morning",
+      "go": "#morning/picks",
+      "why": "See at a glance which picks are over their high, since when, and which came back. It used to be a page of long cards, twice a day.",
+      "notes": [
+        "Watchlist: 🔔 a push within minutes when a Focus stock goes over its prior high or wins back its prior low, or any stock hits your level",
+        "Watchlist: Picks live replaces the 10:05 and 3:30 reads. Prices refresh every 3 minutes or so from 4 am to 8 pm ET, every 30 overnight",
+        "Watchlist: each line says what happened and when: over the high, undercut and back over, or back under. The last 30 minutes sit on top",
+        "Watchlist: tap a line for its ticket, chart and numbers. The gap warning is gone: opens over the high made +0.25R a trade in testing",
+        "Watchlist: My list and Tested entries use the same live prices. Tested entries has every Live edges stock and if its price was hit",
+        "Watchlist: the Morning tab's new name; opens on your list. Names stay 20 mornings, Later 42. ↻ Renew on a row, or Renew all"
+      ],
+      "shots": [
+        {
+          "src": "whatsnew/2026-12-29-picks-live.webp",
+          "w": 780,
+          "h": 1128,
+          "cap": "Picks live, 1:51 PM ET on Dec 29"
+        }
+      ]
+    },
     {
       "version": "2026.12.30",
       "date": "2026-12-30",
@@ -16,31 +41,6 @@
         "Today: flip every listed chart with its entry price drawn; tap a stock for its full card in Lookup",
         "Today: a live record from Dec 24: each signal logged and scored by its tested rules, beside past records just as long",
         "Today: the page holds the list's place while it loads, so the market tape under it stays put"
-      ]
-    },
-    {
-      "version": "2026.12.29.11",
-      "date": "2026-12-29",
-      "title": "Watchlist: last night's picks, live, one line each",
-      "tag": "feature",
-      "tab": "morning",
-      "go": "#morning/picks",
-      "why": "See at a glance which picks are over their high, since when, and which came back. It used to be a page of long cards, twice a day.",
-      "notes": [
-        "Watchlist: Picks live replaces the 10:05 and 3:30 reads. Prices refresh every 3 minutes or so from 4 am to 8 pm ET, every 30 overnight",
-        "Watchlist: each line says what happened and when: over the high, undercut and back over, or back under. The last 30 minutes sit on top",
-        "Watchlist: tap a line for its ticket, chart and numbers. The gap warning is gone: opens over the high made +0.25R a trade in testing",
-        "Watchlist: My list and Tested entries use the same live prices. Tested entries has every Live edges stock and if its price was hit",
-        "Watchlist: the Morning tab's new name. It opens on your list first; the other views sit beside it",
-        "Watchlist: Focus, Ready and unsorted names stay 20 mornings, Later 42. ↻ Renew is on each row, and Renew all does the whole list"
-      ],
-      "shots": [
-        {
-          "src": "whatsnew/2026-12-29-picks-live.webp",
-          "w": 780,
-          "h": 1128,
-          "cap": "Picks live, 1:51 PM ET on Dec 29"
-        }
       ]
     },
     {

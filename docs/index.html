@@ -22292,7 +22292,7 @@
       } catch { subscribed = false; }
       if (subscribed) {
         box.innerHTML = `<div class="flex items-center justify-between gap-2">
-          <span class="text-[11px] text-slate-400">🔔 Exit alerts on — you'll get a push when a position hits an exit signal.</span>
+          <span class="text-[11px] text-slate-400">🔔 Alerts on: exit signals, saved scans and watchlist levels. Turning off stops all three.</span>
           <button onclick="posDisableAlerts()" class="text-[11px] text-slate-500 hover:text-slate-300 underline shrink-0">Turn off</button>
         </div>`;
         return;
@@ -22342,6 +22342,7 @@
       try {
         const res = await posPushSubscribe();
         if (res !== 'on') { setS(res); return; }
+        _watchPushOn = null;
         posRenderAlerts();
       } catch (e) {
         if (e && e.unauth) { setS('Sign in to turn on alerts.'); return; }
@@ -22356,6 +22357,7 @@
         if (sub) {
           const endpoint = sub.endpoint;
           await sub.unsubscribe().catch(() => {});
+          _watchPushOn = null;
           try { await posApi('/push/unsubscribe', { method: 'POST', body: { endpoint } }); } catch {}
         }
       } catch {}
@@ -26519,8 +26521,36 @@
       const copyAll = active.length ? `<button class="tap text-[0.65rem] px-2 py-0.5 rounded bg-slate-700 text-slate-300" title="All lists in TradingView's import format (###List,TICKER,…)" data-t="${escapeHtml(watchCopyAllText(groups))}" onclick="__watchCopy(this)">Copy all</button>` : '';
       const canRenew = active.filter(watchCanRenew).length, allErr = _watchRenewErr === 'all';
       const renewAll = canRenew > 1 || (allErr && canRenew) ? `<button type="button" class="watch-renew-all tap touch-manipulation text-[0.65rem] px-2 py-0.5 rounded bg-slate-700 ${allErr ? 'text-amber-300' : 'text-slate-300'}" ${_watchRenewBusy ? 'disabled' : ''} title="Every name back to its list's full count" onclick="__watchRenewAll()">${_watchRenewBusy ? 'Renewing…' : allErr ? 'Some not saved, try again' : `↻ Renew all ${canRenew}`}</button>` : '';
-      el.innerHTML = head + (watchFlip || renewAll ? `<div class="flex flex-wrap items-center gap-2 mb-3">${watchFlip}${copyAll}${renewAll}</div>` : '') + `<div class="watch-tiers">${activeHtml}</div>` + expiredHtml + removedHtml;
+      el.innerHTML = head + (watchFlip || renewAll ? `<div class="flex flex-wrap items-center gap-2 mb-3">${watchFlip}${copyAll}${renewAll}</div>` : '') + watchAlertsHtml(active, _watchPushOn) + `<div class="watch-tiers">${activeHtml}</div>` + expiredHtml + removedHtml;
+      if (_watchPushOn === null) watchPushCheck();
     }
+
+    // ── LIVE-CROSS-PUSH (2026-12-30): level alerts, sent by worker-positions/src/levels.js every 5 minutes in market hours ──
+    let _watchPushOn = null, _watchPushErr = '';   // null = not checked yet on this device
+    // Pure: one line above the lists. n = stocks that can alert: the Focus list, plus any with a level of the owner's.
+    function watchAlertsHtml(active, on) {
+      const n = active.filter(e => e.level_type || (e.meta && e.meta.tier === 'focus')).length;
+      if (on === null) return '<div class="watch-alerts min-h-[44px] mb-2"></div>';   // holds the line's place
+      const what = 'Focus: over the prior high, or undercut and back over the prior low. Any list: a level you set.';
+      return `<div class="watch-alerts flex items-center justify-between gap-2 min-h-[44px] mb-2 text-[0.65rem] text-slate-400 leading-snug"><span>${on ? `🔔 <b class="text-slate-200">${n} stock${n === 1 ? '' : 's'}</b> can alert this phone. ${what}` : `Get a push when a stock crosses. ${what}`}${_watchPushErr ? ` <span class="text-amber-300">${escapeHtml(_watchPushErr)}</span>` : ''}</span>${on ? '' : '<button type="button" class="watch-alerts-on tap touch-manipulation shrink-0 min-h-[44px] px-3 rounded-lg bg-slate-700 text-slate-100" onclick="__watchAlertsOn()">🔔 Turn on</button>'}</div>`;
+    }
+    async function watchPushCheck() {
+      let on = false;
+      try {
+        if (posAlertsSupported() && Notification.permission === 'granted') {
+          const reg = await navigator.serviceWorker.getRegistration();
+          on = !!(reg && await reg.pushManager.getSubscription());
+        }
+      } catch {}
+      _watchPushOn = on;
+      if (state.tab === 'morning') watchSafeRerender();
+    }
+    window.__watchAlertsOn = async function () {
+      const r = await posPushEnsure();
+      _watchPushOn = r === 'on';
+      _watchPushErr = r === 'on' ? '' : r;
+      watchSafeRerender();
+    };
 
     window.__toggleWatchExpired = function (btn) {
       state.watchExpiredOpen = !state.watchExpiredOpen;
