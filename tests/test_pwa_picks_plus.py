@@ -5,7 +5,6 @@ PICKS-PLUS (2026-12-16): Picks / Morning additions.
   its subtitle). Scoring per (ticker, bucket) row is unchanged.
 - PICK-LEVELS: Focus "Next-session levels" sheet (trigger = pick-day High, stop = pick-day Low,
   the levels collect_morning.py checks), with a Copy button.
-- MORNING-TRIG-GAP: "Vs trigger" row on Morning cards (ATR and %).
 - MARKET-STRIP: the Today tape / SPY-QQQ / participation / trend-template reads on Picks and Morning.
 
 Node: the pure helpers. Playwright: Focus shows each ticker once, the levels sheet and the strip.
@@ -42,7 +41,7 @@ const src = 'const window = {}; const state = {};'
   + grab('    function tapeStreak(', '    // Pure: the newest benchmark row')
   + grab('    const TAPE_QUADS', '    // Tape rotation chips')
   + grab('    // ── PICKS-PLUS', '    let _msLoading')
-  + ';({focusDedupe, pickLevels, pickLevelsText, morningTriggerGap, marketStripModel, marketIdxFromBars})';
+  + ';({focusDedupe, pickLevels, pickLevelsText, marketStripModel, marketIdxFromBars})';
 const fns = eval(src);
 const [fn, args] = JSON.parse(process.argv[2]);
 if (fn === 'pickLevels') args[1] = new Date(args[1]);
@@ -89,15 +88,6 @@ def test_pick_levels_and_text():
     assert lines[1].startswith("ABC") and "trigger 105.00" in lines[1] and "stop 100.00" in lines[1]
     assert "risk 2.0 ATR / 4.8%" in lines[1] and "earnings in 5d" in lines[1]
     assert "risk — / 4.8%" in lines[2] and "earnings" not in lines[2]
-
-
-def test_morning_trigger_gap():
-    g = _run("morningTriggerGap", {"price": "101", "trigger": "100", "atr": "2"})
-    assert g["atr"] == pytest.approx(0.5) and g["pct"] == pytest.approx(1.0)
-    g = _run("morningTriggerGap", {"price": "99", "trigger": "100", "atr": ""})
-    assert g["atr"] is None and g["pct"] == pytest.approx(-1.0)
-    assert _run("morningTriggerGap", {"price": "", "trigger": "100", "atr": "2"}) is None
-    assert _run("morningTriggerGap", None) is None
 
 
 def test_market_strip_model():

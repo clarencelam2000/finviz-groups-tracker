@@ -216,3 +216,31 @@ describe('review follow-ups (EXT-DST, no premarket fallback, 403 cooldown, no-st
     expect(ok.headers.get('Cache-Control')).toBe('no-store');
   });
 });
+
+describe('the day as 5-minute bars (DAY-PATH)', () => {
+  const bars = [[T(9, 25), 99, 1], [T(9, 30), 101, 5], [T(9, 35), 104, 5], [T(9, 45), 102, 5], [T(10, 5), 107, 5], [T(10, 7), 106, 5], [T(16), 110, 0]];
+  it('one slot per bar from the open, null where nothing traded, the newest print kept in its slot', () => {
+    const r = extFromChart(day(bars), T(10, 8)).reg;
+    expect(r.open).toBe(101);
+    expect(r.path.start).toBe(T(9, 30));
+    expect(r.path.c).toEqual([101, 104, null, 102, null, null, null, 106]);
+    expect(r.path.h[7]).toBe(107);
+    expect(r.path.l[7]).toBe(106);
+  });
+  it('the opening range only once 30 minutes are over', () => {
+    expect(extFromChart(day(bars.slice(0, 4)), T(9, 50)).reg.or).toBeNull();
+    expect(extFromChart(day(bars), T(10, 8)).reg.or).toEqual([104, 101]);
+  });
+  it('/ext sends the bars only when asked', async () => {
+    const fetchOne = async () => extFromChart(day(bars), T(10, 8));
+    const get = async q => (await (await handleExt(new URL(`https://w.dev/ext?t=AAA${q}`), { fetchOne, cache: null, now: T(10, 8) * 1000 })).json()).quotes.AAA.reg;
+    expect((await get('')).path).toBeUndefined();
+    expect((await get('')).open).toBe(101);
+    expect((await get('&path=1')).path.c).toHaveLength(8);
+  });
+  it('a full real day has 78 slots and its extremes match the day', () => {
+    const r = extFromChart(NVDA, tp.post.start + 3600).reg;
+    expect(r.path.c).toHaveLength(78);
+    expect(Math.max(...r.path.h.filter(Boolean))).toBeCloseTo(r.high, 2);
+  });
+});

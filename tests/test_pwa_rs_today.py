@@ -129,9 +129,9 @@ def test_min_vs_spy_filter_allows_negative_floor_and_hides_missing():
 _SORT_HARNESS = r"""
 const fs = require('fs');
 const s = fs.readFileSync(process.argv[1], 'utf8');
-const i = s.indexOf('function sortMorningEntries'), j = s.indexOf('// Sort-mode pill row', i);
+const i = s.indexOf('function sortMorningEntries'), j = s.indexOf('    async function loadAndRender', i);
 const ATR_FROM_LOD_CLEAN = 0.6;
-const sortMorningEntries = eval('(' + s.slice(i, j).trim().replace(/\/\/[^\n]*$/, '') + ')');
+const sortMorningEntries = eval('(' + s.slice(i, j).trim() + ')');
 const es = JSON.parse(process.argv[2]);
 console.log(JSON.stringify(sortMorningEntries(es, 'vs_spy').map(e => e.r.ticker)));
 """

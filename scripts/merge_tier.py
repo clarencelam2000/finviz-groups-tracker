@@ -125,7 +125,7 @@ SENSITIVE_JS_FUNCS = frozenset({
     "deriveRiskMetrics", "ws4FocusScore",
     "burstPenaltyFrac", "computeFocusScores", "focusDollarVol", "focusGroupPercentiles",
     "focusScoreMapForPool", "isFocusEligible", "passesVolatilityFloor", "renderPicks",
-    "sessionDisplayRow",
+    "liveBuild", "liveState",
 })
 # Of those, the ones that compute a score or a yes/no. Every function they call (directly or
 # through other calls) counts as sensitive too, found from the source each run, so a new

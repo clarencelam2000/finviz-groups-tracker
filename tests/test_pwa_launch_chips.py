@@ -148,7 +148,6 @@ def test_morning_and_watch_chips_use_live_merged_row():
     # morning store, so it still comes from the picks row (only its sign is used).
     src = INDEX.read_text(encoding="utf-8")
     assert "positionChipsHtml(setupRowForCard(ticker, pub))" in src        # watchCardHtml
-    # renderMorning: setupRow is built once and shared by the chips and the pick filters.
-    assert "const setupRow = setupRowForCard(r.ticker, r0);" in src
-    assert "posChips: positionChipsHtml(setupRow)" in src
+    # liveDetailHtml: one merged row feeds the chips and the full numbers.
+    assert "const setup = setupRowForCard(t, x.scrape)" in src and "positionChipsHtml(setup)" in src
     assert "positionChipsHtml(picksRow)" not in src

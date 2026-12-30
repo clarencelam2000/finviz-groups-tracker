@@ -333,6 +333,8 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 292 | same as 288 | dip under the prior day's low and back within 5 sessions, stop under the entry day's low | none | none | close < 50SMA | any | 2,914 | +1.19 (others +0.73) | 16 | 13.1 | −1.1 | 5.8% | +1.19 / +1.18 | [cc] |
 | 293 | RS 75+, two weekly closes back over the 30-week average (`back_over_30w`) | over the prior day's high within 5 sessions, stop that day's low | none | none | close < 50SMA | any | 1,978 | +0.52 (any Friday above it −0.05) | 22 | 6.0 | −1.0 | 4.0% | +0.83 / +0.36 | [cw] |
 | 294 | same as 293, RS 90+ | same | none | none | close < 50SMA | any | 480 | +1.06 (+0.01) | 24 | 7.7 | −1.0 | 5.8% | +1.33 / +0.92 | [cw] |
+| 295 | Top 30 RS | prior-day-high break that opened over the high, bought at the open | none | prior-day-low stop | close < 50SMA | any | 6,456 | +0.25 | 21 | 4.9 | −1.01 | 2.9% | +0.36 / +0.17 | [gt] |
+| 296 | same | broke it during the day, bought at the high (a day that touched both counts as stopped; the other order +0.33) | none | same | same | any | 14,366 | +0.14 | 17 | 5.9 | −1.03 | 2.7% | +0.23 / +0.07 | [gt] |
 | 295 | same as 293, and a 50-day that had held it down 3+ times broke in the 10 sessions before | same | none | none | close < 50SMA | any | 261 | +1.40 (without +0.39) | 27 | 7.9 | −1.0 | 7.7% | +1.53 / +1.33 | [cw] |
 | 296 | same as 288 | same | none | none | close < 50SMA | under 35% of stocks above their 200-day | 722 | +0.72 (other 50-day breaks +0.31) | 27 | 5.5 | −1.0 | 4.2% | +1.45 / +0.27 | [cw] |
 | 297 | same as 288 | same | none | none | close < 50SMA | 65%+ of stocks above their 200-day | 499 | +0.26 (−0.08) | 18 | 5.8 | −1.0 | 3.0% | −0.07 / +0.58 | [cw] |
@@ -364,6 +366,7 @@ Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-s
 [vb] `knowledge/vars-bigcap-account-2026-12.md` (rows 288–290; `scripts/vars_rs/bigcap_entries.py`). Halves are 2003–14 / 2015–26. Every night a name is on the list is a trade; accounts are in the doc.
 [cg] `knowledge/calm-growers-2026-12.md` (rows 291–292; `scripts/leader_greens/fundamentals/calm_growers.py`). 2011–26; halves are 2011–17 / 2018–26. Sales read 105 days after the quarter's end.
 [qt] `planning/quick-tests.md` (rows 293–294; `scripts/quick_tests.py`). Dec 2021–Dec 2026, every signal its own trade, today's stocks only.
+[gt] `gap-through-2026-12.md` (rows 295–296; `scripts/analyze_gap_through.py`). 2018–26, the saved Top 30 trades split by where the stock opened.
 [fe] `knowledge/leader-fundamentals-2026-12.md` (rows 276–280; `scripts/leader_greens/fundamentals/`, tables `knowledge/leader_greens/fundamentals/`). 276–279 `dated.py`, 280 `early_list.py`. Sales known 105 days after the calendar quarter; 0.02 ATR slippage a side. Rows 269–275 are in open PRs.
 
 ## Definitions

@@ -244,6 +244,8 @@ cat /tmp/bars10y/bars10y.tar.gz.part-* | tar xz -C /tmp` → `/tmp/bars10y/<TICK
 | Entries / exits | 21EMA U&R 2+ ATR below the 20-day high | +0.59R vs +0.23R | yes | Not shown: sprint UAR-DEPTH |
 | Entries / exits | Sell all at 7 ATR over the 50-day | +0.35R vs +0.25R | yes | Lab (entries-exits); exit rules are the owner's |
 | Entries / exits | First close back over the 9EMA after 1–10 closes under | +0.13R vs −0.01R since 2022 | yes | Lab (entries-exits) |
+| `gap-through-2026-12.md` | Opening over the prior day's high isn't poor R (bought at the open, prior-day-low stop, Top 30 by RS) | +0.25R (6,456), +0.18 to +0.40R at every gap size; breaks during the day +0.14 to +0.33R (order inside the day unknown on 20%) | Yes: `analyze_gap_through.py` | Yes: Watchlist → Picks live, an open row that opened over (`GAP_TESTED`) |
+| `gap-through-2026-12.md` | The bigger the gap, the more often the day closes over the prior high | 51% to 91% by size; 50% for breaks during the day | Yes: same | Nowhere, on purpose: the R in the row above carries the decision |
 
 ## Studies outside `knowledge/` before this audit
 

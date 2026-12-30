@@ -175,7 +175,7 @@ MORNING_HEADER = (
 def _morning_row(ticker, status, vol_w, atr, price, group="Biotechnology", list_category="leaders"):
     return (
         f"2026-09-02,morning,2026-09-02T14:05:00Z,{ticker},{group},{list_category},"
-        f"{price},{price},{atr},{price},{price},{price},{price},0.0,{status},0.5,,,"
+        f"{price},1,{atr},{price},{price},{price},{price},0.0,{status},0.5,,,"
         f"55,{vol_w},{vol_w},0.40x,-1.0%,{price},1.0,1.0,{atr}"
     )
 
