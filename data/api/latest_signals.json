@@ -1,6 +1,6 @@
 {
   "schema_version": "2.4",
-  "generated_at": "2026-12-30T20:52:23Z",
+  "generated_at": "2026-12-30T22:02:17Z",
   "as_of": "2026-12-30",
   "session": "eod",
   "data_branch": "claude/elegant-babbage-hlxnfy",
@@ -12,107 +12,107 @@
     {
       "group": "Computer Hardware",
       "rank_ytd": 2.0,
-      "regime_short_long": 0.5466,
-      "momentum_score": 0.6643,
+      "regime_short_long": 0.5664,
+      "momentum_score": 0.669,
       "rs_score": 0.6667
     },
     {
       "group": "Gambling",
       "rank_ytd": 144.0,
-      "regime_short_long": 0.4965,
-      "momentum_score": 0.2704,
+      "regime_short_long": 0.4942,
+      "momentum_score": 0.2657,
       "rs_score": 0.5
     },
     {
       "group": "Airlines",
       "rank_ytd": 87.0,
       "regime_short_long": 0.486,
-      "momentum_score": 0.5431,
+      "momentum_score": 0.5315,
       "rs_score": 0.5
-    },
-    {
-      "group": "Solar",
-      "rank_ytd": 141.0,
-      "regime_short_long": 0.3881,
-      "momentum_score": 0.1678,
-      "rs_score": 0.1667
     },
     {
       "group": "Electronic Gaming & Multimedia",
       "rank_ytd": 120.0,
-      "regime_short_long": 0.3869,
-      "momentum_score": 0.5804,
+      "regime_short_long": 0.4044,
+      "momentum_score": 0.5862,
       "rs_score": 0.5
     },
     {
       "group": "Engineering & Construction",
       "rank_ytd": 45.0,
-      "regime_short_long": 0.3765,
-      "momentum_score": 0.5361,
+      "regime_short_long": 0.4009,
+      "momentum_score": 0.5501,
       "rs_score": 0.8333
+    },
+    {
+      "group": "Solar",
+      "rank_ytd": 141.0,
+      "regime_short_long": 0.3963,
+      "momentum_score": 0.1725,
+      "rs_score": 0.1667
     },
     {
       "group": "Electronics & Computer Distribution",
       "rank_ytd": 3.0,
-      "regime_short_long": 0.3753,
-      "momentum_score": 0.7692,
+      "regime_short_long": 0.3823,
+      "momentum_score": 0.7716,
       "rs_score": 0.8333
     },
     {
       "group": "Software - Application",
       "rank_ytd": 103.0,
-      "regime_short_long": 0.3427,
-      "momentum_score": 0.6923,
+      "regime_short_long": 0.3403,
+      "momentum_score": 0.6935,
       "rs_score": 0.6667
+    },
+    {
+      "group": "Electrical Equipment & Parts",
+      "rank_ytd": 29.0,
+      "regime_short_long": 0.3182,
+      "momentum_score": 0.4848,
+      "rs_score": 0.5
     },
     {
       "group": "Healthcare Plans",
       "rank_ytd": 54.0,
-      "regime_short_long": 0.3345,
-      "momentum_score": 0.5524,
+      "regime_short_long": 0.317,
+      "momentum_score": 0.5466,
       "rs_score": 0.6667
     },
     {
-      "group": "Utilities - Diversified",
-      "rank_ytd": 97.0,
-      "regime_short_long": 0.3333,
-      "momentum_score": 0.5058,
+      "group": "Aerospace & Defense",
+      "rank_ytd": 76.0,
+      "regime_short_long": 0.3124,
+      "momentum_score": 0.5758,
       "rs_score": 0.5
     },
     {
       "group": "Specialty Industrial Machinery",
       "rank_ytd": 68.0,
-      "regime_short_long": 0.3089,
-      "momentum_score": 0.4557,
+      "regime_short_long": 0.3054,
+      "momentum_score": 0.4545,
       "rs_score": 0.3333
     },
     {
-      "group": "Aerospace & Defense",
-      "rank_ytd": 76.0,
-      "regime_short_long": 0.3065,
-      "momentum_score": 0.5699,
-      "rs_score": 0.5
-    },
-    {
-      "group": "Uranium",
-      "rank_ytd": 139.0,
+      "group": "Utilities - Diversified",
+      "rank_ytd": 99.0,
       "regime_short_long": 0.303,
-      "momentum_score": 0.1282,
-      "rs_score": 0.0
-    },
-    {
-      "group": "Electrical Equipment & Parts",
-      "rank_ytd": 30.0,
-      "regime_short_long": 0.289,
-      "momentum_score": 0.472,
+      "momentum_score": 0.4895,
       "rs_score": 0.5
     },
     {
       "group": "Software - Infrastructure",
       "rank_ytd": 63.0,
-      "regime_short_long": 0.2786,
-      "momentum_score": 0.6865,
+      "regime_short_long": 0.2855,
+      "momentum_score": 0.6888,
       "rs_score": 0.6667
+    },
+    {
+      "group": "REIT - Mortgage",
+      "rank_ytd": 135.0,
+      "regime_short_long": 0.2809,
+      "momentum_score": 0.1876,
+      "rs_score": 0.1667
     }
   ],
   "top_movers": [
@@ -125,8 +125,8 @@
     {
       "group": "Utilities - Renewable",
       "timeframe": "20d",
-      "to_rank": 59.0,
-      "rank_delta": 36.0
+      "to_rank": 58.0,
+      "rank_delta": 37.0
     },
     {
       "group": "Metal Fabrication",
@@ -137,8 +137,8 @@
     {
       "group": "Medical Care Facilities",
       "timeframe": "20d",
-      "to_rank": 24.0,
-      "rank_delta": 29.0
+      "to_rank": 25.0,
+      "rank_delta": 28.0
     },
     {
       "group": "Aerospace & Defense",
@@ -149,8 +149,8 @@
     {
       "group": "Publishing",
       "timeframe": "20d",
-      "to_rank": 29.0,
-      "rank_delta": 25.0
+      "to_rank": 30.0,
+      "rank_delta": 24.0
     },
     {
       "group": "Consulting Services",
@@ -165,16 +165,16 @@
       "rank_delta": 22.0
     },
     {
+      "group": "Health Information Services",
+      "timeframe": "20d",
+      "to_rank": 19.0,
+      "rank_delta": 21.0
+    },
+    {
       "group": "Telecom Services",
       "timeframe": "20d",
       "to_rank": 78.0,
       "rank_delta": 21.0
-    },
-    {
-      "group": "Health Information Services",
-      "timeframe": "20d",
-      "to_rank": 20.0,
-      "rank_delta": 20.0
     },
     {
       "group": "Software - Infrastructure",
@@ -195,16 +195,16 @@
       "rank_delta": 19.0
     },
     {
-      "group": "Specialty Business Services",
+      "group": "Auto & Truck Dealerships",
       "timeframe": "20d",
-      "to_rank": 80.0,
-      "rank_delta": 18.0
+      "to_rank": 93.0,
+      "rank_delta": 16.0
     },
     {
       "group": "REIT - Specialty",
       "timeframe": "20d",
-      "to_rank": 43.0,
-      "rank_delta": 17.0
+      "to_rank": 44.0,
+      "rank_delta": 16.0
     }
   ],
   "fading": [
@@ -217,8 +217,8 @@
     {
       "group": "Apparel Manufacturing",
       "timeframe": "20d",
-      "to_rank": 98.0,
-      "rank_delta": -36.0
+      "to_rank": 97.0,
+      "rank_delta": -35.0
     },
     {
       "group": "Lumber & Wood Production",
@@ -235,20 +235,26 @@
     {
       "group": "Chemicals",
       "timeframe": "20d",
-      "to_rank": 61.0,
-      "rank_delta": -27.0
+      "to_rank": 62.0,
+      "rank_delta": -28.0
     },
     {
       "group": "Copper",
       "timeframe": "20d",
-      "to_rank": 90.0,
-      "rank_delta": -21.0
+      "to_rank": 89.0,
+      "rank_delta": -20.0
     },
     {
       "group": "Insurance - Life",
       "timeframe": "20d",
       "to_rank": 77.0,
       "rank_delta": -20.0
+    },
+    {
+      "group": "Paper & Paper Products",
+      "timeframe": "20d",
+      "to_rank": 116.0,
+      "rank_delta": -19.0
     },
     {
       "group": "Banks - Regional",
@@ -263,21 +269,15 @@
       "rank_delta": -17.0
     },
     {
-      "group": "Paper & Paper Products",
-      "timeframe": "20d",
-      "to_rank": 114.0,
-      "rank_delta": -17.0
-    },
-    {
       "group": "Semiconductor Equipment & Materials",
       "timeframe": "20d",
       "to_rank": 34.0,
       "rank_delta": -17.0
     },
     {
-      "group": "Semiconductors",
+      "group": "Silver",
       "timeframe": "20d",
-      "to_rank": 67.0,
+      "to_rank": 136.0,
       "rank_delta": -17.0
     },
     {
@@ -287,16 +287,16 @@
       "rank_delta": -17.0
     },
     {
-      "group": "Business Equipment & Supplies",
+      "group": "Semiconductors",
       "timeframe": "20d",
-      "to_rank": 71.0,
+      "to_rank": 66.0,
       "rank_delta": -16.0
     },
     {
-      "group": "Silver",
+      "group": "Beverages - Brewers",
       "timeframe": "20d",
-      "to_rank": 135.0,
-      "rank_delta": -16.0
+      "to_rank": 56.0,
+      "rank_delta": -15.0
     }
   ],
   "picks": {
