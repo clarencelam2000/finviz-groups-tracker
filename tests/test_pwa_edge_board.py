@@ -194,3 +194,14 @@ def test_the_200_day_counts_only_from_the_lists_own_evening():
     one = src[src.index("    function qqqOnAsOf("):].split("\n")[0]
     js = cut("restedQqqOn") + one + "; const ms = {indices: {QQQ: {last_date: '2026-12-30', above_sma200: true}}}; console.log(JSON.stringify([qqqOnAsOf(ms, '2026-12-30'), qqqOnAsOf(ms, '2026-12-29'), qqqOnAsOf(null, 'x')]))"
     assert json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout) == [True, None, None]
+
+
+def test_a_calm_reclaim_is_read_from_its_own_atr():
+    """CALM-RECLAIMS: `a` on the radar's reclaim items; a file from before it says nothing."""
+    src = INDEX.read_text()
+    one = lambda f: src[src.index(f"    function {f}("):].split("\n")[0]  # noqa: E731
+    js = one("reclaimData") + one("ebCalm") + """
+      const EDGE_DATED = {calm: {rc: 1}}, gapCalm = a => a > 0 ? a <= 4 : null, stackRadar = () => null, stackItem = () => null;
+      const state = {radarWaves: {reclaims: {watch: {}, items: {A: {a: 3.4}, B: {a: 6}, C: {}}}}};
+      console.log(JSON.stringify(['A', 'B', 'C', 'X'].map(t => ebCalm('rc', t))))"""
+    assert json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout) == [True, False, False, False]

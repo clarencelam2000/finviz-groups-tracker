@@ -46,11 +46,11 @@ def _bell(static_server, held, taps):
 
 def test_a_tap_saves_one_scan_and_switches_its_alert_on_then_off(static_server):
     text, kept, puts = _bell(static_server, [], 2)
-    assert "Alert me" in text[0] and "alert on" in text[1] and "Alert me" in text[2]
+    assert "Alert me" in text[0] and "Alerts on" in text[1] and "Alert me" in text[2]
     assert len(kept) == 1 and kept[0]["scr"]["tested"] == ["gapcalm"] and [x["alert"] for x in puts] == [True, False]
 
 
 def test_another_devices_alert_shows_as_on_and_is_not_doubled(static_server):
     held = [{"id": "srv1", "name": "Gap trade, calm", "scr": SCR, "alert": True, "updated_at": "2026-12-29T12:00:00Z"}]
     text, kept, puts = _bell(static_server, held, 0)
-    assert "alert on" in text[0] and [x["id"] for x in kept] == ["srv1"] and puts == []
+    assert "Alerts on" in text[0] and [x["id"] for x in kept] == ["srv1"] and puts == []

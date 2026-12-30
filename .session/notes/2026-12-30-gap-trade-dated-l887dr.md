@@ -42,3 +42,11 @@ The first surface check's two misses: names, price to open over and tested stop 
 - TURN-EDGES: the Nasdaq 4–15% below its high sorts all nine other Live edges (+0.64 / +0.21 / +0.60R vs +0.25 / +0.04 / +0.04R; 26 of 27), and under the 200-day it decides (+0.38 / +0.32 / +0.51R vs −0.17 / −0.40 / −0.28R). The turn doesn't carry over.
 - Live edges now shows each list's dated result for tonight's market; the old "QQQ under its 200-day" lines and the blanket "perhaps double" note are gone from the nine lists.
 - **Next:** check the first nightly gap_checks run and a first evening alert (needs the owner's tap), CALM-RECLAIMS, EDGES-DATED-REST.
+
+### Eighth PR: the gap trade's names before the open (GAP-NEAR-PUSH, CALM-RECLAIMS)
+
+- #780 merged on his say-so; live app clean, `smoke_live` and `pwa_smoke` green. **LEVEL-PUSH-LIVE:** the level cron ran every 5 minutes with status success, 17 of 24 watched stocks had an alert sent by 11:13 ET (read-only D1 count).
+- GAP-PREOPEN (`knowledge/gap-preopen-2026-12.md`): a 9:20 price over the prior high opened over it 69% (81% when 0.5%+ over); 9:35 costs +0.02R on average. Same stock minutes apart, 45 sessions: price facts, not returns.
+- `worker-positions/src/gapPush.js` on the existing cron: 9:20 and 9:35 ET, names from the bell's saved scan, levels from the nightly radar file, no migration, no new secret, no writes. Deploys on merge.
+- Radar `reclaims` items carry `a` (ATR % the evening before); Live edges puts calm reclaims first. Shows after the first nightly run with this code.
+- **Next:** GAP-PUSH-LIVE (read the `gap_push` log line the first morning with the bell on), first nightly `gap_checks` run.

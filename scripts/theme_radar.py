@@ -1026,7 +1026,8 @@ def reclaims(C: pd.DataFrame, H: pd.DataFrame, L: pd.DataFrame, flags: dict, ind
         if not got or not 1 <= got[0][1] <= RC_MAX_UNDER:
             continue
         items[t] = {**item(t, left), "ma": got[0][0], "n": got[0][1], "both": int(len(got) > 1),
-                    "stop": _sig(lo), "sa": round(float((c - lo) / a), 2), "on": int(t in on[k])}
+                    "stop": _sig(lo), "sa": round(float((c - lo) / a), 2), "on": int(t in on[k]),
+                    "a": round(float(a / C.iloc[k - 1][t] * 100), 2)}      # a usual day (ATR) as % of price, the evening before (CALM-RECLAIMS)
     for t, left in off_list(k).items():
         got = [(name, under(t, name, k)) for name, _ in RC_MAS]
         got = [(name, n) for name, n in got if 1 <= n <= RC_MAX_UNDER]
