@@ -22,9 +22,10 @@ const a = s.indexOf('    // ── RESTED-LEG (owner ask 2026-12-20)'), b = s.in
 const gct = s.slice(s.indexOf('    const GAP_CHECKS_TESTED = {'), s.indexOf('    // Pure: gap_checks.json'));   // the gap trade's checks, defined with the Billboard signs
 const grabFn = f => { const i = s.indexOf('\n    function ' + f + '('); if (i < 0) throw new Error(f); return s.slice(i, s.indexOf('\n    }\n', i) + 7); };
 const window = {}, state = { edgeBoard: null };
+const _obPct = v => Math.abs(v).toFixed(1) + '%';
 function guideInfoBtn(id) { return '<i data-guide="' + id + '"></i>'; }
 const [fn, args] = JSON.parse(process.argv[2]);
-const api = eval(grabFn('escapeHtml') + gct + s.slice(a, b) + ';({WEEK_HISTORY, ebEdgesRaw: ebEdges, edgeBoardHtml, edgeScoreHtml, edgeDeck, ebScoreText, ebRows, ebAlso, ebData, ebEdges: () => { const G = ebEdges(); return Object.fromEntries(Object.keys(G).map(k => [k, { ...G[k], six: G[k].mark("6"), box: G[k].mark("lead10|with") }])); }, LEADER_EDGES, LEADER_HEALTH_SCORE, STACK_GRID, RECLAIM_HISTORY, RESTED_HISTORY})');
+const api = eval(grabFn('escapeHtml') + gct + s.slice(a, b) + ';({EDGE_DATED, WEEK_HISTORY, ebEdgesRaw: ebEdges, edgeBoardHtml, edgeScoreHtml, edgeDeck, ebScoreText, ebRows, ebAlso, ebData, ebEdges: () => { const G = ebEdges(); return Object.fromEntries(Object.keys(G).map(k => [k, { ...G[k], six: G[k].mark("6"), box: G[k].mark("lead10|with") }])); }, LEADER_EDGES, LEADER_HEALTH_SCORE, STACK_GRID, RECLAIM_HISTORY, RESTED_HISTORY})');
 api.week30 = () => { const g = api.ebEdgesRaw().w30; return [g.res, g.mark('90'), g.mark('75|50'), g.vs('90|50'), g.vs('75'), g.won('75')]; };
 const v = api[fn];
 console.log(JSON.stringify(typeof v === 'function' ? v(...args) : v));
@@ -62,8 +63,9 @@ BANNED = re.compile(r"\b(sell|skip|avoid|hold off|size down|fewer shares|reduce|
 COLOURS = re.compile(r"\b(text|bg|border)-(emerald|green|rose|red)-\d")
 
 
-def _html(open_=None, behind=False, board=BOARD, qqq=None):
-    return _js("edgeBoardHtml", board, open_ or {}, "2026-12-28", behind, qqq)
+def _html(open_=None, behind=False, board=BOARD, qqq=None, zone=None):
+    q = None if zone is None else {"date": board["date"], "below": 11.2 if zone else 1.0, "zone": zone}
+    return _js("edgeBoardHtml", board, open_ or {}, "2026-12-28", behind, qqq, q)
 
 
 def _text(h):
@@ -139,13 +141,27 @@ def test_facts_only_and_neutral_colours():
     assert not BANNED.search(_text(h)) and not COLOURS.search(h) and "—" not in _text(h)
 
 
-def test_the_tape_line_reads_each_studys_own_split():
-    E, S = _js("LEADER_EDGES"), _js("LEADER_HEALTH_SCORE")
-    down, up = _text(_html(qqq=False)), _text(_html(qqq=True))
-    f = E["em"]["e"]["pdh"]["flag"]
-    assert f"QQQ is under its 200-day: there +{f['down']:.2f}R , over it +{f['up']:.2f}R." in down
-    assert f"QQQ is over its 200-day: there +{S['tape']['up']['r3']:.2f}R , under it +{S['tape']['down']['r3']:.2f}R." in up
-    assert "its 200-day: there" not in _text(_html()), "no market read, no line"
+def test_each_list_shows_its_result_in_this_market_on_companies_as_they_were():
+    D = _js("EDGE_DATED")
+    f = lambda v: f"{'+' if v >= 0 else '−'}{abs(v):.2f}R"  # noqa: E731
+    on, off, none = _text(_html(zone=True)), _text(_html(zone=False)), _text(_html())
+    em = D["e"]["em"]
+    assert f"in its zone, as now: {f(em['on'][0])} a trade since 2018, outside it {f(em['off'][0])}" in on
+    assert f"outside its zone, as now: {f(em['off'][0])} a trade since 2018, in it {f(em['on'][0])}" in off
+    assert f"{f(em['all'][0])} a trade since 2018, {f(em['all'][1])} in 2008–17" in none and "zone" not in none
+
+
+def test_the_market_line_uses_the_zone_and_the_200_day():
+    D = _js("EDGE_DATED")
+    t = _text(_html(zone=True, qqq=False))
+    assert "Nasdaq 11.2% below its high, under its 200-day." in t and f"+{D['by200']['under']['on'][0]:.2f}R" in t and f"−{-D['by200']['under']['off'][0]:.2f}R" in t
+    stale = _js("edgeBoardHtml", BOARD, {}, "2026-12-28", False, False, {"date": "2026-12-23", "below": 9, "zone": True})
+    assert "below its high" not in _text(stale), "another evening's market read isn't tonight's"
+
+
+def test_lists_the_dated_run_does_not_cover_keep_their_tape_line():
+    E = _js("ebEdges")
+    assert {k for k in E if "tape" in E[k]} <= {"rl", "gs", "gp"} and set(_js("EDGE_DATED")["e"]).isdisjoint({"rl", "gs"})
 
 
 def test_empty_or_unknown_board():
@@ -153,9 +169,9 @@ def test_empty_or_unknown_board():
     assert "No stock has a tested entry tonight." in _text(_html(board={**BOARD, "rows": []}))
 
 
-def test_the_section_says_its_backtests_read_too_high():
-    assert "too high, perhaps double" in _text(_html())
-    assert "too high" not in _text(_html(board={**BOARD, "rows": []}))
+def test_the_section_says_which_numbers_read_high():
+    assert "On today's companies, which reads high" in _text(_html())
+    assert "reads high" not in _text(_html(board={**BOARD, "rows": []}))
 
 
 def test_deck_has_each_name_once_with_its_entry_line():

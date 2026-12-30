@@ -3613,6 +3613,69 @@
    ]
   },
   {
+    "id": "zone-edges",
+    "study": "turn-edges-2026-12",
+    "topic": "entries",
+    "added": "2026-12-30",
+    "batch": "Leader green flags",
+    "title": "Every tested entry, by how far the Nasdaq is below its high",
+    "callout": "With the Nasdaq 4–15% below its 52-week high, the nine other lists on Live edges made **+0.64R** a trade since 2018, against **+0.24R** on every other evening. The zone led in 26 of 27 comparisons across three periods.",
+    "kpis": [
+      {
+        "label": "In the zone",
+        "value": "+0.64R",
+        "sub": "11,711 trades since 2018; +0.20R and +0.60R in 2008–17 and 2002–07"
+      },
+      {
+        "label": "Outside it",
+        "value": "+0.24R",
+        "sub": "+0.04R and +0.04R in the earlier periods"
+      },
+      {
+        "label": "In the zone, under the 200-day",
+        "value": "+0.38R",
+        "sub": "outside the zone, under it: −0.17R; the same order in all three periods"
+      },
+      {
+        "label": "Calm, RS Top 30 lists",
+        "value": "+0.35R",
+        "sub": "bigger movers +0.07R; ahead 9 of 9 times"
+      }
+    ],
+    "chart": {
+      "type": "bar",
+      "title": "R per trade, nine lists, by QQQ below its high, 2018–26",
+      "labels": [
+        "Within 1%",
+        "1–4%",
+        "4–8%",
+        "8–15%",
+        "15–25%",
+        "Over 25%"
+      ],
+      "values": [
+        0.21,
+        0.52,
+        0.55,
+        0.77,
+        -0.03,
+        -0.31
+      ],
+      "unit": "R"
+    },
+    "paras": [
+      "**The 200-day alone was the wrong read.** Under it and in the zone these lists made +0.38R, +0.32R and +0.51R in 2018–26, 2008–17 and 2002–07. Under it and outside the zone: −0.17R, −0.40R and −0.28R.",
+      "**As tested:** each list's own entry, stop and exit, with QQQ's close the evening before 4–15% below its 52-week closing high. 23% won since 2018, winners averaged +6.2R.",
+      "**Calm stocks** (usual day up to 4% of the price) led on the three lists made from the RS Top 30, with every cut from 3% to 6%. On the other six lists bigger movers did better since 2018.",
+      "**The lists against a stock on no list:** +0.38R vs −0.11R since 2018, +0.10R vs −0.04R and +0.28R vs +0.07R before.",
+      "**The turn didn't carry over.** The Nasdaq back over a falling 50-day led on all nine lists since 2018, but did nothing for them in 2008–17 (0.00R vs +0.11R)."
+    ],
+    "notes": [
+      "Without 2020: +0.41R vs +0.17R. The zone was behind in 7 of 24 years, among them 2025. In 2008–17 the six lists not made from the Top 30 were level (+0.08R vs +0.11R).",
+      "Companies as they were, $1B+; most delisted before mid-2024 are missing. Rested legs and industry take-offs weren't run. Study: knowledge/turn-edges-2026-12.md; script scripts/analyze_turn_edges.py."
+    ]
+  },
+  {
    "id": "gap-trend",
    "study": "gap-trend-width-2026-12",
    "topic": "entries",

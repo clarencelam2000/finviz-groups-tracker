@@ -14,7 +14,7 @@
 // `carry` = names in the server's last_syms that are missing from today's radar file, so a name
 //           that failed to load for a day doesn't come back as "new" tomorrow.
 //
-// Usage: node scripts/scan_alerts.js [--radar PATH] [--index PATH] [--defs FILE] [--dry-run]
+// Usage: node scripts/scan_alerts.js [--radar PATH] [--index PATH] [--gap PATH] [--defs FILE] [--dry-run]
 // Env:   POSITIONS_API (default below), POSITIONS_INGEST_TOKEN (needed unless --defs + --dry-run).
 // Logs counts only; never scan names (private) or the token.
 'use strict';
@@ -37,11 +37,11 @@ function fail(msg) {
 }
 
 function parseArgs(argv) {
-  const a = { radar: path.join(ROOT, 'data/themes/radar_recent.json'), index: path.join(ROOT, 'docs/index.html'), defs: null, dryRun: false };
+  const a = { radar: path.join(ROOT, 'data/themes/radar_recent.json'), index: path.join(ROOT, 'docs/index.html'), gap: path.join(ROOT, 'data/themes/gap_checks.json'), defs: null, dryRun: false };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i];
     if (k === '--dry-run') a.dryRun = true;
-    else if (k === '--radar' || k === '--index' || k === '--defs') {
+    else if (k === '--radar' || k === '--index' || k === '--gap' || k === '--defs') {
       if (i + 1 >= argv.length) fail(`${k} needs a value`);
       a[k.slice(2)] = argv[++i];
     } else fail(`unknown argument ${k}`);
@@ -73,10 +73,16 @@ function loadScreenCode(indexPath) {
     grab('    // ── SCREEN core', '    // ── end SCREEN core'),
     grab('    function leaderPass(', '    function loadLeadersPrefs('),
     line('    function leaderScrKey(scr) {'),
+    // GAP-SURFACES: tonight's gap names, worked out by the same code as Today's card.
+    grab('    const GAP_CHECKS_TESTED = {', '    let _gapChecksLoading'),
+    line('    function stackData('),
+    line('    function stackItem('),
+    line('    const GAP_TODAY_MIN = '),
+    grab('    function gapTonight(', '    // " · opens over'),
   ].join('\n');
   try {
     // eslint-disable-next-line no-new-func
-    return new Function(`${src}\nreturn { radarName, leaderPass, normalizeLeaderScr, leaderEffectiveScreen, leaderAnyOn, leaderScrKey, leaderTestedMissing };`)();
+    return new Function(`${src}\nreturn { radarName, leaderPass, normalizeLeaderScr, leaderEffectiveScreen, leaderAnyOn, leaderScrKey, leaderTestedMissing, gapAttach };`)();
   } catch (e) {
     fail(`extracted screen code did not load: ${e.message}`);
   }
@@ -139,6 +145,9 @@ async function main() {
 
   let data;
   try { data = JSON.parse(fs.readFileSync(args.radar, 'utf8')); } catch (e) { fail(`cannot read radar file ${args.radar}`); }
+
+  // The gap trade's checks (scripts/gap_checks.py, the step before this one). Missing or from another evening: its scans are skipped, like any list that didn't build.
+  try { code.gapAttach(data, JSON.parse(fs.readFileSync(args.gap, 'utf8'))); } catch (e) { console.log('scan_alerts: no gap checks tonight'); }
 
   let defs;
   if (args.defs) {
