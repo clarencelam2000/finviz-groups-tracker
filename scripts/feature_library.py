@@ -167,6 +167,8 @@ def volatility(x):
     sd = C.rolling(20).std() / x.s20
     yield "bbw_pct", "Bollinger width, rank within its last 120 sessions (0-1)", sd.rolling(120, min_periods=60).rank(pct=True)
     rng = H - L
+    yield "bar_atr", "Prior day's high-low range, ATR", rng / A
+    yield "bar_pct", "Prior day's high-low range, % of price", rng / C * 100
     yield "nr7", "Prior day had the narrowest range of 7 (1/0)", (rng <= rng.rolling(7).min()).astype(float)
     yield "inside", "Prior day was an inside day (1/0)", ((H <= H.shift(1)) & (L >= L.shift(1))).astype(float)
     yield "close_tight3", "Spread of the last 3 closes, ATR", (C.rolling(3).max() - C.rolling(3).min()) / A
@@ -339,6 +341,12 @@ def market(x):
         for n, back in ((21, 5), (50, 10), (200, 20)):
             yield f"{k}_slope{n}", f"{up}'s {n}-day average, % change over {back} sessions", _slope(m[n], back)
         yield f"{k}_order", f"{up}: price over 21, 21 over 50, 50 over 200-day, 0-3", ((c > m[21]).astype(float) + (m[21] > m[50]) + (m[50] > m[200])).where(m[200].notna())
+        up_ = {n: m[n] > m[n].shift(back) for n, back in ((21, 5), (50, 10), (200, 20))}
+        known = m[200].shift(20).notna()
+        yield f"{k}_turn50", f"{up} back over a 50-day average that still falls (1/0)", ((c > m[50]) & ~up_[50]).astype(float).where(known)
+        yield f"{k}_trend", f"{up}: 1 = price, 21, 50, 200-day in order and all rising, -1 = the reverse, all falling, else 0", (
+            ((c > m[21]) & (m[21] > m[50]) & (m[50] > m[200]) & up_[21] & up_[50] & up_[200]).astype(float)
+            - ((c < m[21]) & (m[21] < m[50]) & (m[50] < m[200]) & ~up_[21] & ~up_[50] & ~up_[200]).astype(float)).where(known)
         yield f"{k}_off_low60", f"{up} above its 60-session closing low, %", (c / c.rolling(60).min() - 1) * 100
         yield f"{k}_worst60", f"{up}'s deepest drop from a 52-week high within the last 60 sessions, %", ((c / c.rolling(252, min_periods=60).max() - 1) * 100).rolling(60).min()
         r = c.pct_change()

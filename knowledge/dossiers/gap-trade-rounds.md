@@ -1,9 +1,9 @@
 ---
-title: How the gap trade went from a wrong label to three checks
+title: How the gap trade went from a wrong label to a list with an order
 added: 2026-12-30
 topic: entries
 lab: gap-checks
-lead: The app used to say "gapped through, don't chase". Three rounds of testing later, the same trade made +0.67R with three checks met and −0.16R with none. Here is what each round did, what broke, and what it changed on your screen.
+lead: The app used to say "gapped through, don't chase". Four rounds of testing later we know which evenings and which stocks paid. Here is what each round did, what broke, and what it changed on your screen.
 ---
 
 ## The whole story in one table
@@ -71,11 +71,25 @@ The steps came out in the same order in all three. Two or three checks beat none
 
 **The Nasdaq check does most of the work.** Take it away and a stock with both of its own checks drops from +0.67R to +0.01R. That is why Picks live says whether tonight is in the zone.
 
+## Round 4: the averages, and MRNA's wide stop
+
+You asked two things. Had we tested the indexes against every major average, their directions and their order? Only partly. And did ATR and stop width matter, seeing MRNA's wide bar on the list? We hadn't checked that inside the earlier rounds.
+
+**The turn is where the money was.** That is the Nasdaq back over a 50-day average that still falls. This trade made +1.02R on those evenings and +0.02R on all the others since 2018. In 2008–17 it was +0.36R against +0.08R, in 2002–07 +0.83R against +0.09R. One trade in ten, and 55% of all the R in 25 years.
+
+**A full downtrend lost:** −0.23R, −0.65R and −0.28R. In 2002–17 the leaders that gapped up there were well under that open a month later. **A full uptrend paid nothing:** +0.01R, −0.14R and −0.08R.
+
+**Calm stocks beat wild ones.** Calm means a usual day of 4% of the price or less. With the Nasdaq in its zone, a calm stock with two checks beat a wild one with all three, in every period: +0.95R against +0.59R since 2018.
+
+**MRNA's stop was not the problem.** At 0.99 ATR it was in the best band. MRNA itself moves 7.8% a day, and that is the weaker group. So the list on Today changed its order: calm names first.
+
 ## How your hunches did
 
 | You wondered | What 25 years said |
 |---|---|
 | In downtrends gap ups get sold | **Yes.** QQQ 20%+ below its high: −0.38R |
+| Funds sell gap ups when the averages point down | **Yes, by the averages too.** Full downtrend: −0.23R, −0.65R, −0.28R |
+| A wide stop or a wide bar matters | **By % of price, yes; by ATRs, no.** Only bars over 2 ATR hurt, and those are rare |
 | In uptrends they're fine | **No.** QQQ with its averages stacked: −0.01R |
 | Coming out of a correction they're stronger | **Yes, in two of three periods.** +0.75R against +0.34R on a first dip; without 2020, +0.54R and +0.30R |
 | The ETF matters | **Yes.** ETF 7%+ above its 50-day: −0.19R |
@@ -111,4 +125,4 @@ Four of the big ones: FTAI on Oct 30, 2023 (+94.7R), VST on Oct 31, 2023 (+84.6R
 4. **Your questions found it.** The market, ETF and correction reads all came from your message.
 5. **Every round ended on a screen.** A result you can't see at 9:30 doesn't help you.
 
-Full studies: [round 1](../gap-through-2026-12.md), [round 2](../live-labels-2026-12.md), [round 3](../gap-filters-2026-12.md).
+Full studies: [round 1](../gap-through-2026-12.md), [round 2](../live-labels-2026-12.md), [round 3](../gap-filters-2026-12.md), [round 4](../gap-trend-width-2026-12.md).

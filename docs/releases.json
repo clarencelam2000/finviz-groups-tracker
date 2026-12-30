@@ -4,18 +4,18 @@
     {
       "version": "2026.12.30.6",
       "date": "2026-12-30",
-      "title": "The gap trade, sorted by three checks",
+      "title": "The gap trade: which evenings, which stocks",
       "tag": "feature",
       "tab": "today",
       "go": "#today",
-      "why": "See the next open's names and prices the evening before. The checks sorted this trade in the same order in three periods since 2002.",
+      "why": "See the next open's names and prices the evening before. Which evenings and which stocks paid held in three periods since 2002.",
       "notes": [
-        "Today: with the Nasdaq 4–15% below its high, opens with the gap trade's names, price to open over, tested stop and ▶ Charts",
-        "Lookup, Picks: a Top 30 stock shows its own three checks, its price to open over and what that count made",
-        "Watchlist: Picks live opens with the gap trade by checks met. All 3 made +0.67R a trade since 2018, none −0.16R",
-        "Watchlist: open a stock to see each check: the Nasdaq's distance from its high, the stock's from its 50-day, its ETF's from its own",
+        "Today: opens with the gap trade's names for the next open: price to open over, tested stop, ▶ Charts. Calm stocks first, +0.99R since 2018",
+        "Today: Billboard adds Nasdaq back over a falling 50-day: this trade +1.02R on it, +0.02R on other evenings. Tap for all six trends",
         "Today: Billboard, Nasdaq 4–15% below its high: this trade +0.52R in it, −0.10R out; climbing out, +0.75R over 25 years (ex-2020 +0.54R)",
-        "Lab: which of your ideas held up and which didn't. A full Nasdaq uptrend was no help, −0.01R"
+        "Lookup, Picks: a Top 30 stock shows its three checks, if it's calm (moves up to 4% a day), its price to open over and what that made",
+        "Watchlist: Picks live groups the gap trade the same way; open a stock for each check. All 3 made +0.67R a trade since 2018, none −0.16R",
+        "Lab: which of your ideas held up. By the averages, a full Nasdaq downtrend lost money and a full uptrend paid nothing"
       ]
     },
     {

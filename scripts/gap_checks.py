@@ -6,6 +6,9 @@ sorted its results in 2002-07, 2008-17 and 2018-26 (scripts/analyze_gap_filters.
   zone   QQQ closed ZONE_LOW to ZONE_HIGH % below its 52-week closing high
   near   the stock closed up to NEAR_ATR above its 50-day, in ATRs
   etf    the ETF it moved with most over CORR_SESSIONS closed no more than ETF_MAX % above its own 50-day
+Two more facts, from the follow-up (scripts/analyze_gap_trend_width.py, knowledge/gap-trend-width-2026-12.md), beside the checks and not counted in them:
+  trend  the Nasdaq's averages: "turn" = back over a 50-day that still falls (this trade's best market in all three periods), "up" / "down" = averages in order and all rising / falling
+  a      the stock's 14-day ATR as % of its close; CALM_ATR_PCT or less = "calm"
 Reads    data/themes/radar_recent.json (`stack`: the Top 30), the radar's cached charts (--bars-cache), data/themes/etf_board.json (ETF closes); one Yahoo request, QQQ.
 Writes   data/themes/gap_checks.json (DERIVED, read by Watchlist -> Picks live and the Billboard) and one row per stock and night in data/themes/gap_checks.csv (append-only).
 Run      python3 scripts/gap_checks.py --bars-cache /tmp/bars2y [--dry-run]       (theme_breadth.yml, after the ETF step)
@@ -33,6 +36,8 @@ NEAR_ATR = 2.0                      # ATRs over the 50-day (edge_board.GAP_NEAR_
 EXT_MAX = 4.0                       # stocks further above the 50-day than this were not in the study's trades: left out (scripts/analyze_live_labels.py EXT_MAX)
 ETF_MAX = 7.0                       # % the stock's ETF is above its own 50-day
 CORR_SESSIONS = 60                  # daily moves used to find that ETF
+CALM_ATR_PCT = 4.0                  # ATR as % of price: at or under it a stock is "calm" (the study's CALM; the app reads it from `rules`)
+TREND_BACK = {21: 5, 50: 10, 200: 20}      # average -> sessions its direction is read over (21 is an EMA), as in the study
 WORST_SESSIONS = 60                 # "climbing out" = was more than ZONE_HIGH % down within this many sessions
 ETFS = "XLK XLF XLE XLV XLI XLY XLP XLU XLB SMH IGV IBB XBI KRE KIE ITA XOP OIH GDX XME XHB ITB XRT IYT IYR IYZ IHI FXI EEM TAN".split()   # the study's: all trade since 2008
 SCHEMA = 1
@@ -57,6 +62,33 @@ def qqq_read(close: pd.Series) -> dict:
         last_on = {"start": d[s], "end": d[e]}
     worst = float(below.iloc[-WORST_SESSIONS:].max())
     return {"date": d[-1], "below": round(float(below.iloc[-1]), 1), "worst": round(worst, 1), "zone": bool(on[-1]), "out": bool(on[-1] and worst > ZONE_HIGH), "on_sessions": run, "last_on": last_on}
+
+
+def trend_read(close: pd.Series) -> dict | None:
+    """PURE. The Nasdaq's trend by its averages at the last close: state turn / up / down / "" (none of them), for how many closes in a row, % over the 50-day and which averages rise;
+    when "turn" was last on. None without enough history for the 200-day's direction."""
+    c = close.dropna()
+    if len(c) < 200 + TREND_BACK[200]:
+        return None
+    M = {n: c.ewm(span=n, adjust=False, min_periods=n).mean() if n == 21 else c.rolling(n).mean() for n in TREND_BACK}
+    up = {n: M[n] > M[n].shift(b) for n, b in TREND_BACK.items()}
+    known = M[200].shift(TREND_BACK[200]).notna()
+    st = pd.Series("", c.index)
+    st[(c > M[50]) & ~up[50] & known] = "turn"
+    st[(c > M[21]) & (M[21] > M[50]) & (M[50] > M[200]) & up[21] & up[50] & up[200] & known] = "up"
+    st[(c < M[21]) & (M[21] < M[50]) & (M[50] < M[200]) & ~up[21] & ~up[50] & ~up[200] & known] = "down"
+    s, d = st.to_numpy(), [str(x)[:10] for x in c.index]
+    run = 1
+    while run < len(s) and s[-1 - run] == s[-1]:
+        run += 1
+    last_on = None
+    on = np.nonzero(s == "turn")[0]
+    if s[-1] != "turn" and len(on):
+        a = e = int(on[-1])
+        while a > 0 and s[a - 1] == "turn":
+            a -= 1
+        last_on = {"start": d[a], "end": d[e]}
+    return {"date": d[-1], "state": str(s[-1]), "run": run, "over50": round(float((c.iloc[-1] / M[50].iloc[-1] - 1) * 100), 1), "rising": [int(up[n].iloc[-1]) for n in TREND_BACK], "last_on": last_on}
 
 
 def closest_etf(stock: np.ndarray, etfs: dict[str, np.ndarray]) -> tuple[str, float] | None:
@@ -94,8 +126,9 @@ def build(stack: dict, closes: dict[str, pd.Series], board: dict, qqq: pd.Series
         best = closest_etf(s, E) if s is not None else None
         x = round(ext50[best[0]], 1) if best else None
         k = checks(q["zone"], v["ext"], ext50[best[0]] if best else None)
-        names[t] = {"n": sum(k), "k": k, "ext": v["ext"], "etf": best[0] if best else None, "r": round(best[1], 2) if best else None, "x": x}
-    return {"schema": SCHEMA, "generated_at": stamp, "date": q["date"], "rules": {"zone": [ZONE_LOW, ZONE_HIGH], "near": NEAR_ATR, "etf": ETF_MAX, "corr_sessions": CORR_SESSIONS}, "qqq": q, "names": names}
+        names[t] = {"n": sum(k), "k": k, "ext": v["ext"], "etf": best[0] if best else None, "r": round(best[1], 2) if best else None, "x": x,
+                    "a": round(v["atr"] / v["c"] * 100, 2) if v.get("atr") and v.get("c") else None}
+    return {"schema": SCHEMA, "generated_at": stamp, "date": q["date"], "trend": trend_read(qqq), "rules": {"calm": CALM_ATR_PCT, "zone": [ZONE_LOW, ZONE_HIGH], "near": NEAR_ATR, "etf": ETF_MAX, "corr_sessions": CORR_SESSIONS}, "qqq": q, "names": names}
 
 
 def rows(out: dict) -> list[list]:

@@ -27,3 +27,11 @@
 ### Fourth PR: the gap trade on Today (GAP-TODAY)
 
 The first surface check's two misses: names, price to open over and tested stop now open Today; Lookup and the open Picks row show a stock's own checks. Next ideas: GAP-NEAR-PUSH (a push when one of these opens over its high), GAP-CHECKS-LIVE.
+
+### Same PR, fifth piece: the Nasdaq's averages and how much a stock moves (GAP-TREND / GAP-WIDTH)
+
+- Owner ask after seeing MRNA's wide bar on the list: every major MA, order and direction for the indexes, and ATR / ATRP / stop width inside each earlier finding. Frank answer: only partly tested before.
+- 386 reads. Two held in 2002–07, 2008–17 and 2018–26: QQQ back over a still-falling 50-day (the turn), and ATR ≤ 4% of price (calm). In the zone a calm stock with 2 checks beat a bigger mover with 3 every time, so Today's card, Picks live and the chart flip now lead with calm names.
+- `gap_checks.json` gained `trend` and per-name `a` (additive, schema 1); the CSV header is unchanged. On Dec 29 the turn was on (4th close) and MRNA moved to the bigger movers.
+- First `--log` run wrote the feature library page from the wrong feature list and dropped rows; restored, `page_meta` now reads the page itself, with a test.
+- **Next:** TURN-OTHER-ENTRIES, CALM-BIG-CAPS; still to check: the first nightly gap_checks run.

@@ -3625,3 +3625,15 @@ GAP-FILTERS 2026-12-30,gap08,s50a,character,cc21_turn,8185,-0.305,,,0.0011,0.136
 GAP-FILTERS 2026-12-30,gap08,s50a,character,w30_ext,8185,-0.3928,,,0.0025,0.3235,0.4675,0.4816
 GAP-FILTERS 2026-12-30,gap08,s50a,character,w30_run,8185,-0.2862,,,0.0573,0.9978,0.4894,0.5047
 GAP-FILTERS 2026-12-30,gap08,s50a,character,w30_before,7840,-0.2323,,,0.0448,0.9934,0.4877,0.5084
+GAP-TREND 2026-12-30,gap,s50a,market,spy_turn50,6861,0.9655,,,0.0478,,,
+GAP-TREND 2026-12-30,gap,s50a,market,spy_trend,6861,0.1015,,,0.6927,,,
+GAP-TREND 2026-12-30,gap,s50a,market,qqq_turn50,6861,0.9979,,,0.0232,,,
+GAP-TREND 2026-12-30,gap,s50a,market,qqq_trend,6861,0.238,,,0.4751,,,
+GAP-TREND 2026-12-30,gap,s50a,volatility,bar_atr,6861,0.1068,,,0.3037,,,
+GAP-TREND 2026-12-30,gap,s50a,volatility,bar_pct,6861,-0.2144,,,0.6747,,,
+GAP-TREND 2026-12-30,gap08,s50a,market,spy_turn50,8185,0.3159,,,0.1218,,,
+GAP-TREND 2026-12-30,gap08,s50a,market,spy_trend,8185,0.1833,,,0.3587,,,
+GAP-TREND 2026-12-30,gap08,s50a,market,qqq_turn50,8185,0.2791,,,0.235,,,
+GAP-TREND 2026-12-30,gap08,s50a,market,qqq_trend,8185,0.5055,,,0.151,,,
+GAP-TREND 2026-12-30,gap08,s50a,volatility,bar_atr,8185,0.1236,,,0.2813,,,
+GAP-TREND 2026-12-30,gap08,s50a,volatility,bar_pct,8185,-0.3514,,,0.0438,,,
