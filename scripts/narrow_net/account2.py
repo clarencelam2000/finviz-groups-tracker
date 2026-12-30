@@ -57,10 +57,13 @@ def ml_scores(x: pd.DataFrame) -> np.ndarray:
     return s
 
 
-def account(x: pd.DataFrame, order: np.ndarray, take: np.ndarray, slots=10, risk=0.005, cap=0.20, per_ind=False, per_day=None, seed=None):
+def account(x: pd.DataFrame, order: np.ndarray, take: np.ndarray, slots=10, risk=0.005, cap=0.20, per_ind=False, per_day=None, seed=None, days=None):
+    """days: the full trading calendar for the span (round 4 fix, 2026-12-30). Without it the clock runs on days that had a trigger,
+    which skips 0.3-5% of sessions, mostly sharp down days, and overstates the yearly return a little."""
     o = order if order is not None else np.random.default_rng(seed).random(len(x))
     d = x.assign(o=o)[take]
-    cal = {t: i for i, t in enumerate(np.sort(x.date.unique()))}
+    span = np.sort(x.date.unique()) if days is None else np.asarray(days)
+    cal = {t: i for i, t in enumerate(span)}
     d = d.assign(t=d.date.map(cal))
     by = {k: g.sort_values("o", ascending=False) for k, g in d.groupby("t")}
     eq, opn, curve, taken, rs = 1.0, [], [], 0, []

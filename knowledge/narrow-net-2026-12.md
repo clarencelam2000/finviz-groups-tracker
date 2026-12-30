@@ -11,6 +11,103 @@ ATR move in X sessions, P *"up 30% in 7 sessions"* bought at the Dec 24 close, a
 
 Everything below the quotes is ours: the lists, the feature definitions, every threshold and window not in his words.
 
+## Round 4 (2026-12-30): go wide, redo the survivor-only reads, try to break round 3
+
+**Owner's words:** *"Sure go with your suggestion to keep testing. Remember everything I've told you and my feedback and opinions and go
+wide, test many things, think big, etc"*. Everything below is ours: every feature, threshold and reading.
+
+### What was tested, by count
+
+| Piece | Count | Where |
+|---|---|---|
+| New features | 33: listing age (panel first bar = listing date after 2001; checked on META, TSLA, V, UBER), big-volume gaps up and down (1+ ATR on 2x volume; a price-only stand-in for earnings gaps that covers delisted names), leadership while QQQ dipped (down/up capture, distance from the high at QQQ's 63-day low, first new high after QQQ's 50-day low), pivot vs the 20-day high, ATR contraction, weekly close location and up weeks, the undercut's depth and reclaim, the stock's last closed trade, sector breadth and rank, Top 30 rotation and concentration, five more versions of the market zone, a survivor flag | `scripts/narrow_net/r4_features.py` |
+| Single cuts | 18,921 (11,533 stock, 7,388 market) on 28 lists; passed 346 stock, 117 market | `r4_eval.py`, `r4/stock_cuts.csv.gz`, `r4/market_cuts.csv.gz` |
+| Stress tests of round 3 | about 90 rows: zone by window, size, trailing rank, each line alone, without 2008-09 / 2020 / 2025, inside QQQ-stretch terciles, random-day controls; group by industry size, rank 1-3, health 40-90%, sector | `r4_stress.py`, `r4/stress.csv` |
+| Permutation checks | 3 adds x 2 setups x 1,000 shuffles on the full-rule list | (inline in the study run) |
+| Accounts | round 3 rules rerun on a fixed clock, 10 variants x 3 floors x 2 eras, 6 add rules x 3 floors x 2 eras | `r3_account.py`, `r4_stress.py`, `r4_account.py` |
+
+Luck ($5B, 4 shuffles): market cuts on all breaks 31 real vs 3, undercuts 21 vs 2, four-cut lists 9 vs 8 and 21 vs 20 (luck-sized).
+Stock cuts: 57 vs 1, 56 vs 12, 58 vs 16, 66 vs 25.
+
+### Today's names beside stocks as they were ($5B, kept R, all names / still trading at the panel's end)
+
+| Rule | Breaks | Undercuts |
+|---|---|---|
+| Every trigger | +0.11 / +0.13 | +0.26 / +0.28 |
+| Four cuts | +0.52 / +0.56 | +0.61 / +0.65 |
+| Market zone | +0.23 / +0.25 | +0.41 / +0.42 |
+| Four + #1 + group | +0.85 / +0.89 | +1.07 / +1.10 |
+| Full rule | +1.03 / +1.08 | +1.27 / +1.30 |
+
+97% of $5B+ trades are in names still trading (93-94% at $1B).
+
+### Earnings and listing age
+
+Every trade with an EPS row is a name still trading, so earnings reads cannot be dated with this file. With rows, $5B: breaks +0.13R vs
++0.04R without. Inside the rows (a lead): last earnings reaction top fifth -0.24R vs bottom +0.56R (breaks), -0.09 vs +0.87R
+(undercuts); latest-quarter EPS growth top +0.07 vs bottom +0.18R; acceleration top +0.00 vs +0.23R; trailing-year growth top +0.22 vs
++0.02R; surprise top +0.28 vs +0.19R. Dated stand-in: 2+ big-volume gaps up in 126 sessions +0.30R vs +0.01R (breaks), +0.42 vs +0.17R
+(undercuts), both eras, 4 floors.
+
+Listing age, $5B, 2006-26: under 2 years +0.64R breaks / +0.72R undercuts; 2-5 years +0.23 / +0.33; 5-10 +0.07 / +0.27; 10+ -0.12 /
++0.07; listed before 2001 -0.01 / +0.10. Mostly 2015-26 (under 5 years +0.42 vs -0.02R then, +0.16 vs 0.00R in 2006-14); fails at $10B in
+2006-14. Lead.
+
+### Three adds on round 3's full rule (four cuts + #1 + healthy group + zone), lines set before looking
+
+| $5B full-rule list | Breaks kept vs dropped | Undercuts kept vs dropped | Real gap vs 99th pct of 1,000 shuffles (breaks) |
+|---|---|---|---|
+| 10%+ under its 52-week high at QQQ's 63-day low | 47%, +1.62 vs +0.50R | 43%, +2.24 vs +0.54R | +1.12 vs +0.42R |
+| ATR at most 1.1x its level 50 sessions back | 61%, +1.29 vs +0.62R | 60%, +1.70 vs +0.62R | +0.67 vs +0.46R |
+| 1+ big-volume gap down in 126 sessions | 33%, +1.69 vs +0.71R | 33%, +2.14 vs +0.84R | +0.98 vs +0.46R |
+
+All three: both eras ahead at $1B, $5B and $10B. Off-high OR ATR contracting keeps about three quarters and lifts $5B breaks +1.03 ->
++1.27R, undercuts +1.27 -> +1.66R. Win rates 19-32%; gaps hold with the top 1% of trades removed.
+
+### Stress of round 3 ($5B)
+
+Zone: 5-day, 20-day and $5B-only versions all hold; trailing-3-year rank version holds on whole lists, fails 2003-14 on four-cut breaks;
+without 2020, 2020+2025 and 2008-09 it holds; random days skipping the same share never matched it (200 tries per list). The top line
+(skip euphoric days) does the work on whole lists (dropped -0.27R, -0.53R in 2015-26); the bottom line on the four-cut lists. Inside QQQ
+over-200-day terciles it holds on whole lists in both eras; 3 misses in 12 cells on four-cut lists.
+
+Group: #1 in industry is trivial in 1-3 name industries (90% of trades), where the non-#1 twin earns -0.30R; in 4-9 names +0.44 vs
++0.14R, 10+ names +0.53 vs +0.36R (four-cut breaks). Rank 4 and below loses (-0.17R). Group health rises smoothly: 40%+ +0.61R, 63%+
++0.66R, 80%+ +0.78R, 90%+ +0.98R (four-cut breaks), every line both eras. Sector health and sector rank fail an era each.
+
+### Did not help
+
+Held up best at QQQ's low (nearest the high: -0.28R breaks); rising on QQQ down days (top fifth -0.18R); breaking a fresh 20-day high
+(-0.02R vs up to +0.18R inside the range); first new high after QQQ's low (no slope); early in the rally (2003-14 only); the stock's last
+trade (U-shaped); sector reads. Lead: 8+ new names entering the Top 30 in 5 sessions, +0.27 vs -0.01R breaks, +0.42 vs +0.12R undercuts,
+4 floors.
+
+### Account clock fix
+
+The account sims (account2.account, used since round 2) ran their clock on days that had at least one trigger, which skips 0.3-5% of
+sessions (most at $10B in 2008-14), mostly sharp down days. That overstated the yearly return a little and made "QQQ held" wrong inside
+the sim. Round 4 passes the full trading calendar. Round 3's accounts are rerun below; round 2's are not rerun (same small direction).
+
+### Accounts (full calendar; zone lines 0.32-10.45; 10 slots, 0.5% risk, 20% cap, 8 shuffles)
+
+| $5B | 2008-14 a year, worst drop | 2015-26 a year, worst drop |
+|---|---|---|
+| Round 3 full rule | +13.9%, -28% | +26.6%, -35% |
+| + 10%+ off its high at QQQ's low | **+16.4%, -20%** | **+28.6%, -31%** |
+| + ATR contracting | +15.0%, -26% | +22.8%, -38% |
+| + off-high or ATR contracting | +14.7%, -23% | +25.7%, -39% |
+| + any of the three | +16.7%, -24% | +23.9%, -39% |
+| Full rule, idle cash in QQQ | +10.3%, -51% | +31.8%, -35% |
+| Four + #1 + group, half risk outside the zone (dial, not skip) | +7.3%, -49% | +23.4%, -38% |
+| Full rule, 5 / 20 slots | +7.2%, -20% / +19.4%, -39% | +20.5%, -27% / +38.6%, -45% |
+| Full rule, 0.25% / 1% risk | +8.9%, -20% / +18.7%, -32% | +16.4%, -22% / +33.2%, -46% |
+| QQQ held, same calendar (total return) | +11.6%, -49% | +18.0%, -35% |
+
+Off-high add at $1B +16.3% (-29%) / +30.9% (-39%) vs full +13.7% (-23%) / +31.5% (-43%); $10B +17.2% (-20%) / +23.6% (-24%) vs
++18.8% (-20%) / +24.4% (-32%). Round 3's own account table rerun on the full calendar (its zone lines 0.26-10.45 from the account's
+one-per-stock-day list): $5B full rule +13.3% (-28%) / +25.8% (-35%), was +13.9% / +26.0%.
+
+
 ## Round 3 (2026-12-29, evening): what we were light on
 
 **Owner's push (his words):** *"Keep testing first. Identify what factors and aspects and edges we were light in, such as market conditions,
@@ -464,6 +561,12 @@ PANEL=/path/early-leaders/panel EARN=/path/quarters.parquet python3 -I scripts/n
 python3 -I scripts/narrow_net/r3_eval.py --trades /tmp/r3_trades.parquet --out knowledge/narrow_net/r3 --shuffles 4
 python3 -I scripts/narrow_net/r3_stack.py --trades /tmp/r3_trades.parquet --cuts knowledge/narrow_net/r3 --out knowledge/narrow_net/r3
 python3 -I scripts/narrow_net/r3_account.py --trades /tmp/r3_trades.parquet --out knowledge/narrow_net/r3 --shuffles 8
+# round 4
+PANEL=/path/early-leaders/panel EARN=/path/quarters.parquet python3 -I scripts/narrow_net/r4_features.py /tmp/r3_trades.parquet /tmp/r4_trades.parquet
+python3 -I scripts/narrow_net/r4_eval.py --trades /tmp/r4_trades.parquet --out knowledge/narrow_net/r4 --shuffles 4
+python3 -I scripts/narrow_net/r4_stress.py --trades /tmp/r4_trades.parquet --out knowledge/narrow_net/r4 --shuffles 8
+python3 -I scripts/narrow_net/r4_account.py --trades /tmp/r4_trades.parquet --out knowledge/narrow_net/r4 --shuffles 8
+python3 -I scripts/narrow_net/r3_account.py --trades /tmp/r4_trades.parquet --out knowledge/narrow_net/r3 --shuffles 8   # round 3 accounts on the fixed clock
 ```
 Round 2 needs numba, lightgbm and pyarrow; the dated panel (`wide_*.npz`, the quant-3 channel's early-leaders/panel) and the earnings
 calendar. About 60 minutes on 4 cores. Copies of the built tables: the quant-4 channel's narrow-net folder.

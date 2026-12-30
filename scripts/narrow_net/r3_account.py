@@ -20,12 +20,15 @@ from r3_eval import four_cuts  # noqa: E402
 
 Y = None
 RULES = None
+DATES = pd.DatetimeIndex(pd.read_pickle(__import__("os").environ.get("PANEL", "/home/claude/data/panel") + "/wide_meta.pkl")["dates"])
 
 
 def job(args):
     key, nm, s = args
     x, take = RULES[key][nm]
-    return key, nm, account(x, None, take, seed=s)
+    a, b = (2008, 2014) if key[1] == "2008-14" else (2015, 2026)
+    days = DATES[(DATES.year >= a) & (DATES.year <= b)].values
+    return key, nm, account(x, None, take, seed=s, days=days)
 
 
 def build(path):
