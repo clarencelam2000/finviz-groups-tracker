@@ -21090,10 +21090,14 @@
     const EXT_REFRESH_MS = 3 * 60 * 1000;
     // EXT_SHUT_REFRESH_MS — the same while nothing trades (20:10 to 04:00 ET, weekends, holidays): prices can't move, so asking Yahoo every 3 minutes is waste.
     const EXT_SHUT_REFRESH_MS = 30 * 60 * 1000;
-    // Pure: how old a read may get before it is asked for again. A failed read is always retried on the short clock.
+    function extShut(ms) {
+      const c = etClock(new Date(ms));
+      return c.dow === 0 || c.dow === 6 || NYSE_HOLIDAYS.has(c.date) || c.mins >= 20 * 60 + 10 || c.mins < 4 * 60;
+    }
+    // Pure: how old a read may get before it is asked for again. The slow clock needs a good read taken after trading stopped: a failed
+    // refetch (its old quote is kept, `failed`) and a read from before 20:10 are asked for again on the short one.
     function extMaxAge(e, now) {
-      const c = etClock(new Date(now)), shut = c.dow === 0 || c.dow === 6 || NYSE_HOLIDAYS.has(c.date) || c.mins >= 20 * 60 + 10 || c.mins < 4 * 60;
-      return shut && e.q && !e.q.error ? EXT_SHUT_REFRESH_MS : EXT_REFRESH_MS;
+      return extShut(now) && extShut(e.at) && !e.failed && e.q && !e.q.error ? EXT_SHUT_REFRESH_MS : EXT_REFRESH_MS;
     }
     const EXT_CHIP_MIN_PCT = 1.0;
     // EXT-TICK — while the app is visible and an ext window is open, the view's last ensureExt()
@@ -21144,7 +21148,7 @@
     }
     // Pure: a failed read keeps the last good quote (which carries its own time and date) and is asked for again next round.
     function extKeep(old, q, path, at = Date.now()) {
-      return { q: q.error && old && old.q && !old.q.error ? old.q : q, at, path: !!path };
+      return { q: q.error && old && old.q && !old.q.error ? old.q : q, at, path: !!path, failed: !!q.error };
     }
     // Fetch reads for tickers that are missing or older than EXT_REFRESH_MS, in sorted chunks
     // (stable chunk → worker cache hits). Resolves true when anything new arrived.

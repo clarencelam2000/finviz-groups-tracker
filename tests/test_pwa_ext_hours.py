@@ -241,10 +241,16 @@ def test_ext_read_follows_the_client_window():
 
 def test_reads_are_refetched_slowly_only_while_nothing_trades():
     import datetime as dt
-    good, bad = {"q": {"date": "2026-12-29"}, "at": 0}, {"q": {"error": "network_error"}, "at": 0}
 
-    def minutes(iso, e=good):
-        return _run("extMaxAge", e, int(dt.datetime.fromisoformat(iso).timestamp() * 1000)) / 60000
+    def ms(iso):
+        return int(dt.datetime.fromisoformat(iso).timestamp() * 1000)
+
+    def minutes(now, at=None, **kw):
+        return _run("extMaxAge", {"q": {"date": "2026-12-29"}, "at": ms(at or now), **kw}, ms(now)) / 60000
     assert [minutes(f"2026-12-29T{t}-05:00") for t in ("04:00", "09:31", "15:59", "20:05")] == [3, 3, 3, 3]
     assert [minutes(t) for t in ("2026-12-29T20:10-05:00", "2026-12-30T03:59-05:00", "2027-01-02T12:00-05:00", "2027-01-01T12:00-05:00")] == [30] * 4
-    assert minutes("2026-12-29T23:00-05:00", bad) == 3        # a failed read is retried soon
+    night = "2026-12-29T23:00-05:00"
+    assert minutes(night, failed=True) == 3                          # the old quote was kept: retry soon
+    assert minutes(night, q={"error": "network_error"}) == 3
+    assert minutes("2026-12-29T20:12-05:00", at="2026-12-29T20:05-05:00") == 3     # read before trading stopped
+    assert minutes("2026-12-30T04:00-05:00", at="2026-12-30T03:59-05:00") == 3     # trading is back

@@ -556,7 +556,7 @@ Yahoo prices. Owner: "quite hard to read, verbose, and there is not much signal 
   `EXT_REFRESH_MS`; a failed refetch keeps the last quote, `extKeep`). A stock with no live quote falls back to its stored 10:05 / 15:30 row (`liveScrapeRows`; those jobs still run: `collect_morning.py`,
   history and the fallback). An older worker without `path` works too: no line, no "since". Modes: `day`, or `next` once tonight's list is in (last closes and after hours against the new levels).
 - **Load on Yahoo** (measured 2026-12-29 on the live worker): one refresh of 118 names = 10 worker calls, at most 118 Yahoo chart calls (one per name per 3 minutes, edge-cached), 0.8 s, no refusals. Only while the tab
-  is on screen. A Yahoo 429 / 403 pauses `/ext` and the intraday charts together for `EXT_COOLDOWN_SECONDS`; this pane then shows the stored reads. Fewer calls: SPRINT EXT-BATCH.
+  is on screen. A Yahoo 429 / 403 pauses `/ext` and the intraday charts together for `EXT_COOLDOWN_SECONDS`; this pane then keeps the last quotes with their time (a stock that never got one shows its stored read). Fewer calls: SPRINT EXT-BATCH.
 - **State:** pure `liveState(quote, levels)` → a `LIVE_SECTIONS` key plus `pick_status.py`'s status key (ticket, stripe, "I took it"). It differs from the Python on purpose: when a stock both went over and
   undercut a level, the 5-minute path says which came last, and that names it. "Since" = the first 5-minute bar after the last close on the other side. `livePhrase()` is the line's text: facts only, no advice
   words (tests check). `liveJustNow()` = the last `LIVE_JUST_MIN` minutes' crossings; opening beyond a level isn't one.
