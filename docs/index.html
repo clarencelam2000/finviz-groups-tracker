@@ -20382,6 +20382,11 @@
     let _gapOpen = false;
     // Pure: gap_checks.json + the radar's Top 30 → {q, date, items: [{t, n, c, it, away, stop}]}, most checks first, then closest to the trigger; null unless both are from the same evening and the Nasdaq is in the zone.
     // away = how far the open has to be above the last close, stop = how far the prior low sits below the trigger, both %.
+    // Pure: where the session after `date` stands: 'pre' (its open is ahead), 'day' (open has passed), 'over' (closed).
+    function gapPhase(date, now = new Date()) {
+      const next = nyseNextSession(date), et = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/New_York', dateStyle: 'short', timeStyle: 'short' }).format(now);   // "2026-12-30 09:31"
+      return nyseSessionOver(next, now) ? 'over' : et >= `${next} 09:30` ? 'day' : 'pre';
+    }
     function gapTonight(gc, rd) {
       const g = gapChecksData(gc);
       if (!g || !rd || g.date !== rd.date || !g.qqq.zone) return null;
@@ -20390,24 +20395,25 @@
       return { q: g.qqq, date: g.date, items };
     }
     function gapStepText(n, zone) { const s = gapCell(n, zone); return `<b class="text-slate-200">${n} of 3 checks</b> made <b class="${s.r > 0 ? 'text-emerald-400' : 'text-red-400'}">${_rcR(s.r)}</b> a trade, ${_rcR(s.x20)} without 2020`; }
-    function gapTodayHtml(g, behind, open) {
-      if (!g || !g.items.length) return '';
-      const T = GAP_CHECKS_TESTED, w = gapCell(3, true), day = _ebWeekday(nyseNextSession(g.date));
+    // phase: gapPhase(). The card goes once that session has closed: its opens are history, and the trades are on Live edges.
+    function gapTodayHtml(g, behind, open, phase = 'pre') {
+      if (!g || !g.items.length || phase === 'over') return '';
+      const T = GAP_CHECKS_TESTED, day = _ebWeekday(nyseNextSession(g.date));
       const row = x => `<button class="gap-name block w-full text-left rounded-lg active:bg-slate-700 border border-slate-600 bg-slate-900/40 px-2 py-1.5 min-h-[44px] tabular-nums" data-sym="${escapeHtml(x.t)}">
-          <span class="flex items-baseline justify-between gap-2 text-xs"><b class="text-slate-100">${escapeHtml(x.t)}</b><span class="text-slate-100">opens over ${_mNum(x.it.hi)} <span class="text-slate-400">· stop ${_mNum(x.it.lo)}</span></span></span>
-          <span class="flex items-baseline justify-between gap-2 text-[0.65rem] text-slate-400 mt-0.5"><span>${x.c.k[1] ? '' : `${x.c.ext.toFixed(1)} ATR over its 50-day`}${x.c.k[1] || x.c.k[2] ? '' : ' · '}${x.c.k[2] ? '' : x.c.etf ? `${escapeHtml(x.c.etf)} ${_obPct(x.c.x)} over its 50-day` : 'no ETF read'}</span><span>${x.away.toFixed(1)}% above the close · stop ${x.stop.toFixed(1)}% lower</span></span></button>`;
+          <span class="flex items-baseline justify-between gap-2 text-xs"><b class="text-slate-100">${escapeHtml(x.t)}</b><span class="text-slate-100">${phase === 'pre' ? 'opens' : 'opened'} over ${_mNum(x.it.hi)}${phase === 'pre' ? '' : '?'} <span class="text-slate-400">· stop ${_mNum(x.it.lo)}</span></span></span>
+          <span class="flex items-baseline justify-between gap-2 text-[0.65rem] text-slate-400 mt-0.5"><span>${x.c.k[1] ? '' : `${x.c.ext.toFixed(1)} ATR over its 50-day`}${x.c.k[1] || x.c.k[2] ? '' : ' · '}${x.c.k[2] ? '' : `${escapeHtml(x.c.etf)} ${_obPct(x.c.x)} over its 50-day`}${x.c.etf ? '' : ' no ETF read, counted as met'}</span><span>${x.away.toFixed(1)}% above the close · stop ${x.stop.toFixed(1)}% lower</span></span></button>`;
       const three = g.items.filter(x => x.n === 3), two = g.items.filter(x => x.n === 2), show2 = open || !three.length;
       return `<div class="today-gap rounded-xl bg-slate-800 border border-slate-600 px-3 py-2 mb-3">
-          <div class="flex items-center justify-between gap-2"><span class="text-xs font-semibold text-slate-200">⇈ Gap trade for ${day}'s open ${guideInfoBtn('gap_checks')}</span><span class="text-[0.6rem] text-slate-500 whitespace-nowrap">${_rlDay(g.date)} close</span></div>
+          <div class="flex items-center justify-between gap-2"><span class="text-xs font-semibold text-slate-200">⇈ Gap trade, ${day}'s open ${guideInfoBtn('gap_checks')}</span><span class="text-[0.6rem] text-slate-500 whitespace-nowrap">${_rlDay(g.date)} close</span></div>
           ${behind ? `<div class="gap-behind text-[0.65rem] text-amber-300 mt-1">Prices end ${_rlDay(g.date)}, behind the newest group data.</div>` : ''}
-          <div class="text-[0.7rem] text-slate-300 leading-snug mt-0.5">A Top 30 stock opens over its prior high. The more of the three checks it met the evening before, the more that made. Nasdaq ${_zoneNow(g.q)}, in the ${T.zone[0]}–${T.zone[1]}% zone${g.q.out ? ', climbing out of a deeper drop' : ''}.</div>
+          <div class="text-[0.7rem] text-slate-300 leading-snug mt-0.5">${phase === 'pre' ? 'Top 30 stocks that' : 'The open has passed: live prices say which'} open${phase === 'pre' ? '' : 'ed'} over the prior high. The Nasdaq's zone does most of the work, the stock's own two checks sort the names. Nasdaq ${_zoneNow(g.q)}, in the ${T.zone[0]}–${T.zone[1]}% zone${g.q.out ? ', climbing out of a deeper drop' : ''}.</div>
           ${three.length ? `<div class="text-[0.7rem] text-slate-400 mt-2 mb-1">${gapStepText(3, true)}</div><div class="gap-three space-y-1.5">${three.map(row).join('')}</div>` : ''}
           ${two.length ? `<div class="text-[0.7rem] text-slate-400 mt-2 mb-1">${gapStepText(2, true)}</div>${show2 ? `<div class="gap-two space-y-1.5">${two.map(row).join('')}</div>` : `<button class="gap-more tap w-full text-left text-[0.7rem] text-sky-400 min-h-[44px]">${two.map(x => escapeHtml(x.t)).join(', ')} ▾</button>`}` : ''}
-          <div class="text-[0.65rem] text-slate-500 leading-snug mt-1.5">Tested: bought at the open, stop at the prior low, out on a close under the 50-day. ${w.win}% won, winners averaged +${w.aw.toFixed(1)}R. 2018–26, past results.</div>
+          <div class="text-[0.65rem] text-slate-500 leading-snug mt-1.5">Tested: bought at the open, stop at the prior low, out on a close under the 50-day. ${(three.length ? [3, 2] : [2]).filter(n => n === 3 || two.length).map(n => { const w = gapCell(n, true); return `${n} of 3: ${w.win}% won, winners averaged +${w.aw.toFixed(1)}R`; }).join('; ')}. 2018–26, past results.</div>
           <div class="flex flex-wrap gap-x-4 text-xs text-sky-400"><button class="gap-flip tap min-h-[44px]">▶ Charts</button><button class="gap-live tap min-h-[44px]">At live prices</button><button class="gap-read tap min-h-[44px]">How we found it</button></div></div>`;
     }
     function gapDeck(g) {
-      return g.items.map(x => ({ ticker: x.t, badge: `${x.n} of 3 checks`, sub: `Opened over ${_mNum(x.it.hi)}, stocks like it made ${_rcR(gapCell(x.n, g.q.zone).r)} a trade`,
+      return g.items.map(x => ({ ticker: x.t, badge: `${x.n} of 3 checks`, sub: `If it opens over ${_mNum(x.it.hi)}: ${x.n} of 3 checks made ${_rcR(gapCell(x.n, g.q.zone).r)} a trade`,
         levels: [{ p: x.it.hi, label: 'Prior high', cls: 'text-emerald-300' }, { p: x.it.lo, label: 'Tested stop', cls: 'text-rose-300' }] }));
     }
     function renderTodayGap() {
@@ -20422,9 +20428,10 @@
       if (state.radarWaves === null) { loadRadarWaves().then(() => { if (state.radarWaves !== null) again(); }); return; }
       if (state.gapChecks === null) { loadGapChecks().then(() => { if (state.gapChecks !== null) again(); }); return; }
       const g = gapTonight(state.gapChecks, stackData(state.radarWaves)), fr = radarFreshness(state.radarWaves, state.latestSnapshotDate);
-      try { el.innerHTML = gapTodayHtml(g, !!(fr && fr.behind), _gapOpen); } catch (e) { console.warn('Gap trade:', e); el.innerHTML = ''; }
+      const gc = gapChecksData(state.gapChecks), rd = stackData(state.radarWaves), split = gc && rd && gc.date !== rd.date;
+      try { el.innerHTML = split ? `<div class="today-gap-split text-[0.65rem] text-amber-300 mb-3">Gap trade: checks end ${_rlDay(gc.date)}, prices ${_rlDay(rd.date)}, so no names.</div>` : gapTodayHtml(g, !!(fr && fr.behind), _gapOpen, g ? gapPhase(g.date) : 'pre'); } catch (e) { console.warn('Gap trade:', e); el.innerHTML = ''; }
       el.style.minHeight = '';
-      if (el.offsetParent && !_gapOpen) { try { localStorage.setItem(GAP_TODAY_H_KEY, String(Math.round(el.getBoundingClientRect().height))); } catch {} }
+      if (el.offsetParent && !_gapOpen && g && !split) { try { localStorage.setItem(GAP_TODAY_H_KEY, String(Math.round(el.getBoundingClientRect().height))); } catch {} }
       el.querySelectorAll('.gap-name').forEach(b => b.addEventListener('click', () => window.__lookupSym(b.dataset.sym)));
       const on = (c, f) => { const b = el.querySelector(c); if (b) b.addEventListener('click', f); };
       on('.gap-more', () => { _gapOpen = true; renderTodayGap(); });
@@ -20439,8 +20446,8 @@
         return `<div class="gap-slot" data-sym="${escapeHtml(ticker)}"></div>`;
       }
       const g = gapChecksData(state.gapChecks), rd = stackRadar(), sym = String(ticker || '').toUpperCase().replace(/\./g, '-'), c = g && g.names[sym], it = stackItem(rd, ticker);
-      if (!c || !it || g.date !== rd.date || !(it.hi > it.lo) || !(c.ext > 0 && c.ext <= GAP_CHECKS_TESTED.max)) return '';
-      return `<div class="gap-stock text-[0.7rem] mb-2"><div class="font-semibold text-slate-200">⇈ If it opens over ${_mNum(it.hi)} ${guideInfoBtn('gap_checks')}</div><div class="text-slate-400">${gapStepText(c.n, g.qqq.zone)}. Tested stop ${_mNum(it.lo)}.</div>${gapCheckRows(c, g.qqq).map(([ok, s]) => `<div class="${ok ? 'text-emerald-300' : 'text-slate-400'}">${ok ? '✓' : '✗'} ${escapeHtml(s)}</div>`).join('')}</div>`;
+      if (!c || !it || g.date !== rd.date || !(it.hi > it.lo) || !(c.ext > 0 && c.ext <= GAP_CHECKS_TESTED.max) || gapPhase(g.date) === 'over') return '';
+      return `<div class="gap-stock text-[0.7rem] mb-2"><div class="font-semibold text-slate-200">⇈ If it opens over ${_mNum(it.hi)} on ${_ebWeekday(nyseNextSession(g.date))} ${guideInfoBtn('gap_checks')}</div><div class="text-slate-400">${gapStepText(c.n, g.qqq.zone)}. Tested stop ${_mNum(it.lo)}.</div>${gapCheckRows(c, g.qqq).map(([ok, s]) => `<div class="${ok ? 'text-emerald-300' : 'text-slate-400'}">${ok ? '✓' : '✗'} ${escapeHtml(s)}</div>`).join('')}</div>`;
     }
     // The one chip for all three reads (it replaces "#1 in industry" and "Moves on its own" once the radar has `stack`); tap = the map.
     // Shown when at least one read is out of the ordinary: #1 in its industry, or on its own / with SPY.

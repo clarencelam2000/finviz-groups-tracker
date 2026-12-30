@@ -8,13 +8,13 @@
       "tag": "feature",
       "tab": "today",
       "go": "#today",
-      "why": "The names and prices for the next open are the first thing on Today, the evening before.",
+      "why": "See the next open's names and prices the evening before. The checks sorted this trade in the same order in three periods since 2002.",
       "notes": [
-        "Today: opens with the gap trade's names for the next open: the price to open over, the tested stop, and ▶ Charts of all of them",
+        "Today: with the Nasdaq 4–15% below its high, opens with the gap trade's names, price to open over, tested stop and ▶ Charts",
         "Lookup, Picks: a Top 30 stock shows its own three checks, its price to open over and what that count made",
         "Watchlist: Picks live opens with the gap trade by checks met. All 3 made +0.67R a trade since 2018, none −0.16R",
         "Watchlist: open a stock to see each check: the Nasdaq's distance from its high, the stock's from its 50-day, its ETF's from its own",
-        "Today: Billboard sign, Nasdaq 4–15% below its high: +0.52R in it, −0.10R outside; climbing out of a deeper drop +0.75R (+0.54R ex-2020)",
+        "Today: Billboard, Nasdaq 4–15% below its high: this trade +0.52R in it, −0.10R out; climbing out, +0.75R over 25 years (ex-2020 +0.54R)",
         "Lab: which of your ideas held up and which didn't. A full Nasdaq uptrend was no help, −0.01R"
       ]
     },

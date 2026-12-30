@@ -19,12 +19,12 @@ STACK = {"date": "2026-12-29", "names": {"FAR": {**ITEM, "hi": 105.0}, "NEAR": {
 JS = r"""
 const s = require('fs').readFileSync(process.argv[1], 'utf8'), cut = (a, b) => s.slice(s.indexOf(a), s.indexOf(b, s.indexOf(a)));
 const state = {}, loadGapChecks = () => {}, guideInfoBtn = () => '', stackRadar = () => state.rd;
-const src = ['    const GAP_CHECKS_TESTED = {|    let _gapChecksLoading', '    function gapCheckRows(|    // The strip', '    function stackItem(|    // Pure', '    // ── GAP-TODAY|    function renderTodayGap', '    function gapStockHtml(|    // The one chip'].map(x => cut(...x.split('|'))).join('\n');
-const nyseNextSession = () => '2026-12-30', _obPct = v => Math.abs(v).toFixed(1) + '%', _zoneNow = q => _obPct(q.below) + ' below its high', escapeHtml = String, _rcR = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + 'R', _mNum = v => v.toFixed(2), _rlDay = d => d, _ebWeekday = d => 'Wed ' + d;
+const src = ['    const GAP_CHECKS_TESTED = {|    let _gapChecksLoading', '    function gapCheckRows(|    // The strip', '    function stackItem(|    // Pure', '    // ── GAP-TODAY|    function renderTodayGap', '    const NYSE_HOLIDAYS = |    // Local-calendar date ->', '    function nyseNextSession(|    // pure: was the newest bar', '    function gapStockHtml(|    // The one chip'].map(x => cut(...x.split('|'))).join('\n');
+const barsLastIsOpen = (d, now) => now.toISOString() < d + 'T21:00', _obPct = v => Math.abs(v).toFixed(1) + '%', _zoneNow = q => _obPct(q.below) + ' below its high', escapeHtml = String, _rcR = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + 'R', _mNum = v => v.toFixed(2), _rlDay = d => d, _ebWeekday = d => 'Wed ' + d;
 const [fn, args] = JSON.parse(process.argv[2]);
 const strip = h => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-const run = { html: (g, r, o) => { const h = gapTodayHtml(gapTonight(g, r), false, o); return [strip(h), [...h.matchAll(/gap-name[^>]*data-sym="(\w+)"/g)].map(m => m[1])]; },
-  deck: (g, r) => gapDeck(gapTonight(g, r)), stock: (g, r, t) => { state.gapChecks = g; state.rd = r; return strip(gapStockHtml(t)); } };
+const run = { phase: (d, now) => gapPhase(d, new Date(now)), html: (g, r, o, ph) => { const h = gapTodayHtml(gapTonight(g, r), false, o, ph); return [strip(h), [...h.matchAll(/gap-name[^>]*data-sym="(\w+)"/g)].map(m => m[1])]; },
+  deck: (g, r) => gapDeck(gapTonight(g, r)), stock: (g, r, t) => { state.gapChecks = g; state.rd = r; gapPhase = () => 'pre'; return strip(gapStockHtml(t)); } };
 eval(src.replace(/^    const /gm, '    var ') + '; console.log(JSON.stringify(run[fn](...args)))');
 """
 
@@ -53,7 +53,7 @@ def test_card_stays_away():
 def test_only_twos_are_open_from_the_start():
     only = {**CHECKS, "names": {"TWO": CHECKS["names"]["TWO"]}}
     text, syms = _js("html", only, STACK)
-    assert syms == ["TWO"] and "3 of 3 checks" not in text
+    assert syms == ["TWO"] and "3 of 3" not in text and "winners averaged +5.7R" in text
 
 
 def test_the_flip_deck_carries_both_levels():
@@ -65,3 +65,13 @@ def test_a_stock_shows_its_own_checks():
     text = _js("stock", CHECKS, STACK, "two")
     assert "If it opens over 102.00" in text and "2 of 3 checks" in text and "+0.56R" in text and "Tested stop 95.00" in text and text.count("✓") == 2 and text.count("✗") == 1
     assert _js("stock", CHECKS, STACK, "HIGH") == _js("stock", CHECKS, STACK, "GONE") == _js("stock", CHECKS, {**STACK, "date": "2026-12-28"}, "TWO") == ""
+
+
+def test_the_card_follows_the_clock():
+    """Review of #779: it still said "for Wednesday's open" on Wednesday evening."""
+    ph = lambda now, d="2026-12-29": _js("phase", d, now)  # noqa: E731
+    assert ph("2026-12-30T14:29:00Z") == "pre" and ph("2026-12-30T14:31:00Z") == "day" and ph("2026-12-31T01:00:00Z") == "over"
+    assert ph("2027-01-01T20:00:00Z", "2026-12-31") == "pre"          # New Year's Day: the next open is Monday Jan 4
+    text = _js("html", CHECKS, STACK, False, "day")[0]
+    assert "The open has passed" in text and "opened over 101.00?" in text
+    assert _js("html", CHECKS, STACK, False, "over")[0] == ""
