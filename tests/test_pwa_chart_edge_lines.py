@@ -115,11 +115,12 @@ def test_words_carry_the_reads_high_note_and_no_advice():
     assert not re.search(r"\b(skip|avoid|buy|size|wait for)\b", text, re.I)
 
 
-def test_the_tape_line_follows_qqq_and_is_left_out_when_unknown():
+def test_the_row_shows_its_dated_result_for_this_market():
     b = _board(_row("lh3", 103.0))
-    up, down, none = (_js("edgeChart", b, "ABC", _bars(), NOON, None, q)["rows"][0]["vs"] for q in (True, False, None))
-    assert "QQQ over its 200-day, as now" in up and "QQQ under its 200-day, as now" in down and "QQQ" not in none
-    assert all("% won, winners +" in x for x in (up, down, none))
+    q = lambda z: {"date": b["date"], "below": 9.0, "zone": z}  # noqa: E731
+    on, off, none = (_js("edgeChart", b, "ABC", _bars(), NOON, None, x)["rows"][0] for x in (q(True), q(False), None))
+    assert "in its zone, as now" in on["dated"] and "outside its zone, as now" in off["dated"] and "zone" not in none["dated"] and "in 2008–17" in none["dated"]
+    assert all("% won, winners +" in x["vs"] for x in (on, off, none))
 
 
 def test_lines_join_the_ones_the_chart_already_has():

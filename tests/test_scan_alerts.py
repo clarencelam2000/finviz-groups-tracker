@@ -49,14 +49,14 @@ def _radar(tmp_path):
     return p
 
 
-def _run(tmp_path, scans, index=INDEX, radar=None):
+def _run(tmp_path, scans, index=INDEX, radar=None, gap=None):
     if shutil.which("node") is None:
         pytest.skip("node not installed")
     defs = tmp_path / "defs.json"
     defs.write_text(json.dumps({"scans": scans}))
     return subprocess.run(
         ["node", str(SCRIPT), "--radar", str(radar or _radar(tmp_path)), "--index", str(index),
-         "--defs", str(defs), "--dry-run"],
+         "--defs", str(defs), "--gap", str(gap or tmp_path / "none.json"), "--dry-run"],
         capture_output=True, text=True, env={"PATH": "/usr/bin:/bin:/usr/local/bin:" + str(Path(shutil.which("node")).parent)},
     )
 
@@ -105,6 +105,31 @@ def test_the_two_stages_of_a_50_day_break_match_either_and_combine(tmp_path):
     assert out.returncode == 0, out.stderr
     got = {r["id"]: r["syms"] for r in json.loads(out.stdout.strip().splitlines()[-1])["results"]}
     assert got == {"1": ["AAA"], "either": ["AAA", "CCC"], "and": ["CCC"], "ema": [], "wk": ["DDD"]}
+
+
+def test_gap_trade_scans_use_tonights_list_and_wait_when_it_is_stale(tmp_path):
+    """GAP-SURFACES: the same names as Today's gap card; no file, or another evening's, keeps last night's names."""
+    p = _radar(tmp_path)
+    d = json.loads(p.read_text())
+    it = {"p": "rest", "l": "mid", "c": 100.0, "hi": 102.0, "lo": 97.0, "ext": 1.0}
+    d["stack"] = {"date": "2026-12-16", "names": {"AAA": {**it, "atr": 2.0}, "BRK-B": {**it, "atr": 6.0}, "CCC": {**it, "atr": 2.0}}}
+    p.write_text(json.dumps(d))
+    k = {"ext": 1.0, "etf": "XBI", "r": 0.6, "x": 1.0}
+    gc = {"schema": 1, "date": "2026-12-16", "qqq": {"date": "2026-12-16", "below": 9.0, "worst": 12.0, "zone": True, "out": True, "on_sessions": 3, "last_on": None},
+          "names": {"AAA": {**k, "n": 2, "k": [1, 1, 0]}, "BRK-B": {**k, "n": 3, "k": [1, 1, 1]}, "CCC": {**k, "n": 1, "k": [1, 0, 0]}}}
+    scans = [{"user_id": "o", "id": i, "scr": {"ttMin": 0, "tested": [i]}, "scr_key": "k", "last_syms": ["AAA"]} for i in ("gapcalm", "gapbig")]
+    g = tmp_path / "gap.json"
+
+    def got(doc):
+        g.write_text(json.dumps(doc))
+        r = _run(tmp_path, scans, radar=p, gap=g)
+        assert r.returncode == 0, r.stderr
+        return {x["id"]: x["syms"] for x in _body(r)["results"]}
+    assert got(gc) == {"gapcalm": ["AAA"], "gapbig": ["BRK-B"]}
+    assert got({**gc, "qqq": {**gc["qqq"], "zone": False}}) == {"gapcalm": [], "gapbig": []}
+    old = _run(tmp_path, scans, radar=p, gap=(g.write_text(json.dumps({**gc, "date": "2026-12-15"})), g)[1])
+    missing = _run(tmp_path, scans, radar=p)
+    assert "gapcalm" not in old.stdout.splitlines()[-1] and "gapcalm" not in missing.stdout.splitlines()[-1]
 
 
 def test_a_cap_or_vars_column_blank_for_every_stock_skips_its_scans(tmp_path):
