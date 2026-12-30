@@ -759,9 +759,16 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 - **Definition:** level = the pick day's high and low, its 21EMA and 50SMA. Over = price > high (opened over / crossed). Undercut and back over =
   low under a level (by `LIVE_LEVEL_TOL_ATR` 0.01 ATR) and price over it. Went over, back under = high over the prior high, price not. When both
   happened, the later one names the state. Since = start of the first 5-minute bar after the last close on the other side.
-- **Signals:** states and times are facts. On top, the gap trade's names: Top 30 by RS within 2 ATR of the 50-day, with the tested result (`GAP_TESTED`, `knowledge/live-labels-2026-12.md`).
+- **Signals:** states and times are facts. On top, the gap trade's names by how many of the three checks they met (`GAP_CHECKS_TESTED`, § gap_checks); without that file, Top 30 by RS within 2 ATR of the 50-day (`GAP_TESTED`, `knowledge/live-labels-2026-12.md`).
 - **Limits:** prices up to 3 minutes old plus Yahoo's own delay; times to 5 minutes; averages are last night's.
 - **User one-liner:** "Last night's picks at live prices, one line each: where the price is against the prior day's high and low, and since when."
+
+## gap_checks (Gap trade: the three checks, GAP-CHECKS, 2026-12-30)
+- **Source:** `scripts/gap_checks.py` in the evening job → DERIVED `data/themes/gap_checks.json`, one row per stock and night in append-only `gap_checks.csv`.
+- **Definition:** zone = QQQ 4 to 15% below its 252-session closing high; near = the stock 0 to 2 ATR above its 50-day; ETF = the one of 30 with the highest 60-session correlation of daily moves, 7% or less above its own 50-day. Top 30 by RS, up to 4 ATR above the 50-day.
+- **Tested results:** `knowledge/gap-filters-2026-12.md` → `GAP_CHECKS_TESTED` in `docs/index.html`.
+- **Display:** Picks live strip and open rows; the Billboard sign "Nasdaq 4–15% below its high" uses the first check alone.
+- **User one-liner:** "Three facts from the evening before that sorted the gap trade's results in 2002–07, 2008–17 and 2018–26: the Nasdaq, the stock's 50-day and its ETF."
 
 ## ext_hours (Premarket / after hours — PWA Picks chip, levels sheet Ext column, Watchlist → Picks live, EXT-HOURS, 2026-12-16)
 - **Source:** ticker-lookup worker `GET /ext?t=A,B,...` (≤ 12 symbols; Yahoo chart `range=1d&interval=5m&includePrePost=true`,

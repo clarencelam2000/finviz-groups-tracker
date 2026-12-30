@@ -644,6 +644,7 @@
     const QUICK_TESTS_URL = `${BASE}/themes/quick_tests.json`;
     const EDGE_BOARD_URL = `${BASE}/themes/edge_board.json`;
     const GROWTH_LIST_URL = `${BASE}/themes/growth_list.json`;
+    const GAP_CHECKS_URL = `${BASE}/themes/gap_checks.json`;   // GAP-CHECKS (2026-12-30, scripts/gap_checks.py): the gap trade's three checks per Top 30 stock, and QQQ's distance from its high
     // BASKET-ETF (2026-12-15): closest-tracking ETFs per industry / Finviz theme, by correlation of
     // daily moves with the radar basket index over ~60 sessions (scripts/basket_etfs.py).
     const BASKET_ETF_URL = `${BASE}/themes/basket_etfs.json`;
@@ -1214,6 +1215,7 @@
       rotFocus: null,           // ETF-CHARTS-2: ticker highlighted on the Rotation map (session-only)
       radarWaves: null,         // radar_waves.json for the Today line (null = not loaded, false = failed)
       edgeBoard: null,          // edge_board.json for Today's Live edges (null = not loaded, false = failed)
+      gapChecks: null,          // gap_checks.json for Picks live and the Billboard's Nasdaq sign (null = not loaded, false = failed)
       growthList: null,         // growth_list.json for Today's Sales growers (null = not loaded, false = failed)
       radarKind: 'industry',    // 'industry' | 'theme' (session-only)
       radarSort: 'burst',       // 'burst' | 'surge' | 'bonde' | 'lead' | 'ret' | 'name' (saved, RADAR_PREFS_KEY)
@@ -2074,7 +2076,10 @@
           detail: ["Risk = trigger minus stop, in ATRs and % of the trigger. To trig = how far the close sits under the trigger, in ATRs. Earn = days to the next known earnings.","Watchlist → Picks live shows how far each stock is from its high now. Copy levels puts the list on the clipboard."] },
         { id: 'picks_live', label: 'Picks live', tabs: ['morning', 'picks'],
           oneLiner: "Last night's picks at live prices, one line each: where the price is against the prior day's high and low, and since when.",
-          detail: ["Yahoo prices, 4 AM to 8 PM ET, about every 3 minutes. Small line = the day so far; grey band = the prior day's range.", "Undercut and back over: went under the prior low, 21EMA or 50SMA today, over it again now. Since = when it crossed.", "Off low = ATRs above the day's low: green to 0.6, amber to 1.0, then red; Focus order puts over 0.6 last. On top: Top 30 stocks within 2 ATR of the 50-day, for the gap trade."] },
+          detail: ["Yahoo prices, 4 AM to 8 PM ET, about every 3 minutes. Small line = the day so far; grey band = the prior day's range.", "Undercut and back over: went under the prior low, 21EMA or 50SMA today, over it again now. Since = when it crossed.", "Off low = ATRs above the day's low: green to 0.6, amber to 1.0, then red; Focus order puts over 0.6 last. On top: the gap trade's stocks, by how many of three checks they met."] },
+        { id: 'gap_checks', label: 'Gap trade: the three checks', tabs: ['morning', 'today'],
+          oneLiner: "Three facts from the evening before that sorted the gap trade's results in 2002–07, 2008–17 and 2018–26: the Nasdaq, the stock's 50-day and its ETF.",
+          detail: ["1: QQQ closed 4–15% below its 52-week closing high. 2: the stock closed up to 2 ATR above its 50-day. 3: the ETF it moves with most is 7% or less above its own 50-day.", "The Nasdaq does most of the work. In its zone, a stock with both, one or none of its own two made +0.67, +0.56, −0.02R since 2018; outside, +0.01, −0.14, −0.16R.", "Top 30 by RS. With all three about 1 in 4 wins, with none 1 in 6."] },
         { id: 'ext_hours', label: 'Premarket / live / after hours', tabs: ['picks', 'morning', 'lookup'],
           oneLiner: "Premarket (4:00–9:30 AM ET), live (regular hours) and after-hours (to 8 PM ET) last trade from Yahoo, vs the prior close or today's close.",
           detail: ["Move = last extended-hours trade vs the prior close (premarket) or today's close (after hours). Focus levels: Vs trig = that price minus the pick day's high, in ATRs.", "Extended-hours trading is thin: a few small trades can set these prices. No volume outside regular hours (Yahoo reports none). Refreshed every 3 minutes at most.", "Positions also show the print in R (vs entry and first stop) and ATRs over the current stop."] },
@@ -3475,6 +3480,64 @@
         </div>`;
     }
 
+    // ── GAP-CHECKS (2026-12-30) ──
+    // The gap trade (Top 30 by RS opens over the prior high; bought at the open, stop at the prior low, 50-day exit; companies as they were) by how many of three evening-before checks were met:
+    // QQQ `zone` % below its 52-week closing high, stock within `near` ATR of its 50-day, its closest ETF at most `etf` % above its own 50-day. The rules were written on 2008–26 and then tried on 2002–07.
+    // cells: the Nasdaq check is the same for every stock on an evening, so results are kept apart for evenings in the zone (on) and outside it (off), each by how many of the stock's own two checks (near, ETF) were met: 0, 1, 2.
+    // r = 2018–26, x20 = without 2020, r0 = 2008–17, r02 = 2002–07, n / win % / average winner = 2018–26. on / off / all and the depth rows: [2018–26, 2008–17, 2002–07]; top-level x20: in the zone, outside it, 2018–26 without 2020; out / fresh: the three periods, all 25 years, all without 2020.
+    // f20 = QQQ's own average % move over the next 20 sessions, in the zone and within 4% of the high. From knowledge/gap_filters/results.json (knowledge/gap-filters-2026-12.md); tests/test_gap_checks.py compares them.
+    const GAP_CHECKS_TESTED = { zone: [4, 15], near: 2, etf: 7, max: 4,
+      cells: { on: [{ r: -0.02, x20: -0.14, r0: -0.06, r02: 0.21, n: 352, win: 18, aw: 4.6 },
+          { r: 0.56, x20: 0.23, r0: 0.50, r02: 0.33, n: 1057, win: 24, aw: 5.7 },
+          { r: 0.67, x20: 0.43, r0: 0.44, r02: 0.50, n: 989, win: 24, aw: 6.0 }],
+        off: [{ r: -0.16, x20: -0.35, r0: -0.43, r02: -0.27, n: 916, win: 17, aw: 4.1 },
+          { r: -0.14, x20: -0.24, r0: -0.12, r02: -0.03, n: 2127, win: 16, aw: 4.6 },
+          { r: 0.01, x20: -0.05, r0: 0.15, r02: 0.06, n: 1420, win: 21, aw: 3.6 }] },
+      on: [0.52, 0.41, 0.40], off: [-0.10, -0.06, -0.02], all: [0.12, 0.11, 0.15], x20: [0.27, -0.20],
+      out: [1.21, 0.38, 1.12, 0.75, 0.54], fresh: [0.32, 0.43, 0.26, 0.34, 0.30],
+      brk: { r: 0.07, listR: -0.06, on: [0.07, 0.27, 0.53], off: [-0.13, -0.09, -0.10] },
+      uar: { r: 0.15, listR: 0.09, on: [0.15, 0.52, 1.06], off: [0.05, 0.09, 0.07] },
+      depth: [['Within 1%', [-0.07, -0.10, -0.12], 4277], ['1–4%', [0.02, 0.17, 0.09], 4612], ['4–8%', [0.31, 0.48, 0.60], 3864], ['8–15%', [0.79, 0.34, 0.14], 3309], ['15–25%', [-0.13, -0.29, 1.27], 1478], ['Over 25%', [-0.49, -0.43, -0.25], 2032]],
+      f20: { zone: [1.96, 1.71, 1.83], high: [1.03, 0.77, 0.26] }, runs: 80, years: [23, 25] };
+    // Pure: the tested results for a stock that met n of the 3 checks, by whether the Nasdaq check was one of them.
+    function gapCell(n, zone) { return zone ? GAP_CHECKS_TESTED.cells.on[n - 1] : GAP_CHECKS_TESTED.cells.off[n]; }
+    // Pure: gap_checks.json → itself when usable, else null.
+    function gapChecksData(d) { return d && d.schema >= 1 && d.qqq && d.names ? d : null; }
+    let _gapChecksLoading = null;
+    function loadGapChecks() {
+      if (state.gapChecks !== null) return Promise.resolve();
+      if (_gapChecksLoading) return _gapChecksLoading;
+      _gapChecksLoading = (async () => {
+        try { const res = await fetchSide(GAP_CHECKS_URL); state.gapChecks = (res.ok && await res.json()) || false; } catch { state.gapChecks = false; }
+      })().finally(() => { _gapChecksLoading = null; });
+      return _gapChecksLoading;
+    }
+    // ── Sign: the Nasdaq 4–15% below its high ──
+    const QQQ_ZONE_TITLE = 'Nasdaq 4–15% below its high';
+    const _zoneNow = q => `${_obPct(q.below)} below its high`;
+    function qqqZoneNeeds(o) {
+      const [lo, hi] = GAP_CHECKS_TESTED.zone;
+      return o.below < lo ? `Needs QQQ to close ${lo}% or more below its 52-week closing high (now ${_obPct(o.below)}).` : `Needs QQQ to close within ${hi}% of its 52-week closing high (now ${_obPct(o.below)} below).`;
+    }
+    function qqqZoneResultsHtml(o) {
+      const T = GAP_CHECKS_TESTED;
+      return `<div class="text-[0.7rem] text-slate-300 leading-snug">Opens over the prior high, in the zone against outside it: ${_obR(T.on[0])} vs ${_obR(T.off[0])} since 2018 (${_obR(T.x20[0])} vs ${_obR(T.x20[1])} without 2020), ${_obR(T.on[1])} vs ${_obR(T.off[1])} in 2008–17, ${_obR(T.on[2])} vs ${_obR(T.off[2])} in 2002–07.</div>
+            <div class="text-[0.7rem] text-slate-300 leading-snug mt-1">${o.out ? '<b>Now climbing out:</b> it was' : 'After being'} over ${T.zone[1]}% below within 60 sessions: ${_obR(T.out[3])} over 25 years, against ${_obR(T.fresh[3])} for a first dip; without 2020, ${_obR(T.out[4])} and ${_obR(T.fresh[4])}. Level in 2008–17.</div>`;
+    }
+    function qqqZonePopupHtml(o) {
+      const T = GAP_CHECKS_TESTED, c = 'text-right tabular-nums', row = (l, v) => `<span>${l}</span>${v.slice(0, 3).map(x => `<span class="${c}">${_obR(x)}</span>`).join('')}`;
+      return `<div class="qqq-zone-popup space-y-2 text-slate-300 text-[0.7rem] leading-snug">
+          <div>Top 30 stocks that open over the prior day's high, bought at the open, by how far QQQ closed below its 52-week closing high the evening before. Last close: <b>${_zoneNow(o)}</b>, deepest in 60 sessions ${_obPct(o.worst)}.</div>
+          <div class="grid grid-cols-4 gap-y-1"><span class="text-slate-400">QQQ below</span><span class="${c} text-slate-400">2018–26</span><span class="${c} text-slate-400">2008–17</span><span class="${c} text-slate-400">2002–07</span>
+            ${T.depth.map(d => row(d[0], d[1])).join('')}</div>
+          <div class="text-xs font-semibold text-slate-200 pt-1">Inside the zone</div>
+          <div class="grid grid-cols-4 gap-y-1">${row('Climbing out', T.out)}${row('First dip', T.fresh)}</div>
+          <div class="text-xs font-semibold text-slate-200 pt-1">Other entries, in the zone (outside it)</div>
+          <div class="grid grid-cols-4 gap-y-1">${[['Prior-day-high breaks', T.brk], ['Undercut & rally', T.uar]].map(([l, x]) => `<span>${l}</span>${[0, 1, 2].map(i => `<span class="${c}">${_obR(x.on[i])} (${_obR(x.off[i])})</span>`).join('')}`).join('')}</div>
+          <div>Part of it is the index: QQQ gained ${T.f20.zone.map(v => v.toFixed(1) + '%').join(', ')} over the next 20 sessions from the zone, ${T.f20.high.map(v => v.toFixed(1) + '%').join(', ')} from within 4% of its high. ${T.runs} separate stretches. The exact limits are ours; over 25% below lost in all three periods.</div>
+        </div>`;
+    }
+
     // Tested market signs that didn't pass rule 15's floors, listed in the board's last fold so a tested
     // result isn't left untold (owner 2026-12-23). From the study's "Where each finding goes" table;
     // R figures = prior-day-high breaks vs the list unless said. Add a row when a tested sign fails.
@@ -3505,6 +3568,21 @@
         lastOn: o => _lastOn(o),
         results: () => linkedResultsHtml(),
         popup: o => linkedPopupHtml(o) },
+      { id: 'qqq_zone', title: QQQ_ZONE_TITLE, tags: ['washout'],
+        lab: 'gap-checks', study: 'knowledge/gap-filters-2026-12.md',
+        read: ctx => (d => (d ? d.qqq : null))(gapChecksData(ctx.gc)),
+        asOf: o => o.date,
+        on: o => !!o.zone,
+        run: o => `on ${_plural(o.on_sessions, 'session')}`,
+        facts: o => [['Below its high', _obPct(o.below)], ['Deepest, 60 sessions', _obPct(o.worst)], ['Climbing out', o.out ? 'yes' : 'no']],
+        base: 'Nasdaq zone sign: Top 30 RS, companies as they were, 2018–26, 50-day exit',
+        tested: () => [['Opens over the prior high', GAP_CHECKS_TESTED.on[0], GAP_CHECKS_TESTED.all[0], ''],
+                       ['Prior-day-high breaks', GAP_CHECKS_TESTED.brk.r, GAP_CHECKS_TESTED.brk.listR, 'worst case: entry and stop on one day counts as stopped'],
+                       ['Undercut & rally', GAP_CHECKS_TESTED.uar.r, GAP_CHECKS_TESTED.uar.listR, '']],
+        needs: o => qqqZoneNeeds(o),
+        lastOn: o => _lastOn(o),
+        results: o => qqqZoneResultsHtml(o),
+        popup: o => qqqZonePopupHtml(o), more: 'By depth, back to 2002 ›' },
       { id: 'qqq_pullback', title: QQQ_PB_TITLE, tags: ['washout'],
         lab: 'market-breadth', study: 'knowledge/market-breadth-study-2026-12.md',
         read: ctx => qqqPbRead(ctx.ms),
@@ -3542,9 +3620,10 @@
 
     // ── Renderer (generic: no sign-specific code below this line) ──
     // The data the signs read. Add a key (and its loader in billboardEnsure) for a new source.
-    function billboardCtx() { return { ms: state.marketState, waves: state.radarWaves }; }
+    function billboardCtx() { return { ms: state.marketState, waves: state.radarWaves, gc: state.gapChecks }; }
     function billboardEnsure(rerender) {
       if (state.marketState === null) loadMarketState().then(rerender);
+      if (state.gapChecks === null) loadGapChecks().then(rerender);
       if (state.radarWaves === null) loadRadarWaves().then(() => { if (state.radarWaves !== null) rerender(); });
     }
     // Pure: ctx → [{sign, r}] for every sign whose data is loaded (r non-null).
@@ -20522,7 +20601,7 @@
         rc: { h: '↩ Off the RS Top 30, coming back', card: null, how: "Bought at the close back over the 9 or 21EMA, stop at that day's low, the app's exits.",
           res: `${R(rc.r)} a trade (${n(rc.n)}), the same days' other stocks ${R(rc.base)}; since 2022 ${R(rc.r22)} vs ${R(rc.base22)}. ${rc.win}% won, winners ${R1(rc.avgWin)}.`, mark: t => RECLAIM_MA[t] || '' },
         gp: { h: '⇈ RS Top 30, opened over the prior high', card: '.stack-card', how: `Bought at the open when a Top 30 stock opens over the prior day's high, stop at that day's low, ${s50}. Listed the evening after it opens over, unless an earlier one is still open; today's opens show on Watchlist → Picks live.`,
-          res: `Within ${GAP_TESTED.atr} ATR of the 50-day the evening before: ${R(GAP_TESTED.near.r)} a trade (${n(GAP_TESTED.near.n)}), ${R(GAP_TESTED.near.x20)} without 2020, ${R(GAP_TESTED.near.r0)} in 2008–17. ${GAP_TESTED.atr} to ${GAP_TESTED.max} ATR above it: ${R(GAP_TESTED.far.r)} and ${R(GAP_TESTED.far.r0)}. ${GAP_TESTED.near.win}% won, winners ${R1(GAP_TESTED.near.aw)}. Tested on companies as they were.`,
+          res: `Within ${GAP_TESTED.atr} ATR of the 50-day the evening before: ${R(GAP_TESTED.near.r)} a trade (${n(GAP_TESTED.near.n)}), ${R(GAP_TESTED.near.x20)} without 2020, ${R(GAP_TESTED.near.r0)} in 2008–17. ${GAP_TESTED.atr} to ${GAP_TESTED.max} ATR above it: ${R(GAP_TESTED.far.r)} and ${R(GAP_TESTED.far.r0)}. ${GAP_TESTED.near.win}% won, winners ${R1(GAP_TESTED.near.aw)}. With all three checks from the evening before ${R(GAP_CHECKS_TESTED.cells.on[2].r)}, with none ${R(GAP_CHECKS_TESTED.cells.off[0].r)}; Picks live shows each stock's.`,
           mark: t => t === 'near' ? 'near the 50-day' : t === 'far' ? `over ${GAP_TESTED.atr} ATR above the 50-day` : '', vs: t => t === 'far' ? [GAP_TESTED.far.r, GAP_TESTED.near.r, 'opens near the 50-day'] : [GAP_TESTED.near.r, GAP_TESTED.far.r, 'opens further above the 50-day'], won: t => (g => [g.win + '%', g.aw])(t === 'far' ? GAP_TESTED.far : GAP_TESTED.near) },
         gs: { h: '⤴ Industry take-off, top 3 by RS', card: null, how: '', res: '', mark: t => t },
       };
@@ -27207,6 +27286,7 @@
         .forEach(r => { const t = r.Ticker || r.ticker; if (t && !by.has(t)) by.set(t, { ticker: t, pick: r }); });
       sc.forEach((r, t) => { if (by.has(t)) by.get(t).scrape = r; else if ((!P || R > P) && passesVolatilityFloor(r)) by.set(t, { ticker: t, scrape: r }); });
       const sk = (k => (k && k.date === P ? k : null))(stackRadar());   // the radar's distance over the 50-day (the study's ATR), else last night's Finviz columns
+      const gc = (d => (d && d.date === P ? d : null))(gapChecksData(state.gapChecks));   // GAP-CHECKS: only when they are from the evening of the list
       const asOfs = [], bench = liveBench(), fresh = P && nyseNextSession(P) === session;
       const items = [...by.values()].slice(0, LIVE_MAX_NAMES).map(x => {
         const r = x.scrape || {}, p = x.pick || {}, dm = x.pick ? deriveRiskMetrics(x.pick, 'last') : null, n = (a, b) => { const v = _pF(a); return v > 0 ? v : _pF(b) > 0 ? _pF(b) : null; };
@@ -27218,10 +27298,10 @@
         if (mode === 'next' && d && d.ah) d = { ...d, px: d.ah.px, close: d.px, isAh: true };
         const s = !d ? { sec: 'none', status: 'no_quote' } : mode === 'next' ? { sec: 'next', status: 'setting_up' } : fresh && !d.scrape && !liveSameScale(d, lv) ? { sec: 'none', status: 'no_quote', split: true } : liveState(d, lv);
         if (d && d.time) asOfs.push(d.time);
-        return { ticker: x.ticker, pick: x.pick || null, scrape: x.scrape || null, ext50: sk && sk.names[x.ticker] && sk.names[x.ticker].ext != null ? sk.names[x.ticker].ext : dm && isFinite(dm.atr_ext_50) ? dm.atr_ext_50 : null, cat: p.list_category || r.list_category || '', group: p.group || r.group || p.Industry || '', d, s, lv, row: null };
+        return { gc: (gc && gc.names[x.ticker]) || null, ticker: x.ticker, pick: x.pick || null, scrape: x.scrape || null, ext50: sk && sk.names[x.ticker] && sk.names[x.ticker].ext != null ? sk.names[x.ticker].ext : dm && isFinite(dm.atr_ext_50) ? dm.atr_ext_50 : null, cat: p.list_category || r.list_category || '', group: p.group || r.group || p.Industry || '', d, s, lv, row: null };
       });
       const phase = mode === 'next' ? 'next' : (lead && lead.date === session ? lead.phase : 'read');
-      const m = { session, mode, phase, P, spy, qqq: liveQ('QQQ'), bench, asOf: Math.max(0, ...asOfs, lead && lead.date === session && lead.time ? lead.time : 0) || null, items };
+      const m = { gapQ: gc && gc.qqq, session, mode, phase, P, spy, qqq: liveQ('QQQ'), bench, asOf: Math.max(0, ...asOfs, lead && lead.date === session && lead.time ? lead.time : 0) || null, items };
       items.forEach(x => { x.row = liveRow(x, m); });
       return m;
     }
@@ -27338,7 +27418,10 @@
         e && e.daysUntil >= 0 && e.daysUntil <= EARNINGS_CAUTION_DAYS ? kv('Earnings', `<span class="${e.daysUntil <= EARNINGS_IMMINENT_DAYS ? 'text-red-400' : 'text-amber-300'}">${e.daysUntil === 0 ? 'today' : `in ${e.daysUntil} day${e.daysUntil === 1 ? '' : 's'}`}</span>`) : '',
       ].join('');
       const gt = x.ext50 !== null && x.ext50 <= GAP_TESTED.atr, g = gt ? GAP_TESTED.near : GAP_TESTED.far, g2 = gt ? GAP_TESTED.far : GAP_TESTED.near;
-      const tested = day && d && d.open > lv.trigger && x.cat === 'top_rs' && x.ext50 > 0 && x.ext50 <= GAP_TESTED.max ? `<div class="lv-tested text-xs text-slate-300 leading-snug mt-2">Opened over the high ${x.ext50.toFixed(1)} ATR above its 50-day. Bought at the open, stop at the prior low, 50-day exit, Top 30 stocks ${gt ? `within ${GAP_TESTED.atr} ATR` : `${GAP_TESTED.atr} to ${GAP_TESTED.max} ATR above`} made ${_rcR(g.r)} a trade since 2018 (${_rcR(g.x20)} without 2020) and ${_rcR(g.r0)} in 2008–17; ${gt ? `${GAP_TESTED.atr} to ${GAP_TESTED.max} ATR above` : 'nearer'}, ${_rcR(g2.r)} and ${_rcR(g2.r0)}.</div>` : '';
+      const gs = x.gc && x.cat === 'top_rs' && m.gapQ ? gapCell(x.gc.n, m.gapQ.zone) : null;
+      const tested = gs ? `<div class="lv-tested text-xs text-slate-300 leading-snug mt-2"><b>${day && d && d.open > lv.trigger ? 'Opened over the high' : 'If it opens over its high'}: ${x.gc.n} of 3 checks</b>${gapCheckRows(x.gc, m.gapQ).map(([ok, tx]) => `<div><span class="${ok ? 'text-emerald-400' : 'text-slate-500'}">${ok ? '✓' : '✗'}</span> ${escapeHtml(tx)}</div>`).join('')}
+          <div class="text-slate-400">Bought at the open, stop at the prior low, 50-day exit, ${x.gc.n} of 3 with the Nasdaq ${m.gapQ.zone ? 'in' : 'outside'} the zone made <b class="text-slate-200">${_rcR(gs.r)}</b> a trade since 2018 (${_rcR(gs.x20)} without 2020), ${_rcR(gs.r0)} in 2008–17, ${_rcR(gs.r02)} in 2002–07. ${gs.win}% won.</div></div>`
+        : day && d && d.open > lv.trigger && x.cat === 'top_rs' && x.ext50 > 0 && x.ext50 <= GAP_TESTED.max ? `<div class="lv-tested text-xs text-slate-300 leading-snug mt-2">Opened over the high ${x.ext50.toFixed(1)} ATR above its 50-day. Bought at the open, stop at the prior low, 50-day exit, Top 30 stocks ${gt ? `within ${GAP_TESTED.atr} ATR` : `${GAP_TESTED.atr} to ${GAP_TESTED.max} ATR above`} made ${_rcR(g.r)} a trade since 2018 (${_rcR(g.x20)} without 2020) and ${_rcR(g.r0)} in 2008–17; ${gt ? `${GAP_TESTED.atr} to ${GAP_TESTED.max} ATR above` : 'nearer'}, ${_rcR(g2.r)} and ${_rcR(g2.r0)}.</div>` : '';
       const ts = ws4GetTicket(t), can = day && !s.pre && d && d.phase !== 'old' && !s.split;
       const cta = !can ? '' : isMorningTaken(row.date, t)
         ? `<div class="text-center text-xs font-semibold text-emerald-400">✓ Logged · <a href="#" onclick="switchTab('positions', true);return false;" class="underline">view in Positions ›</a></div>` : ws5CardHtml(row);
@@ -27369,12 +27452,33 @@
           <button class="tap touch-manipulation min-h-[36px] px-2 text-xs ${amber ? 'text-amber-300' : 'text-slate-400'}" aria-expanded="${!!state.liveMarket}" onclick="__liveMarket()">Market ${state.liveMarket ? '▴' : '▾'}</button>${guideInfoBtn('picks_live')}</div>${stale}</div>`;
     }
     // GAP-NEAR (2026-12-30): the gap trade's names above the list. The evening before and premarket: what each must open over, and the stop. After the open: which did, and their R so far.
+    // Pure: one stock's three checks as [met, text] pairs.
+    function gapCheckRows(c, q) {
+      const T = GAP_CHECKS_TESTED;
+      return [[c.k[0], `Nasdaq ${_zoneNow(q)} (${T.zone[0]}–${T.zone[1]}%)`], [c.k[1], `${c.ext.toFixed(1)} ATR above its 50-day (up to ${T.near})`],
+        [c.k[2], c.etf ? `${c.etf}, the ETF it moves with most, ${_obPct(c.x)} ${c.x < 0 ? 'below' : 'above'} its 50-day (up to ${T.etf}%)` : 'No ETF read']];
+    }
+    // The strip with last night's checks: names by how many were met, most first; 2 and 3 as chips, fewer as a line of tickers.
+    function liveGapChecksHtml(items, m, chip) {
+      const T = GAP_CHECKS_TESTED, q = m.gapQ, G = liveGapNames(items.filter(x => x.gc), T.max), pre = m.phase === 'pre' || m.phase === 'next', all = pre ? G.wait.map(x => ({ x })) : G.in;
+      if (!all.length && (pre || !G.not)) return '';
+      const groups = [3, 2, 1, 0].map(n => [n, all.filter(e => e.x.gc.n === n)]).filter(g => g[1].length).map(([n, es]) => {
+        const s = gapCell(n, q.zone), h = `<b class="text-slate-200">${n} of 3</b> <span class="text-slate-400">made</span> <b class="${s.r > 0 ? 'text-emerald-400' : 'text-red-400'}">${_rcR(s.r)}</b> <span class="text-slate-400">a trade, ${_rcR(s.x20)} without 2020</span>`;
+        return n >= 2 ? `<div class="gap-step mt-1.5" data-n="${n}"><div class="text-[0.7rem] mb-1">${h}</div><div class="flex gap-1.5 overflow-x-auto pb-1 -mx-3 px-3">${es.map(chip).join('')}</div></div>`
+          : `<div class="gap-step mt-1 text-[0.7rem]" data-n="${n}">${h} <span class="text-slate-300">${es.map(e => escapeHtml(e.x.ticker) + (pre ? '' : ` ${_rcR(e.r)}`)).join(', ')}</span></div>`;
+      }).join('');
+      const where = q.zone ? `in the ${T.zone[0]}–${T.zone[1]}% zone${q.out ? ', climbing out of a deeper drop' : ''}` : `outside the ${T.zone[0]}–${T.zone[1]}% zone`;
+      return `<div id="live-gap" class="mb-3"><div class="text-[0.7rem] font-semibold text-slate-300">${pre ? 'If it opens over its high' : 'Opened over the high'} <span class="font-normal text-slate-400">${pre ? all.length : `${all.length} of ${all.length + G.not}`} · Nasdaq ${_zoneNow(q)}, ${where}</span> ${guideInfoBtn('gap_checks')}</div>
+          ${groups}<div class="text-[0.65rem] text-slate-500 leading-snug mt-1">Top 30 by RS since 2018, bought at the open, stop at the prior low, 50-day exit. Checks from last night's close: Nasdaq, stock near its 50-day, its ETF not stretched. Results are from evenings with the Nasdaq ${q.zone ? 'in' : 'outside'} the zone.</div></div>`;
+    }
     function liveGapHtml(items, m) {
       const g = GAP_TESTED, G = liveGapNames(items, g.atr), pre = m.phase === 'pre' || m.phase === 'next', names = pre ? G.wait : G.in.map(e => e.x);
-      if (pre ? !names.length : !names.length && !G.not) return '';
       const chip = (x, top, sub) => `<button class="lv-gap tap touch-manipulation shrink-0 min-h-[44px] text-left rounded-lg bg-slate-800 border border-slate-700 px-2.5 py-1 text-xs tabular-nums" data-t="${escapeHtml(x.ticker)}"><span class="block"><span class="block whitespace-nowrap"><b class="text-slate-100">${escapeHtml(x.ticker)}</b> ${top}</span><span class="block text-slate-400 whitespace-nowrap">${sub}</span></span></button>`;
-      const chips = pre ? G.wait.map(x => chip(x, x.d.px > x.lv.trigger ? `<span class="text-emerald-400">over ${_mNum(x.lv.trigger)} now</span>` : `<span class="text-slate-300">over ${_mNum(x.lv.trigger)}</span>`, `stop ${_mNum(x.lv.stop)}`))
-        : G.in.map(e => chip(e.x, `<span class="${e.r >= 0 ? 'text-emerald-400' : 'text-red-400'}">${_rcR(e.r)}</span>`, `opened ${_mNum(e.x.d.open)}, stop ${_mNum(e.x.lv.stop)}`));
+      const wait = x => chip(x, x.d.px > x.lv.trigger ? `<span class="text-emerald-400">over ${_mNum(x.lv.trigger)} now</span>` : `<span class="text-slate-300">over ${_mNum(x.lv.trigger)}</span>`, `stop ${_mNum(x.lv.stop)}`);
+      const done = e => chip(e.x, `<span class="${e.r >= 0 ? 'text-emerald-400' : 'text-red-400'}">${_rcR(e.r)}</span>`, `opened ${_mNum(e.x.d.open)}, stop ${_mNum(e.x.lv.stop)}`);
+      if (m.gapQ) return liveGapChecksHtml(items, m, e => (pre ? wait(e.x) : done(e)));
+      if (pre ? !names.length : !names.length && !G.not) return '';
+      const chips = pre ? G.wait.map(wait) : G.in.map(done);
       const head = pre ? `If it opens over its high, near the 50-day` : `Opened over the high, near the 50-day`;
       return `<div id="live-gap" class="mb-3"><div class="text-[0.7rem] font-semibold text-slate-300">${head} <span class="font-normal text-slate-400">${pre ? names.length : `${names.length} of ${names.length + G.not}`}</span></div>
           <div class="text-[0.7rem] text-slate-400 leading-snug mb-1">Top 30 by RS. Bought at the open, stop at the prior low, 50-day exit: <b class="text-slate-200">${_rcR(g.near.r)}</b> a trade since 2018 (${_rcR(g.near.x20)} without 2020), ${_rcR(g.near.r0)} in 2008–17; ${g.near.win}% won. ${g.atr} to ${g.max} ATR above the 50-day: ${_rcR(g.far.r)} and ${_rcR(g.far.r0)}.</div>
@@ -27432,6 +27536,7 @@
       }
       if (state.growthList === null) loadGrowthList().then(() => { if (state.growthList && state.tab === 'morning') { watchSafeRerender(); liveRefresh(); } });   // LIST-MARKS: new shares
       if (state.marketState === null) loadMarketState().then(() => { if (state.tab === 'morning') liveRefresh(); });
+      if (state.gapChecks === null) loadGapChecks().then(() => { if (state.gapChecks && state.tab === 'morning') liveRefresh(); });
       _morningFocusMap = focusScoreMapForPool();   // one map per render: rows, sort and ticket read the same scores
       _live = liveBuild();
       liveEnsure();
@@ -29573,6 +29678,7 @@
       state.radarWaves = null;
       state.edgeBoard = null;
       state.growthList = null;
+      state.gapChecks = null;
       state.breadth = null;
       state.breadthLive = null;
       state.basketEtfs = null;

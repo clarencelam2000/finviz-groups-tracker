@@ -86,6 +86,8 @@ APPEND_ONLY = {
     "data/themes/growth_trades.csv": ["date", "edge", "ticker"],
     # VARS-DAYS live record (scripts/vars_days.py): every RS 90+ name's count each night, never rewritten.
     "data/themes/vars_days.csv": ["date", "ticker"],
+    # GAP-CHECKS live record (scripts/gap_checks.py): each Top 30 stock's three checks each night, never rewritten.
+    "data/themes/gap_checks.csv": ["date", "ticker"],
 }
 PICKS_KEY = ["date", "list_category", "ticker"]
 
@@ -586,6 +588,9 @@ def run(root: Path = ROOT, base: str | None = None) -> tuple[list[str], list[str
     vd_p = d / "themes" / "vars_days.csv"
     if vd_p.exists():
         errors += check_unique("themes/vars_days", _read(vd_p), APPEND_ONLY["data/themes/vars_days.csv"])
+    gc_p = d / "themes" / "gap_checks.csv"
+    if gc_p.exists():
+        errors += check_unique("themes/gap_checks", _read(gc_p), APPEND_ONLY["data/themes/gap_checks.csv"])
     errors += check_edge_board(d / "themes")
     errors += check_growth_list(d / "themes")
 

@@ -133,6 +133,13 @@ jobs:
         # data/themes/etf_board.json (ETF-BOARD) from the same prices. Never blocks the commit.
         continue-on-error: true
         run: python scripts/basket_etfs.py
+      - name: Gap trade checks (Top 30)
+        # GAP-CHECKS: the three facts that sorted the gap trade in its study, for each Top 30 stock tonight -> derived
+        # data/themes/gap_checks.json (Picks live, Billboard) + append-only gap_checks.csv. Reads the radar's charts and the ETF board
+        # just written, one Yahoo request (QQQ). Dates that disagree or a failure keep yesterday's file (red step, job continues).
+        if: steps.radar.outcome == 'success'
+        continue-on-error: true
+        run: python scripts/gap_checks.py --bars-cache "$RUNNER_TEMP/bars2y"
       - name: Market breadth (Nasdaq-100 + S&P 500)
         # MARKET-BREADTH: % of each index's members above their 20/50/200-day, up/down, washout and
         # thrust facts (~530 Yahoo chart requests, < 2 min) -> derived data/market/breadth.json for the

@@ -11,13 +11,14 @@ INDEX = Path(__file__).resolve().parent.parent / "docs" / "index.html"
 _HARNESS = r"""
 const fs = require('fs'), s = fs.readFileSync(process.argv[1], 'utf8');
 const a = s.indexOf('    // ── RESTED-LEG (owner ask 2026-12-20)'), b = s.indexOf('    // ── RS-TODAY (2026-12-16)');
+const gct = s.slice(s.indexOf('    const GAP_CHECKS_TESTED = {'), s.indexOf('    // Pure: gap_checks.json'));   // the gap trade's checks, defined with the Billboard signs
 const grabFn = f => { const i = s.indexOf('\n    function ' + f + '('); if (i < 0) throw new Error(f); return s.slice(i, s.indexOf('\n    }\n', i) + 7); };
 const window = {}, state = {}, NYSE_HOLIDAYS = new Set(['2026-12-25']);
 function guideInfoBtn(id) { return ''; }
 function barsLastIsOpen(d, now) { return new Date(now).getUTCHours() < 21; }
 const [fn, args] = JSON.parse(process.argv[2]);
 if (fn === 'edgeChart' && args[3]) args[3] = new Date(args[3]);
-const api = eval(['escapeHtml', 'nyseNextSession', 'nyseSessionOver', 'pcDaySoFar'].map(grabFn).join('') + s.slice(a, b) + ';({ edgeChart, edgeLevels, pcDaySoFar, pcEdgeHtml, edges: () => Object.fromEntries(Object.entries(ebEdges()).map(([k, v]) => [k, v.vs ? v.vs("lead10|with") : null])), ids: () => EC_EDGES })');
+const api = eval(['escapeHtml', 'nyseNextSession', 'nyseSessionOver', 'pcDaySoFar'].map(grabFn).join('') + gct + s.slice(a, b) + ';({ edgeChart, edgeLevels, pcDaySoFar, pcEdgeHtml, edges: () => Object.fromEntries(Object.entries(ebEdges()).map(([k, v]) => [k, v.vs ? v.vs("lead10|with") : null])), ids: () => EC_EDGES })');
 console.log(JSON.stringify(api[fn](...args)));
 """
 NOON, EVENING = "2026-12-28T17:00:00Z", "2026-12-28T22:00:00Z"
