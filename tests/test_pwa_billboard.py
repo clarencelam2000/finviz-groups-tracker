@@ -98,11 +98,21 @@ def _gz(**kw):
     return {"schema": 1, "date": q["date"], "qqq": q, "names": {}}
 
 
+def _tr(**kw):
+    t = {"date": "2026-12-29", "state": "turn", "run": 4, "over50": 0.5, "rising": [1, 0, 1], "last_on": None}
+    t.update(kw)
+    return {**_gz(), "trend": t}
+
+
+TURN_OFF = dict(state="", over50=-2.4, run=9, last_on={"start": "2026-11-20", "end": "2026-12-01"})
+
+
 ZONE_OFF = dict(below=2.1, worst=2.4, zone=False, out=False, on_sessions=0, last_on={"start": "2026-11-20", "end": "2026-12-01"})
 
 
 SIGNS = {
     "qqq_zone": {"on": {"gc": _gz()}, "off": {"gc": _gz(**ZONE_OFF)}},
+    "qqq_turn": {"on": {"gc": _tr()}, "off": {"gc": _tr(**TURN_OFF)}},
     "leaders_linked": {"on": {"waves": _lk([.3] * 8 + [.43, .5], True, 2, None)},
                        "off": {"waves": _lk([None, .43] + [.17] * 8, False, 0, {"start": "2026-06-17", "end": "2026-06-29"})}},
     "qqq_overbought": {"on": {"ms": _ms()}, "off": {"ms": _ms(**OFF)}},
@@ -303,3 +313,15 @@ def test_nasdaq_zone_on_off_and_deeper():
     assert "close 4% or more below its 52-week closing high (now 2.1%)" in off["board"] and "Last on Nov 20–Dec 1, 2026." in off["board"]
     assert "close within 15% of its 52-week closing high (now 22.0% below)" in deep["board"]
     assert on["popup"].count("8–15%") == 1 and "Over 25%" in on["popup"] and "undefined" not in on["popup"] + on["board"] and "NaN" not in on["popup"]
+
+
+# ── Sign: the Nasdaq back over a falling 50-day ───────────────────────────────
+
+def test_nasdaq_turn_on_off_and_a_rising_average():
+    on, off, up = _node(render=[["qqq_turn", {"gc": _tr()}], ["qqq_turn", {"gc": _tr(**TURN_OFF)}], ["qqq_turn", {"gc": _tr(state="up", over50=3.0, rising=[1, 1, 1])}]])["render"]
+    assert "on 4 sessions" in on["board"] and "+1.02R" in on["board"] and "10% of the trades, 55% of all the R" in on["board"]
+    assert "close over its 50-day (now 2.4% under); the average is falling already" in off["board"].replace("&#39;", "'")
+    assert "50-day to be falling: it rises now, with QQQ 3.0% over it" in up["board"].replace("&#39;", "'")
+    assert "Full downtrend" in on["popup"] and "−0.65R" in on["popup"] and "undefined" not in on["popup"] + off["board"] + up["popup"] and "NaN" not in on["popup"]
+    out = _node(render=[["qqq_turn", {"gc": _tr(state=s, over50=o, rising=r)}] for s, o, r in (("", -2, [0, 0, 1]), ("", -2, [0, 1, 1]), ("", 2, [1, 1, 1]), ("up", 2, [1, 1, 1]), ("down", -2, [0, 0, 0]))])["render"]
+    assert [x["popup"].split("qqq-now", 1)[1].split(">", 1)[1].split("<", 1)[0] for x in out] == ["Under a falling 50-day", "Under a rising 50-day", "Over a rising 50-day", "Full uptrend", "Full downtrend"]

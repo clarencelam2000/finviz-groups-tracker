@@ -340,6 +340,11 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 304 | Top 30 RS, companies as they were ($1B+), ≤ 4 ATR over the 50-day, 2018–26; the evening before QQQ 4–15% below its high, ≤ 2 ATR over the 50-day, its ETF ≤ 7% over its own | opened over the prior day's high, bought at the open | 3 of 3 checks | prior-day-low stop | close < 50SMA | QQQ 4–15% below its high | 989 | +0.67 (none of the three: −0.16 on 916) | 24 | 6.0 | −0.97 | 4.0% | whole period; ex-2020 +0.43 | [gf] |
 | 305 | same, 2008–17 | same | same | same | same | same | 1,452 | +0.44 (none: −0.43 on 672) | 28 | 4.0 | −0.92 | 3.0% | whole period | [gf] |
 | 306 | same, 2002–07 (unread until the rules were set) | same | same | same | same | same | 854 | +0.50 (none: −0.27 on 293) | 27 | 4.4 | −0.94 | 2.8% | whole period | [gf] |
+| 307 | Top 30 RS, companies as they were ($1B+), ≤ 4 ATR over the 50-day, 2018–26; QQQ closed over a 50-day that is lower than 10 sessions ago | opened over the prior day's high, bought at the open | none | prior-day-low stop | close < 50SMA | the turn | 649 | +1.02 (other evenings +0.02 on 6,212) | 22 | 8.2 | −1.03 | 5.9% | ex-2020 +0.72 | [gtw] |
+| 308 | same, 2008–17 / 2002–07 | same | none | same | same | same | 893 / 381 | +0.36 / +0.83 (others +0.08 / +0.09) | 24 / 27 | 4.7 / 5.9 | −1.00 / −1.02 | 3.4 / 3.9% | whole periods | [gtw] |
+| 309 | same list, 2018–26; ATR ≤ 4% of price, 2 or 3 of the three checks | same | calm | same | same | QQQ 4–15% below its high | 407 | +0.99 (ATR over 4%: +0.52 on 1,639, ex-2020 +0.12) | 21 | 8.3 | −0.99 | 2.9% | ex-2020 +1.02 | [gtw] |
+| 310 | same, 2008–17 / 2002–07 | same | calm | same | same | same | 1,489 / 1,129 | +0.71 / +0.58 (over 4%: +0.13 / +0.12) | 28 / 27 | 5.1 / 4.7 | −0.97 / −0.99 | 4.3 / 3.0% | whole periods | [gtw] |
+| 311 | same list, all three periods; QQQ in a full downtrend (price < 21 < 50 < 200, all falling) | same | none | same | same | full downtrend | 1,361 | −0.23 / −0.65 / −0.28 (full uptrend +0.01 / −0.14 / −0.08) | | | | | 2018–26 / 2008–17 / 2002–07 | [gtw] |
 | 295 | same as 293, and a 50-day that had held it down 3+ times broke in the 10 sessions before | same | none | none | close < 50SMA | any | 261 | +1.40 (without +0.39) | 27 | 7.9 | −1.0 | 7.7% | +1.53 / +1.33 | [cw] |
 | 296 | same as 288 | same | none | none | close < 50SMA | under 35% of stocks above their 200-day | 722 | +0.72 (other 50-day breaks +0.31) | 27 | 5.5 | −1.0 | 4.2% | +1.45 / +0.27 | [cw] |
 | 297 | same as 288 | same | none | none | close < 50SMA | 65%+ of stocks above their 200-day | 499 | +0.26 (−0.08) | 18 | 5.8 | −1.0 | 3.0% | −0.07 / +0.58 | [cw] |
@@ -374,6 +379,7 @@ Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-s
 [gt] `gap-through-2026-12.md` (rows 295–296; `scripts/analyze_gap_through.py`). 2018–26, the saved Top 30 trades split by where the stock opened.
 [ll2] `live-labels-2026-12.md` (rows 302–303; `scripts/analyze_live_labels.py`). Halves: 2018–21 / 2022–26 and 2008–12 / 2013–17.
 [gf] `gap-filters-2026-12.md` (rows 304–306; `scripts/analyze_gap_filters.py`, all numbers in `gap_filters/results.json`).
+[gtw] `gap-trend-width-2026-12.md` (rows 307–311; `scripts/analyze_gap_trend_width.py`, all numbers in `gap_trend_width/results.json`).
 [fe] `knowledge/leader-fundamentals-2026-12.md` (rows 276–280; `scripts/leader_greens/fundamentals/`, tables `knowledge/leader_greens/fundamentals/`). 276–279 `dated.py`, 280 `early_list.py`. Sales known 105 days after the calendar quarter; 0.02 ATR slippage a side. Rows 269–275 are in open PRs.
 
 ## Definitions

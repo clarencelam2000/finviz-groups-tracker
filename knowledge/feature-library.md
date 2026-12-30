@@ -43,9 +43,11 @@ The table below is redrawn from both.
 | Quiet last week (`w_vol10`), volume in up weeks (`w_updown_vol10`) | Off-list stocks | Quietest fifth +0.90 vs +0.25R; most up-week volume +1.11 vs +0.23R | Reversed or flat on some Top 30 sets |
 | **Stretched is worse**, at every level (`m40`, `etf_ext50`, `ext_s50`, `ind_order`) | Opens over the prior high, Top 30 and ranks 31–100, 2008–26 (`gap`, `gap08`) | Its ETF 7%+ over its 50-day −0.19R; with the Nasdaq's distance from its high it makes the three checks, +0.73 vs −0.17R | Two per-stock checks alone on ranks 31–100, same evening |
 | **Nasdaq 4–15% below its high** (`qqq_dd`) | Every Top 30 and 31–100 entry, 2002–26 | Ahead in 18 of 18 comparisons; over 20% below −0.38R | The exact edges; part is the index's own rebound |
+| **Nasdaq back over a falling 50-day** (`qqq_turn50`) | Opens over the prior high, Top 30 and ranks 31–100, 2002–26; breaks | +1.02 / +0.36 / +0.83R vs +0.02 / +0.08 / +0.09R | Undercuts in 2008–17 |
+| **Calm** (`atr_pct` 4 or less) | Same trades, inside the three checks | In the zone +0.99 / +0.71 / +0.58R vs +0.52 / +0.13 / +0.12R | Softer since 2018: one stock makes the lead, 3.5% turns it; $5B+; ranks 31–100 |
 | QQQ stretched (`qqq_rsi`, `qqq_ext21`) | Both Top 30 sets | Most stretched fifth loses, −0.18 to −0.51R | Weak on off-list stocks |
 
-Sources: `gap-filters-2026-12.md`, `winners-losers-2026-12.md`, `rank-volume-study-2026-12.md`, `big-volume-breakout-2026-12.md`, `spy-linked-study-2026-12.md`. Earlier feature studies: `rs-winners-losers-features-2026-12.md` (Top 20),
+Sources: `gap-trend-width-2026-12.md`, `gap-filters-2026-12.md`, `winners-losers-2026-12.md`, `rank-volume-study-2026-12.md`, `big-volume-breakout-2026-12.md`, `spy-linked-study-2026-12.md`. Earlier feature studies: `rs-winners-losers-features-2026-12.md` (Top 20),
 `rested-leg-features-2026-12.md`, `app-feature-inventory.md` (everything the app shows).
 
 ## Ideas, not tested yet
@@ -128,7 +130,7 @@ prior-day-high breaks, `off21` off-list 21EMA U&Rs. (`rec`, `u21`: ranked as the
 | `off_low` | % above the 52-week closing low | 8 | off +0.35 (7.6%) | no |
 | `age` | Sessions since the stock's first bar (10-year data) | 8 | pdh +0.22 (18.2%) | no |
 
-### Volatility (24)
+### Volatility (26)
 
 | Feature | What it is | Sets tested | Best showing: gap in R (own luck) | Same sign on every set |
 |---|---|---|---|---|
@@ -156,6 +158,8 @@ prior-day-high breaks, `off21` off-list 21EMA U&Rs. (`rec`, `u21`: ranked as the
 | `down_up_range` | Range on down days / up days, 20 sessions | 8 | off -0.32 (5.1%) | no |
 | `down_up_vol` | Volume on down days / up days, 20 sessions | 8 | off -0.41 (1.4%) | no |
 | `orderly` | Orderliness score, 0-1 (radar_measures) | 8 | pdh1b +0.42 (6.5%) | no |
+| `bar_atr` | Prior day's high-low range, ATR | 2 | gap08 +0.12 (28.1%) | yes |
+| `bar_pct` | Prior day's high-low range, % of price | 2 | gap08 -0.35 (4.4%) | yes |
 
 ### Volume (16)
 
@@ -261,7 +265,7 @@ prior-day-high breaks, `off21` off-list 21EMA U&Rs. (`rec`, `u21`: ranked as the
 | `th_flow` | Best theme: share of dollar volume on up days | 8 | back30w -0.80 (9.9%) | no |
 | `th_dvol` | Best theme: dollar volume, 10 / 50 sessions | 8 | on -0.48 (26.3%) | no |
 
-### Market (36)
+### Market (40)
 
 | Feature | What it is | Sets tested | Best showing: gap in R (own luck) | Same sign on every set |
 |---|---|---|---|---|
@@ -301,6 +305,10 @@ prior-day-high breaks, `off21` off-list 21EMA U&Rs. (`rec`, `u21`: ranked as the
 | `list_ret20` | Top 30 list: median 20-session return, % | 8 | uar21 -0.99 (10.0%) | no |
 | `list_under21` | Top 30 list: share under the 21EMA | 8 | uar21 +0.96 (6.1%) | no |
 | `list_follow5` | How the Top 30 of 5 sessions ago has done since, median % | 8 | uar21 -1.40 (0.7%) | no |
+| `spy_turn50` | SPY back over a 50-day average that still falls (1/0) | 2 | gap +0.97 (4.8%) | yes |
+| `spy_trend` | SPY: 1 = price, 21, 50, 200-day in order and all rising, -1 = the reverse, all falling, else 0 | 2 | gap08 +0.18 (35.9%) | yes |
+| `qqq_turn50` | QQQ back over a 50-day average that still falls (1/0) | 2 | gap +1.00 (2.3%) | yes |
+| `qqq_trend` | QQQ: 1 = price, 21, 50, 200-day in order and all rising, -1 = the reverse, all falling, else 0 | 2 | gap08 +0.51 (15.1%) | yes |
 
 ### List (6)
 

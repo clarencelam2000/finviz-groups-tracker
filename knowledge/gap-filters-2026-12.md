@@ -115,10 +115,10 @@ Written the day after the PR, when the owner asked "is there any "hidden alpha i
 
 | Question | Answer |
 |---|---|
-| Evident on Today? | Only the Nasdaq zone, on the Billboard. **Miss:** no stock named. Task GAP-TODAY |
-| Pitched, with names and prices? | Yes, on Watchlist → Picks live: stocks by checks met, trigger, stop, result against the other counts |
+| Evident on Today? | At first only the Nasdaq zone, on the Billboard, with no stock named. Since GAP-TODAY (2026-12-30) Today opens with the names, their price to open over and tested stop, on evenings the Nasdaq is in the zone |
+| Pitched, with names and prices? | Yes, on Today and on Watchlist → Picks live: stocks by checks met, trigger, stop, result against the other counts |
 | Better or earlier? | Yes, the evening before: which stocks to watch at the open, and whether the Nasdaq is where this trade has paid |
-| Where the stock is? | On its open row in Picks live. **Miss:** Lookup and the expanded Picks row say nothing. Task GAP-TODAY |
+| Where the stock is? | On its open row in Picks live, and since GAP-TODAY on Lookup and the open Picks row |
 | Lives on? | Logged nightly in `gap_checks.csv`; the result by count isn't shown yet. Task GAP-CHECKS-LIVE |
 | Delight? | The story of the three rounds on Lab → Reading. An alert at the open is GAP-NEAR-PUSH |
 

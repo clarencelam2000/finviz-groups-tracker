@@ -3611,6 +3611,70 @@
     "Entry: the open, when it is over the prior day's high; stop at the prior day's low; out on the first close under the 50-day. Companies as they were, though most delisted before mid-2024 are missing, so every R leans kind; the order between groups much less.",
     "2 or 3 checks still lost money in 2002, 2006, 2008, 2011, 2015, 2018, 2021 and 2022. Study: knowledge/gap-filters-2026-12.md; script scripts/analyze_gap_filters.py."
    ]
+  },
+  {
+   "id": "gap-trend",
+   "study": "gap-trend-width-2026-12",
+   "topic": "entries",
+   "added": "2026-12-30",
+   "batch": "Leader green flags",
+   "title": "The gap trade: Nasdaq trends, and calm stocks",
+   "callout": "With the Nasdaq back over a 50-day average that still falls, a Top 30 stock that opened over the prior high made **+1.02R** a trade since 2018, against **+0.02R** on every other evening. And calm stocks, whose usual day is 4% of the price or less, beat bigger movers in all three periods.",
+   "kpis": [
+    {
+     "label": "Nasdaq turn on",
+     "value": "+1.02R",
+     "sub": "649 trades, 2018–26; +0.72R without 2020"
+    },
+    {
+     "label": "Turn, 2008–17 and 2002–07",
+     "value": "+0.36R, +0.83R",
+     "sub": "other evenings +0.08R, +0.09R"
+    },
+    {
+     "label": "Calm, Nasdaq in its zone",
+     "value": "+0.99R",
+     "sub": "2 or 3 checks met; +0.71R and +0.58R in the earlier periods"
+    },
+    {
+     "label": "Bigger movers, same evenings",
+     "value": "+0.52R",
+     "sub": "+0.12R without 2020; +0.13R and +0.12R earlier"
+    }
+   ],
+   "chart": {
+    "type": "bar",
+    "title": "R per trade by the Nasdaq's trend, 2018–26",
+    "labels": [
+     "Full downtrend",
+     "Under a falling 50-day",
+     "The turn",
+     "Under a rising 50-day",
+     "Over a rising 50-day",
+     "Full uptrend"
+    ],
+    "values": [
+     -0.23,
+     0.46,
+     1.02,
+     -0.15,
+     -0.25,
+     0.01
+    ],
+    "unit": "R"
+   },
+   "paras": [
+    "**You asked:** \"in downtrending markets funds use gap ups to sell\". By the averages, yes: with QQQ under its 21, 50 and 200-day in order and all falling, this trade made −0.23R, −0.65R and −0.28R in 2018–26, 2008–17 and 2002–07.",
+    "**The uptrend didn't pay either.** All averages in order and rising: +0.01R, −0.14R, −0.08R. The turn between them held 10% of the trades and 55% of all the R in 25 years.",
+    "**The turn as tested:** QQQ closed over its 50-day while that average was lower than 10 sessions ago. A Top 30 stock bought at an open over its prior high, stop at the prior low, out on a close under the 50-day. About 2 of 10 won, winners averaged +8.2R.",
+    "**Calm stocks:** with the Nasdaq 4–15% below its high, a calm stock with 2 of the 3 checks beat a bigger mover with all 3, in every period. NVDA on Jul 7, 2016 was one: a 2.5% usual day, +43.3R.",
+    "**MRNA's wide stop, Dec 29:** 7.7% of the price but 0.99 ATR, the best band by ATRs. What counts against it is a usual day of 7.8%: stocks moving 6–8% a day made +0.22R since 2018, −0.14R without 2020, and −0.19R and −0.36R before.",
+    "**What didn't sort it:** most of the 24 orders of price and averages, 50 over 200-day, higher highs and lows, the Nasdaq or small caps against SPY, and the stop's width in ATRs."
+   ],
+   "notes": [
+    "The turn lost in 2002, 2006, 2008, 2009, 2011, 2021 and 2022, and undercuts did a little less on it in 2008–17. Calm is firm in 2002–17 and softer since 2018: there FTAI alone made the lead, a 3.5% cut turned it around, and $5B+ companies did worse calm. 4% is our round number.",
+    "Same trade, list and companies as the three checks. 2002–07 had been read once before. Study: knowledge/gap-trend-width-2026-12.md; script scripts/analyze_gap_trend_width.py."
+   ]
   }
  ]
 }

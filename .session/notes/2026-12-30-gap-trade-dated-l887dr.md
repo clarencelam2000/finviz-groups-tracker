@@ -1,6 +1,6 @@
 ## 2026-12-30 — Gap trade on companies as they were, near the 50-day, and the Picks live labels
 
-**Status:** #776 and #777 merged, live app checked clean. Third PR (Lab → Reading, study-rounds write-up, rule 22): the owner authorized merging the write-up. Fourth, GAP-TODAY, is his to merge.
+**Status:** #776 and #777 merged, live app checked clean. #778 (Lab → Reading, study-rounds write-up, rule 22) merged on his say-so. Fourth PR, GAP-TODAY, is open and his to merge.
 
 - **GAP-DATED:** opens over the prior high, Top 30 by RS, on dated names: +0.12R (today's companies +0.21R with the same code). Split by distance from the 50-day the evening before: within 2 ATR +0.22R (2018–26) and +0.26R
   (2008–17), further above +0.05R and −0.01R; holds at $5B and $10B. Study `knowledge/live-labels-2026-12.md`, script `scripts/analyze_live_labels.py`.
@@ -23,3 +23,15 @@
 - Owner asks (his words in rule 22 and SPRINT): a place in the Lab for dossiers and write-ups; a write-up of this conversation's rounds, merged; an honest look at what #777 left hidden; and all of it in rules, code and guidance.
 - `scripts/build_reading.py` → `data/research/reading.json`; the app fetches the markdown from `knowledge/` on the default branch when opened, so an unmerged write-up shows "didn't load" in the live app.
 - Surface check on #777: Today named none of the 3-of-3 stocks, Lookup and Picks said nothing. GAP-TODAY fixes that next.
+
+### Fourth PR: the gap trade on Today (GAP-TODAY)
+
+The first surface check's two misses: names, price to open over and tested stop now open Today; Lookup and the open Picks row show a stock's own checks. Next ideas: GAP-NEAR-PUSH (a push when one of these opens over its high), GAP-CHECKS-LIVE.
+
+### Same PR, fifth piece: the Nasdaq's averages and how much a stock moves (GAP-TREND / GAP-WIDTH)
+
+- Owner ask after seeing MRNA's wide bar on the list: every major MA, order and direction for the indexes, and ATR / ATRP / stop width inside each earlier finding. Frank answer: only partly tested before.
+- 386 reads. Two held in 2002–07, 2008–17 and 2018–26: QQQ back over a still-falling 50-day (the turn), and ATR ≤ 4% of price (calm). In the zone a calm stock with 2 checks beat a bigger mover with 3 every time, so Today's card, Picks live and the chart flip now lead with calm names.
+- `gap_checks.json` gained `trend` and per-name `a` (additive, schema 1); the CSV header is unchanged. On Dec 29 the turn was on (4th close) and MRNA moved to the bigger movers.
+- First `--log` run wrote the feature library page from the wrong feature list and dropped rows; restored, `page_meta` now reads the page itself, with a test.
+- **Next:** TURN-OTHER-ENTRIES, CALM-BIG-CAPS; still to check: the first nightly gap_checks run.

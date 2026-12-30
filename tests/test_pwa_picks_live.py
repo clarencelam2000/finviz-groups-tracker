@@ -320,6 +320,26 @@ def test_the_strip_groups_names_by_the_three_checks():
             a.close()
 
 
+def test_the_strip_puts_calm_stocks_first_when_it_knows_their_atr():
+    checks = _checks("2026-12-29")
+    for t, a in (("GAP", 6.1), ("OVR", 3.2), ("INS", 5.0), ("LOW", 3.9)):
+        checks["names"][t]["a"] = a
+    with sync_playwright() as p:
+        a = _App(p, picks=_picks("2026-12-29"), now=START + 9 * 3600, session="post", checks=checks)
+        try:
+            a.picks("after hours")
+            page = a.page
+            page.wait_for_selector(".gap-step")
+            assert page.eval_on_selector_all(".gap-step", "e => e.map(x => [x.dataset.n, [...x.querySelectorAll('.lv-gap')].map(b => b.dataset.t)])") == [["calm", ["LOW", "OVR"]], ["big", ["GAP"]], ["1", []]]
+            gap = page.inner_text("#live-gap")
+            assert "+0.99R" in gap and "+0.52R" in gap and "calm = moves 4% a day or less" in gap and "NaN" not in gap
+            page.locator(".lv-gap[data-t=GAP]").click()
+            assert "· Not calm: moves 6.1% a day" in page.inner_text("#lv-GAP .lv-tested")
+            assert page.evaluate("document.documentElement.scrollWidth") <= 390 and a.errors == []
+        finally:
+            a.close()
+
+
 def test_the_strip_during_the_day_and_with_checks_from_another_evening():
     with sync_playwright() as p:
         for date, steps in (("2026-12-28", [["3", ["GAP"]]]), ("2026-12-24", [])):
