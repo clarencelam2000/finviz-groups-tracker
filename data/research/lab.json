@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "updated": "2026-12-29",
+ "updated": "2026-12-30",
  "title": "Lab: backtest findings",
  "intro": [
   "Ten years of daily bars (2017–2026, ~1,600 stocks with full history in today's radar lists), each trade measured in **R** after 0.02 ATR slippage per side.",
@@ -3551,6 +3551,64 @@
    "notes": [
     "Entry: over the prior day's high within 5 sessions of the break, stop at that day's low, out on a close under the 50-day; a day that touched both entry and stop counts as stopped (without that, +0.46R against +0.20R). Both groups lost money in 2018, 2021, 2022 and 2026.",
     "Today's stocks only, so every R reads too high; the gap is the finding. Study: knowledge/character-change-study-2026-12.md; script scripts/analyze_char_change.py."
+   ]
+  },
+  {
+   "id": "gap-checks",
+   "topic": "entries",
+   "added": "2026-12-30",
+   "batch": "Leader green flags",
+   "title": "The gap trade: three checks the evening before",
+   "callout": "A Top 30 stock that opens over the prior day's high made **+0.73R** a trade when three facts lined up the evening before, and **−0.17R** when none did. The same order held in 2008–17 and in 2002–07, a period left unread until the rules were written.",
+   "kpis": [
+    {
+     "label": "All three checks",
+     "value": "+0.73R",
+     "sub": "943 trades, 2018–26; +0.45R without 2020"
+    },
+    {
+     "label": "None",
+     "value": "−0.17R",
+     "sub": "942 trades"
+    },
+    {
+     "label": "All three, 2008–17 and 2002–07",
+     "value": "+0.47R, +0.51R",
+     "sub": "1,422 and 829 trades"
+    },
+    {
+     "label": "Won, and the average winner",
+     "value": "23%, +6.2R",
+     "sub": "2 or 3 checks beat 0 or 1 in 23 of 25 years"
+    }
+   ],
+   "chart": {
+    "type": "bar",
+    "title": "R per trade by checks met, 2018–26",
+    "labels": [
+     "0",
+     "1",
+     "2",
+     "3"
+    ],
+    "values": [
+     -0.17,
+     -0.12,
+     0.23,
+     0.73
+    ],
+    "unit": "R"
+   },
+   "paras": [
+    "**The checks:** 1) QQQ closed 4–15% below its 52-week closing high. 2) The stock closed no more than 2 ATR above its 50-day. 3) The ETF it moves with most is no more than 7% above its own 50-day.",
+    "**You had it:** \"in a downtrending market, gap ups get sold into\" and \"coming out of a correction, they're even stronger\". With QQQ over 20% down, gap opens made −0.38R (2,571 trades). In the zone after a deeper drop they made **+0.75R** (1,858), against +0.34R on a first dip.",
+    "**The surprise:** a full uptrend was no help. With QQQ over its 21EMA, 50-day and 200-day in order, −0.01R (7,237 trades). Within 1% of its high it lost in all three periods.",
+    "**Why it can work:** after a pullback the sellers are done and few people own the leaders yet. Near the 50-day the stop is close to where the trend is wrong. A stretched ETF means the whole group has already had its run.",
+    "**What didn't separate them:** all four averages in order and rising (+0.05R), peers opening over their highs too (+0.10R), and whether recent gaps had worked (+0.03R)."
+   ],
+   "notes": [
+    "Entry: the open, when it is over the prior day's high; stop at the prior day's low; out on the first close under the 50-day. Companies as they were, though most delisted before mid-2024 are missing, so every R leans kind; the order between groups much less.",
+    "2 or 3 checks still lost money in 2002, 2006, 2008, 2011, 2015, 2018, 2021 and 2022. Study: knowledge/gap-filters-2026-12.md; script scripts/analyze_gap_filters.py."
    ]
   }
  ]

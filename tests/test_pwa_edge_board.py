@@ -19,11 +19,12 @@ _HARNESS = r"""
 const fs = require('fs');
 const s = fs.readFileSync(process.argv[1], 'utf8');
 const a = s.indexOf('    // ── RESTED-LEG (owner ask 2026-12-20)'), b = s.indexOf('    // ── RS-TODAY (2026-12-16)');
+const gct = s.slice(s.indexOf('    const GAP_CHECKS_TESTED = {'), s.indexOf('    // Pure: gap_checks.json'));   // the gap trade's checks, defined with the Billboard signs
 const grabFn = f => { const i = s.indexOf('\n    function ' + f + '('); if (i < 0) throw new Error(f); return s.slice(i, s.indexOf('\n    }\n', i) + 7); };
 const window = {}, state = { edgeBoard: null };
 function guideInfoBtn(id) { return '<i data-guide="' + id + '"></i>'; }
 const [fn, args] = JSON.parse(process.argv[2]);
-const api = eval(grabFn('escapeHtml') + s.slice(a, b) + ';({WEEK_HISTORY, ebEdgesRaw: ebEdges, edgeBoardHtml, edgeScoreHtml, edgeDeck, ebScoreText, ebRows, ebAlso, ebData, ebEdges: () => { const G = ebEdges(); return Object.fromEntries(Object.keys(G).map(k => [k, { ...G[k], six: G[k].mark("6"), box: G[k].mark("lead10|with") }])); }, LEADER_EDGES, LEADER_HEALTH_SCORE, STACK_GRID, RECLAIM_HISTORY, RESTED_HISTORY})');
+const api = eval(grabFn('escapeHtml') + gct + s.slice(a, b) + ';({WEEK_HISTORY, ebEdgesRaw: ebEdges, edgeBoardHtml, edgeScoreHtml, edgeDeck, ebScoreText, ebRows, ebAlso, ebData, ebEdges: () => { const G = ebEdges(); return Object.fromEntries(Object.keys(G).map(k => [k, { ...G[k], six: G[k].mark("6"), box: G[k].mark("lead10|with") }])); }, LEADER_EDGES, LEADER_HEALTH_SCORE, STACK_GRID, RECLAIM_HISTORY, RESTED_HISTORY})');
 api.week30 = () => { const g = api.ebEdgesRaw().w30; return [g.res, g.mark('90'), g.mark('75|50'), g.vs('90|50'), g.vs('75'), g.won('75')]; };
 const v = api[fn];
 console.log(JSON.stringify(typeof v === 'function' ? v(...args) : v));

@@ -1,6 +1,22 @@
 {
-  "current": "2026.12.30.3",
+  "current": "2026.12.30.4",
   "releases": [
+    {
+      "version": "2026.12.30.4",
+      "date": "2026-12-30",
+      "title": "The gap trade, sorted by three checks",
+      "tag": "feature",
+      "tab": "morning",
+      "go": "#morning/picks",
+      "why": "See the evening before which gap ups had the odds behind them. The same three checks sorted winners from losers in three periods since 2002.",
+      "notes": [
+        "Watchlist: Picks live opens with the gap trade by checks met. All 3 made +0.73R a trade since 2018, none −0.17R",
+        "Watchlist: open a stock to see each check: the Nasdaq's distance from its high, the stock's from its 50-day, its ETF's from its own",
+        "Today: new Billboard sign, Nasdaq 4–15% below its high: Top 30 opens over the high made +0.52R in it, −0.10R outside",
+        "Today: the sign says when the Nasdaq is climbing out of a deeper drop, the best state tested: +0.75R over 25 years",
+        "Lab: which of your ideas held up and which didn't. A full Nasdaq uptrend was no help, −0.01R"
+      ]
+    },
     {
       "version": "2026.12.30.3",
       "date": "2026-12-30",

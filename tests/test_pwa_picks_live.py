@@ -180,7 +180,7 @@ def _quotes(url, session="regular", days=None):
 
 
 class _App:
-    def __init__(self, p, picks=None, now=START + 1200, session="regular", board=None, edit=None):
+    def __init__(self, p, picks=None, now=START + 1200, session="regular", board=None, edit=None, checks=None):
         self.server = start_static_server(ROOT / "docs")
         self.fail, self.days, self.calls, self.errors, self.session, self.edit = False, None, [], [], session, edit
         self.b = p.chromium.launch(headless=True)
@@ -196,6 +196,8 @@ class _App:
             page.route(f"**/{f}.csv", lambda r: r.fulfill(body="date,name\n", content_type="text/plain"))
         if board:
             page.route("**/edge_board.json*", lambda r: r.fulfill(body=json.dumps(board), content_type="application/json"))
+        if checks:
+            page.route("**/gap_checks.json*", lambda r: r.fulfill(body=json.dumps(checks), content_type="application/json"))
         page.add_init_script("try { localStorage.setItem('fvt_intro_seen_v3','true'); } catch(e){}")
         page.add_init_script(_clock(now * 1000))
         page.goto(f"http://localhost:{self.server.port}/", wait_until="domcontentloaded")
@@ -291,6 +293,48 @@ def test_the_evening_list_shows_the_next_session():
             assert a.errors == []
         finally:
             a.close()
+
+
+def _checks(date):
+    k = lambda *v, ext=1.2, etf="SMH", x=2.0: {"n": sum(v), "k": list(v), "ext": ext, "etf": etf, "r": .7, "x": x}  # noqa: E731
+    return {"schema": 1, "date": date, "qqq": {"date": date, "below": 11.2, "worst": 19.9, "zone": True, "out": True, "on_sessions": 8, "last_on": None},
+            "names": {"GAP": k(1, 1, 1), "OVR": k(1, 0, 1, ext=3.1), "INS": k(1, 0, 0, ext=2.5, x=9.4), "LOW": k(1, 1, 1, etf=None, x=None)}}
+
+
+def test_the_strip_groups_names_by_the_three_checks():
+    with sync_playwright() as p:
+        a = _App(p, picks=_picks("2026-12-29"), now=START + 9 * 3600, session="post", checks=_checks("2026-12-29"))
+        try:
+            a.picks("after hours")
+            page = a.page
+            page.wait_for_selector(".gap-step")
+            assert page.eval_on_selector_all(".gap-step", "e => e.map(x => [x.dataset.n, [...x.querySelectorAll('.lv-gap')].map(b => b.dataset.t).sort()])") == [["3", ["GAP", "LOW"]], ["2", ["OVR"]], ["1", []]]
+            gap = page.inner_text("#live-gap")
+            assert "Nasdaq 11.2% below its high" in gap and "+0.73R" in gap and "+0.23R" in gap and "INS" in gap and "BCK" not in gap and "NaN" not in gap
+            page.locator(".lv-gap[data-t=OVR]").click()
+            t = page.inner_text("#lv-OVR .lv-tested")
+            assert "2 of 3 checks" in t and "✗ 3.1 ATR above its 50-day" in t and "SMH, the ETF it moves with most, 2.0% above" in t and "in 2002–07" in t
+            assert page.evaluate("document.documentElement.scrollWidth") <= 390
+            assert a.errors == []
+        finally:
+            a.close()
+
+
+def test_the_strip_during_the_day_and_with_checks_from_another_evening():
+    with sync_playwright() as p:
+        for date, steps in (("2026-12-28", [["3", ["GAP"]]]), ("2026-12-24", [])):
+            a = _App(p, checks=_checks(date))
+            try:
+                a.picks("Over 100.00 since 9:40")
+                page = a.page
+                page.wait_for_selector("#live-gap")
+                if steps:
+                    page.wait_for_selector(".gap-step")
+                assert page.eval_on_selector_all(".gap-step", "e => e.map(x => [x.dataset.n, [...x.querySelectorAll('.lv-gap')].map(b => b.dataset.t)])") == steps
+                assert ("1 of 4" if steps else "near the 50-day") in page.inner_text("#live-gap")
+                assert a.errors == []
+            finally:
+                a.close()
 
 
 WATCH = {"id": 1, "ticker": "OVR", "level_type": None, "level_value": None, "sessions_remaining": 7, "status": "active", "tier": "focus",

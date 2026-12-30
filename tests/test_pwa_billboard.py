@@ -92,7 +92,17 @@ def _lk(share, on, run, last_on):
     return {"stack": {"date": "2026-12-21", "rules": {"share": .4, "list_n": 30}, "names": {}, "sign": {"share": share, "on": on, "on_sessions": run, "last_on": last_on}}}
 
 
+def _gz(**kw):
+    q = {"date": "2026-12-29", "below": 11.2, "worst": 19.9, "zone": True, "out": True, "on_sessions": 8, "last_on": None}
+    q.update(kw)
+    return {"schema": 1, "date": q["date"], "qqq": q, "names": {}}
+
+
+ZONE_OFF = dict(below=2.1, worst=2.4, zone=False, out=False, on_sessions=0, last_on={"start": "2026-11-20", "end": "2026-12-01"})
+
+
 SIGNS = {
+    "qqq_zone": {"on": {"gc": _gz()}, "off": {"gc": _gz(**ZONE_OFF)}},
     "leaders_linked": {"on": {"waves": _lk([.3] * 8 + [.43, .5], True, 2, None)},
                        "off": {"waves": _lk([None, .43] + [.17] * 8, False, 0, {"start": "2026-06-17", "end": "2026-06-29"})}},
     "qqq_overbought": {"on": {"ms": _ms()}, "off": {"ms": _ms(**OFF)}},
@@ -282,3 +292,14 @@ def test_tags_match_rule_15_list():
                          capture_output=True, text=True, check=True)
     for tag in json.loads(res.stdout):
         assert tag["label"].lower() in " ".join(block.split()), f"tag '{tag['label']}' missing from rule 15's list"
+
+
+# ── Sign: the Nasdaq 4–15% below its high ─────────────────────────────────────
+
+def test_nasdaq_zone_on_off_and_deeper():
+    on, off, deep, first = _node(render=[["qqq_zone", {"gc": _gz()}], ["qqq_zone", {"gc": _gz(**ZONE_OFF)}], ["qqq_zone", {"gc": _gz(**{**ZONE_OFF, "below": 22.0})}],
+                                         ["qqq_zone", {"gc": _gz(out=False, worst=11.2)}]])["render"]
+    assert "on 8 sessions" in on["board"] and "Now climbing out" in on["board"] and "Now climbing out" not in first["board"] and "+0.52R" in on["board"] and "+0.12R" in on["board"]
+    assert "close 4% or more below its 52-week closing high (now 2.1%)" in off["board"] and "Last on Nov 20–Dec 1, 2026." in off["board"]
+    assert "close within 15% of its 52-week closing high (now 22.0% below)" in deep["board"]
+    assert on["popup"].count("8–15%") == 1 and "Over 25%" in on["popup"] and "undefined" not in on["popup"] + on["board"] and "NaN" not in on["popup"]
