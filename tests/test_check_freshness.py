@@ -11,6 +11,7 @@ import check_freshness as cf  # noqa: E402
 from bars_scoreboard import stale_archive_message  # noqa: E402
 
 ET = ZoneInfo("America/New_York")
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def et(s):
@@ -171,3 +172,17 @@ def test_holidays_need_no_third_party_imports():
                          capture_output=True, text=True, cwd=Path(__file__).resolve().parent.parent)
     assert out.stdout.strip() == "True", out.stderr
     assert "2026-12-25" in cf._holidays()
+
+
+def test_every_store_reader_gives_a_date():
+    """FRESH-READER (2026-12-29): one reader returned text, so the whole stale-data check crashed for a day."""
+    for s in cf.STORES:
+        if (ROOT / s.path).exists():
+            assert isinstance(s.read(ROOT), (date, type(None))), s.name
+
+
+def test_a_reader_that_gives_text_is_one_error_not_a_crash(tmp_path):
+    (tmp_path / "x").write_text("")
+    bad = cf.STORES[0].__class__("bad", "Bad store", cf.STORES[0].ready_by, lambda r: "2026-12-29", "x")
+    [r] = cf.check_stores(tmp_path, et("2026-12-29T21:00"), [bad])
+    assert r.stale and "not a date" in r.note
