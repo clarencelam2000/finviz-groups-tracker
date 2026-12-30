@@ -69,6 +69,11 @@ push as him. So:
 - Don't add a temporary trigger that points an after-merge workflow at a feature branch.
   Use `workflow_dispatch` with the branch as the ref instead.
 
+### The description (every PR)
+
+The first section pitches the change to the owner (his words, 2026-12-29: "Pitch me, convince me … Don’t bury the lede"): template sections "The pitch" and "Alpha found, and how to trade it".
+The reviewer below also checks it: is the best thing first, does each finding have a recipe and a baseline, is anything from the commits or the study missing?
+
 ### Review step (every PR, free)
 
 After opening a PR, the session that opened it starts a **fresh-context reviewer subagent**

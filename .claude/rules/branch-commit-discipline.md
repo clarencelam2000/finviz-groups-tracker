@@ -45,6 +45,10 @@ Mark every PR as ready for review immediately after opening it. Only leave it as
 
 You should mark PRs as ready for review more often than not.
 
+**The description is a pitch, not a changelog (owner, 2026-12-29: "a bit thin for all the work you did here").** The first section leads with the best thing: the alpha found, or the decision the
+owner can now make better or earlier, and why it matters. Findings carry a recipe he can trade. Length follows the size of the change. Before calling it ready, reread the chat and the commits:
+anything told, found or fixed there belongs in the body. If later commits change the story, update the body. Full rule: `knowledge/alpha-study-working-agreement.md` rule 19.
+
 ---
 
 ## Amendment policy
