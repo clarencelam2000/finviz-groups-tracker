@@ -1,5 +1,8 @@
 # Opening over the prior day's high (GAP-THROUGH, 2026-12-29)
 
+> **Corrected 2026-12-30 on companies as they were (`live-labels-2026-12.md`):** +0.12R over all opens, not +0.25R, and not at every gap size. What decides it is the distance from the 50-day: within 2 ATR +0.22R (+0.26R in 2008–17),
+> further above +0.05R (−0.01R). The app shows those numbers. The tables below are today's companies.
+
 **Short answer.** The app used to say of a stock that opened over the prior day's high: "Gapped through, don't chase: entry here has poor R vs the planned stop." On the Top 30 by RS since 2018
 that isn't what happened. Bought at the open with the stop at the prior day's low, those trades made **+0.25R** each (6,456 trades), and made money at **every gap size**, +0.18R to +0.40R. The label
 and the sentence are gone. The study does **not** show that gaps beat breaks during the day: those made +0.14R to +0.33R, depending on something daily bars can't tell us.
@@ -62,7 +65,7 @@ finding and pls do not use these three months as some big datapoint or jump to c
 ```bash
 python3 scripts/analyze_gap_through.py --cache exports/gap_through --fetch     # Yahoo daily bars, about 10 minutes
 python3 scripts/analyze_gap_through.py --cache exports/gap_through --md knowledge/entries_exits/gap_through.md
-python3 scripts/edge_board_replay.py --only gp exports/gap_through               # the live edge's yardstick, 10 seconds
+python3 scripts/edge_board_replay.py --only gp exports/gap_through               # the edge on today's companies; overwrites the dated yardstick, so run --dated-gaps after it
 git fetch origin bars:refs/remotes/origin/bars && python3 scripts/analyze_gap_order.py --cache exports/gap_through
 ```
 

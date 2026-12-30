@@ -234,7 +234,7 @@ def test_usual_range_is_read_from_past_records_of_the_same_length():
 
 def test_backtest_covers_every_edge_and_matches_the_studies():
     """Every-signal R of the replay against each study's own number (knowledge/edge-board-2026-12.md)."""
-    want = {"st_u": 1.28, "st_b": 0.62, "em": 0.99, "lhg": 0.80, "lh3": 1.09, "gs": -0.12, "fl": 0.25, "gp": 0.25, "rc": 0.25}
+    want = {"st_u": 1.28, "st_b": 0.62, "em": 0.99, "lhg": 0.80, "lh3": 1.09, "gs": -0.12, "fl": 0.25, "gp": 0.12, "rc": 0.25}
     assert set(BACKTEST["edges"]) == set(eb.EDGES) and BACKTEST["windows"] == list(eb.WINDOWS)
     for e, r in want.items():
         assert BACKTEST["edges"][e]["all"]["r"] == pytest.approx(r, abs=0.05), e
@@ -287,7 +287,11 @@ def test_a_gap_is_bought_at_the_open_and_listed_only_once_in(monkeypatch):
 def test_gap_signals_are_every_top_30_name_not_too_far_over_its_50_day():
     radar = {"dates": ["2026-12-28", "2026-12-29"], "stack": {"date": "2026-12-29", "names": {
         "A": {"p": "rest", "l": "own", "ext": 1.0}, "B": {"p": "rest", "l": "own", "ext": 4.1}, "C": {"p": "rest", "l": "own", "ext": None}}}}
-    assert eb.candidates(radar) == [("gp", "A", "2026-12-29", "")]
+    assert eb.candidates(radar) == [("gp", "A", "2026-12-29", "near")]
+    radar["stack"]["names"]["A"]["ext"] = 2.01
+    assert eb.candidates(radar) == [("gp", "A", "2026-12-29", "far")]
+    app = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+    assert f"GAP_TESTED = {{ atr: {eb.GAP_NEAR_ATR:.0f}," in app
 
 
 def test_replay_finds_gaps_from_the_open_alone():

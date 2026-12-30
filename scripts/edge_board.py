@@ -66,6 +66,7 @@ MAP_BOXES = (("lead10", "with"), ("lead10", "mid"), ("lead", "with"))
 LHG_MIN = 3                # leader pullback: green flags needed at the break
 EM_POINTS = 5              # early leaders: points needed
 EXT_MAX_ATR = 4.0          # RS Top 30 boxes: at most this many ATR over the 50-day (= theme_radar.RL_EXT_MAX_ATR)
+GAP_NEAR_ATR = 2.0         # gap trade: up to this many ATR over the 50-day the evening before is tagged "near" (+0.22R), the rest "far" (+0.05R); = GAP_TESTED.atr in the app
 TRADES_KEPT = 150          # newest live trades kept in the board file (the CSVs keep all)
 
 # entry: gap = opens over the prior day's high, bought at that open; over = first break of a prior day's high; dip = low under the prior low that trades back up to it (filled there);
@@ -77,7 +78,7 @@ TRADES_KEPT = 150          # newest live trades kept in the board file (the CSVs
 EDGES = {
     "st_u": dict(name="RS Top 30, best boxes: undercut", entry="undercut", look=1, stop="day", exit="app", study="stacked-edges-study-2026-12.md"),
     "st_b": dict(name="RS Top 30, best boxes: break", entry="over", look=1, stop="prior", exit="app", study="stacked-edges-study-2026-12.md"),
-    "gp": dict(name="RS Top 30, opens over the prior high", entry="gap", look=1, stop="prior", exit="s50", quiet=True, study="gap-through-2026-12.md"),
+    "gp": dict(name="RS Top 30, opens over the prior high", entry="gap", look=1, stop="prior", exit="s50", quiet=True, study="live-labels-2026-12.md"),
     "em": dict(name="Early leaders", entry="over", look=20, stop="day01", exit="s50", study="leader-edges-2026-12.md"),
     "lhg": dict(name="Leader pullback, 3+ green flags", entry="dip", look=40, stop="day01", exit="s50", study="leader-greens-2026-12.md"),
     "lh3": dict(name="Leader pullback, health +3", entry="dip", look=1, stop="day01", exit="s50", study="leader-greens-2026-12.md"),
@@ -224,7 +225,7 @@ def candidates(radar: dict) -> list[tuple]:
         if (v.get("p"), v.get("l")) in MAP_BOXES and v.get("ext") is not None and v["ext"] <= EXT_MAX_ATR:
             out += [(e, t, last, f"{v['p']}|{v['l']}") for e in ("st_u", "st_b")]
         if v.get("ext") is not None and v["ext"] <= EXT_MAX_ATR:
-            out.append(("gp", t, last, ""))
+            out.append(("gp", t, last, "near" if v["ext"] <= GAP_NEAR_ATR else "far"))
     out += [("em", t, last, str(v["p"])) for t, v in (block("emergence").get("items") or {}).items() if (v.get("p") or 0) >= EM_POINTS]
     for t, v in (block("leader_health").get("items") or {}).items():
         if (v.get("n") or 0) >= LHG_MIN and v.get("bd"):

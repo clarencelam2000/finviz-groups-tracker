@@ -1,8 +1,8 @@
 {
-  "current": "2026.12.30.2",
+  "current": "2026.12.30.3",
   "releases": [
     {
-      "version": "2026.12.30.2",
+      "version": "2026.12.30.3",
       "date": "2026-12-30",
       "title": "Watchlist: live prices, and a push when a level goes",
       "tag": "feature",
@@ -10,11 +10,11 @@
       "go": "#morning/picks",
       "why": "See at a glance which picks are over their high, since when, and which came back. It used to be a page of long cards, twice a day.",
       "notes": [
+        "Watchlist: Picks live opens with leaders near the 50-day: what each must open over, its stop, then R so far",
+        "Watchlist: opens over the high near the 50-day made +0.22R a trade in testing (+0.06R without 2020); 2 to 4 ATR above it, +0.05R",
         "Watchlist: 🔔 a push within minutes when a Focus stock goes over its prior high or wins back its prior low, or any stock hits your level",
-        "Watchlist: Picks live replaces the 10:05 and 3:30 reads. Prices refresh every 3 minutes or so from 4 am to 8 pm ET, every 30 overnight",
-        "Watchlist: each line says what happened and when: over the high, undercut and back over, or back under. The last 30 minutes sit on top",
-        "Watchlist: tap a line for its ticket, chart and numbers. The gap warning is gone: opens over the high made +0.25R a trade in testing",
-        "Watchlist: My list and Tested entries use the same live prices. Tested entries has every Live edges stock and if its price was hit",
+        "Watchlist: Picks live replaces the 10:05 and 3:30 reads: over the high, undercut and back over, back under, since when; last 30 min on top",
+        "Watchlist: prices every 3 minutes or so, 4 am to 8 pm ET, every 30 overnight, on My list and Tested entries too. Tap a line for its chart",
         "Watchlist: the Morning tab's new name; opens on your list. Names stay 20 mornings, Later 42. ↻ Renew on a row, or Renew all"
       ],
       "shots": [
