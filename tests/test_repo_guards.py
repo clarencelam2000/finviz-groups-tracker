@@ -185,7 +185,8 @@ def test_studies_answer_the_surface_check():
     for p in sorted((ROOT / "knowledge").glob("*-20[0-9][0-9]-[0-9][0-9]*.md")):
         text = p.read_text()
         dates = re.findall(r"20\d\d-\d\d-\d\d", text.lstrip().splitlines()[0])
-        if _is_study(text) and ((dates and max(dates) >= SURFACE_FROM) or p.stem == "gap-filters-2026-12") and _surface_gaps(text):
+        due = max(dates) >= SURFACE_FROM if dates else p.name.split("-20")[-1] >= "27"   # no full date in the heading: 2027 file names count
+        if _is_study(text) and (due or p.stem == "gap-filters-2026-12") and _surface_gaps(text):
             bad[p.name] = _surface_gaps(text)
     assert not bad, f"add a '## Surface check' table (rule 22; example: gap-filters-2026-12.md): {bad}"
     assert _surface_gaps("## Surface check\n| Evident? | |") == list(SURFACE_ROWS)

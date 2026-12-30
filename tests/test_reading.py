@@ -11,8 +11,9 @@ ITEMS = {x["id"]: x for x in INDEX["items"]}
 def test_every_write_up_is_in_the_list():
     """Owner, 2026-12-30: "other sessions and agents know about this from me". A new study or dossier that isn't listed can't be read in the app."""
     missing = [p.name for p in br.sources() if p.stem not in ITEMS]
+    old = [p.name for p in br.sources() if p.stem in ITEMS and br.item(p)["title"] != ITEMS[p.stem]["title"]]
     gone = [x["path"] for x in INDEX["items"] if not (br.KNOW / x["path"]).exists()]
-    assert not missing and not gone, f"run python3 scripts/build_reading.py (missing {missing}, gone {gone})"
+    assert not missing and not gone and not old, f"run python3 scripts/build_reading.py (missing {missing}, gone {gone}, retitled {old})"
 
 
 def test_items_have_what_the_app_reads():
@@ -56,5 +57,7 @@ def test_the_gap_story_matches_the_study():
     """The dossier's headline table against the study's saved results."""
     r = json.loads((br.KNOW / "gap_filters/results.json").read_text())
     story = (br.KNOW / "dossiers/gap-trade-rounds.md").read_text()
-    text = json.dumps(r)
-    assert "989" in text and "| **All 3** | **+0.67R** | **+0.44R** | **+0.50R** |" in story
+    for n, name in enumerate(["None", "1", "2", "All 3"]):
+        rs = [round(r[k]["steps"][str(n)]["R"], 2) for k in ("top30_pub", "top30_early", "top30_first")]
+        row = next(ln for ln in story.splitlines() if ln.replace("*", "").startswith(f"| {name} |") and ln.count("R") == 3)
+        assert [float(x.replace("−", "-")) for x in re.findall(r"([+−]\d\.\d\d)R", row)] == rs, row

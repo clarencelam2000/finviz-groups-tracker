@@ -2,12 +2,12 @@
 title: What a month of testing has taught us
 added: 2026-12-30
 topic: method
-lead: In early December 2026 no entry we tested made money on the old picks list. By the end of the month Picks itself had been rebuilt. This is the path, the findings that held up, and the ideas that didn't.
+lead: On December 6, with fixed exits, no entry we tested made money on the old picks list. By the end of the month Picks itself had been rebuilt. This is the path, the findings that held up, and the ideas that didn't.
 ---
 
 ## Where it started
 
-On December 6 we tested every entry the app knew on the picks list it had then. With a fixed exit, **no entry made money per trade**. That was the most useful bad news of the month: the entries weren't the problem, the list was. ([study](../r-expectancy-2026-12.md))
+On December 6 we tested every entry the app knew on the picks list it had then. Held to a fixed exit, a close under the 21EMA or 50-day, **no entry made money per trade**. The same study found one way in: dips bought as they came back on 5-minute bars, with an exit that moves, made +0.15R to +0.35R. That raised the next question: which stocks should we be buying at all? ([study](../r-expectancy-2026-12.md))
 
 ## Turn 1: where you look matters most
 
@@ -22,7 +22,7 @@ On December 6 we tested every entry the app knew on the picks list it had then. 
 {"type":"bar","title":"Undercuts and rallies, R a trade, 2018–26","labels":["Whole Top 30","All three together"],"values":[0.34,3.10],"unit":"R"}
 ```
 
-The three: #1 by RS in its industry, top 10 on the list, and moving with SPY. It's the map on Today. One stock, AXTI, is over half of that box; without it the box made +1.43R against +0.24R. ([study](../stacked-edges-study-2026-12.md))
+The three: #1 by RS in its industry, top 10 on the list, and moving with SPY. It's the map on Today. The test uses companies that still trade today. One stock, AXTI, is over half of that box; without it the box made +1.43R against +0.24R. ([study](../stacked-edges-study-2026-12.md))
 
 ## Turn 3: the market sets the odds
 
@@ -44,18 +44,21 @@ Sales growth found some of them before price did: quiet stocks growing sales 25%
 
 ## Turn 5: be harder on our own numbers
 
-Late in the month the tests moved to companies **as they were**, dead ones included. Several results shrank. Trades with 5 or 6 of the six checks fell from +1.44R to +0.46R, and to nothing without 2020. The gap trade halved, and then got better once we saw why. ([gap trade story](gap-trade-rounds.md))
+Late in the month the tests moved to companies **as they were on the day**, with many of the dead ones back in. Some that died before 2025 are still missing. Several results shrank. Trades with 5 or 6 of the six checks fell from +1.15R to +0.46R, and to nothing without 2020. The gap trade halved, and then got better once we saw why. ([gap trade story](gap-trade-rounds.md))
 
 Compare rows within a table, not across tables. Some studies above still use today's companies, which reads high, and exits and years differ.
 
 ## Ideas that didn't make it
 
 - **Breadth thrusts** as a buy signal.
-- **RSI and MACD divergences** on leaders. ([study](../divergence-study-2026-12.md))
 - **A price forecast from an AI model** (TimesFM) as an entry. ([study](../timesfm-dated-2026-12.md))
 - **Averages in perfect order,** peers gapping too, and how recent gaps did, as filters on the gap trade.
 - **Selling everything when the market turns.** It raised the win rate and cut the winners in half.
 
+## One that nearly landed in that list
+
+**Divergences.** On their own, RSI and MACD divergences changed nothing. Before an undercut in a Top 20 RS stock they did: with a bearish MACD divergence the trade made −0.07R, with MACD confirming the high +0.66R. A read that fails as a signal can still sort a good list. ([study](../divergence-study-2026-12.md))
+
 ## The thread through it
 
-**Early beats extended, agreement beats any one signal, and the list matters more than the entry.** Those three showed up again and again, in studies that weren't looking for them.
+**Early beats extended, agreement beats any one signal, and the list matters as much as the entry.** Those three showed up again and again, in studies that weren't looking for them. That summary is ours.

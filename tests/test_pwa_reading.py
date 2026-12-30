@@ -47,7 +47,7 @@ echo <hi>
 
 ### Small
 
-See [the study](../gap-2026-12.md), `gap-2026-12.md`, [rules](../alpha-study-working-agreement.md) and [web](https://example.com/a).
+See [the study](../gap-2026-12.md), `gap-2026-12.md`, [`code`](../code.md), [rules](../alpha-study-working-agreement.md) and [web](https://example.com/a).
 
 ## Three
 
@@ -94,7 +94,8 @@ def test_read_a_write_up_and_come_back():
             assert art.locator("ul li").count() == 2 and "item one goes on" in txt and art.locator("ol").get_attribute("start") == "3"
             assert art.locator(".lab-bar").count() == 2 and art.locator("blockquote").count() == 1
             assert page.locator(".read-jump").count() == 4
-            assert "blob/" in art.locator("a", has_text="rules").get_attribute("href")
+            assert art.locator("a", has_text="rules").get_attribute("href").endswith("/knowledge/alpha-study-working-agreement.md")
+            assert art.locator("button button").count() == 0
             assert art.locator("[data-read='gap-2026-12']").count() == 2
             art.locator("[data-read='gap-2026-12']").first.click()
             page.wait_for_function("document.querySelector('.read-article')?.textContent.includes('The gap text')")

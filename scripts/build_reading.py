@@ -2,7 +2,7 @@
 """build_reading.py — the list behind Lab → Reading (LAB-READING, owner ask 2026-12-30: "docs and stuff or dossiers and write ups like this ... for some learning and reading for myself").
 
 Reads    knowledge/dossiers/*.md (plain-word stories, front matter: title, added, topic, lead, optional lab = a data/research/lab.json section id) and every dated study, knowledge/*-20YY-MM*.md
-Writes   data/research/reading.json (DERIVED, one item a line so two branches rarely clash). The app fetches the text itself from knowledge/ on the default branch when an item is opened.
+Writes   data/research/reading.json (DERIVED, one item a line in id order, so two branches rarely clash). The app fetches the text itself from knowledge/ on the default branch when an item is opened.
 Run      python3 scripts/build_reading.py            after adding or retitling a dossier or a study; tests/test_reading.py fails when one is missing from the list
 """
 from __future__ import annotations
@@ -86,9 +86,7 @@ def sources() -> list[Path]:
 
 def build() -> dict:
     items = [item(p) for p in sources()]
-    items.sort(key=lambda x: x["title"])
-    items.sort(key=lambda x: x["added"], reverse=True)
-    items.sort(key=lambda x: x["kind"])          # dossiers first, newest first within each
+    items.sort(key=lambda x: x["id"])          # the app sorts by kind and date; id order keeps two branches off the same line
     return {"schema": SCHEMA, "items": items}
 
 

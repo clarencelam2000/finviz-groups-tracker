@@ -31,7 +31,7 @@ It also means long losing runs are normal. In that test the longest was 47.
 
 **1. Compared with what?** +0.3R is only good if the plain list made less. Look for the number beside it.
 
-**2. Were the dead companies in the test?** Tests on today's companies miss the ones that sank, which makes results look better. The gap trade read +0.25R on today's companies and +0.12R on companies as they were. In the Lab, look for "companies as they were".
+**2. Were the dead companies in the test?** Tests on today's companies miss the ones that sank, which makes results look better. The gap trade read +0.25R on today's companies and +0.12R on companies as they were. Even that second set still lacks some that died early. In the Lab, look for "companies as they were".
 
 **3. Does it hold in more than one period?** 2020 was a huge year for leaders and lifts almost everything. Where one year carries a result, the studies say so, usually as "without 2020".
 

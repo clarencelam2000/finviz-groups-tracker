@@ -14,7 +14,7 @@ lead: The app used to say "gapped through, don't chase". Three rounds of testing
 | 2 | Does it hold on companies as they were? | **Half of it.** +0.12R over all opens, +0.22R near the 50-day | Only names near the 50-day led the page |
 | 3 | What separates the winners? | **Three checks from the evening before.** +0.67R with all three, −0.16R with none | Names grouped by checks met, and a Billboard sign |
 
-The trade never changed. A Top 30 by RS stock opens over yesterday's high. Buy the open, stop at yesterday's low, out at the first close under the 50-day. What changed is how well we know **which ones** and **when**.
+The trade never changed. A Top 30 by RS stock opens over yesterday's high. Bought at the open, stop at yesterday's low, out at the first close under the 50-day. What changed is how well we know **which ones** and **when**.
 
 ```chart
 {"type":"bar","title":"R a trade by checks met, 2018–26","labels":["None","1 of 3","2 of 3","All 3"],"values":[-0.16,-0.12,0.24,0.67],"unit":"R"}
@@ -34,10 +34,10 @@ You asked for the old Picks read to be fixed and said "don't chase" was a blanke
 
 ## Round 2: the number got cut in half, and that found the better trade
 
-You asked for the dated check. We rebuilt the Top 30 for every evening from companies as they were, including most that later died.
+You asked for the dated check. We rebuilt the Top 30 for every evening from companies as they were, with many that later died back in. Some delisted before mid-2024 are still missing.
 
 - **All opens over the high fell from +0.25R to +0.12R.**
-- **"At every gap size" fell too.** Gaps over 1 ATR made −0.07R.
+- **"At every gap size" fell too.** Gaps over 1 ATR made −0.07R in 2018–26. In 2008–17 the bigger ones did better.
 - **Distance from the 50-day turned out to matter.** Up to 2 ATR above it: +0.22R in 2018–26 and +0.26R in 2008–17. Further above: +0.05R and −0.01R. Near beat far in 16 of 19 years.
 
 Today's companies had hidden this. Stretched stocks that later sank were missing, so stretched looked fine.
@@ -58,7 +58,7 @@ You asked what separates the winners: the market, the ETF, the industry, the ave
 2. **Near:** the stock closed no more than 2 ATR above its 50-day.
 3. **ETF:** the ETF it moves with most closed no more than 7% above that ETF's own 50-day.
 
-Looking at 240 things always turns up something, even in noise. So we wrote the three rules down **first** and only then opened 2002–07, which nobody had read.
+Looking at 240 things always turns up something, even in noise. So we wrote the three rules down **first** and only then opened 2002–07, which nobody had read. The review afterwards corrected how one check was measured and split the results by zone; the three rules stayed.
 
 | Checks met | 2018–26 | 2008–17 | 2002–07, read last |
 |---|---|---|---|
@@ -77,7 +77,7 @@ The steps came out in the same order in all three. Two or three checks beat none
 |---|---|
 | In downtrends gap ups get sold | **Yes.** QQQ 20%+ below its high: −0.38R |
 | In uptrends they're fine | **No.** QQQ with its averages stacked: −0.01R |
-| Coming out of a correction they're stronger | **Yes, in two of three periods.** +0.75R against +0.34R on a first dip |
+| Coming out of a correction they're stronger | **Yes, in two of three periods.** +0.75R against +0.34R on a first dip; without 2020, +0.54R and +0.30R |
 | The ETF matters | **Yes.** ETF 7%+ above its 50-day: −0.19R |
 | Peers gapping too should help | **No help.** +0.10R |
 
@@ -85,7 +85,7 @@ One idea runs through all of it: **early beats extended.** That held for the Nas
 
 ## What 10 trades look like
 
-With all three checks met: about 2 winners averaging +6.0R, held around 50 sessions, and 8 losers around −1R. The longest losing run was 47 trades. The winners paid for all of it.
+With all three checks met: about 2 winners averaging +6.0R, held around 50 sessions, and 8 losers around −1R. The longest losing run was 47 trades.
 
 Four of the big ones: FTAI on Oct 30, 2023 (+94.7R), VST on Oct 31, 2023 (+84.6R), DAVE on May 2, 2025 (+24.6R), CIEN on Nov 24, 2025 (+20.2R).
 

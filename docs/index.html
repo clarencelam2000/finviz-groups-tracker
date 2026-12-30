@@ -9922,7 +9922,7 @@
       // Set the sub-view first so switchTab pushes one entry (#picks/focus), not two.
       if (s.picks) state.picksView = s.picks;
       if (s.morning) state.morningSubtab = s.morning;
-      if (s.lab) state.labTab = s.lab;
+      if (s.lab) { state.labTab = s.lab; state.labDoc = null; }
       switchTab(s.tab, true);
       if (s.click) { const b = document.querySelector(s.click); if (b) b.click(); }
       if (s.picks) window.__setPicksView(s.picks);
@@ -27956,15 +27956,17 @@
     function readSeen() { try { const a = JSON.parse(localStorage.getItem(READ_SEEN_KEY)); return Array.isArray(a) ? a : []; } catch { return []; } }
     // Pure: one line of markdown → safe HTML. Code and links come out first, then everything is escaped, then **bold** and *italic*.
     // A link or a `file.md` that is in the reading list opens here; another file in the repo opens on GitHub.
-    function readInline(text, items) {
-      const keep = [], hold = h => `\u0001${keep.push(h) - 1}\u0001`;
-      const known = f => { const m = /([a-z0-9-]+)\.md(#.*)?$/.exec(f); return m && items.find(x => x.id === m[1]); };
+    // path = where this write-up sits under knowledge/, so its relative links resolve.
+    function readInline(text, items, path = '') {
+      const raw = [], keep = [], hold = h => `\u0001${keep.push(h) - 1}\u0001`;
+      const known = f => { const m = /(?:^|\/)([a-z0-9-]+)\.md(#.*)?$/.exec(f); return m && items.find(x => x.id === m[1]); };
       const open = (x, label) => `<button type="button" class="read-link text-sky-400 underline decoration-sky-400/40 underline-offset-2 text-left" data-read="${escapeHtml(x.id)}">${label}</button>`;
-      let s = String(text).replace(/[\u0000-\u0002]/g, '').replace(/`([^`]+)`/g, (_, c) => { const x = known(c); return hold(x ? open(x, escapeHtml(x.title)) : `<code class="px-1 rounded bg-slate-700/60 text-slate-200 text-[0.85em] break-words">${escapeHtml(c)}</code>`); });
-      s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, href) => {
+      let s = String(text).replace(/[\u0000-\u0002]/g, '').replace(/`([^`]+)`/g, (_, c) => { const x = known(c); raw[keep.length] = c; return hold(x ? open(x, escapeHtml(x.title)) : `<code class="px-1 rounded bg-slate-700/60 text-slate-200 text-[0.85em] break-words">${escapeHtml(c)}</code>`); });
+      s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, lab, ref) => {
+        const bare = v => v.replace(/\u0001(\d+)\u0001/g, (_, i) => raw[+i] || ''), label = bare(lab), href = bare(ref);   // code inside a link is plain text: no button in a button
         const x = known(href), l = escapeHtml(label);
         if (x) return hold(open(x, l));
-        const url = /^https?:\/\//.test(href) ? href : /\.md(#.*)?$/.test(href) ? `https://github.com/${REPO}/blob/${BRANCH}/knowledge/${href.replace(/^(\.\.?\/)+/, '')}` : null;
+        const url = /^https?:\/\//.test(href) ? href : /\.md(#.*)?$/.test(href) ? `https://github.com/${REPO}/blob/${BRANCH}${new URL(href, `https://x/knowledge/${path}`).pathname}` : null;
         return url ? hold(`<a class="text-sky-400 underline decoration-sky-400/40 underline-offset-2" href="${escapeHtml(url)}" target="_blank" rel="noopener">${l}</a>`) : label;
       });
       s = escapeHtml(s).replace(/\*\*(.+?)\*\*/g, '<strong class="text-slate-50 font-semibold">$1</strong>').replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?!\w)/g, '$1<em>$2</em>');
@@ -27972,9 +27974,9 @@
       return s;
     }
     // Pure: a write-up's markdown → {html, heads}. heads = its ## headings, for the jump list. The file's own title is left out (the page shows it). ```chart blocks hold a labBarChartSvg spec.
-    function readMd(md, items) {
+    function readMd(md, items, path = '') {
       const L = String(md).replace(/\r\n/g, '\n').replace(/^---\n[\s\S]*?\n---\n/, '').replace(/<!--[\s\S]*?-->/g, '').split('\n');
-      const out = [], heads = [], inl = s => readInline(s, items);
+      const out = [], heads = [], inl = s => readInline(s, items, path);
       const starts = s => /^\s*(#{1,6} |```|[-*] |\d+\. |>|\||---+\s*$)/.test(s);
       const cells = s => s.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, '|'));
       let i = 0, titled = false;
@@ -28042,15 +28044,17 @@
       const head = `${back}<h2 class="read-title text-lg font-bold text-slate-50 leading-snug">${escapeHtml(x.title)}</h2><div class="text-[0.7rem] text-slate-500 mt-1 mb-2">${readDay(x.added)} · ${x.mins} min read${x.kind === 'dossier' ? '' : ' · full study notes'}</div>`;
       if (text === undefined) return `${head}<p class="text-sm text-slate-500 py-6">Loading…</p>`;
       if (text === false) return `${head}<p class="read-failed text-sm text-slate-400 py-6">It didn't load. <button type="button" class="read-retry text-sky-400 min-h-[44px]">Retry</button></p>`;
-      const { html, heads } = readMd(text, items);
+      const { html, heads } = readMd(text, items, x.path);
       const toc = heads.length > 3 ? `<details class="read-toc rounded-lg bg-slate-800/60 border border-slate-700/60 px-3 mb-3"><summary class="cursor-pointer text-xs text-slate-300 py-2.5">In this piece · ${heads.length} parts</summary>${heads.map((h, i) => `<button type="button" class="read-jump block w-full text-left text-xs text-sky-400 min-h-[36px]" data-h="${i}">${escapeHtml(h)}</button>`).join('')}</details>` : '';
       const same = items.filter(y => y.id !== x.id && y.kind === x.kind), next = same.find(y => y.topic === x.topic) || same[0];
       return `${head}${x.kind === 'dossier' ? `<p class="text-sm text-slate-200 leading-relaxed mb-3">${escapeHtml(x.lead)}</p>` : ''}${toc}<article class="read-article">${html}</article>
         <div class="mt-6 pt-3 border-t border-slate-700">${x.lab ? `<button type="button" class="read-lab block text-xs text-sky-400 min-h-[44px]" data-lab="${escapeHtml(x.lab)}">The finding in the Lab, with its tables →</button>` : ''}${next ? `<button type="button" class="read-link block w-full text-left min-h-[44px] text-xs text-slate-400" data-read="${escapeHtml(next.id)}">Next: <span class="text-sky-400">${escapeHtml(next.title)}</span></button>` : ''}</div>`;
     }
+    // Pure: dossiers first, newest first within each (the file itself is in id order, so two branches adding a study rarely touch the same line).
+    function readSort(items) { return [...items].sort((a, b) => (a.kind > b.kind) - (a.kind < b.kind) || (a.added < b.added) - (a.added > b.added) || (a.title > b.title ? 1 : -1)); }
     async function readLoadIndex() {
       if (state.readIndex) return;
-      try { const r = await fetchSide(READ_URL), d = r.ok && await r.json(); state.readIndex = d && Array.isArray(d.items) ? d : false; } catch { state.readIndex = false; }
+      try { const r = await fetchSide(READ_URL), d = r.ok && await r.json(); state.readIndex = d && Array.isArray(d.items) ? { ...d, items: readSort(d.items) } : false; } catch { state.readIndex = false; }
     }
     async function readLoadText(x) {
       if (_readText.get(x.id)) return;
