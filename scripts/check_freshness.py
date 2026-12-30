@@ -258,7 +258,7 @@ STORES: list[Store] = [
           lambda r: newest_json_date(r / "data/themes/growth_list.json", "date"),
           "data/themes/growth_list.json"),
     Store("quick_tests", "quick tests' all-stocks numbers (charts)", READY_THEMES,
-          lambda r: json.loads((r / "data/themes/quick_tests.json").read_text())["years"]["1"]["to"],
+          lambda r: date.fromisoformat(json.loads((r / "data/themes/quick_tests.json").read_text())["years"]["1"]["to"]),
           "data/themes/quick_tests.json"),
     Store("basket_etfs", "closest ETFs per basket", READY_THEMES,
           lambda r: newest_json_date(r / "data/themes/basket_etfs.json", "as_of"),
@@ -298,6 +298,8 @@ def check_stores(root: Path, now_et: datetime, stores: list[Store] = STORES,
             continue
         try:
             newest = s.read(root)
+            if newest is not None and not isinstance(newest, date):   # one bad reader used to crash the whole check (FRESH-READER)
+                raise TypeError(f"its reader gave {type(newest).__name__}, not a date")
         except Exception as e:  # unreadable file: report, don't crash the other checks
             out.append(Result(s.name, s.what, None, exp, None, f"couldn't read {s.path}: {e}"))
             continue

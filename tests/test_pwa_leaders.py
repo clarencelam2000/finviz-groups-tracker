@@ -148,6 +148,7 @@ def _page(p, static_server, radar, prefs="{view:'leaders'}"):
     page.add_init_script("localStorage.setItem('fvt_intro_seen_v3','true');"
                          f"localStorage.setItem('fvt_radar_prefs_v1', JSON.stringify({prefs}));")
     page.route("**/radar_recent.json", lambda r: r.fulfill(body=json.dumps(radar), content_type="application/json"))
+    page.route("**/radar_waves.json", lambda r: r.fulfill(status=404, body=""))   # else tonight's real file wins over the fixture
     page.goto(static_server(ROOT / "docs").url, wait_until="domcontentloaded")
     page.click('.tab-btn[data-tab="themes"]')
     return b, page, errors

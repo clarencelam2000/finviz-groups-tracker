@@ -444,6 +444,24 @@ his earlier words on "by the book" and how to judge a finding.
   these). Optimism is about how hard we look for the edge and how we present it, not about the numbers.
 
 
+**The PR and the hand-over are the pitch (owner, 2026-12-29, after PR #772):**
+
+> *"I feel the PR description is a bit thin for all the work you did here that I've seen you update on this chat. A lot didn't make it into the PR description."*
+
+> *"Pitch me, convince me, tell me about any alpha found or value added into app, why and how it matters, how it lets me make better or earlier decisions or how it's a cool change or delightful change or fixes something that
+> was not as good before. Write more if it's a big or cool change! Be excited, optimistic! And Don’t bury the lede"*
+
+> *"If there's findings that Sounds strong, we should not let alpha be hidden. Champion it, track it, tell me how it matters, why it matters, how I can replicate these in my trading"*
+
+**In practice (ours):**
+- **Lead with the best thing**, in the PR's first section and in the chat message: the edge found or the decision he can now make sooner, before any mechanics.
+- **Every finding carries its recipe**: where to look, entry, stop, exit, what 10 such trades looked like (how many win, average win and loss), where the app shows it, and a real example. This goes in the PR, the study doc and the chat.
+  App copy still states what was tested, never sizing or "buy this" (root `CLAUDE.md` § facts, not advice).
+- **Champion and track**: a strong finding leaves the session with a place in the app or a sprint task that will put it there, a row in `knowledge/alpha-register.md`, and a live record or the task that starts one.
+- **Length follows the work.** A big change gets a full story: what was bad before, what it does now, what else was fixed on the way, what review caught. A typo fix gets one line.
+- **Excited about the true size.** The baseline sits beside every number, and what isn't proven is said once, plainly.
+
+
 ### 20. Test on dated history, and say what the missing names would do (owner, 2026-12-29)
 
 **His words (TimesFM dated-retest doc comment, 2026-12-29):**

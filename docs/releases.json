@@ -1,8 +1,8 @@
 {
-  "current": "2026.12.29.10",
+  "current": "2026.12.29.11",
   "releases": [
     {
-      "version": "2026.12.29.10",
+      "version": "2026.12.29.11",
       "date": "2026-12-29",
       "title": "Watchlist: last night's picks, live, one line each",
       "tag": "feature",
@@ -10,7 +10,7 @@
       "go": "#morning/picks",
       "why": "See at a glance which picks are over their high, since when, and which came back. It used to be a page of long cards, twice a day.",
       "notes": [
-        "Watchlist: Picks live replaces the 10:05 and 3:30 reads. Prices refresh about every 3 minutes, premarket to after hours",
+        "Watchlist: Picks live replaces the 10:05 and 3:30 reads. Prices refresh every 3 minutes or so from 4 am to 8 pm ET, every 30 overnight",
         "Watchlist: each line says what happened and when: over the high, undercut and back over, or back under. The last 30 minutes sit on top",
         "Watchlist: tap a line for its ticket, chart and numbers. The gap warning is gone: opens over the high made +0.25R a trade in testing",
         "Watchlist: My list and Tested entries use the same live prices. Tested entries has every Live edges stock and if its price was hit",

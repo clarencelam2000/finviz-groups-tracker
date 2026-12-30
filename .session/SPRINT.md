@@ -90,6 +90,11 @@
 - **POS-WRAPPED** (owner idea 2026-12-19) — Spotify-Wrapped-style stats tables over logged trades (by theme, setup, month, market state). Depends on POS-SNAPSHOT.
 - ✅ Done 2026-12-29 (PICKS-LIVE; closes #606) **MORNING-NO-ADVICE**: "Gapped through", "don't chase", "chase risk", "caution", "ok to act" are gone; states are facts, the owner's off-the-low bands stay as colour.
 - ✅ Done 2026-12-29 **PICKS-LIVE**: Watchlist → Picks live, last night's picks at live Yahoo prices, one line a stock; My list and Tested entries use the same quotes.
+- **GAP-LIVE-EDGE** (backlog; owner 2026-12-29: "Champion it, track it"): put "opened over the prior high, Top 30 by RS" in Live edges, so every signal is logged and scored beside the backtest (+0.25R, 6,456 trades). Needs the open price: the 10:05 read or next evening's bars.
+- **EXT-BATCH** (idea): Yahoo's spark call takes 20 symbols, so Picks live could ask 6 times a refresh instead of 118; check it carries the day's high and low (closes only as of 2026-12-10), else use it only for names far from a level.
+- **LIVE-CROSS-PUSH** (idea): a push when a pick, watched or Live edges stock crosses its level, checked on the server so the app needn't be open.
+- ✅ Done 2026-12-29 **FRESH-READER**: the stale-data check crashed on every full run since quick_tests.json joined it (its reader gave text, not a date).
+- ✅ Done 2026-12-29 **PR-PITCH** (owner): PR template, OPS, exec-brief, commit rules and working agreement rule 19 ask for a pitch, the recipe and everything found.
 - **GAP-ORDER** (research) — read which came first, the break or the prior low, from the archived 5-minute bars (branch `bars`, since Sep 2026) for prior-day-high breaks; narrows the +0.14 to +0.33R range in `knowledge/gap-through-2026-12.md`.
 - **POS-SIGNOUT-ALL** (2026-12-19, owner: track, table for later): sign out every device. Sliding sign-in keeps a token alive while it renews; today cutting off a lost phone means rotating `POSITIONS_SESSION_SECRET` by hand. Option: a token generation number in KV/D1 checked by `authenticate`, bumped by a `POST /auth/revoke-all`.
 - **POS-HUB-2** (2026-12-18): Positions follow-ups (by source/list split done 2026-12-19, POS-RECORD-SPLIT): record by exit reason; journal note per trade (needs a worker field — owner yes first); push reminder when a stop move sits un-acked by 09:00 ET.

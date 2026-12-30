@@ -1,6 +1,6 @@
 ## 2026-12-29 — Watchlist → Picks live (was the Morning / Pre-close read)
 
-**Status:** PR open, owner tier (app screen + worker). Safe to close once merged. Closes #606.
+**Status:** #772 merged and checked live (worker, app, 118 of 118 quotes). Follow-up PR: overnight fetching, two broken checks, the PR-pitch rules.
 
 **Owner's ask:** the Picks read was "quite hard to read, verbose", still tied to two Finviz scrapes a day, and "gapped through don't chase" is "blanket statement territory that I dislike".
 
@@ -22,3 +22,5 @@
 **Next**
 - After merge: check the live app shows "since" times (worker deployed) and the after-hours / next-session switch in the evening.
 - `GAP-ORDER` (SPRINT): settle gaps vs breaks during the day from the archived 5-minute bars.
+- Follow-up (same night): `Tests` went red on default after the merge because `test_pwa_vars_days` read tonight's real radar file; the stale-data check had been crashing since the Quick tests PR. Both fixed.
+- Ideas pitched to the owner next: GAP-LIVE-EDGE, LIVE-CROSS-PUSH, GAP-ORDER, EXT-BATCH.

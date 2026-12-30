@@ -811,6 +811,11 @@ with `scripts/eval_harness.py`: what its § 4 lists for the study type. Managed 
 findings and also the concept behind each one and logically how each one might be producing more alpha - in more
 detail. Pitch me and convince me and talk about the evals as well"*. Working agreement rule 19 (his words, our wording of how).
 
+**The PR description and the final message are the pitch (owner, 2026-12-29).** *"Pitch me, convince me, tell me about any alpha found or value added into app, why and how it matters, how it lets me make better or earlier decisions or
+how it's a cool change or delightful change or fixes something that was not as good before. Write more if it's a big or cool change! Be excited, optimistic! And Don’t bury the lede"* *"If there's findings that Sounds strong, we should
+not let alpha be hidden. Champion it, track it, tell me how it matters, why it matters, how I can replicate these in my trading"*. A thin PR body is a defect: everything told in chat, found or fixed goes in it. A finding comes with its
+recipe (where to look, entry, stop, exit, what 10 trades looked like, where the app shows it). Template: `.github/PULL_REQUEST_TEMPLATE.md`; how: working agreement rule 19.
+
 **A long tail is the payoff shape, not a caution (owner, 2026-12-23: "stop framing long tails as some big issue").** Keep the data (top-3 / top-5 rows in the tables); never headline it as a weakness or write "a few winners carry it". Working agreement rule 7.
 
 **Don't be too "by the book" (owner, 2026-12-24), and hidden alpha is no alpha.** *"I'm concerned that we are trying to be too "by the book " statisticians."* *"any and all alpha should be surfaced in the app … hidden alpha (that

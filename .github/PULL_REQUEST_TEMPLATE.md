@@ -7,9 +7,24 @@ Title: prefix with feat:/fix:/docs:/design:/chore:/test:/refactor:/data:/ops:/sp
 Append a phase in parens if relevant, e.g. "feat: ... (Phase 3d)".
 -->
 
-## TL;DR for the owner
+## The pitch
 
-<!-- 1-2 plain-English sentences, no jargon: what does this change mean for you? -->
+<!-- Owner, 2026-12-29: "Pitch me, convince me, tell me about any alpha found or value added into app, why and how it matters,
+     how it lets me make better or earlier decisions or how it's a cool change or delightful change or fixes something that was
+     not as good before. Write more if it's a big or cool change! Be excited, optimistic! And Don't bury the lede"
+     First sentence = the best thing he gets. Then: what was bad before, what he can do now that he couldn't, with a real example
+     (ticker, price, time) and a picture for a visible change. Plain words, no jargon. If he has something to decide, say what,
+     what you recommend and why. A typo fix needs one line; a big change needs a story. -->
+
+## Alpha found, and how to trade it
+
+<!-- One block per finding, strongest first; "N/A — no finding" for pure app or ops work. "we should not let alpha be hidden.
+     Champion it, track it, tell me how it matters, why it matters, how I can replicate these in my trading".
+     - The finding, its result beside its baseline, and the idea behind why it should pay
+     - The recipe: where to look, entry, stop, exit, market condition if tested
+     - What 10 trades looked like: how many win, average win and loss; how it held across years
+     - Where the app shows it, and what tracks it from here (live record, alpha-register row, sprint task)
+     - What isn't proven, once -->
 
 ## Summary
 
@@ -23,6 +38,8 @@ Append a phase in parens if relevant, e.g. "feat: ... (Phase 3d)".
 - **After:**
 
 ## What changed
+
+<!-- Everything, including fixes made on the way and what review caught. -->
 
 <!-- Bullet list by file/area. Call out anything non-obvious a reviewer would otherwise have to reverse-engineer from the diff. -->
 
@@ -65,7 +82,8 @@ Append a phase in parens if relevant, e.g. "feat: ... (Phase 3d)".
 
 <!-- The merge-tier bot labels this PR and comments the tier (OPS.md § 1). -->
 - [ ] Reviewer-subagent comment posted on this PR, real findings fixed (OPS.md § 2)
-- [ ] Tier is owner? The TL;DR says what the owner is deciding
+- [ ] Tier is owner? The pitch says what the owner is deciding
+- [ ] Reread the chat and the commits: everything told, found or fixed is in this description
 
 ## Deferred / leftover items
 
