@@ -256,7 +256,6 @@ def near50(D: pd.DataFrame, X: dict, luck: bool = True) -> dict:
         half = SPLIT[D.year.min() >= 2018]
         o["halves"] = [[ev(r[near & m])["R"], ev(r[~near & m])["R"]] for m in (d.year <= half, d.year > half)]
         o["best3_out"] = [ev(r[m].sort_values()[3:-3])["R"] for m in (near, ~near)]
-        k = np.arange(len(X["dates"]))
         nights = pd.DataFrame({"k": d.k, "r": r, "n": near}).groupby(["k", "n"]).r.mean().unstack().dropna()
         o["same_night"] = [round(float((nights[True] - nights[False]).mean()), 3), len(nights)]
         if luck:
