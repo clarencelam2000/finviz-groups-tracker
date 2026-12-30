@@ -21,7 +21,7 @@ const api = eval(['escapeHtml', 'nyseNextSession', 'nyseSessionOver', 'pcDaySoFa
 console.log(JSON.stringify(api[fn](...args)));
 """
 NOON, EVENING = "2026-12-28T17:00:00Z", "2026-12-28T22:00:00Z"
-EDGES = {"st_u": "undercut", "st_b": "over", "lh3": "dip", "lhg": "dip", "em": "over", "fl": "over", "rc": "close", "rl": "close", "gs": "over"}
+EDGES = {"st_u": "undercut", "st_b": "over", "lh3": "dip", "lhg": "dip", "em": "over", "fl": "over", "rc": "close", "rl": "close", "gs": "over", "gp": "gap"}
 
 
 def _js(fn, *args):
@@ -91,7 +91,7 @@ def test_draws_nothing(board, ticker, bars, now):
 def test_every_edge_on_the_board_is_drawn_or_left_out_on_purpose():
     """A new edge needs a baseline to stand beside its R, and a place on the chart."""
     ids, edges = _js("ids"), _js("edges")
-    assert set(edges) - set(ids) == {"rl", "rc", "gs"}
+    assert set(edges) - set(ids) == {"rl", "rc", "gs", "gp"}
     for k in ids:
         r, base, who = edges[k][:3]
         assert r > base and who, k

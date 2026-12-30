@@ -1,6 +1,23 @@
 {
-  "current": "2026.12.29.11",
+  "current": "2026.12.30",
   "releases": [
+    {
+      "version": "2026.12.30",
+      "date": "2026-12-30",
+      "title": "Today: live edges in one list, with a live record",
+      "tag": "feature",
+      "tab": "today",
+      "go": "#today",
+      "why": "One list of every stock with a tested entry for the next session, with its price, and a record of how each edge does from here on.",
+      "notes": [
+        "Today: Live edges adds Top 30 stocks that opened over the prior high. Each is logged and scored beside eight years of the same trade",
+        "Today: Live edges, on top: each edge's stocks, nearest entry first, with its tested R, its weak spot and the tested entry",
+        "Today: open a list for distances in ATR, stops known in advance and what the stock's own box or points made",
+        "Today: flip every listed chart with its entry price drawn; tap a stock for its full card in Lookup",
+        "Today: a live record from Dec 24: each signal logged and scored by its tested rules, beside past records just as long",
+        "Today: the page holds the list's place while it loads, so the market tape under it stays put"
+      ]
+    },
     {
       "version": "2026.12.29.11",
       "date": "2026-12-29",
@@ -186,22 +203,6 @@
         "Lookup, Picks: a stock's sales growth, share count and filing date, with where each test was weak",
         "Today: every name is logged the evening it first shows, winners and losers",
         "Lab: the full study, 2011–26, on what each company looked like on the day"
-      ]
-    },
-    {
-      "version": "2026.12.25.4",
-      "date": "2026-12-25",
-      "title": "Today: live edges in one list, with a live record",
-      "tag": "feature",
-      "tab": "today",
-      "go": "#today",
-      "why": "One list of every stock with a tested entry for the next session, with its price, and a record of how each edge does from here on.",
-      "notes": [
-        "Today: Live edges, on top: each edge's stocks, nearest entry first, with its tested R, its weak spot and the tested entry",
-        "Today: open a list for distances in ATR, stops known in advance and what the stock's own box or points made",
-        "Today: flip every listed chart with its entry price drawn; tap a stock for its full card in Lookup",
-        "Today: a live record from Dec 24: each signal logged and scored by its tested rules, beside past records just as long",
-        "Today: the page holds the list's place while it loads, so the market tape under it stays put"
       ]
     },
     {
