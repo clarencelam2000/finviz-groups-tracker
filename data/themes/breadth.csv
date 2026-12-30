@@ -60157,7 +60157,7 @@ date,basket_type,basket,pct_above_10sma,pct_above_21ema,n
 2026-12-28,industry,Auto Parts,96.2,73.1,26
 2026-12-28,industry,Banks - Diversified,100.0,27.8,18
 2026-12-28,industry,Banks - Regional,95.0,17.5,40
-2026-12-28,industry,Beverages - Non-Alcoholic,61.5,38.5,13
+2026-12-28,industry,Beverages - Non-Alcoholic,58.3,33.3,12
 2026-12-28,industry,Biotechnology,47.5,50.0,40
 2026-12-28,industry,Building Materials,83.3,50.0,12
 2026-12-28,industry,Building Products & Equipment,63.2,57.9,19
@@ -60240,7 +60240,7 @@ date,basket_type,basket,pct_above_10sma,pct_above_21ema,n
 2026-12-28,industry,Utilities - Regulated Electric,94.4,80.6,36
 2026-12-28,industry,Utilities - Regulated Gas,100.0,46.2,13
 2026-12-28,industry,Utilities - Renewable,55.6,77.8,9
-2026-12-28,theme,Aging Population & Longevity,80.0,60.0,30
+2026-12-28,theme,Aging Population & Longevity,79.3,58.6,29
 2026-12-28,theme,Agriculture & FoodTech,64.7,38.2,34
 2026-12-28,theme,Artificial Intelligence,67.4,51.2,43
 2026-12-28,theme,Autonomous Systems,70.0,45.0,20
@@ -60250,7 +60250,7 @@ date,basket_type,basket,pct_above_10sma,pct_above_21ema,n
 2026-12-28,theme,Commodities - Agriculture,84.6,50.0,26
 2026-12-28,theme,Commodities - Energy,87.5,65.0,40
 2026-12-28,theme,Commodities - Metals,85.2,51.9,54
-2026-12-28,theme,Consumer Goods,69.6,45.7,46
+2026-12-28,theme,Consumer Goods,71.1,46.7,45
 2026-12-28,theme,Crypto & Blockchain,95.2,57.1,21
 2026-12-28,theme,Cybersecurity,100.0,96.4,28
 2026-12-28,theme,Defense & Aerospace,70.6,79.4,34
@@ -60383,7 +60383,7 @@ date,basket_type,basket,pct_above_10sma,pct_above_21ema,n
 2026-12-29,theme,Cloud Computing,77.5,57.5,40
 2026-12-29,theme,Commodities - Agriculture,76.9,50.0,26
 2026-12-29,theme,Commodities - Energy,85.0,62.5,40
-2026-12-29,theme,Commodities - Metals,55.6,35.2,54
+2026-12-29,theme,Commodities - Metals,57.4,35.2,54
 2026-12-29,theme,Consumer Goods,60.9,45.7,46
 2026-12-29,theme,Crypto & Blockchain,76.2,42.9,21
 2026-12-29,theme,Cybersecurity,96.4,92.9,28
