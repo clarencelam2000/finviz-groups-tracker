@@ -128,9 +128,9 @@ def test_the_tested_numbers_match_the_study():
     src = INDEX.read_text(encoding="utf-8")
     res = json.loads((ROOT / "knowledge" / "live_labels" / "results.json").read_text())
     now, before = res["dated_pub"]["near50"]["gap"], res["dated_early"]["near50"]["gap"]
-    side = lambda k: f"{k}: {{ r: {now[k]['R']:.2f}, r0: {before[k]['R']:.2f}, n: {now[k]['n']}, win: {now[k]['win'] * 100:.0f}, aw: {now[k]['aw']:.1f} }}"  # noqa: E731
+    side = lambda k: f"{k}: {{ r: {now[k]['R']:.2f}, x20: {now['ex2020'][k == 'far']:.2f}, r0: {before[k]['R']:.2f}, n: {now[k]['n']}, win: {now[k]['win'] * 100:.0f}, aw: {now[k]['aw']:.1f} }}"  # noqa: E731
     g = res["dated_pub"]["gap"]
-    assert (f"GAP_TESTED = {{ atr: 2, over: {g['all']['R']:.2f}, n: {g['all']['n']}, inday: [{g['in_stopped']['R']:.2f}, {g['in_other']['R']:.2f}], {side('near')}, {side('far')} }}") in src
+    assert (f"GAP_TESTED = {{ atr: 2, over: {g['all']['R']:.2f}, n: {g['all']['n']}, inday: [{g['in_stopped']['R']:.2f}, {g['in_other']['R']:.2f}], max: 4, {side('near')}, {side('far')} }}") in src
 
 
 def _gapx(t, ext, px, sec="next", open_=None, low=None, cat="top_rs", pre=False):

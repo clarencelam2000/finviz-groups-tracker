@@ -78,7 +78,7 @@ TRADES_KEPT = 150          # newest live trades kept in the board file (the CSVs
 EDGES = {
     "st_u": dict(name="RS Top 30, best boxes: undercut", entry="undercut", look=1, stop="day", exit="app", study="stacked-edges-study-2026-12.md"),
     "st_b": dict(name="RS Top 30, best boxes: break", entry="over", look=1, stop="prior", exit="app", study="stacked-edges-study-2026-12.md"),
-    "gp": dict(name="RS Top 30, opens over the prior high", entry="gap", look=1, stop="prior", exit="s50", quiet=True, study="gap-through-2026-12.md"),
+    "gp": dict(name="RS Top 30, opens over the prior high", entry="gap", look=1, stop="prior", exit="s50", quiet=True, study="live-labels-2026-12.md"),
     "em": dict(name="Early leaders", entry="over", look=20, stop="day01", exit="s50", study="leader-edges-2026-12.md"),
     "lhg": dict(name="Leader pullback, 3+ green flags", entry="dip", look=40, stop="day01", exit="s50", study="leader-greens-2026-12.md"),
     "lh3": dict(name="Leader pullback, health +3", entry="dip", look=1, stop="day01", exit="s50", study="leader-greens-2026-12.md"),

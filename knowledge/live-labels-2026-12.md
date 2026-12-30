@@ -25,15 +25,17 @@ Owner's words that started it: *"see us you want to run the dated names check fo
 | $1B+, 2008–17 | +0.22 | +0.28 | +0.08 | −0.10 | **+0.26** (3,602) | −0.01 (4,583) | 9 of 10 |
 | Today's companies, 2018–26 | +0.36 | +0.21 | +0.14 | +0.20 | +0.27 (3,079) | +0.17 (4,456) | 7 of 9 |
 
-- **It steps down with distance** on every dated list. Today's companies hide it: stretched stocks that later sank are missing from them, which lifts the far group most (+0.17R against +0.05R dated).
+- **Near beats far on every dated list**, and the step down is clean at $1B+ and $10B+ (at $5B+ the two far steps are level; in 2008–17 1–2 ATR did best). Today's companies hide it: stretched stocks that later sank are missing from them, which lifts the far group most (+0.17R against +0.05R dated).
 - **Both halves of both periods** are above zero for near: +0.32, +0.14 (2018–21, 2022–26) and +0.06, +0.54 (2008–12, 2013–17). Far: +0.10, +0.01, −0.16, +0.15.
-- **One trade a stock at a time** (the live record's rule): near +0.22R (1,601), far −0.04R (1,537).
+- **One trade a stock at a time** (the live record's rule): near +0.22R (1,601), far −0.04R (1,537) when any open trade blocks the next. Traded as two separate lists the gap is narrower:
+  near +0.21R (1,814), far +0.08R (2,111); 2008–17 +0.19R (2,129) and +0.09R (2,165).
 - **Shuffle check** (whole quarters swap sides, 5,000 runs): a near–far difference this big came up in 1.9% of runs for 2018–26, 0.2% for 2008–17. Eleven conditions were looked at in one table and this is the one that held in
   both periods, so the second period and the size floors matter more than either figure.
 - **Every liquid $1B+ stock, no RS list:** near +0.01R, far −0.05R. The distance needs the Top 30 to be worth much.
-- **Footnotes.** Without 2020: near +0.06R, far −0.11R in 2018–26; near +0.26R in 2008–17 has no 2020 in it. On evenings that had both a near and a far gap, the two did the same in 2018–26 (+0.01R apart, 872 nights) and near led
+- **2020 is most of the 2018–26 average** (near +1.31R that year). Without 2020: near +0.06R, far −0.11R in 2018–26; near +0.26R in 2008–17 has no 2020 in it. On evenings that had both a near and a far gap, the two did the same in 2018–26 (+0.01R apart, 872 nights) and near led
   by +0.29R in 2008–17 (964): in the later years part of the edge is *when* leaders gap from near the 50-day, not only which one.
-- **Breaks during the day** show the split only weakly (2008–17 +0.24R against +0.11R in the better order; $1B+ 2018–26 +0.11R against +0.10R), so the app states it for opens only.
+- **Breaks during the day** show no split at $1B+ 2018–26 (+0.11R against +0.10R in the better order), but
+  clearly elsewhere: $5B+ +0.25R against +0.05R, $10B+ +0.23R against +0.03R, 2008–17 +0.24R against +0.11R. The app states it for opens, where daily bars leave no doubt about the order; GAP-NEAR-BREAKS tracks the rest.
 
 ## Results: all opens over the prior high, on dated names
 
@@ -48,9 +50,9 @@ Owner's words that started it: *"see us you want to run the dated names check fo
 - The control lands near the published +0.25R / +0.31R; the difference is the price source and a list that isn't identical.
 - **The claim that changes:** "made money at every gap size" doesn't hold on dated names. 0–0.1 ATR +0.15R, 0.1–0.25 +0.13R, 0.25–0.5 +0.07R, 0.5–1 +0.10R, over 1 ATR −0.07R (250 trades), and in 2008–17 the bigger gaps did
   better, not worse. Gap size tells you little; distance from the 50-day tells you more.
-- **On dated names an open over the high did better than a break during the day** in 2018–26 (+0.12R against −0.06 to +0.10R), and it is a tie in 2008–17.
+- **On dated names an open over the high did better than a break during the day** in 2018–26 at $1B+ (+0.12R against −0.06 to +0.10R). At $5B+, $10B+ and in 2008–17 the opens sit inside the breaks' range, so no winner.
 - **Years, dated $1B+, every open:** 2018 −0.10, 2019 0.00, 2020 +0.74, 2021 −0.30, 2022 −0.30, 2023 +0.36, 2024 +0.45, 2025 +0.36, 2026 −0.34. Trending years pay for the choppy ones.
-- **Which way missing names push it:** the panel lacks some companies delisted before mid-2024, mostly buyouts, which would lift the number a little rather than cut it.
+- **Which way missing names push it:** the panel lacks some companies delisted before mid-2024, mostly buyouts, so our guess is that they would lift the number a little rather than cut it (not measured).
 
 ## Results: the labels
 
@@ -96,7 +98,7 @@ copied unchanged from open PR 737. ATR is the 14-day simple average; "near" is h
 
 | Finding (plain words) | Result vs its baseline | Floors and checks: passed / failed / not run | Where it goes | Told the owner |
 |---|---|---|---|---|
-| Opens over the high pay when the stock is near its 50-day | +0.22R vs +0.05R (2018–26), +0.26R vs −0.01R (2008–17) | Passed: dated names, both periods, $1B / $5B / $10B, steps down with distance, 16 of 19 years. Weak: 2018–26 without 2020, same evenings. Not run: other exits | Picks live, top of the list; Live edges `gp` near / far, logged nightly | 2026-12-30, chat |
+| Opens over the high pay when the stock is near its 50-day | +0.22R vs +0.05R (2018–26), +0.26R vs −0.01R (2008–17) | Passed: dated names, both periods, $1B / $5B / $10B, 16 of 19 years. Weak: 2018–26 without 2020 (+0.06R vs −0.11R), same evenings. Not run: other exits | Picks live, top of the list; Live edges `gp` near / far, logged nightly | 2026-12-30, chat |
 | All opens over the high on dated names | +0.12R (today's companies +0.21R); breaks in the day −0.06 to +0.10R | Passed: both periods, one at a time. Failed: every gap size | `GAP_TESTED`, corrected in `gap-through-2026-12.md` | 2026-12-30, chat |
 | No Picks live label is better than another | the order flips between periods | Failed on both periods | This doc: labels stay descriptions | 2026-12-30, chat |
 | The 40% "follows SPY" sign did nothing for the gap trade before 2018 | +0.12R on, +0.10R off (2008–17); +0.68R vs −0.01R (2018–26) | One trade only. Not run: the sign's own entries | Sprint LINKED-SIGN-EARLY | 2026-12-30, chat |

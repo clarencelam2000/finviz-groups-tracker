@@ -2074,7 +2074,7 @@
           detail: ["Risk = trigger minus stop, in ATRs and % of the trigger. To trig = how far the close sits under the trigger, in ATRs. Earn = days to the next known earnings.","Watchlist → Picks live shows how far each stock is from its high now. Copy levels puts the list on the clipboard."] },
         { id: 'picks_live', label: 'Picks live', tabs: ['morning', 'picks'],
           oneLiner: "Last night's picks at live prices, one line each: where the price is against the prior day's high and low, and since when.",
-          detail: ["Yahoo prices, 4 AM to 8 PM ET, about every 3 minutes. The small line is the day so far; the grey band is the prior day's range.", "Undercut and back over: went under the prior low, 21EMA or 50SMA today and trades over it again. \"Since\" = the last 5-minute close on the other side.", "Off low = price minus the day's low, in ATRs, in your colours: green to 0.6, amber to 1.0, then red. Focus order puts names over 0.6 last. On top: Top 30 stocks within 2 ATR of the 50-day, the ones where opening over the high paid in testing."] },
+          detail: ["Yahoo prices, 4 AM to 8 PM ET, about every 3 minutes. Small line = the day so far; grey band = the prior day's range.", "Undercut and back over: went under the prior low, 21EMA or 50SMA today, over it again now. Since = when it crossed.", "Off low = ATRs above the day's low: green to 0.6, amber to 1.0, then red; Focus order puts over 0.6 last. On top: Top 30 stocks within 2 ATR of the 50-day, for the gap trade."] },
         { id: 'ext_hours', label: 'Premarket / live / after hours', tabs: ['picks', 'morning', 'lookup'],
           oneLiner: "Premarket (4:00–9:30 AM ET), live (regular hours) and after-hours (to 8 PM ET) last trade from Yahoo, vs the prior close or today's close.",
           detail: ["Move = last extended-hours trade vs the prior close (premarket) or today's close (after hours). Focus levels: Vs trig = that price minus the pick day's high, in ATRs.", "Extended-hours trading is thin: a few small trades can set these prices. No volume outside regular hours (Yahoo reports none). Refreshed every 3 minutes at most.", "Positions also show the print in R (vs entry and first stop) and ATRs over the current stop."] },
@@ -20467,9 +20467,9 @@
     }
     // ── EDGE-BOARD (2026-12-25) ─────────────────────────────────────────────────────────────
     // Average R a trade of a Top 30 by RS stock that opens over the prior day's high, on companies as they were, 50SMA exit (knowledge/live-labels-2026-12.md):
-    // near / far = up to `atr` ATRs over the 50-day the evening before, or more: r = 2018-26, r0 = 2008-17, n / win % / average winner = 2018-26;
+    // near / far = up to `atr` ATRs over the 50-day the evening before, or `atr` to `max` (nothing further was tested): r = 2018-26, x20 = that without 2020, r0 = 2008-17, n / win % / average winner = 2018-26;
     // over = all of them; inday = broke it during the day with the day's order unknown (worst, best case). Live edges (`gp`) and Picks live both read it.
-    const GAP_TESTED = { atr: 2, over: 0.12, n: 6861, inday: [-0.06, 0.10], near: { r: 0.22, r0: 0.26, n: 2735, win: 21, aw: 4.6 }, far: { r: 0.05, r0: -0.01, n: 4126, win: 18, aw: 4.9 } };
+    const GAP_TESTED = { atr: 2, over: 0.12, n: 6861, inday: [-0.06, 0.10], max: 4, near: { r: 0.22, x20: 0.06, r0: 0.26, n: 2735, win: 21, aw: 4.6 }, far: { r: 0.05, x20: -0.11, r0: -0.01, n: 4126, win: 18, aw: 4.9 } };
     // Today's one list of every name with a tested entry for the next session (data/themes/edge_board.json, written each
     // evening by scripts/edge_board.py after the radar), grouped by edge, best-tested first, and the live record of every
     // signal beside ten-year records of the same length. The tested numbers on the groups are the ones on each edge's own
@@ -20511,9 +20511,6 @@
           res: `${R(mix(g3, 'r'))} a trade (${n(g3[0].tn + g3[1].tn)}), 0–2 flags ${R(mix(g0, 'r'))}. ${pct(mix(g3, 'win'))} won, winners ${R1(mix(g3, 'aw'))}.`, mark: t => `${t} of 4 flags`, vs: () => [mix(g3, 'r'), mix(g0, 'r'), '0–2 flags'], won: () => [pct(mix(g3, 'win')), mix(g3, 'aw')], stop: day01S },
         st_b: { on: 'RS Top 30 break', h: '▦ RS Top 30, best boxes: break', card: '.stack-card', how: "The next session's break of the prior day's high, stop at that day's low, the app's exits.",
           res: `These boxes ${boxes('breaks')} a trade, the whole list ${R(STACK_ALL.breaks)}. ${STACK_SHAPE.breaks.lead10[0]}% won in the top row, winners ${R1(STACK_SHAPE.breaks.lead10[1])}.`, mark: box('breaks'), vs: boxVs('breaks'), won: boxWon('breaks') },
-        gp: { h: '⇈ RS Top 30, opened over the prior high', card: '.stack-card', how: `Bought at the open when a Top 30 stock opens over the prior day's high, stop at that day's low, ${s50}. Listed the evening after it opens over, unless an earlier one is still open; today's opens show on Watchlist → Picks live.`,
-          res: `Within ${GAP_TESTED.atr} ATR of the 50-day the evening before: ${R(GAP_TESTED.near.r)} a trade (${n(GAP_TESTED.near.n)}), and ${R(GAP_TESTED.near.r0)} in 2008–17. Further above it: ${R(GAP_TESTED.far.r)} and ${R(GAP_TESTED.far.r0)}. ${GAP_TESTED.near.win}% won, winners ${R1(GAP_TESTED.near.aw)}. Tested on companies as they were.`,
-          mark: t => t === 'near' ? 'near the 50-day' : t === 'far' ? `over ${GAP_TESTED.atr} ATR above the 50-day` : '', vs: t => t === 'far' ? [GAP_TESTED.far.r, GAP_TESTED.near.r, 'opens near the 50-day'] : [GAP_TESTED.near.r, GAP_TESTED.far.r, 'opens further above the 50-day'], won: t => (g => [g.win + '%', g.aw])(t === 'far' ? GAP_TESTED.far : GAP_TESTED.near) },
         fl: { h: '↺ Ex-leader back over the 200-day', card: '.fl-card', how: `The first break of a prior day's high within 20 sessions, stop at the prior day's low, ${s50}.`,
           res: `${R(f.exl.r)} a trade (${n(f.exl.n)}), never-leaders ${R(f.never.r)}. ${pct(f.exl.win)} won; ${R(f.exl.t3)} without its best 3 trades, and it did not pass the noise test.`, tape: [fl.tape.ma200.up[0], fl.tape.ma200.down[0]], mark: () => '', vs: () => [f.exl.r, f.never.r, 'never-leaders', 'did not pass the noise test'], won: () => [pct(f.exl.win), f.exl.aw] },
         cc: { h: '◈ Broke a 50-day that was resistance', card: '.char-card', how: `Over the prior day's high within 5 sessions, stop at that day's low, ${s50}.`,
@@ -20524,6 +20521,9 @@
           vs: t => wTop(t) ? [W.top.r, W.topRest.r, 'RS 90+ on any Friday above it'] : [W.steps[2][1].r, W.steps[2][2].r, 'RS 75–89 on any Friday above it'], won: t => (v => [pct(v.win), v.aw])(wTop(t) ? W.top : W.steps[2][1]) },
         rc: { h: '↩ Off the RS Top 30, coming back', card: null, how: "Bought at the close back over the 9 or 21EMA, stop at that day's low, the app's exits.",
           res: `${R(rc.r)} a trade (${n(rc.n)}), the same days' other stocks ${R(rc.base)}; since 2022 ${R(rc.r22)} vs ${R(rc.base22)}. ${rc.win}% won, winners ${R1(rc.avgWin)}.`, mark: t => RECLAIM_MA[t] || '' },
+        gp: { h: '⇈ RS Top 30, opened over the prior high', card: '.stack-card', how: `Bought at the open when a Top 30 stock opens over the prior day's high, stop at that day's low, ${s50}. Listed the evening after it opens over, unless an earlier one is still open; today's opens show on Watchlist → Picks live.`,
+          res: `Within ${GAP_TESTED.atr} ATR of the 50-day the evening before: ${R(GAP_TESTED.near.r)} a trade (${n(GAP_TESTED.near.n)}), ${R(GAP_TESTED.near.x20)} without 2020, ${R(GAP_TESTED.near.r0)} in 2008–17. ${GAP_TESTED.atr} to ${GAP_TESTED.max} ATR above it: ${R(GAP_TESTED.far.r)} and ${R(GAP_TESTED.far.r0)}. ${GAP_TESTED.near.win}% won, winners ${R1(GAP_TESTED.near.aw)}. Tested on companies as they were.`,
+          mark: t => t === 'near' ? 'near the 50-day' : t === 'far' ? `over ${GAP_TESTED.atr} ATR above the 50-day` : '', vs: t => t === 'far' ? [GAP_TESTED.far.r, GAP_TESTED.near.r, 'opens near the 50-day'] : [GAP_TESTED.near.r, GAP_TESTED.far.r, 'opens further above the 50-day'], won: t => (g => [g.win + '%', g.aw])(t === 'far' ? GAP_TESTED.far : GAP_TESTED.near) },
         gs: { h: '⤴ Industry take-off, top 3 by RS', card: null, how: '', res: '', mark: t => t },
       };
     }
@@ -27206,7 +27206,7 @@
       picks.filter(r => PICK_STOCK_LEVEL_BUCKETS.has(r.list_category) ? passesPicksAllFilter(r) : isFocusRow(r)).sort((a, b) => rank(a) - rank(b))
         .forEach(r => { const t = r.Ticker || r.ticker; if (t && !by.has(t)) by.set(t, { ticker: t, pick: r }); });
       sc.forEach((r, t) => { if (by.has(t)) by.get(t).scrape = r; else if ((!P || R > P) && passesVolatilityFloor(r)) by.set(t, { ticker: t, scrape: r }); });
-      const sk = (k => (k && k.date === P ? k : null))(stackData(state.radarWaves));   // the radar's distance over the 50-day (the study's ATR), else last night's Finviz columns
+      const sk = (k => (k && k.date === P ? k : null))(stackRadar());   // the radar's distance over the 50-day (the study's ATR), else last night's Finviz columns
       const asOfs = [], bench = liveBench(), fresh = P && nyseNextSession(P) === session;
       const items = [...by.values()].slice(0, LIVE_MAX_NAMES).map(x => {
         const r = x.scrape || {}, p = x.pick || {}, dm = x.pick ? deriveRiskMetrics(x.pick, 'last') : null, n = (a, b) => { const v = _pF(a); return v > 0 ? v : _pF(b) > 0 ? _pF(b) : null; };
@@ -27338,7 +27338,7 @@
         e && e.daysUntil >= 0 && e.daysUntil <= EARNINGS_CAUTION_DAYS ? kv('Earnings', `<span class="${e.daysUntil <= EARNINGS_IMMINENT_DAYS ? 'text-red-400' : 'text-amber-300'}">${e.daysUntil === 0 ? 'today' : `in ${e.daysUntil} day${e.daysUntil === 1 ? '' : 's'}`}</span>`) : '',
       ].join('');
       const gt = x.ext50 !== null && x.ext50 <= GAP_TESTED.atr, g = gt ? GAP_TESTED.near : GAP_TESTED.far, g2 = gt ? GAP_TESTED.far : GAP_TESTED.near;
-      const tested = s.gap && x.cat === 'top_rs' && x.ext50 > 0 ? `<div class="lv-tested text-xs text-slate-300 leading-snug mt-2">Opened over the high ${x.ext50.toFixed(1)} ATR above its 50-day. Bought at the open, stop at the prior low, 50-day exit, Top 30 stocks ${gt ? `within ${GAP_TESTED.atr} ATR` : `more than ${GAP_TESTED.atr} ATR above`} made ${_rcR(g.r)} a trade since 2018 and ${_rcR(g.r0)} in 2008–17; ${gt ? 'further above' : 'nearer'}, ${_rcR(g2.r)} and ${_rcR(g2.r0)}.</div>` : '';
+      const tested = day && d && d.open > lv.trigger && x.cat === 'top_rs' && x.ext50 > 0 && x.ext50 <= GAP_TESTED.max ? `<div class="lv-tested text-xs text-slate-300 leading-snug mt-2">Opened over the high ${x.ext50.toFixed(1)} ATR above its 50-day. Bought at the open, stop at the prior low, 50-day exit, Top 30 stocks ${gt ? `within ${GAP_TESTED.atr} ATR` : `${GAP_TESTED.atr} to ${GAP_TESTED.max} ATR above`} made ${_rcR(g.r)} a trade since 2018 (${_rcR(g.x20)} without 2020) and ${_rcR(g.r0)} in 2008–17; ${gt ? `${GAP_TESTED.atr} to ${GAP_TESTED.max} ATR above` : 'nearer'}, ${_rcR(g2.r)} and ${_rcR(g2.r0)}.</div>` : '';
       const ts = ws4GetTicket(t), can = day && !s.pre && d && d.phase !== 'old' && !s.split;
       const cta = !can ? '' : isMorningTaken(row.date, t)
         ? `<div class="text-center text-xs font-semibold text-emerald-400">✓ Logged · <a href="#" onclick="switchTab('positions', true);return false;" class="underline">view in Positions ›</a></div>` : ws5CardHtml(row);
@@ -27377,7 +27377,7 @@
         : G.in.map(e => chip(e.x, `<span class="${e.r >= 0 ? 'text-emerald-400' : 'text-red-400'}">${_rcR(e.r)}</span>`, `opened ${_mNum(e.x.d.open)}, stop ${_mNum(e.x.lv.stop)}`));
       const head = pre ? `If it opens over its high, near the 50-day` : `Opened over the high, near the 50-day`;
       return `<div id="live-gap" class="mb-3"><div class="text-[0.7rem] font-semibold text-slate-300">${head} <span class="font-normal text-slate-400">${pre ? names.length : `${names.length} of ${names.length + G.not}`}</span></div>
-          <div class="text-[0.7rem] text-slate-400 leading-snug mb-1">Top 30 by RS. Bought at the open, stop at the prior low, 50-day exit: <b class="text-slate-200">${_rcR(g.near.r)}</b> a trade since 2018, ${g.near.win}% won, winners +${g.near.aw}R. More than ${g.atr} ATR above the 50-day: ${_rcR(g.far.r)}.</div>
+          <div class="text-[0.7rem] text-slate-400 leading-snug mb-1">Top 30 by RS. Bought at the open, stop at the prior low, 50-day exit: <b class="text-slate-200">${_rcR(g.near.r)}</b> a trade since 2018 (${_rcR(g.near.x20)} without 2020), ${_rcR(g.near.r0)} in 2008–17; ${g.near.win}% won. ${g.atr} to ${g.max} ATR above the 50-day: ${_rcR(g.far.r)} and ${_rcR(g.far.r0)}.</div>
           ${chips.length ? `<div class="flex gap-1.5 overflow-x-auto pb-1 -mx-3 px-3">${chips.join('')}</div>` : ''}</div>`;
     }
     function liveJustHtml(items, m) {
@@ -27437,6 +27437,7 @@
       liveEnsure();
       const m = _live, all = m.items.map(x => liveEnrich(x, m));
       all.forEach(x => ws4ExpireChart(x.row));
+      const gapAt = (e => (e ? e.scrollLeft : 0))(document.querySelector('#live-gap-box .overflow-x-auto'));   // a refresh keeps the strip where it was
       const market = `<div id="morning-market">${state.liveMarket ? marketReminderHtml(state.marketState, 'morning') + `<div class="mt-2">${marketStripFor('morning')}</div>` : ''}</div>`;
       if (!all.length) {
         el.innerHTML = liveHeadHtml(m) + market + `<p class="text-slate-400 text-sm text-center py-8">${state.picksData === null ? 'Loading picks…' : 'No picks to follow yet. The list comes with tonight\'s data.'}</p>`;
@@ -27465,6 +27466,7 @@
       const none = shown.length ? '' : `<p class="text-slate-400 text-sm text-center py-8">No picks match your filters. <button class="underline" onclick="__clearPickFilters()">Clear filters</button></p>`;
       el.innerHTML = liveHeadHtml(m) + market + `<div id="live-gap-box">${liveGapHtml(shown, m)}</div>` + liveJustHtml(shown, m) + bar + nav + body + none;
       el.querySelectorAll('.lv-sum').forEach(b => b.addEventListener('click', () => __liveOpen(b.dataset.t)));
+      if (gapAt) (e => { if (e) e.scrollLeft = gapAt; })(document.querySelector('#live-gap-box .overflow-x-auto'));
       el.querySelectorAll('.lv-just, .lv-gap').forEach(b => b.addEventListener('click', () => __liveOpen(b.dataset.t, true)));
     }
     const LIVE_NAV = { over: 'over high', back: 'back over', failed: 'back under', inside: 'inside', under: 'under low', next: 'next', none: 'no price' };
