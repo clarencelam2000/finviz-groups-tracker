@@ -334,7 +334,7 @@ def test_the_strip_puts_calm_stocks_first_when_it_knows_their_atr():
             gap = page.inner_text("#live-gap")
             assert "+0.99R" in gap and "+0.52R" in gap and "calm = moves 4% a day or less" in gap and "NaN" not in gap
             page.locator(".lv-gap[data-t=GAP]").click()
-            assert "✗ Not calm: moves 6.1% a day" in page.inner_text("#lv-GAP .lv-tested")
+            assert "· Not calm: moves 6.1% a day" in page.inner_text("#lv-GAP .lv-tested")
             assert page.evaluate("document.documentElement.scrollWidth") <= 390 and a.errors == []
         finally:
             a.close()

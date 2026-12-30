@@ -44,7 +44,7 @@ The table below is redrawn from both.
 | **Stretched is worse**, at every level (`m40`, `etf_ext50`, `ext_s50`, `ind_order`) | Opens over the prior high, Top 30 and ranks 31–100, 2008–26 (`gap`, `gap08`) | Its ETF 7%+ over its 50-day −0.19R; with the Nasdaq's distance from its high it makes the three checks, +0.73 vs −0.17R | Two per-stock checks alone on ranks 31–100, same evening |
 | **Nasdaq 4–15% below its high** (`qqq_dd`) | Every Top 30 and 31–100 entry, 2002–26 | Ahead in 18 of 18 comparisons; over 20% below −0.38R | The exact edges; part is the index's own rebound |
 | **Nasdaq back over a falling 50-day** (`qqq_turn50`) | Opens over the prior high, Top 30 and ranks 31–100, 2002–26; breaks | +1.02 / +0.36 / +0.83R vs +0.02 / +0.08 / +0.09R | Undercuts in 2008–17 |
-| **Calm** (`atr_pct` 4 or less) | Same trades, inside the three checks | In the zone +0.99 / +0.71 / +0.58R vs +0.52 / +0.13 / +0.12R | $5B+ and ranks 31–100 since 2018 |
+| **Calm** (`atr_pct` 4 or less) | Same trades, inside the three checks | In the zone +0.99 / +0.71 / +0.58R vs +0.52 / +0.13 / +0.12R | Softer since 2018: one stock makes the lead, 3.5% turns it; $5B+; ranks 31–100 |
 | QQQ stretched (`qqq_rsi`, `qqq_ext21`) | Both Top 30 sets | Most stretched fifth loses, −0.18 to −0.51R | Weak on off-list stocks |
 
 Sources: `gap-trend-width-2026-12.md`, `gap-filters-2026-12.md`, `winners-losers-2026-12.md`, `rank-volume-study-2026-12.md`, `big-volume-breakout-2026-12.md`, `spy-linked-study-2026-12.md`. Earlier feature studies: `rs-winners-losers-features-2026-12.md` (Top 20),

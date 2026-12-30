@@ -269,6 +269,13 @@ def width(T: pd.DataFrame) -> dict:
     own = d.near.astype(int) + d.etf
     out["calm_cells"] = {z: {n: [stat(d[(d.zone == v) & m & ((d.atr_pct <= CALM) == c)]) for c in (True, False)] for n, m in (("0", own == 0), ("1", own == 1), ("2", own == 2), ("1-2", own >= 1), ("any", own >= 0))} for z, v in (("in", True), ("out", False))}
     out["calm_cuts"] = {str(x): [rn(d.gap_r[d.atr_pct <= x]), rn(d.gap_r[d.atr_pct > x])] for x in (2.5, 3, 3.5, 4, 4.5, 5, 6)}
+    z = d[d.zone & (own >= 1)]             # the app's group again: other cuts, years ahead, and both sides without their 5 best stocks
+    out["zone_calm_cuts"] = {str(x): [rn(z.gap_r[z.atr_pct <= x]), rn(z.gap_r[z.atr_pct > x])] for x in (3, 3.5, 4, 4.5, 5)}
+    yy = z.assign(c=z.atr_pct <= CALM).groupby(["year", "c"]).gap_r.mean().unstack().dropna()
+    out["zone_calm_years"] = [int((yy[True] > yy[False]).sum()), len(yy)]
+    out["zone_calm_less_best_stocks"] = {str(n): [rn(v.gap_r[~v.sym.isin(v.groupby("sym").gap_r.sum().nlargest(n).index)]) for v in (z[z.atr_pct <= CALM], z[z.atr_pct > CALM])] for n in (1, 5)}
+    t = z[z.state == "turn"]
+    out["zone_calm_turn"] = [rn(t.gap_r[t.atr_pct <= CALM]), rn(t.gap_r[t.atr_pct > CALM])]
     out["calm_size"] = {n: [rn(d.gap_r[m & (d.atr_pct <= CALM)]), rn(d.gap_r[m & (d.atr_pct > CALM)])] for n, m in (("$5B+", d.cap >= 5), ("under $5B", d.cap < 5))}
     out["calm_31-100"] = [rn(low.gap_r[low.atr_pct <= CALM]), rn(low.gap_r[low.atr_pct > CALM])]
     out["calm_entries"] = {t: [rn(T[k][m & (T["rank"] <= 30) & ((T.atr_pct <= CALM) == c)]) for c in (True, False)] for t, k, m in (("break, stopped first", "in_r", T.in_r.notna()), ("break, other order", "in_r2", T.in_r2.notna()), ("undercut", "r", (T.lab == 3) & T.r.notna()))}

@@ -70,7 +70,7 @@ def test_the_flip_deck_carries_both_levels():
 
 def test_a_stock_shows_its_own_checks():
     text = _js("stock", CHECKS, STACK, "two")
-    assert "If it opens over 102.00" in text and "2 of 3 checks" in text and "+0.56R" in text and "Tested stop 95.00" in text and text.count("✓") == 3 and text.count("✗") == 1 and "Calm: moves 4.0% a day" in text and "Calm stocks made +0.99R" in text
+    assert "If it opens over 102.00" in text and "2 of 3 checks" in text and "+0.56R" in text and "Tested stop 95.00" in text and text.count("✓") == 2 and text.count("✗") == 1 and "Calm: moves 4.0% a day" in text and "Calm stocks made +0.99R" in text
     assert _js("stock", CHECKS, STACK, "HIGH") == _js("stock", CHECKS, STACK, "GONE") == _js("stock", CHECKS, {**STACK, "date": "2026-12-28"}, "TWO") == ""
 
 

@@ -3666,13 +3666,13 @@
    "paras": [
     "**You asked:** \"in downtrending markets funds use gap ups to sell\". By the averages, yes: with QQQ under its 21, 50 and 200-day in order and all falling, this trade made −0.23R, −0.65R and −0.28R in 2018–26, 2008–17 and 2002–07.",
     "**The uptrend didn't pay either.** All averages in order and rising: +0.01R, −0.14R, −0.08R. The turn between them held 10% of the trades and 55% of all the R in 25 years.",
-    "**How to trade the turn:** QQQ closes over its 50-day while that average is lower than 10 sessions ago. Buy a Top 30 stock at an open over its prior high, stop at the prior low, out on a close under the 50-day. About 2 of 10 won, winners averaged +8.2R.",
+    "**The turn as tested:** QQQ closed over its 50-day while that average was lower than 10 sessions ago. A Top 30 stock bought at an open over its prior high, stop at the prior low, out on a close under the 50-day. About 2 of 10 won, winners averaged +8.2R.",
     "**Calm stocks:** with the Nasdaq 4–15% below its high, a calm stock with 2 of the 3 checks beat a bigger mover with all 3, in every period. NVDA on Jul 7, 2016 was one: a 2.5% usual day, +43.3R.",
     "**MRNA's wide stop, Dec 29:** 7.7% of the price but 0.99 ATR, the best band by ATRs. What counts against it is a usual day of 7.8%: stocks moving 6–8% a day made +0.22R since 2018, −0.14R without 2020, and −0.19R and −0.36R before.",
-    "**What didn't sort it:** 24 orders of price and averages, 50 over 200-day, higher highs and lows, the Nasdaq or small caps against SPY, and the stop's width in ATRs."
+    "**What didn't sort it:** most of the 24 orders of price and averages, 50 over 200-day, higher highs and lows, the Nasdaq or small caps against SPY, and the stop's width in ATRs."
    ],
    "notes": [
-    "The turn lost in 2002, 2006, 2008, 2009, 2011, 2021 and 2022, and undercuts did a little less on it in 2008–17. Calm made no difference for $5B+ companies since 2018. 4% is our round number, set after seeing the bands.",
+    "The turn lost in 2002, 2006, 2008, 2009, 2011, 2021 and 2022, and undercuts did a little less on it in 2008–17. Calm is firm in 2002–17 and softer since 2018: there FTAI alone made the lead, a 3.5% cut turned it around, and $5B+ companies did worse calm. 4% is our round number.",
     "Same trade, list and companies as the three checks. 2002–07 had been read once before. Study: knowledge/gap-trend-width-2026-12.md; script scripts/analyze_gap_trend_width.py."
    ]
   }

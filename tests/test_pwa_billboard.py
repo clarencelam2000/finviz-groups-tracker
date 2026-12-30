@@ -323,3 +323,5 @@ def test_nasdaq_turn_on_off_and_a_rising_average():
     assert "close over its 50-day (now 2.4% under); the average is falling already" in off["board"].replace("&#39;", "'")
     assert "50-day to be falling: it rises now, with QQQ 3.0% over it" in up["board"].replace("&#39;", "'")
     assert "Full downtrend" in on["popup"] and "−0.65R" in on["popup"] and "undefined" not in on["popup"] + off["board"] + up["popup"] and "NaN" not in on["popup"]
+    out = _node(render=[["qqq_turn", {"gc": _tr(state=s, over50=o, rising=r)}] for s, o, r in (("", -2, [0, 0, 1]), ("", -2, [0, 1, 1]), ("", 2, [1, 1, 1]), ("up", 2, [1, 1, 1]), ("down", -2, [0, 0, 0]))])["render"]
+    assert [x["popup"].split("qqq-now", 1)[1].split(">", 1)[1].split("<", 1)[0] for x in out] == ["Under a falling 50-day", "Under a rising 50-day", "Over a rising 50-day", "Full uptrend", "Full downtrend"]

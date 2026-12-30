@@ -57,7 +57,7 @@ above the prior high is a better price to sell at. A calm stock that gaps over i
 
 - **Years:** positive in 17 of the 24 that had one. It lost in 2002, 2006, 2008, 2009, 2011, 2021 (4 trades) and 2022.
 - **The exact average is not special.** 30, 40, 50, 60 and 80-day averages with the direction read over 5, 10 or 20 sessions all made money in all three periods: +0.59 to +1.02R, +0.07 to +0.40R, +0.27 to +1.27R. The 20-day and 100-day were weaker, one of them below zero.
-- **How long it had been on:** closes 1–2 +1.05 / +0.39 / +0.67R, 3–5 +1.84 / +0.61 / +0.65R, 6–10 +0.36 / +0.49 / +1.65R. No clear fade in the first two weeks.
+- **How long it had been on:** closes 1–2 +1.05 / +0.39 / +0.67R, 3–5 +1.84 / +0.61 / +0.65R, 6–10 +0.36 / +0.49 / +1.65R. 11 or more +0.82 / −0.77 / +1.63R, few trades. No clear fade in the first two weeks.
 - **It also counts with the checks:** 3 of 3 on a turn +3.33 / +0.12 / +1.61R. 2008–17 is the weak one.
 
 ### "In downtrending markets funds use gap ups to sell"
@@ -75,7 +75,7 @@ In 2008–17, 58% of all stocks that opened over their high in a full downtrend 
 ### What didn't sort it
 
 Distance from the 9, 10, 20, 100, 150 and 200-day, every average's own direction, the pairs (50 over 200 and the rest), all 24 orders of price / 21 / 50 / 200, higher highs and higher lows, returns over 20, 60 and 120 sessions, and QQQ or IWM against SPY either changed sign between
-periods or were weaker. SPY's own turn pointed the same way (+0.97 and +0.32R better, 2018–26 and 2008–17). Everything is in `gap_trend_width/trend_reads.csv` (386 reads).
+periods or were weaker. Three index reads did line up in all three periods: SPY's own turn (+0.97, +0.32 and +0.32R better), SPY with price under 21 under 50 under 200 (about 0.45R worse, the full-downtrend story again) and small caps in a full uptrend (worse, the full-uptrend story again). They say the same thing as the Nasdaq's states, so the app shows one. Everything is in `gap_trend_width/trend_reads.csv` (386 reads).
 
 ## How much the stock moves: ATR as % of price
 
@@ -86,7 +86,7 @@ periods or were weaker. SPY's own turn pointed the same way (+0.97 and +0.32R be
 | 2008–17 | +0.61 | 0.00 | −0.01 | −0.06 | −0.19 | −0.60 |
 | 2002–07 | +0.58 | +0.12 | −0.08 | −0.08 | −0.36 | −0.57 |
 
-It steps down in all three periods, once 2020 is set aside: that spring paid the wild ones (+1.38R against −0.89R for calm stocks). Calm beat not calm in 19 of 25 years, and by 0.14 to 0.36R among names gapping on the same morning.
+It steps down in all three periods, once 2020 is set aside: that year paid the wild ones (+1.38R against −0.89R for calm stocks). Calm beat not calm in 19 of 25 years, and by 0.14 to 0.36R among names gapping on the same morning.
 
 ### Inside the earlier rounds
 
@@ -98,9 +98,11 @@ It steps down in all three periods, once 2020 is set aside: that spring paid the
 | 1 of 3 | −0.44 (47) / −0.31 / +0.33 | +0.04 / +0.09 / −0.17 | −0.08 |
 | **Outside the zone**, 1 or 2 of its own two | −0.03 / +0.07 / +0.15 | −0.09 / −0.10 / −0.24 | −0.21 |
 
-- **With the turn on as well:** calm +2.88 (63 trades) / +0.70 (246) / +1.60 (126).
+- **With the turn on as well** (zone, 2 or 3 checks): calm +3.47 (54 trades) / +0.82 (226) / +1.66 (122), bigger movers +2.42 / +0.20 / −0.28R.
 - **Breaks during the day:** calm +0.01 / +0.19 / +0.27R, bigger movers −0.08 / −0.16 / −0.08R. **Undercuts:** +0.23 / +0.38 / +0.78R against +0.06 / +0.08 / −0.07R.
-- **Where it is weak:** $5B+ companies in 2018–26 (−0.09R calm, +0.29R not; level without 2020), ranks 31–100 since 2018 (level), and the exact cut since 2018: 3.5% gives nothing, 4% +0.20R, 4.5% almost nothing. In 2002–17 every cut from 2.5 to 6% worked. Few Top 30 names are calm lately: 6% of the trades in 2025–26.
+- **Since 2018 the calm result in the zone is softer than the average says.** It led in 4 of 9 years, against 12 of 15 in 2002–17. FTAI's 4 trades make the lead: without each side's best stock it is +0.38 vs +0.41R, against +0.61 vs +0.02R and +0.49 vs +0.08R before. A 3.5% cut turns it around (+0.36 vs +0.64R),
+  3, 4.5 and 5% don't; in 2002–17 every cut from 3 to 5% worked. We list calm first because two periods are firm and the third doesn't argue against it.
+- **Where else it is weak:** $5B+ companies in 2018–26 (−0.09R calm, +0.29R not; level without 2020), ranks 31–100 since 2018 (level), and the exact cut since 2018: 3.5% gives nothing, 4% +0.20R, 4.5% almost nothing. In 2002–17 every cut from 2.5 to 6% worked. Few Top 30 names are calm lately: 6% of the trades in 2025–26.
 - **Against its own past (ATRP):** quieter than its own 50-day average helped mildly; over 1.2× made −0.18 / −0.05 / +0.08R. The plain level did more.
 
 ## The stop's width, and MRNA
@@ -126,7 +128,7 @@ It steps down in all three periods, once 2020 is set aside: that spring paid the
 ## Luck and limits
 
 - Quarters flipped as blocks, three periods together. The turn: 1.3% on its own; the best of all 386 reads does as well 74% of the time, so it was not picked out of the pile by size but by holding in every period, neighbouring averages, ranks 31–100 and breaks. ATR ≤ 4%: 0.7% on its own, 41%.
-- Picking the best trend read on one period alone failed in the other two. The turn placed 2nd, 37th and 5th.
+- The best trend read of each single period failed in one of the other two. The turn placed 2nd, 37th and 5th, and held in all three.
 - 4% is a round number we chose after seeing the bands. Most companies delisted before mid-2024 are missing, so every level leans kind; the order between groups much less.
 - The turn overlaps the zone: half its trades (898 of 1,923) are in it. Undercuts in 2008–17 did a little less on it than off it.
 - July to October 2026 lost here too.
@@ -135,8 +137,8 @@ It steps down in all three periods, once 2020 is set aside: that spring paid the
 
 | Finding | Result vs baseline | Bar | Where it goes | Told the owner |
 |---|---|---|---|---|
-| Calm stocks (ATR ≤ 4% of price) lead the gap trade in the zone | +0.99 / +0.71 / +0.58R vs +0.52 / +0.13 / +0.12R | Passes: three periods, 19 of 25 years, inside the checks | Today's gap card (calm first), Picks live strip and row, Lookup, Picks row, Guide, Lab | yes |
-| The Nasdaq turn (over a falling 50-day) | +1.02 / +0.36 / +0.83R vs +0.02 / +0.08 / +0.09R | Passes: three periods, neighbouring averages, ranks 31–100, breaks | Billboard sign `qqq_turn` with all six states; a line on the gap card while it is on; Lab | yes |
+| Calm stocks (ATR ≤ 4% of price) lead the gap trade in the zone | +0.99 / +0.71 / +0.58R vs +0.52 / +0.13 / +0.12R | Passes: three periods, 16 of 24 years in this group; soft since 2018 | Today's gap card (calm first), Picks live strip and row, Lookup, Picks row, Guide, Lab | yes |
+| The Nasdaq turn (over a falling 50-day) | +1.02 / +0.36 / +0.83R vs +0.02 / +0.08 / +0.09R | Passes: three periods, neighbouring averages, ranks 31–100, breaks | Billboard sign `qqq_turn` with all six states; a line on the gap card while the zone is on too; Lab | yes |
 | Full uptrend pays nothing, full downtrend loses | +0.01 / −0.14 / −0.08R; −0.23 / −0.65 / −0.28R | Three periods | The sign's pop-up, Lab, the dossier | yes |
 | Funds sell gap ups in downtrends | Leaders 20 sessions later, SPY under a falling 200-day: +0.02 / −0.76 / −0.76 ATR vs +0.21 / +0.26 / +0.36 | 2002–17 yes; since 2018 not on the day | The dossier | yes |
 | Stop width in % of price is ATR % again; in ATRs no step | ≤ 3%: +0.54 / +0.23 / +0.47R; 8%+: +0.08 / −0.08 / −0.26R | Descriptive | The card shows each name's % to the stop; Lab | yes |
