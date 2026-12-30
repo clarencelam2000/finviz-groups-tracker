@@ -3619,16 +3619,16 @@
     "added": "2026-12-30",
     "batch": "Leader green flags",
     "title": "Every tested entry, by how far the Nasdaq is below its high",
-    "callout": "With the Nasdaq 4–15% below its 52-week high, the nine other lists on Live edges made **+0.64R** a trade since 2018, against **+0.24R** on every other evening. The zone led in 26 of 27 comparisons across three periods.",
+    "callout": "With the Nasdaq 4–15% below its 52-week high, the nine other lists on Live edges made **+0.64R** a trade since 2018, against **+0.25R** on every other evening. The zone led in 26 of 27 comparisons across three periods.",
     "kpis": [
       {
         "label": "In the zone",
         "value": "+0.64R",
-        "sub": "11,711 trades since 2018; +0.20R and +0.60R in 2008–17 and 2002–07"
+        "sub": "11,711 trades since 2018; +0.21R and +0.60R in 2008–17 and 2002–07"
       },
       {
         "label": "Outside it",
-        "value": "+0.24R",
+        "value": "+0.25R",
         "sub": "+0.04R and +0.04R in the earlier periods"
       },
       {
@@ -3667,7 +3667,7 @@
       "**The 200-day alone was the wrong read.** Under it and in the zone these lists made +0.38R, +0.32R and +0.51R in 2018–26, 2008–17 and 2002–07. Under it and outside the zone: −0.17R, −0.40R and −0.28R.",
       "**As tested:** each list's own entry, stop and exit, with QQQ's close the evening before 4–15% below its 52-week closing high. 23% won since 2018, winners averaged +6.2R.",
       "**Calm stocks** (usual day up to 4% of the price) led on the three lists made from the RS Top 30, with every cut from 3% to 6%. On the other six lists bigger movers did better since 2018.",
-      "**The lists against a stock on no list:** +0.38R vs −0.11R since 2018, +0.10R vs −0.04R and +0.28R vs +0.07R before.",
+      "**The lists against a stock on no list:** +0.38R vs −0.13R since 2018, +0.10R vs −0.04R and +0.29R vs +0.06R before.",
       "**The turn didn't carry over.** The Nasdaq back over a falling 50-day led on all nine lists since 2018, but did nothing for them in 2008–17 (0.00R vs +0.11R)."
     ],
     "notes": [

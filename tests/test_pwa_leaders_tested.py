@@ -141,9 +141,9 @@ def test_the_gap_trades_names_are_two_switches_with_their_prices(static_server):
     k = {"ext": 1.0, "etf": "XBI", "r": 0.6, "x": 1.0}
     gc = {"schema": 1, "date": "2026-12-11", "qqq": {"date": "2026-12-11", "below": 9.0, "worst": 12.0, "zone": True, "out": True, "on_sessions": 3, "last_on": None},
           "names": {"AAA": {**k, "n": 2, "k": [1, 1, 0]}, "CCC": {**k, "n": 3, "k": [1, 1, 1]}}}
-    for date, want in (("2026-12-11", True), ("2026-12-10", False)):
+    for date, now, want in (("2026-12-11", "2026-12-12T15:00:00Z", True), ("2026-12-10", "2026-12-12T15:00:00Z", False), ("2026-12-11", "2026-12-14T23:00:00Z", False)):   # the last one: that session has closed
         with sync_playwright() as p:
-            b, page, errors = _page(p, static_server, radar, gap={**gc, "date": date})
+            b, page, errors = _page(p, static_server, radar, gap={**gc, "date": date}, now=now)
             page.wait_for_selector(".leader-row")
             page.click(".leader-mode[data-mode='stocks']")
             if not want:

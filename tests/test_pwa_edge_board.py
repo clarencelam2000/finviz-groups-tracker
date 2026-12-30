@@ -185,3 +185,12 @@ def test_todays_real_board_renders():
     real = json.loads(eb.BOARD_JSON.read_text())
     t = _text(_html(board=real))
     assert "undefined" not in t and "NaN" not in t and "null" not in t
+
+
+def test_the_200_day_counts_only_from_the_lists_own_evening():
+    """Review of #780: market_state.json lands before the board, so for a while it is a day ahead."""
+    src = INDEX.read_text()
+    cut = lambda f: src[src.index(f"    function {f}("):].split("\n    }\n")[0] + "\n    }"  # noqa: E731
+    one = src[src.index("    function qqqOnAsOf("):].split("\n")[0]
+    js = cut("restedQqqOn") + one + "; const ms = {indices: {QQQ: {last_date: '2026-12-30', above_sma200: true}}}; console.log(JSON.stringify([qqqOnAsOf(ms, '2026-12-30'), qqqOnAsOf(ms, '2026-12-29'), qqqOnAsOf(null, 'x')]))"
+    assert json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout) == [True, None, None]

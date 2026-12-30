@@ -3526,11 +3526,11 @@
     // Pure: the tested results for a stock that met n of the 3 checks, by whether the Nasdaq check was one of them.
     function gapCell(n, zone) { return zone ? GAP_CHECKS_TESTED.cells.on[n - 1] : GAP_CHECKS_TESTED.cells.off[n]; }
     // EDGE_DATED (TURN-EDGES, 2026-12-30): the live engine's own trades on companies as they were, [2018–26, 2008–17, 2002–07]: every evening (all), the Nasdaq 4–15% below its high (on), and not (off).
-    // lists = all nine lists' trades together; by200 = the same split by QQQ over or under its 200-day; any = $1B+ stocks over their 50-day on no list; calm = [ATR up to 4% of price], [more], RS Top 30 lists only.
+    // lists = all nine lists' trades together; by200 = the same split by QQQ over or under its 200-day; any = $1B+ stocks over their 50-day that no list traded that day; calm = [ATR up to 4% of price], [more], RS Top 30 lists only.
     // From knowledge/turn_edges/results.json (knowledge/turn-edges-2026-12.md); tests/test_turn_edges.py compares every number. Not covered: rested legs, industry take-offs.
     const EDGE_DATED = { lists: { all: [0.38, 0.10, 0.29], on: [0.64, 0.21, 0.60], off: [0.25, 0.04, 0.04] },
       by200: { over: { on: [0.71, 0.11, 0.67], off: [0.36, 0.22, 0.33] }, under: { on: [0.38, 0.32, 0.51], off: [-0.17, -0.40, -0.28] } },
-      any: [-0.11, -0.04, 0.07],
+      any: [-0.13, -0.04, 0.06],
       calm: { st_u: [[0.52, 0.20, 0.65], [0.21, -0.06, 0.19]], st_b: [[0.49, 0.31, 0.44], [0.25, -0.01, 0.11]] },
       e: { st_u: { all: [0.26, 0.06, 0.45], on: [0.65, 0.14, 1.08], off: [0.01, 0.00, -0.01] },
         st_b: { all: [0.29, 0.12, 0.29], on: [0.59, 0.29, 0.59], off: [0.08, 0.00, 0.00] },
@@ -5830,7 +5830,7 @@
         try {
           const res = await fetchSide(`${RADAR_URL}${force ? `?_=${Date.now()}` : ''}`);
           const d = res.ok ? await res.json() : false;
-          if (d) { await loadGapChecks(); gapAttach(d, state.gapChecks); }   // before anything reads the lists: they are worked out once per file
+          if (d) { await loadGapChecks(); const g = gapChecksData(state.gapChecks); if (g && gapPhase(g.date) !== 'over') gapAttach(d, state.gapChecks); }   // before anything reads the lists: they are worked out once per file
           state.radarData = d;
         } catch {
           state.radarData = false;
@@ -19100,6 +19100,8 @@
       const q = ms && ms.indices && ms.indices.QQQ;
       return q && typeof q.above_sma200 === 'boolean' ? q.above_sma200 : null;
     }
+    // The same, only when QQQ's bar is from `date`: the market file lands before the lists do.
+    function qqqOnAsOf(ms, date) { return ms && ms.indices && ms.indices.QQQ && ms.indices.QQQ.last_date === date ? restedQqqOn(ms) : null; }
     function _rlPx(x) { return x == null ? '—' : '$' + (x >= 100 ? x.toFixed(2) : x >= 1 ? x.toFixed(2) : x.toPrecision(3)); }
     function _rlDay(d) { if (!d) return ''; const [, m, dd] = d.split('-'); return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m - 1] + ' ' + (+dd); }
     // Pure: item + market → {key, glyph, label, cls, tone} for the chip and the card header.
@@ -20501,7 +20503,10 @@
     function gapAlertScan() { const k = leaderScrKey(gapAlertScr()); return loadLeaderScans().find(x => leaderScrKey(x.scr) === k) || null; }
     async function gapAlertToggle() {
       if (!posIsSignedIn()) { window.alert('Sign in on the Positions tab first, then tap the bell again.'); return; }
+      const was = !!(gapAlertScan() || {}).alert;
+      await syncLeaderScans();                                   // another device may have set it already: one scan, not two
       let x = gapAlertScan();
+      if (!was && x && x.alert) { renderTodayGap(); return; }     // it was on already
       if (!x) {
         const list = loadLeaderScans();
         if (list.length >= SCREEN_SCANS_MAX) { window.alert(`You already have ${SCREEN_SCANS_MAX} saved scans. Delete one on Themes → Leaders first.`); return; }
@@ -20563,6 +20568,10 @@
       on('.gap-flip', () => { chartFlipRegister('gap', gapDeck(g), 'Gap trade, calm stocks first'); window.__openChartFlip('gap', 0); });
       on('.gap-live', () => { state.morningSubtab = 'picks'; switchTab('morning', true); navViewChanged('morning'); });
       on('.gap-bell', gapAlertToggle);
+      if (g && !_leaderScansSynced && posIsSignedIn()) {          // the bell shows what the server holds; re-draws only when that differs, so a failed sync can't loop
+        const was = !!(gapAlertScan() || {}).alert;
+        syncLeaderScans().then(() => { if (!!(gapAlertScan() || {}).alert !== was) again(); });
+      }
       on('.gap-read', () => window.openRead('gap-trade-rounds'));
     }
     // One stock's own checks: Lookup, the open Picks row and the full-screen chart's card. '' when it isn't on tonight's list.
@@ -20773,9 +20782,9 @@
     // Pure: what all the lists together made on evenings like this one: the Nasdaq's distance from its high, and its 200-day.
     function ebMarketText(q, date, qqqUp) {
       const z = ebZone(q, date), D = EDGE_DATED, three = v => `<b class="text-slate-100">${_rcR(v[0])}</b> a trade since 2018 (2008–17 ${_rcR(v[1])}, 2002–07 ${_rcR(v[2])})`;
-      if (!z) return `All these lists together: ${three(D.lists.all)}.`;
+      if (!z) return `Nine of these lists together, on companies as they were: ${three(D.lists.all)}.`;
       const side = qqqUp === null || qqqUp === undefined ? null : qqqUp ? 'over' : 'under', c = side ? D.by200[side] : D.lists;
-      return `<b class="text-slate-100">Nasdaq ${_obPct(q.below)} below its high${side ? `, ${side} its 200-day` : ''}.</b> On such evenings, ${z === 'on' ? 'in' : 'outside'} the 4–15% zone, these lists made ${three(c[z])}. ${z === 'on' ? 'Outside it' : 'In it'}: ${c[z === 'on' ? 'off' : 'on'].map(_rcR).join(', ')}.`;
+      return `<b class="text-slate-100">Nasdaq ${_obPct(q.below)} below its high${side ? `, ${side} its 200-day` : ''}.</b> On such evenings, ${z === 'on' ? 'in' : 'outside'} the 4–15% zone, nine of these lists made ${three(c[z])}. ${z === 'on' ? 'Outside it' : 'In it'}: ${c[z === 'on' ? 'off' : 'on'].map(_rcR).join(', ')}.`;
     }
     // Pure: one list's own numbers for this market, on companies as they were. '' for a list the study doesn't cover.
     function ebDatedText(id, z) {
@@ -21030,7 +21039,7 @@
       if (state.marketState === null) loadMarketState().then(() => { if (state.tab === 'today' && state.marketState !== null) renderTodayEdges(); });
       if (state.gapChecks === null) loadGapChecks().then(() => { if (state.tab === 'today' && state.gapChecks !== null) renderTodayEdges(); });
       let html = '';
-      try { html = edgeBoardHtml(b, _ebOpen, nyseNextSession(b.date), !!(state.latestSnapshotDate && b.date < state.latestSnapshotDate), restedQqqOn(state.marketState), (gapChecksData(state.gapChecks) || {}).qqq); } catch (e) { console.warn('Live edges:', e); }   // a malformed file shows nothing, and keeps no space
+      try { html = edgeBoardHtml(b, _ebOpen, nyseNextSession(b.date), !!(state.latestSnapshotDate && b.date < state.latestSnapshotDate), qqqOnAsOf(state.marketState, b.date), (gapChecksData(state.gapChecks) || {}).qqq); } catch (e) { console.warn('Live edges:', e); }   // a malformed file shows nothing, and keeps no space
       el.innerHTML = html;
       if (!html) { el.style.minHeight = ''; return; }
       el.querySelectorAll('.eb-name, .eb-trade').forEach(x => x.addEventListener('click', () => openEdgeCard(x.dataset.sym, x.dataset.edge)));
@@ -21133,7 +21142,7 @@
       const b = ebData(state.edgeBoard);
       if (!b) { el.innerHTML = '<div class="text-xs text-slate-400 py-6 text-center">Last night\'s list of tested entries didn\'t load. Pull to refresh to try again.</div>'; return; }
       liveEnsure();
-      el.innerHTML = morningTestedHtml(b, ebLiveRead(b, [state.morningEdges, state.preCloseEdges, ebReadNow(b)]), nyseNextSession(b.date), ebReadLate(nyseNextSession(b.date), new Date()), ebMarketText((gapChecksData(state.gapChecks) || {}).qqq, b.date, restedQqqOn(state.marketState)));
+      el.innerHTML = morningTestedHtml(b, ebLiveRead(b, [state.morningEdges, state.preCloseEdges, ebReadNow(b)]), nyseNextSession(b.date), ebReadLate(nyseNextSession(b.date), new Date()), ebMarketText((gapChecksData(state.gapChecks) || {}).qqq, b.date, qqqOnAsOf(state.marketState, b.date)));
       el.querySelectorAll('.mt-row').forEach(x => x.addEventListener('click', () => openEdgeCard(x.dataset.sym, x.dataset.edge)));
       const fb = el.querySelector('.mt-flip');
       if (fb) fb.addEventListener('click', () => { chartFlipRegister('edges', edgeDeck(b), 'Tested entries'); window.__openChartFlip('edges', 0); });

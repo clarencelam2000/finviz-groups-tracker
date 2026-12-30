@@ -5,7 +5,7 @@ Every edge on Today's Live edges list, found by the replay's own finders (edge_b
 on companies as they were ($1B+ that evening), in three periods. Then split by what was known the evening before the fill: the Nasdaq's six trend states (the "turn" = back over a 50-day that
 still falls), its 4-15% zone, and whether the stock is calm (14-day ATR up to 4% of price).
 Not run: rested legs (their finder needs the Lab's table) and industry take-offs (their list needs dated industry members).
-Baseline  `any`: a stock on no list at all. Every $1B+, $20M+ a day stock over its 50-day whose ticker falls in a fixed 1-in-25 draw that evening, bought on the next break of its prior high as `cc` is.
+Baseline  `any`: a stock no list traded that day (dropped in `report` when a list's signal or fill in it falls on the same day). Every $1B+, $20M+ a day stock over its 50-day whose ticker falls in a fixed 1-in-25 draw that evening, bought on the next break of its prior high as `cc` is.
 Rerun    for w in pub early first; do EL=/tmp/el python3 scripts/analyze_turn_edges.py trades --window $w --out /tmp/te; done     (panel: knowledge/live-labels-2026-12.md § Rerun)
          python3 scripts/analyze_turn_edges.py report --out /tmp/te --save knowledge/turn_edges
 Study    knowledge/turn-edges-2026-12.md
@@ -119,6 +119,9 @@ def report(out: Path, save: Path | None) -> dict:
     A = pd.concat([pd.read_pickle(out / f"trades_{w}.pkl").assign(w=w) for w in ERAS], ignore_index=True)
     A["zone"], A["q200"] = A.zone.astype(bool), A.q200.astype(bool)
     E, base = A[A.edge != "any"].reset_index(drop=True), A[A.edge == "any"].reset_index(drop=True)
+    listed = set(zip(E.w, E.j, E.t)) | set(zip(E.w, E.j, E.k))      # the same stock traded on a list with that signal or fill day: not a stock on no list
+    base = base[[(w, j, t) not in listed and (w, j, k) not in listed for w, j, t, k in zip(base.w, base.j, base.t, base.k)]].reset_index(drop=True)
+    A = pd.concat([E, base], ignore_index=True)
     top = E[E.edge.isin(TOP)].reset_index(drop=True)
     reads = {"zone": lambda x: x.zone, "turn": lambda x: x.state == "turn", "calm": lambda x: x.atr_pct <= 4, "over its 200-day": lambda x: x.q200,
              "full uptrend": lambda x: x.state == "full up", "full downtrend": lambda x: x.state == "full down"}

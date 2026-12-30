@@ -13,7 +13,7 @@ lead: The app used to say "gapped through, don't chase". Five rounds of testing 
 | 1 | Is "gapped through, don't chase" true? | **No.** Opens over the prior high made +0.25R | The label went. Picks live shows live prices |
 | 2 | Does it hold on companies as they were? | **Half of it.** +0.12R over all opens, +0.22R near the 50-day | Only names near the 50-day led the page |
 | 3 | What separates the winners? | **Three checks from the evening before.** +0.67R with all three, −0.16R with none | Names grouped by checks met, and a Billboard sign |
-| 5 | Do the same reads sort every other tested entry? | **The zone does.** +0.64R in it, +0.24R out, 26 of 27 | Each list on Live edges shows its result in tonight's market |
+| 5 | Do the same reads sort every other tested entry? | **The zone does.** +0.64R in it, +0.25R out, 26 of 27 | Each list on Live edges shows its result in tonight's market |
 
 The trade never changed. A Top 30 by RS stock opens over yesterday's high. Bought at the open, stop at yesterday's low, out at the first close under the 50-day. What changed is how well we know **which ones** and **when**.
 
@@ -102,7 +102,7 @@ One idea runs through all of it: **early beats extended.** That held for the Nas
 
 The zone and the calm reads came from one trade. So we took them to the nine other lists on Live edges: undercuts, breaks, early leaders, pullbacks, reclaims.
 
-- **The zone carried over.** With the Nasdaq 4–15% below its high those lists made +0.64R, +0.20R and +0.60R in the three periods. On other evenings: +0.24R, +0.04R and +0.04R. It led 26 of 27 times.
+- **The zone carried over.** With the Nasdaq 4–15% below its high those lists made +0.64R, +0.21R and +0.60R in the three periods. On other evenings: +0.25R, +0.04R and +0.04R. It led 26 of 27 times.
 - **It fixed a line in the app.** Live edges used to say "QQQ is under its 200-day" and quote a poor number. Under the 200-day *and* in the zone the lists made +0.38R, +0.32R and +0.51R. Outside the zone they lost.
 - **Calm carried over halfway:** to the lists made from the Top 30, not to pullbacks and early leaders.
 - **The turn did not.** It led since 2018 and did nothing in 2008–17. It stays with the gap trade.
