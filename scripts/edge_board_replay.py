@@ -13,6 +13,7 @@ Inputs   the leader studies' folder (LG_ROOT, default /mnt/project-files/leader-
          next/edges/edge3_takeoff_members.parquet (industry take-offs); data/research/lab_trades.json (rested legs)
 Rerun    python3 scripts/edge_board_replay.py            # under a minute on 4 cores, needs polars (or pandas + pyarrow)
          python3 scripts/edge_board_replay.py --only cc,w30 DIR   # just these edges (cc, w30, fl, gp), from saved 10-year charts; keeps the rest
+         EL=/tmp/el python3 scripts/edge_board_replay.py --dated-gaps    # the gap edge on companies as they were (panel: scripts/analyze_live_labels.py)
 Check    the last block printed: the same trades without the one-at-a-time rule against each study's own R
 Limits   today's member lists (stocks that died are missing); the early-leader cuts were fitted on 2018-25, so that edge's
          replay is in-sample; rested legs come from the Lab's table (Top 20 by RS, stop within 1 ATR)
@@ -302,16 +303,29 @@ def gap_over(P, rs) -> list:
     return [(pos[x] - 1, ci[s], "") for x, s in zip(d.date, d.sym) if o[pos[x], ci[s]] > h[pos[x] - 1, ci[s]]]
 
 
+def dated_gaps() -> tuple[dict, list]:
+    """The gap edge on companies as they were (GAP-DATED): the panel of `scripts/analyze_live_labels.py` ($EL) and its Top 30 days that opened over the prior high,
+    tagged near / far by the evening before's distance over the 50-day."""
+    sys.path.insert(0, str(eb.ROOT / "scripts" / "dated_universe"))
+    import patch
+    F = patch.panel("dated", "pub")["F"]
+    P = {k[0]: F[k] for k in ("open", "high", "low", "close", "volume")}
+    d = pd.read_csv(eb.ROOT / "knowledge/live_labels/days_dated.csv.gz", usecols=["date", "sym", "gap_r", "ext"], keep_default_na=False, na_values=[""]).dropna(subset=["gap_r"])
+    pos = {x.strftime("%Y-%m-%d"): i for i, x in enumerate(P["c"].index)}
+    ci = {t: j for j, t in enumerate(P["c"].columns)}
+    return P, [(pos[x] - 1, ci[s], "near" if e <= eb.GAP_NEAR_ATR else "far") for x, s, e in zip(d.date, d.sym, d.ext)]
+
+
 CHARACTER = {"cc": broke_50, "w30": back_30w, "fl": fallen_200, "gp": gap_over}        # edges found from the bars alone (gp: and the saved Top 30 trades): --only can rerun them
 
 
-def only(edges: list[str], folder: Path) -> None:
-    """Replay these character edges alone and add them to the stored file; the other edges' numbers stay as they are."""
-    P = panel_from_bars(folder)
+def only(edges: list[str], folder: Path | None) -> None:
+    """Replay these character edges alone and add them to the stored file; the other edges' numbers stay as they are. folder None = the gap edge on dated names."""
+    P, gaps = dated_gaps() if folder is None else (panel_from_bars(folder), None)
     by: dict[int, dict] = {}
     rs = tr.rs_rating(P["c"].ffill(limit=5))
     for e in edges:
-        for t, j, tag in CHARACTER[e](P, rs):
+        for t, j, tag in gaps if gaps is not None else CHARACTER[e](P, rs):
             by.setdefault(j, {}).setdefault(e, []).append((t, tag))
     C = P["c"]
     starts = np.arange(int(np.searchsorted(C.index.values, np.datetime64(FIRST))), len(C) - 1, STEP)
@@ -332,12 +346,14 @@ def summary(rows: list, e: str, tot, starts, C, yr) -> dict:
     one = [r for r in done if r[3]]
     return {"all": stats(done, yr), "one": stats(one, yr), "signals": sigs, "filled": round(len(one) / max(1, sigs), 3),
             "years": f"{EM_FIRST[:4] if e == 'em' else FIRST[:4]}–{C.index[-1]:%y}", "window": windows(*tot, first_start(starts, C, e)),
-            "tags": {t: {k: stats([r for r in one if r[1] == t], yr)[k] for k in ("n", "r")} for t in sorted({r[1] for r in one} if e == "w30" else ())}}
+            "tags": {t: {k: stats([r for r in one if r[1] == t], yr)[k] for k in ("n", "r")} for t in sorted({r[1] for r in one} if e in ("w30", "gp") else ())}}
 
 
 def main():
     if len(sys.argv) == 4 and sys.argv[1] == "--only":
         return only(sys.argv[2].split(","), Path(sys.argv[3]))
+    if sys.argv[1:] == ["--dated-gaps"]:
+        return only(["gp"], None)
     t0 = time.time()
     P = load_panel()
     C = P["c"]
@@ -374,6 +390,8 @@ def main():
         for t, j, tag in v:
             by.setdefault(j, {}).setdefault(e, []).append((t, tag))
     for e, find in CHARACTER.items():
+        if e == "gp":       # kept as stored: its yardstick is on companies as they were (--dated-gaps)
+            continue
         for t, j, tag in find(P, rs):
             by.setdefault(j, {}).setdefault(e, []).append((t, tag))
     first = int(np.searchsorted(C.index.values, np.datetime64(FIRST)))
@@ -388,6 +406,9 @@ def main():
     yr = np.array([d.year for d in C.index])
     res = {}
     for e in eb.EDGES:
+        if e == "gp":
+            res[e] = json.loads(OUT.read_text())["edges"][e]
+            continue
         X = [r for r in rows if r[0] == e]
         sigs = sum(r[3] for r in X)
         tr_all = [r for r in X if r[4] is not None]

@@ -152,4 +152,4 @@ Data: `/mnt/project-files/leader-greens/` in the quant-3 channel; how to refetch
 `gp`: a Top 30 by RS stock within 4 ATR of its 50-day that opens over the prior day's high, bought at that open, stop at the prior day's low (a touch the same day is a loss), out on the first close under the
 50-day. Replay from the gap study's own trades: +0.27R on all 6,456, +0.31R on 2,692 taken one at a time (+0.32R / +0.30R by half). Every name on the list waits for it each evening, so those rows are not listed
 (`quiet`): a stock appears the evening it opened over, and Watchlist → Picks live shows the opens as they happen. Its `signals` count in `backtest.json` is entries only.
-Study: `gap-through-2026-12.md`. Rerun: `python3 scripts/edge_board_replay.py --only gp exports/gap_through`.
+Study: `gap-through-2026-12.md`; since 2026-12-30 the yardstick is on companies as they were, +0.09R over 3,138 trades (near the 50-day +0.22R, far −0.04R; each signal is tagged `near` / `far`, `GAP_NEAR_ATR`): `live-labels-2026-12.md`. Rerun: `EL=/tmp/el python3 scripts/edge_board_replay.py --dated-gaps`.

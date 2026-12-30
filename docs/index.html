@@ -2074,7 +2074,7 @@
           detail: ["Risk = trigger minus stop, in ATRs and % of the trigger. To trig = how far the close sits under the trigger, in ATRs. Earn = days to the next known earnings.","Watchlist → Picks live shows how far each stock is from its high now. Copy levels puts the list on the clipboard."] },
         { id: 'picks_live', label: 'Picks live', tabs: ['morning', 'picks'],
           oneLiner: "Last night's picks at live prices, one line each: where the price is against the prior day's high and low, and since when.",
-          detail: ["Yahoo prices, 4 AM to 8 PM ET, about every 3 minutes. The small line is the day so far; the grey band is the prior day's range.", "Undercut and back over: went under the prior low, 21EMA or 50SMA today and trades over it again. \"Since\" = the last 5-minute close on the other side.", "Off low = price minus the day's low, in ATRs, in your colours: green to 0.6, amber to 1.0, then red. Focus order puts names over 0.6 last."] },
+          detail: ["Yahoo prices, 4 AM to 8 PM ET, about every 3 minutes. The small line is the day so far; the grey band is the prior day's range.", "Undercut and back over: went under the prior low, 21EMA or 50SMA today and trades over it again. \"Since\" = the last 5-minute close on the other side.", "Off low = price minus the day's low, in ATRs, in your colours: green to 0.6, amber to 1.0, then red. Focus order puts names over 0.6 last. On top: Top 30 stocks within 2 ATR of the 50-day, the ones where opening over the high paid in testing."] },
         { id: 'ext_hours', label: 'Premarket / live / after hours', tabs: ['picks', 'morning', 'lookup'],
           oneLiner: "Premarket (4:00–9:30 AM ET), live (regular hours) and after-hours (to 8 PM ET) last trade from Yahoo, vs the prior close or today's close.",
           detail: ["Move = last extended-hours trade vs the prior close (premarket) or today's close (after hours). Focus levels: Vs trig = that price minus the pick day's high, in ATRs.", "Extended-hours trading is thin: a few small trades can set these prices. No volume outside regular hours (Yahoo reports none). Refreshed every 3 minutes at most.", "Positions also show the print in R (vs entry and first stop) and ATRs over the current stop."] },
@@ -20466,10 +20466,10 @@
       return `<span class="pick-rsl-chip text-[0.55rem] px-1 rounded font-bold ml-1 ${k === 'lead' ? 'bg-blue-900/40 text-blue-300' : 'bg-teal-900/30 text-teal-300'}" title="${k === 'lead' ? 'RS line vs SPY at a 52-week high while the price is below its own 52-week closing high' : 'RS line vs SPY at a 52-week high'} (radar, last close)">${k === 'lead' ? 'RS high before price' : 'RS line high'}</span>`;
     }
     // ── EDGE-BOARD (2026-12-25) ─────────────────────────────────────────────────────────────
-    // Average R a trade of a break of the prior day's high on the Top 30 by RS, 2018-26, 50SMA exit (knowledge/gap-through-2026-12.md):
-    // opened over the high; lowest and highest across five gap sizes; broke during the day with the day's order unknown (worst, best case);
-    // trades, win % and average winner of the opens. Live edges (`gp`) and Picks live both read it.
-    const GAP_TESTED = { over: 0.25, lo: 0.18, hi: 0.40, inday: [0.14, 0.33], n: 6456, win: 21, aw: 4.9 };
+    // Average R a trade of a Top 30 by RS stock that opens over the prior day's high, on companies as they were, 50SMA exit (knowledge/live-labels-2026-12.md):
+    // near / far = up to `atr` ATRs over the 50-day the evening before, or more: r = 2018-26, r0 = 2008-17, n / win % / average winner = 2018-26;
+    // over = all of them; inday = broke it during the day with the day's order unknown (worst, best case). Live edges (`gp`) and Picks live both read it.
+    const GAP_TESTED = { atr: 2, over: 0.12, n: 6861, inday: [-0.06, 0.10], near: { r: 0.22, r0: 0.26, n: 2735, win: 21, aw: 4.6 }, far: { r: 0.05, r0: -0.01, n: 4126, win: 18, aw: 4.9 } };
     // Today's one list of every name with a tested entry for the next session (data/themes/edge_board.json, written each
     // evening by scripts/edge_board.py after the radar), grouped by edge, best-tested first, and the live record of every
     // signal beside ten-year records of the same length. The tested numbers on the groups are the ones on each edge's own
@@ -20512,7 +20512,8 @@
         st_b: { on: 'RS Top 30 break', h: '▦ RS Top 30, best boxes: break', card: '.stack-card', how: "The next session's break of the prior day's high, stop at that day's low, the app's exits.",
           res: `These boxes ${boxes('breaks')} a trade, the whole list ${R(STACK_ALL.breaks)}. ${STACK_SHAPE.breaks.lead10[0]}% won in the top row, winners ${R1(STACK_SHAPE.breaks.lead10[1])}.`, mark: box('breaks'), vs: boxVs('breaks'), won: boxWon('breaks') },
         gp: { h: '⇈ RS Top 30, opened over the prior high', card: '.stack-card', how: `Bought at the open when a Top 30 stock opens over the prior day's high, stop at that day's low, ${s50}. Listed the evening after it opens over, unless an earlier one is still open; today's opens show on Watchlist → Picks live.`,
-          res: `${R(GAP_TESTED.over)} a trade (${n(GAP_TESTED.n)}), ${R(GAP_TESTED.lo)} to ${R(GAP_TESTED.hi)} at every gap size; breaks during the day ${R(GAP_TESTED.inday[0])} to ${R(GAP_TESTED.inday[1])}. ${GAP_TESTED.win}% won, winners ${R1(GAP_TESTED.aw)}.`, mark: () => '', vs: () => [GAP_TESTED.over, GAP_TESTED.inday[1], 'breaks during the day, at best'], won: () => [GAP_TESTED.win + '%', GAP_TESTED.aw] },
+          res: `Within ${GAP_TESTED.atr} ATR of the 50-day the evening before: ${R(GAP_TESTED.near.r)} a trade (${n(GAP_TESTED.near.n)}), and ${R(GAP_TESTED.near.r0)} in 2008–17. Further above it: ${R(GAP_TESTED.far.r)} and ${R(GAP_TESTED.far.r0)}. ${GAP_TESTED.near.win}% won, winners ${R1(GAP_TESTED.near.aw)}. Tested on companies as they were.`,
+          mark: t => t === 'near' ? 'near the 50-day' : t === 'far' ? `over ${GAP_TESTED.atr} ATR above the 50-day` : '', vs: t => t === 'far' ? [GAP_TESTED.far.r, GAP_TESTED.near.r, 'opens near the 50-day'] : [GAP_TESTED.near.r, GAP_TESTED.far.r, 'opens further above the 50-day'], won: t => (g => [g.win + '%', g.aw])(t === 'far' ? GAP_TESTED.far : GAP_TESTED.near) },
         fl: { h: '↺ Ex-leader back over the 200-day', card: '.fl-card', how: `The first break of a prior day's high within 20 sessions, stop at the prior day's low, ${s50}.`,
           res: `${R(f.exl.r)} a trade (${n(f.exl.n)}), never-leaders ${R(f.never.r)}. ${pct(f.exl.win)} won; ${R(f.exl.t3)} without its best 3 trades, and it did not pass the noise test.`, tape: [fl.tape.ma200.up[0], fl.tape.ma200.down[0]], mark: () => '', vs: () => [f.exl.r, f.never.r, 'never-leaders', 'did not pass the noise test'], won: () => [pct(f.exl.win), f.exl.aw] },
         cc: { h: '◈ Broke a 50-day that was resistance', card: '.char-card', how: `Over the prior day's high within 5 sessions, stop at that day's low, ${s50}.`,
@@ -20572,7 +20573,7 @@
           <div class="flex items-center justify-between gap-2"><span class="text-sm font-semibold text-slate-100">Live edges for ${_ebWeekday(next)} ${guideInfoBtn('live_edges')}</span><span class="text-[0.6rem] text-slate-500 whitespace-nowrap">${_rlDay(b.date)} close</span></div>
           ${behind ? `<div class="eb-behind text-[0.65rem] text-amber-300 mt-1">Prices end ${_rlDay(b.date)}, behind the newest group data.</div>` : ''}
           <div class="text-[0.65rem] text-slate-400 mt-0.5">${names.size ? `${ahead} stock${ahead === 1 ? '' : 's'} with a tested entry still ahead${names.size > ahead ? `, ${names.size - ahead} whose entry came last session` : ''}. Best-tested edge first, nearest entry on top. Tap one for its card.` : 'No stock has a tested entry tonight.'}</div>
-          ${ids.length ? '<div class="eb-high text-[0.65rem] text-slate-300 leading-snug mt-0.5">Read every tested R here as too high, perhaps double: the tests used today\'s stocks, so ones that later sank are missing.</div>' : ''}
+          ${ids.length ? '<div class="eb-high text-[0.65rem] text-slate-300 leading-snug mt-0.5">Read every tested R here as too high, perhaps double: the tests used today\'s stocks, so ones that later sank are missing. Where it says companies as they were, they are in.</div>' : ''}
           ${two.length ? `<div class="eb-two text-[0.65rem] text-slate-300 mt-0.5">On more than one list: ${two.map(escapeHtml).join(', ')}</div>` : ''}
           ${ids.map(group).join('')}
           ${names.size ? `<button class="eb-flip text-[0.7rem] text-sky-400 min-h-[44px]">▶ Flip ${names.size} chart${names.size === 1 ? '' : 's'}</button>` : ''}
@@ -27058,6 +27059,14 @@
       return { date: r.date, phase: 'live', scrape: true, px, open: n(r.open), high: n(r.high), low: n(r.low), prev: chg !== null ? px / (1 + chg / 100) : null, chg, vol: null,
                time: r.collected_at ? Math.floor(Date.parse(r.collected_at) / 1000) : null, or: orh && orl ? [orh, orl] : null, path: null, ah: null };
     }
+    // Pure: the gap trade's names, near the 50-day the evening before (GAP_TESTED.atr): `wait` = the next open is still ahead (evening, premarket), those over their high now
+    // first, then nearest to it; `in` = opened over it, best first, r = R from the open to the price now with the stop at the prior low (−1 once it traded there); `not` = how many didn't.
+    function liveGapNames(items, atr) {
+      const near = items.filter(x => x.cat === 'top_rs' && x.ext50 > 0 && x.ext50 <= atr && x.d && x.lv.trigger > 0 && x.lv.stop > 0), ahead = x => x.s.sec === 'next' || !!x.s.pre;
+      const wait = near.filter(ahead).sort((a, b) => (b.d.px > b.lv.trigger) - (a.d.px > a.lv.trigger) || Math.abs(a.d.px / a.lv.trigger - 1) - Math.abs(b.d.px / b.lv.trigger - 1));
+      const day = near.filter(x => !ahead(x) && x.s.sec !== 'none' && x.d.open > 0), over = day.filter(x => x.d.open > x.lv.trigger);
+      return { wait, in: over.map(x => ({ x, r: x.d.low !== null && x.d.low <= x.lv.stop ? -1 : (x.d.px - x.d.open) / (x.d.open - x.lv.stop) })).sort((a, b) => b.r - a.r), not: day.length - over.length };
+    }
     // Pure: start (epoch s) of the first 5-minute bar after the last one that closed on the other side of `level`: "over it since".
     // null when every bar closed on this side, or there is no path.
     function livePathSince(path, level, over) {
@@ -27147,6 +27156,7 @@
     }
     // ── PICKS-LIVE view ──
     let _live = null;   // the last model built: {session, mode, phase, asOf, items}
+    let _liveHid = new Set();   // tickers the pick filters hide right now
     // A kept quote from an earlier day (the refetch failed, the phone slept) is never "live": its regular prices become phase 'old', its premarket is dropped.
     function liveQ(t) {
       const e = _ext[t], d = e ? liveQuote(e.q) : null;
@@ -27196,6 +27206,7 @@
       picks.filter(r => PICK_STOCK_LEVEL_BUCKETS.has(r.list_category) ? passesPicksAllFilter(r) : isFocusRow(r)).sort((a, b) => rank(a) - rank(b))
         .forEach(r => { const t = r.Ticker || r.ticker; if (t && !by.has(t)) by.set(t, { ticker: t, pick: r }); });
       sc.forEach((r, t) => { if (by.has(t)) by.get(t).scrape = r; else if ((!P || R > P) && passesVolatilityFloor(r)) by.set(t, { ticker: t, scrape: r }); });
+      const sk = (k => (k && k.date === P ? k : null))(stackData(state.radarWaves));   // the radar's distance over the 50-day (the study's ATR), else last night's Finviz columns
       const asOfs = [], bench = liveBench(), fresh = P && nyseNextSession(P) === session;
       const items = [...by.values()].slice(0, LIVE_MAX_NAMES).map(x => {
         const r = x.scrape || {}, p = x.pick || {}, dm = x.pick ? deriveRiskMetrics(x.pick, 'last') : null, n = (a, b) => { const v = _pF(a); return v > 0 ? v : _pF(b) > 0 ? _pF(b) : null; };
@@ -27207,7 +27218,7 @@
         if (mode === 'next' && d && d.ah) d = { ...d, px: d.ah.px, close: d.px, isAh: true };
         const s = !d ? { sec: 'none', status: 'no_quote' } : mode === 'next' ? { sec: 'next', status: 'setting_up' } : fresh && !d.scrape && !liveSameScale(d, lv) ? { sec: 'none', status: 'no_quote', split: true } : liveState(d, lv);
         if (d && d.time) asOfs.push(d.time);
-        return { ticker: x.ticker, pick: x.pick || null, scrape: x.scrape || null, cat: p.list_category || r.list_category || '', group: p.group || r.group || p.Industry || '', d, s, lv, row: null };
+        return { ticker: x.ticker, pick: x.pick || null, scrape: x.scrape || null, ext50: sk && sk.names[x.ticker] && sk.names[x.ticker].ext != null ? sk.names[x.ticker].ext : dm && isFinite(dm.atr_ext_50) ? dm.atr_ext_50 : null, cat: p.list_category || r.list_category || '', group: p.group || r.group || p.Industry || '', d, s, lv, row: null };
       });
       const phase = mode === 'next' ? 'next' : (lead && lead.date === session ? lead.phase : 'read');
       const m = { session, mode, phase, P, spy, qqq: liveQ('QQQ'), bench, asOf: Math.max(0, ...asOfs, lead && lead.date === session && lead.time ? lead.time : 0) || null, items };
@@ -27265,6 +27276,12 @@
       liveTicketRefresh(by.get(state.liveOpen));
       const h = document.getElementById('live-head');
       if (h) h.outerHTML = liveHeadHtml(_live);
+      const g = document.getElementById('live-gap-box'), at = g && g.querySelector('.overflow-x-auto') ? g.querySelector('.overflow-x-auto').scrollLeft : 0;
+      if (g) {   // the names the filters left, at the new prices
+        g.innerHTML = liveGapHtml(_live.items.filter(x => !_liveHid.has(x.ticker)), _live);
+        g.querySelectorAll('.lv-gap').forEach(b => b.addEventListener('click', () => __liveOpen(b.dataset.t, true)));
+        if (at && g.querySelector('.overflow-x-auto')) g.querySelector('.overflow-x-auto').scrollLeft = at;
+      }
     }
     // The open ticket follows the new quote: every field you haven't typed in moves, a typed one stays.
     function liveTicketRefresh(x) {
@@ -27316,11 +27333,12 @@
         kv('Open', day && d && d.open > 0 ? _mNum(d.open) : ''),
         kv('First 30m', or ? `${_mNum(or[1])}–${_mNum(or[0])}` : ''),
         kv('vs SPY', vs), kv('Volume', x.relVol !== null ? `${Math.round(x.relVol * 100)}% of usual` : ''),
-        kv('21EMA', tr && tr.e21 > 0 ? _mNum(tr.e21) : ''), kv('50SMA', sma50 > 0 ? _mNum(sma50) : ''),
+        kv('21EMA', tr && tr.e21 > 0 ? _mNum(tr.e21) : ''), kv('50SMA', sma50 > 0 ? _mNum(sma50) : ''), kv('From 50SMA', x.ext50 !== null ? `${x.ext50 < 0 ? '−' : '+'}${Math.abs(x.ext50).toFixed(1)} ATR` : ''),
         kv('$ a day', tr && tr.dvol20_m > 0 ? fmtDollarVol(tr.dvol20_m * 1e6) : ''), kv('Focus score', x.focusScore !== null ? `${Math.round(x.focusScore * 100)}` : ''),
         e && e.daysUntil >= 0 && e.daysUntil <= EARNINGS_CAUTION_DAYS ? kv('Earnings', `<span class="${e.daysUntil <= EARNINGS_IMMINENT_DAYS ? 'text-red-400' : 'text-amber-300'}">${e.daysUntil === 0 ? 'today' : `in ${e.daysUntil} day${e.daysUntil === 1 ? '' : 's'}`}</span>`) : '',
       ].join('');
-      const g = GAP_TESTED, tested = s.gap && x.cat === 'top_rs' ? `<div class="lv-tested text-xs text-slate-300 leading-snug mt-2">Opens over the prior high, Top 30 by RS since 2018, bought at the open, stop at the prior day's low, 50-day exit: ${_rcR(g.over)} a trade, and ${_rcR(g.lo)} to ${_rcR(g.hi)} at every gap size. Breaks during the day, bought at the high: ${_rcR(g.inday[0])} to ${_rcR(g.inday[1])}.</div>` : '';
+      const gt = x.ext50 !== null && x.ext50 <= GAP_TESTED.atr, g = gt ? GAP_TESTED.near : GAP_TESTED.far, g2 = gt ? GAP_TESTED.far : GAP_TESTED.near;
+      const tested = s.gap && x.cat === 'top_rs' && x.ext50 > 0 ? `<div class="lv-tested text-xs text-slate-300 leading-snug mt-2">Opened over the high ${x.ext50.toFixed(1)} ATR above its 50-day. Bought at the open, stop at the prior low, 50-day exit, Top 30 stocks ${gt ? `within ${GAP_TESTED.atr} ATR` : `more than ${GAP_TESTED.atr} ATR above`} made ${_rcR(g.r)} a trade since 2018 and ${_rcR(g.r0)} in 2008–17; ${gt ? 'further above' : 'nearer'}, ${_rcR(g2.r)} and ${_rcR(g2.r0)}.</div>` : '';
       const ts = ws4GetTicket(t), can = day && !s.pre && d && d.phase !== 'old' && !s.split;
       const cta = !can ? '' : isMorningTaken(row.date, t)
         ? `<div class="text-center text-xs font-semibold text-emerald-400">✓ Logged · <a href="#" onclick="switchTab('positions', true);return false;" class="underline">view in Positions ›</a></div>` : ws5CardHtml(row);
@@ -27349,6 +27367,18 @@
       const stale = m.mode === 'day' && m.P && nyseNextSession(m.P) < m.session ? `<div class="text-xs text-amber-400 mt-1">Levels are from ${_rlDay(m.P)}: no newer picks yet.</div>` : '';
       return `<div id="live-head" class="mb-2"><div class="flex items-center gap-2 text-xs text-slate-300 tabular-nums"><span class="whitespace-nowrap font-medium">${st}</span><span class="flex-1"></span>${idx}
           <button class="tap touch-manipulation min-h-[36px] px-2 text-xs ${amber ? 'text-amber-300' : 'text-slate-400'}" aria-expanded="${!!state.liveMarket}" onclick="__liveMarket()">Market ${state.liveMarket ? '▴' : '▾'}</button>${guideInfoBtn('picks_live')}</div>${stale}</div>`;
+    }
+    // GAP-NEAR (2026-12-30): the gap trade's names above the list. The evening before and premarket: what each must open over, and the stop. After the open: which did, and their R so far.
+    function liveGapHtml(items, m) {
+      const g = GAP_TESTED, G = liveGapNames(items, g.atr), pre = m.phase === 'pre' || m.phase === 'next', names = pre ? G.wait : G.in.map(e => e.x);
+      if (pre ? !names.length : !names.length && !G.not) return '';
+      const chip = (x, top, sub) => `<button class="lv-gap tap touch-manipulation shrink-0 min-h-[44px] text-left rounded-lg bg-slate-800 border border-slate-700 px-2.5 py-1 text-xs tabular-nums" data-t="${escapeHtml(x.ticker)}"><span class="block"><span class="block whitespace-nowrap"><b class="text-slate-100">${escapeHtml(x.ticker)}</b> ${top}</span><span class="block text-slate-400 whitespace-nowrap">${sub}</span></span></button>`;
+      const chips = pre ? G.wait.map(x => chip(x, x.d.px > x.lv.trigger ? `<span class="text-emerald-400">over ${_mNum(x.lv.trigger)} now</span>` : `<span class="text-slate-300">over ${_mNum(x.lv.trigger)}</span>`, `stop ${_mNum(x.lv.stop)}`))
+        : G.in.map(e => chip(e.x, `<span class="${e.r >= 0 ? 'text-emerald-400' : 'text-red-400'}">${_rcR(e.r)}</span>`, `opened ${_mNum(e.x.d.open)}, stop ${_mNum(e.x.lv.stop)}`));
+      const head = pre ? `If it opens over its high, near the 50-day` : `Opened over the high, near the 50-day`;
+      return `<div id="live-gap" class="mb-3"><div class="text-[0.7rem] font-semibold text-slate-300">${head} <span class="font-normal text-slate-400">${pre ? names.length : `${names.length} of ${names.length + G.not}`}</span></div>
+          <div class="text-[0.7rem] text-slate-400 leading-snug mb-1">Top 30 by RS. Bought at the open, stop at the prior low, 50-day exit: <b class="text-slate-200">${_rcR(g.near.r)}</b> a trade since 2018, ${g.near.win}% won, winners +${g.near.aw}R. More than ${g.atr} ATR above the 50-day: ${_rcR(g.far.r)}.</div>
+          ${chips.length ? `<div class="flex gap-1.5 overflow-x-auto pb-1 -mx-3 px-3">${chips.join('')}</div>` : ''}</div>`;
     }
     function liveJustHtml(items, m) {
       const js = m.phase === 'live' || m.phase === 'closed' ? liveJustNow(items, m.asOf).slice(0, LIVE_JUST_MAX) : [];
@@ -27420,6 +27450,7 @@
                  launchLabel: lr ? lr.label : null };
       });
       const shown = all.filter((x, i) => passesPickFilters(pf[i].row, state.pickFilters, pf[i].launchLabel, x.focusScore));
+      _liveHid = new Set(all.filter(x => !shown.includes(x)).map(x => x.ticker));
       const secs = Object.keys(LIVE_SECTIONS).map(k => [k, sortMorningEntries(shown.filter(x => x.s.sec === k), state.morningSort)]).filter(s => s[1].length);
       const flip = chartFlipDeckButton('morning', secs.flatMap(s => s[1]).map(liveFlipItem), 'Picks live');
       const sort = `<select id="live-sort" aria-label="Sort" class="bg-slate-700 text-slate-200 text-xs rounded-full px-2.5 min-h-[32px]" onchange="__setMorningSort(this.value)">${Object.entries(LIVE_SORTS).map(([k, v]) => `<option value="${k}"${k === state.morningSort ? ' selected' : ''}>${v}</option>`).join('')}</select>`;
@@ -27432,9 +27463,9 @@
             ${open ? `<div class="space-y-1.5">${list.map(x => liveRowHtml(x, m)).join('')}</div>${full ? '' : `<button class="lv-all w-full min-h-[40px] text-xs text-sky-400" onclick="__liveAll('${k}')">Show all ${xs.length}</button>`}` : ''}</div>`;
       }).join('');
       const none = shown.length ? '' : `<p class="text-slate-400 text-sm text-center py-8">No picks match your filters. <button class="underline" onclick="__clearPickFilters()">Clear filters</button></p>`;
-      el.innerHTML = liveHeadHtml(m) + market + liveJustHtml(shown, m) + bar + nav + body + none;
+      el.innerHTML = liveHeadHtml(m) + market + `<div id="live-gap-box">${liveGapHtml(shown, m)}</div>` + liveJustHtml(shown, m) + bar + nav + body + none;
       el.querySelectorAll('.lv-sum').forEach(b => b.addEventListener('click', () => __liveOpen(b.dataset.t)));
-      el.querySelectorAll('.lv-just').forEach(b => b.addEventListener('click', () => __liveOpen(b.dataset.t, true)));
+      el.querySelectorAll('.lv-just, .lv-gap').forEach(b => b.addEventListener('click', () => __liveOpen(b.dataset.t, true)));
     }
     const LIVE_NAV = { over: 'over high', back: 'back over', failed: 'back under', inside: 'inside', under: 'under low', next: 'next', none: 'no price' };
     window.__liveOpen = function (t, jump) {

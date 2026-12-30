@@ -23,7 +23,7 @@ const fs = require('fs');
 const s = fs.readFileSync(process.argv[1], 'utf8');
 const grab = (a, b) => { const i = s.indexOf(a); if (i < 0) throw new Error(a); const j = s.indexOf(b, i); if (j < 0) throw new Error(b); return s.slice(i, j); };
 const src = grab('    function _mNum(', '\n    }\n') + '\n    }\n' + grab('    // ── PICKS-LIVE (', '    // ── PICKS-LIVE view ──')
-  + ';({liveQuote, liveFromScrape, livePathSince, liveState, livePhrase, liveJustNow, liveSpark, say: (d, lv) => livePhrase({d, lv, s: liveState(d, lv)})})';
+  + ';({liveQuote, liveGapNames, liveFromScrape, livePathSince, liveState, livePhrase, liveJustNow, liveSpark, say: (d, lv) => livePhrase({d, lv, s: liveState(d, lv)})})';
 const fns = eval(src);
 const [fn, args] = JSON.parse(process.argv[2]);
 const out = fns[fn](...args);
@@ -126,10 +126,27 @@ def test_every_row_line_is_a_fact_not_advice():
 
 def test_the_tested_numbers_match_the_study():
     src = INDEX.read_text(encoding="utf-8")
-    doc = (ROOT / "knowledge" / "gap-through-2026-12.md").read_text(encoding="utf-8")
-    assert "GAP_TESTED = { over: 0.25, lo: 0.18, hi: 0.40, inday: [0.14, 0.33], n: 6456, win: 21, aw: 4.9 }" in src
-    for v in ("+0.25R", "+0.18", "+0.40R", "+0.14R", "+0.33R"):
-        assert v in doc, v
+    res = json.loads((ROOT / "knowledge" / "live_labels" / "results.json").read_text())
+    now, before = res["dated_pub"]["near50"]["gap"], res["dated_early"]["near50"]["gap"]
+    side = lambda k: f"{k}: {{ r: {now[k]['R']:.2f}, r0: {before[k]['R']:.2f}, n: {now[k]['n']}, win: {now[k]['win'] * 100:.0f}, aw: {now[k]['aw']:.1f} }}"  # noqa: E731
+    g = res["dated_pub"]["gap"]
+    assert (f"GAP_TESTED = {{ atr: 2, over: {g['all']['R']:.2f}, n: {g['all']['n']}, inday: [{g['in_stopped']['R']:.2f}, {g['in_other']['R']:.2f}], {side('near')}, {side('far')} }}") in src
+
+
+def _gapx(t, ext, px, sec="next", open_=None, low=None, cat="top_rs", pre=False):
+    return {"ticker": t, "cat": cat, "ext50": ext, "d": {"px": px, "open": open_, "low": low}, "s": {"sec": sec, "pre": pre}, "lv": {"trigger": 100, "stop": 95}}
+
+
+def test_gap_names_the_evening_before():
+    items = [_gapx("FAR", 2.1, 99), _gapx("AWAY", 1, 96), _gapx("NEAR", 2.0, 99), _gapx("PRE", 1, 104, "over", pre=True), _gapx("OLD", 1, 99, cat="focus"), _gapx("UNDER", -0.5, 99), _gapx("NOEXT", None, 99)]
+    g = _js("liveGapNames", items, 2)
+    assert [x["ticker"] for x in g["wait"]] == ["PRE", "NEAR", "AWAY"] and g["in"] == [] and g["not"] == 0
+
+
+def test_gap_names_after_the_open():
+    items = [_gapx("UP", 1, 105, "over", 101, 100.5), _gapx("STOPPED", 1, 103, "over", 101, 94.9), _gapx("BACK", 1, 98, "failed", 102, 97), _gapx("INS", 1, 99, "inside", 98, 97), _gapx("NONE", 1, 99, "none", 101, 97)]
+    g = _js("liveGapNames", items, 2)
+    assert [(e["x"]["ticker"], round(e["r"], 2)) for e in g["in"]] == [("UP", 0.67), ("BACK", -0.57), ("STOPPED", -1)] and g["not"] == 1
 
 
 # ── Playwright ──────────────────────────────────────────────────────────────
@@ -143,7 +160,7 @@ HEAD = "date,list_category,Ticker,High,Low,Price,Change,ATR,SMA20,SMA50,SMA200,A
 
 
 def _picks(date="2026-12-28"):
-    return HEAD + "".join(f"{date},top_rs,{t},100,95,98,1.0%,4,1.00%,-5.00%,10.00%,5000000,-9.00%,{t} Inc\n" for t in ("OVR", "GAP", "BCK", "FLD", "INS", "LOW"))
+    return HEAD + "".join(f"{date},top_rs,{t},100,95,98,1.0%,4,1.00%,5.00%,10.00%,5000000,-9.00%,{t} Inc\n" for t in ("OVR", "GAP", "BCK", "FLD", "INS", "LOW"))
 
 
 DAYS = {"OVR": [98, 99, 101, 102], "GAP": [102, 103, 104, 105], "BCK": [98, 94, 96, 98], "FLD": [98, 101, 99, 98], "INS": [98, 98, 98, 98], "LOW": [94, 93, 92, 92], "SPY": [600, 601, 602, 603], "QQQ": [500] * 4}
@@ -223,7 +240,9 @@ def test_the_live_pane():
             assert min(page.eval_on_selector_all(".lv-sum", "e => e.map(x => x.offsetHeight)")) >= 44
             page.click("#lv-GAP .lv-sum")
             page.wait_for_selector("#lv-GAP .lv-tested", state="attached")
-            assert "+0.25R" in page.inner_text("#lv-GAP .lv-tested")
+            assert "1.2 ATR above its 50-day" in page.inner_text("#lv-GAP .lv-tested")
+            assert page.eval_on_selector_all(".lv-gap", "e => e.map(x => x.dataset.t)") == ["GAP"] and "1 of 6" in page.inner_text("#live-gap")
+            assert "+0.22R" in page.inner_text("#lv-GAP .lv-tested")
             page.click("#lv-OVR .lv-sum")
             assert page.locator(".lv-detail").count() == 1 and page.locator(".lv-tested").count() == 0     # one open at a time
             assert a.errors == []
@@ -265,6 +284,8 @@ def test_the_evening_list_shows_the_next_session():
             assert [s[0] for s in _secs(page)] == ["next"]
             assert "For Wed, Dec 30" in page.inner_text("#live-head")
             assert "Over the high 100.00 after hours" in page.inner_text("#lv-OVR")
+            gap = page.inner_text("#live-gap")
+            assert "If it opens over its high" in gap and "over 100.00 now" in gap and "stop 95.00" in gap and page.locator(".lv-gap").count() == 6
             page.click("#lv-OVR .lv-sum")
             assert "I took it" not in page.inner_text("#lv-OVR")
             assert a.errors == []

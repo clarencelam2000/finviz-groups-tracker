@@ -759,7 +759,7 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 - **Definition:** level = the pick day's high and low, its 21EMA and 50SMA. Over = price > high (opened over / crossed). Undercut and back over =
   low under a level (by `LIVE_LEVEL_TOL_ATR` 0.01 ATR) and price over it. Went over, back under = high over the prior high, price not. When both
   happened, the later one names the state. Since = start of the first 5-minute bar after the last close on the other side.
-- **Signals:** states and times are facts. A stock that opened over its high shows the tested result (`GAP_TESTED`, `knowledge/gap-through-2026-12.md`).
+- **Signals:** states and times are facts. On top, the gap trade's names: Top 30 by RS within 2 ATR of the 50-day, with the tested result (`GAP_TESTED`, `knowledge/live-labels-2026-12.md`).
 - **Limits:** prices up to 3 minutes old plus Yahoo's own delay; times to 5 minutes; averages are last night's.
 - **User one-liner:** "Last night's picks at live prices, one line each: where the price is against the prior day's high and low, and since when."
 
