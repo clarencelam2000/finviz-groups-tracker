@@ -1,12 +1,12 @@
 feature,top30 2018-26,t top30 2018-26,31-100 2018-26,t 31-100 2018-26,top30 2008-17,t top30 2008-17,31-100 2008-17,t 31-100 2008-17,score,own,all,same,family,text
-rs,-0.1001,-1.5076,-0.1282,-2.1882,-0.2006,-2.8912,-0.1973,-4.0464,-2.4806,0.0115,0.7437,4,strength,"RS rating, 1-99"
-rs_chg5,0.0699,0.9539,0.0472,0.8559,0.0686,1.0672,0.2302,4.8175,2.2935,0.0193,0.8929,4,strength,RS rating now minus 5 sessions ago
+rs,-0.1001,-1.5076,-0.1282,-2.1882,-0.2006,-2.8912,-0.1973,-4.0464,-2.4806,0.0115,0.7439,4,strength,"RS rating, 1-99"
+rs_chg5,0.0699,0.9539,0.0472,0.8559,0.0686,1.0672,0.2302,4.8175,2.2935,0.0193,0.8932,4,strength,RS rating now minus 5 sessions ago
 rs_chg20,0.1175,1.4983,-0.0396,-0.6327,0.1207,1.5926,0.1323,2.7588,1.2002,0.2335,1.0,3,strength,RS rating now minus 20 sessions ago
 rs_max60,0.0952,1.3619,-0.1161,-2.1333,-0.2953,-4.2425,-0.1012,-2.1506,-1.4217,0.1583,1.0,3,strength,Highest RS rating in 60 sessions
 ret5,0.0093,0.1118,0.0646,1.0694,-0.2156,-2.6403,-0.0194,-0.3684,-0.5399,0.5972,1.0,2,strength,"1-week return, %"
-ret21,-0.1345,-1.4611,0.0033,0.0508,-0.4143,-4.1537,-0.2204,-4.3461,-2.8639,0.0037,0.348,3,strength,"1-month return, %"
-ret63,-0.398,-3.719,-0.368,-5.4929,-0.4448,-5.4701,-0.356,-6.9887,-3.1336,0.0009,0.1506,4,strength,"3-month return, %"
-ret126,-0.2676,-2.751,-0.259,-4.0635,-0.5834,-6.6845,-0.3567,-6.9464,-2.8957,0.0038,0.3197,4,strength,"6-month return, %"
+ret21,-0.1345,-1.4611,0.0033,0.0508,-0.4143,-4.1537,-0.2204,-4.3461,-2.8639,0.0037,0.3482,3,strength,"1-month return, %"
+ret63,-0.398,-3.719,-0.368,-5.4929,-0.4448,-5.4701,-0.356,-6.9887,-3.1336,0.0009,0.1507,4,strength,"3-month return, %"
+ret126,-0.2676,-2.751,-0.259,-4.0635,-0.5834,-6.6845,-0.3567,-6.9464,-2.8957,0.0038,0.3199,4,strength,"6-month return, %"
 ret252,0.0289,0.3796,0.1223,2.0797,-0.3115,-3.9486,-0.3597,-6.9285,-1.113,0.2705,1.0,2,strength,"12-month return, %"
 ret_12_1,0.0335,0.4053,0.0958,1.5802,-0.2446,-2.8592,-0.2656,-5.1694,-0.8516,0.3987,1.0,2,strength,"12-month return leaving out the last month, %"
 accel,0.0893,0.8408,0.1659,2.7092,-0.1606,-1.7834,0.0134,0.2613,0.473,0.6407,1.0,3,strength,1-month return minus a third of the 3-month return
@@ -15,65 +15,65 @@ rsl_off,0.3005,3.0163,0.0683,1.0055,0.0607,0.7614,0.0349,0.6954,1.3981,0.1658,1.
 rsl_slope20,-0.1976,-2.1719,0.0569,0.8345,-0.3705,-3.8557,0.002,0.0386,-1.4476,0.1467,1.0,2,strength,"RS line vs SPY, % change over 20 sessions"
 rsl_above21,0.0184,0.2106,-0.0381,-0.6579,-0.1185,-1.3529,0.0384,0.9293,-0.2308,0.8168,1.0,2,strength,RS line above its own 21EMA (1/0)
 beta60,0.155,1.7273,0.41,6.9391,-0.1189,-1.5753,-0.3961,-7.5469,-0.0811,0.9354,1.0,2,strength,Beta to SPY over 60 sessions
-corr60,0.6425,6.4913,0.6299,10.7243,0.3127,4.0355,-0.0565,-1.0288,2.9405,0.0018,0.2816,3,strength,Correlation with SPY over 60 sessions
+corr60,0.6425,6.4913,0.6299,10.7243,0.3127,4.0355,-0.0565,-1.0288,2.9405,0.0018,0.2819,3,strength,Correlation with SPY over 60 sessions
 rs_downdays,-0.0404,-0.4766,-0.2876,-4.8312,0.0593,0.6997,0.2551,5.3153,0.1226,0.9031,1.0,2,strength,"Mean daily gain over SPY on SPY's down days, last 40 sessions, %"
-up_share60,-0.1117,-1.2831,-0.1879,-2.6761,-0.2006,-2.7975,-0.171,-3.7463,-3.0084,0.0025,0.2304,4,strength,Share of the last 60 sessions that closed up
+up_share60,-0.1117,-1.2831,-0.1879,-2.6761,-0.2006,-2.7975,-0.171,-3.7463,-3.0084,0.0025,0.2307,4,strength,Share of the last 60 sessions that closed up
 ext_e9,0.1388,1.5066,0.0918,1.3325,-0.128,-1.5304,0.0389,0.7594,0.5598,0.59,1.0,3,trend,"Close above the 9EMA, ATR"
 slope_e9,-0.0528,-0.533,-0.0413,-0.647,-0.2849,-3.2216,-0.1028,-1.9295,-1.4947,0.1302,1.0,4,trend,"9EMA change over 5 sessions, ATR"
 ext_e21,0.0616,0.6595,0.0063,0.0934,-0.2746,-3.3305,-0.0795,-1.5182,-1.1403,0.2571,1.0,2,trend,"Close above the 21EMA, ATR"
-slope_e21,-0.0214,-0.2188,-0.0802,-1.2264,-0.3751,-4.5398,-0.1449,-2.7502,-2.4931,0.0112,0.7321,4,trend,"21EMA change over 5 sessions, ATR"
-ext_s50,-0.0977,-0.9564,-0.2298,-3.0888,-0.3528,-4.16,-0.196,-3.8746,-2.9007,0.003,0.3155,4,trend,"Close above the 50-day, ATR"
+slope_e21,-0.0214,-0.2188,-0.0802,-1.2264,-0.3751,-4.5398,-0.1449,-2.7502,-2.4931,0.0112,0.7323,4,trend,"21EMA change over 5 sessions, ATR"
+ext_s50,-0.0977,-0.9564,-0.2298,-3.0888,-0.3528,-4.16,-0.196,-3.8746,-2.9007,0.003,0.3157,4,trend,"Close above the 50-day, ATR"
 slope_s50,-0.0834,-0.7207,-0.205,-2.4468,-0.0362,-0.3895,-0.2731,-5.0362,-1.5673,0.1159,1.0,4,trend,"50-day change over 10 sessions, ATR"
-ext_s200,0.0094,0.0864,-0.4268,-6.378,-0.2924,-3.4581,-0.3467,-6.3125,-2.5615,0.01,0.6596,3,trend,"Close above the 200-day, ATR"
+ext_s200,0.0094,0.0864,-0.4268,-6.378,-0.2924,-3.4581,-0.3467,-6.3125,-2.5615,0.01,0.6601,3,trend,"Close above the 200-day, ATR"
 slope_s200,0.2687,2.6209,-0.0906,-1.3191,0.1742,1.9925,-0.2265,-4.1208,-0.1267,0.8999,1.0,2,trend,"200-day change over 20 sessions, ATR"
-e9_e21,-0.0303,-0.2984,-0.0975,-1.4072,-0.342,-4.0059,-0.2276,-4.315,-2.9435,0.0026,0.2792,4,trend,"9EMA above the 21EMA, ATR"
+e9_e21,-0.0303,-0.2984,-0.0975,-1.4072,-0.342,-4.0059,-0.2276,-4.315,-2.9435,0.0026,0.2795,4,trend,"9EMA above the 21EMA, ATR"
 e21_s50,-0.0849,-0.8386,-0.2528,-3.0376,-0.155,-1.9633,-0.1663,-3.212,-1.696,0.0868,1.0,4,trend,"21EMA above the 50-day, ATR"
-s50_s200,-0.1722,-1.6842,-0.3284,-5.3968,-0.5636,-6.4845,-0.431,-8.6808,-2.8562,0.0041,0.3543,4,trend,"50-day above the 200-day, %"
-mas_up,-0.0866,-1.2759,-0.0855,-1.9244,-0.0953,-1.5596,-0.0869,-2.511,-1.9856,0.0416,0.9907,4,trend,"How many of the 9, 21, 50 and 200-day averages rose over 5 sessions, 0-4"
+s50_s200,-0.1722,-1.6842,-0.3284,-5.3968,-0.5636,-6.4845,-0.431,-8.6808,-2.8562,0.0041,0.3545,4,trend,"50-day above the 200-day, %"
+mas_up,-0.0866,-1.2759,-0.0855,-1.9244,-0.0953,-1.5596,-0.0869,-2.511,-1.9856,0.0416,0.9908,4,trend,"How many of the 9, 21, 50 and 200-day averages rose over 5 sessions, 0-4"
 mas_order,-0.1492,-1.663,-0.2029,-3.7823,0.0738,0.9618,0.0362,0.9461,-0.714,0.4921,1.0,2,trend,"Averages in order, 9 over 21, 21 over 50, 50 over 200, 0-3"
 mas_order_up,-0.1415,-2.1367,-0.1286,-2.9252,-0.07,-1.1988,-0.0388,-1.1776,-1.8763,0.0572,0.9978,4,trend,All four averages in order and all rising (1/0)
 tt_met,-0.296,-2.0333,-0.4553,-3.9415,0.2657,2.8684,-0.0491,-1.1627,-0.6873,0.5013,1.0,3,trend,"Trend template checks passed, 0-8"
 off_high,0.2477,2.5757,-0.0912,-1.2785,0.0241,0.3269,-0.0911,-1.7539,-0.0356,0.9725,1.0,2,trend,% below the 52-week closing high
 since_high,0.0366,0.3969,0.3002,4.2997,0.2442,2.8286,0.25,4.589,3.1711,0.0009,0.1331,4,trend,Sessions since a 52-week closing high
-above50_run,-0.326,-3.4479,-0.2634,-3.6133,-0.1148,-1.5847,-0.1464,-2.8928,-2.1474,0.0298,0.9586,4,trend,Sessions in a row above the 50-day
+above50_run,-0.326,-3.4479,-0.2634,-3.6133,-0.1148,-1.5847,-0.1464,-2.8928,-2.1474,0.0298,0.9587,4,trend,Sessions in a row above the 50-day
 above200_run,-0.1253,-1.2448,-0.2884,-4.0988,-0.1787,-1.7441,0.0745,1.3569,-0.9631,0.3405,1.0,3,trend,Sessions in a row above the 200-day
-off_low,-0.3621,-3.9515,-0.1293,-2.1558,-0.2829,-3.5113,-0.4829,-9.7574,-2.4491,0.0134,0.7729,4,trend,% above the 52-week closing low
+off_low,-0.3621,-3.9515,-0.1293,-2.1558,-0.2829,-3.5113,-0.4829,-9.7574,-2.4491,0.0134,0.7732,4,trend,% above the 52-week closing low
 age,0.2592,2.351,-0.0313,-0.3648,-0.2187,-2.3419,0.2062,3.5458,0.3881,0.7028,1.0,2,trend,Sessions since the stock's first bar (10-year data)
 atr_pct,-0.5102,-5.3182,0.2155,3.2998,-0.4556,-4.8425,-0.1673,-3.0941,-1.7676,0.0747,0.9997,3,volatility,"ATR, % of price"
 atr_ratio50,-0.331,-3.2024,-0.2191,-3.2634,-0.4258,-4.4894,0.0807,1.5573,-1.4303,0.1536,1.0,3,volatility,ATR % vs its own 50-session average
 contr5_20,-0.0014,-0.0154,-0.0929,-1.3765,-0.2135,-2.2459,0.1007,1.8808,-0.4707,0.648,1.0,3,volatility,"Average true range, last 5 sessions / last 20"
 range3,0.0697,0.7353,0.0472,0.827,-0.0328,-0.349,0.0965,1.8273,1.2155,0.2269,1.0,3,volatility,"3-session high-low range, ATR"
 range5,-0.1502,-1.4504,-0.0796,-1.1244,-0.2789,-2.9021,0.0261,0.4913,-1.7099,0.089,1.0,3,volatility,"5-session high-low range, ATR"
-range10,-0.0834,-0.86,-0.0757,-1.2225,-0.4584,-5.6936,-0.068,-1.2502,-2.2601,0.0236,0.9115,4,volatility,"10-session high-low range, ATR"
-range20,0.0307,0.3026,0.0256,0.3662,-0.3826,-4.1433,-0.2155,-3.9887,-1.9713,0.0443,0.9919,2,volatility,"20-session high-low range, ATR"
+range10,-0.0834,-0.86,-0.0757,-1.2225,-0.4584,-5.6936,-0.068,-1.2502,-2.2601,0.0236,0.9118,4,volatility,"10-session high-low range, ATR"
+range20,0.0307,0.3026,0.0256,0.3662,-0.3826,-4.1433,-0.2155,-3.9887,-1.9713,0.0443,0.992,2,volatility,"20-session high-low range, ATR"
 bbw_pct,-0.0155,-0.1606,-0.1053,-1.3048,-0.5247,-6.0304,-0.0687,-1.2841,-1.7417,0.0802,0.9999,4,volatility,"Bollinger width, rank within its last 120 sessions (0-1)"
 nr7,-0.239,-3.0444,-0.2821,-4.5579,-0.1378,-1.6838,-0.1714,-3.6824,-4.362,0.0,0.0004,4,volatility,Prior day had the narrowest range of 7 (1/0)
 inside,-0.1059,-1.2724,-0.1344,-2.1563,-0.009,-0.1041,-0.0272,-0.5381,-1.6872,0.0901,1.0,4,volatility,Prior day was an inside day (1/0)
 close_tight3,-0.0966,-1.0624,0.1254,2.13,0.0919,1.0163,0.0965,1.8255,1.6132,0.1073,1.0,3,volatility,"Spread of the last 3 closes, ATR"
 chop14,0.0336,0.333,-0.0027,-0.0406,0.3374,4.0674,0.1294,2.3603,1.9327,0.0502,0.9949,3,volatility,"Choppiness Index, 14 sessions"
-line_slope,-0.027,-0.2636,-0.0764,-1.1766,-0.3259,-3.4834,-0.1768,-3.3163,-2.337,0.0152,0.8635,4,volatility,"Slope of a 20-session trend line, ATR a day"
+line_slope,-0.027,-0.2636,-0.0764,-1.1766,-0.3259,-3.4834,-0.1768,-3.3163,-2.337,0.0152,0.8638,4,volatility,"Slope of a 20-session trend line, ATR a day"
 line_dev,-0.0202,-0.2037,-0.0827,-1.0582,-0.197,-2.3778,0.0092,0.1705,-0.898,0.374,1.0,3,volatility,"Scatter of closes around that line, ATR"
-tr_cv,-0.3206,-3.6171,-0.0045,-0.0699,-0.3796,-3.9316,-0.1092,-2.1203,-2.5217,0.0107,0.7023,4,volatility,"Unevenness of daily ranges, 20 sessions"
-big_bar,-0.4542,-4.867,-0.049,-0.7189,-0.3067,-3.2078,-0.045,-0.8496,-2.7354,0.0057,0.4755,4,volatility,"Largest daily range of 20 sessions, ATR"
+tr_cv,-0.3206,-3.6171,-0.0045,-0.0699,-0.3796,-3.9316,-0.1092,-2.1203,-2.5217,0.0107,0.7027,4,volatility,"Unevenness of daily ranges, 20 sessions"
+big_bar,-0.4542,-4.867,-0.049,-0.7189,-0.3067,-3.2078,-0.045,-0.8496,-2.7354,0.0057,0.4756,4,volatility,"Largest daily range of 20 sessions, ATR"
 gappiness,-0.0544,-0.5231,0.211,3.6277,0.0933,1.0755,-0.0856,-1.5174,0.5609,0.5809,1.0,2,volatility,"Average overnight gap size, ATR"
 ema_cross40,-0.1213,-1.3199,0.1383,2.0207,-0.0255,-0.3435,0.027,0.5983,0.2316,0.8197,1.0,2,volatility,Times it crossed the 21EMA in 40 sessions
-above10_share,-0.0153,-0.18,-0.0772,-1.0518,-0.1865,-2.2912,-0.3309,-7.1244,-2.3874,0.0137,0.8259,4,volatility,Share of 20 closes above the 10EMA
-ll_breaks,0.2867,3.562,0.1429,2.2935,0.2383,3.6655,0.2191,5.2488,3.3938,0.0001,0.0567,4,volatility,Share of 20 sessions that broke a 5-day low
+above10_share,-0.0153,-0.18,-0.0772,-1.0518,-0.1865,-2.2912,-0.3309,-7.1244,-2.3874,0.0137,0.8262,4,volatility,Share of 20 closes above the 10EMA
+ll_breaks,0.2867,3.562,0.1429,2.2935,0.2383,3.6655,0.2191,5.2488,3.3938,0.0001,0.0568,4,volatility,Share of 20 sessions that broke a 5-day low
 pullback_atr,-0.1776,-1.848,0.1176,1.3594,0.0185,0.2237,0.0017,0.0331,-0.0436,0.9654,1.0,3,volatility,"Deepest pullback in 40 sessions, ATR"
 down_up_range,0.0398,0.3941,0.104,1.3508,0.1208,1.2239,0.0112,0.1996,0.8517,0.4011,1.0,4,volatility,"Range on down days / up days, 20 sessions"
 down_up_vol,0.0596,0.6237,0.0753,1.0609,0.0245,0.2909,0.1147,2.2476,1.3566,0.1805,1.0,4,volatility,"Volume on down days / up days, 20 sessions"
 orderly,0.2437,2.5017,0.0052,0.0619,-0.0335,-0.4023,0.0276,0.4985,0.7215,0.4928,1.0,3,volatility,"Orderliness score, 0-1 (radar_measures)"
 dvol,0.1973,1.8622,0.2785,3.6267,0.0574,0.6395,0.081,1.5243,1.6979,0.0888,1.0,4,volume,"20-session average dollar volume, $M"
 dvol_rank,0.1793,1.7294,0.2355,3.1687,0.0349,0.3914,0.1377,2.6991,1.7842,0.0743,0.9996,4,volume,"Dollar volume against all stocks that day, 0 to 1 (1 = most traded)"
-dvol_growth,-0.3368,-3.4801,-0.2407,-3.5401,-0.4273,-4.3772,-0.0349,-0.6472,-2.2749,0.0212,0.9033,4,volume,"Dollar volume, 20 sessions / 120 sessions"
+dvol_growth,-0.3368,-3.4801,-0.2407,-3.5401,-0.4273,-4.3772,-0.0349,-0.6472,-2.2749,0.0212,0.9036,4,volume,"Dollar volume, 20 sessions / 120 sessions"
 dvol_yr,-0.1932,-2.1319,-0.0638,-1.0998,-0.3775,-4.9458,-0.0306,-0.5553,-1.6974,0.0915,1.0,4,volume,"Dollar volume, 20 sessions / the 20 a year (252 sessions) earlier"
-dvol_rank_chg60,-0.3283,-3.4731,-0.2552,-4.1215,-0.2064,-2.4231,-0.0947,-1.7615,-2.6207,0.0074,0.5969,4,volume,"Change in dollar volume rank over 60 sessions, 0 to 1 scale (+ = climbing)"
+dvol_rank_chg60,-0.3283,-3.4731,-0.2552,-4.1215,-0.2064,-2.4231,-0.0947,-1.7615,-2.6207,0.0074,0.5973,4,volume,"Change in dollar volume rank over 60 sessions, 0 to 1 scale (+ = climbing)"
 dvol_new1b,0.3097,2.4412,0.3077,3.4027,-0.0592,-0.4851,0.0811,0.6959,1.3423,0.1823,1.0,3,volume,Sessions of the last 252 at $1B or more a day (20-session average)
 price,0.1297,1.3817,0.0997,1.8647,-0.0198,-0.2627,0.0492,0.9593,0.8134,0.4218,1.0,3,volume,"Share price on the screen that day, $ (later splits undone)"
 vdry3,0.0906,0.8986,-0.1,-1.6782,-0.2841,-3.2177,0.1284,2.5243,-0.4257,0.6764,1.0,2,volume,3-day volume / 50-day average
 vol10_50,-0.0185,-0.1906,-0.1986,-2.4034,-0.4259,-4.8687,0.0121,0.228,-1.7483,0.0821,0.9999,3,volume,10-day volume / 50-day average
 rvol_prior,0.0542,0.6,0.0268,0.424,-0.0635,-0.6883,0.116,2.2421,0.8292,0.4138,1.0,3,volume,Prior day's volume / 50-day average
-distribution25,0.1681,2.3055,0.0742,1.487,0.0465,0.6308,0.1043,2.4034,2.0172,0.0419,0.9866,4,volume,Distribution days (down on higher volume) in 25 sessions
+distribution25,0.1681,2.3055,0.0742,1.487,0.0465,0.6308,0.1043,2.4034,2.0172,0.0419,0.9867,4,volume,Distribution days (down on higher volume) in 25 sessions
 accumulation25,-0.0347,-0.4215,-0.0323,-0.535,-0.1279,-1.802,-0.0603,-1.3815,-1.1616,0.2503,1.0,4,volume,Up days on higher volume in 25 sessions
 clv5,0.1983,1.9746,0.2252,2.7195,-0.0457,-0.5344,0.0687,1.2756,1.4094,0.1641,1.0,3,volume,"Where the last 5 closes sat in their ranges, -1 to +1"
 clv20,0.098,1.1685,0.0385,0.4625,0.0253,0.3067,-0.0914,-1.8167,0.0271,0.9794,1.0,3,volume,Same over 20 sessions
@@ -87,18 +87,18 @@ down_days10,-0.1172,-1.3969,0.0001,0.0016,0.257,3.5047,0.0798,1.7495,0.9589,0.34
 down_run,-0.1109,-1.7673,-0.1001,-2.1992,-0.1322,-2.3173,-0.1454,-4.2453,-4.0173,0.0,0.0027,4,pullback,Down closes in a row
 rsi14,0.106,1.067,-0.0974,-1.4298,-0.2877,-3.4655,-0.1284,-2.5447,-1.8415,0.0644,0.9987,3,pullback,RSI(14)
 rsi2,0.1428,1.3847,0.0629,0.9217,-0.0471,-0.5951,0.09,1.8128,1.2143,0.2245,1.0,3,pullback,RSI(2)
-leg40,-0.3516,-3.1993,0.0834,1.2822,-0.5006,-5.7578,-0.3272,-6.1737,-2.3011,0.0189,0.8884,3,pullback,40-session high / low
+leg40,-0.3516,-3.1993,0.0834,1.2822,-0.5006,-5.7578,-0.3272,-6.1737,-2.3011,0.0189,0.8887,3,pullback,40-session high / low
 leg_retraced,0.0102,0.0957,0.1534,2.3113,-0.1071,-1.2761,0.1593,2.936,0.8625,0.3971,1.0,3,pullback,Share of the 40-session range given back at the 10-session low
 low10_vs50,-0.1193,-1.1227,-0.2179,-2.643,-0.0394,-0.4766,-0.1987,-3.6664,-1.5151,0.1301,1.0,4,pullback,"10-session low above the 50-day, ATR"
 worst_day10,-0.1794,-1.9415,-0.0099,-0.1816,-0.2258,-2.4704,-0.1358,-2.6325,-1.8762,0.0589,0.9978,4,pullback,"Worst one-day drop in 10 sessions, ATR"
-spike40,-0.4422,-4.4857,-0.1905,-2.9858,-0.1618,-1.7007,0.0248,0.4622,-2.1579,0.0286,0.9554,3,pullback,"Largest one-day gain in 40 sessions, ATR"
+spike40,-0.4422,-4.4857,-0.1905,-2.9858,-0.1618,-1.7007,0.0248,0.4622,-2.1579,0.0286,0.9555,3,pullback,"Largest one-day gain in 40 sessions, ATR"
 gaps_up60,-0.0367,-0.5406,-0.0068,-0.1711,0.1239,2.2736,-0.0524,-1.5308,0.0077,0.9937,1.0,3,pullback,"Up gaps of 0.5 ATR or more left open that day, 60 sessions"
 gaps_dn60,-0.1265,-2.0545,0.0261,0.578,-0.0152,-0.2576,0.0021,0.0616,-0.3271,0.7482,1.0,2,pullback,"Down gaps of 0.5 ATR or more left open that day, 60 sessions"
 bursts60,-0.0353,-0.4026,0.0706,1.2453,-0.0425,-0.5663,-0.2,-4.7912,-0.7366,0.4684,1.0,3,pullback,Days up 4%+ on higher volume in 60 sessions
 higher_low,0.0969,1.5323,0.0229,0.5127,0.0088,0.1371,-0.0662,-1.8482,0.082,0.9371,1.0,3,pullback,10-session low above the 10 sessions before it (1/0)
 tests50,-0.0602,-0.6988,0.0717,1.0798,0.1748,2.4387,-0.0194,-0.4169,0.4971,0.6251,1.0,2,pullback,"Days whose low came within 0.25 ATR of the 50-day, 40 sessions"
 ind_ret20,0.0356,0.3776,-0.0192,-0.2831,-0.4356,-4.4013,-0.3647,-6.6709,-2.0843,0.0354,0.9762,3,group,"Industry's 20-session return, %"
-ind_rank20,-0.1259,-1.248,-0.1265,-1.5627,-0.439,-5.0632,-0.1531,-2.8271,-2.3448,0.0165,0.8588,4,group,"Industry's rank by that return, 1 = best"
+ind_rank20,-0.1259,-1.248,-0.1265,-1.5627,-0.439,-5.0632,-0.1531,-2.8271,-2.3448,0.0165,0.8591,4,group,"Industry's rank by that return, 1 = best"
 ind_p21,0.11,1.2178,-0.0578,-0.8266,-0.3118,-3.4075,-0.2634,-5.0353,-1.6314,0.1039,1.0,3,group,Industry: % of stocks above the 21EMA
 ind_p21_chg10,-0.142,-1.3168,0.1262,1.9092,-0.2129,-2.389,-0.0168,-0.3215,-0.44,0.6637,1.0,3,group,Industry: change in that share over 10 sessions
 ind_p50,0.0045,0.046,-0.1796,-2.7039,-0.2784,-3.181,-0.2969,-5.8502,-2.1277,0.0317,0.9646,3,group,Industry: % of stocks above the 50-day
@@ -110,11 +110,11 @@ ind_leader,0.2119,2.7128,-0.0878,-1.1441,0.1672,2.6508,-0.1558,-3.1176,0.2485,0.
 ind_first,0.1764,2.8061,0.0387,0.7608,0.0758,1.3304,-0.0697,-1.9072,0.6808,0.5037,1.0,3,group,"Highest RS score in its industry, ties broken by the unrounded score (1/0)"
 ind_on_list,-0.2145,-2.8702,0.0698,1.1792,-0.1248,-2.1919,0.052,1.4858,-0.4788,0.6426,1.0,2,group,Stocks from its industry on the Top 30
 ind_med5,-0.0727,-0.7676,0.008,0.1213,-0.3218,-3.8901,-0.1495,-2.8338,-1.7948,0.0696,0.9996,3,group,"Industry's median stock: 5-session return, %"
-ind_med20,0.1345,1.5229,-0.0856,-1.3466,-0.4742,-4.7215,-0.3894,-7.2187,-2.2288,0.0247,0.9271,3,group,"Industry's median stock: 20-session return, %"
+ind_med20,0.1345,1.5229,-0.0856,-1.3466,-0.4742,-4.7215,-0.3894,-7.2187,-2.2288,0.0247,0.9273,3,group,"Industry's median stock: 20-session return, %"
 vs_ind_med20,-0.2585,-2.6363,0.0468,0.6941,-0.1117,-1.356,0.0832,1.5765,-0.5292,0.6066,1.0,2,group,"Stock's 20-session return minus its industry's median stock's, points"
 ind_med60,-0.1266,-1.2901,-0.2982,-4.4093,-0.2409,-3.0897,-0.1518,-2.9191,-1.9118,0.0534,0.9962,4,group,"Industry's median stock: 60-session return, %"
 ind_med_ext50,0.0239,0.2495,-0.0769,-1.0591,-0.2682,-2.9709,-0.2917,-5.5951,-1.6668,0.0948,1.0,3,group,"Industry's median stock: distance above its 50-day, ATR"
-ind_med_slope50,-0.1321,-1.3124,-0.4244,-6.4989,-0.2736,-3.5225,-0.1591,-3.2384,-2.1314,0.028,0.9634,4,group,"Industry's median stock: 50-day change over 10 sessions, %"
+ind_med_slope50,-0.1321,-1.3124,-0.4244,-6.4989,-0.2736,-3.5225,-0.1591,-3.2384,-2.1314,0.028,0.9635,4,group,"Industry's median stock: 50-day change over 10 sessions, %"
 ind_med_rs,-0.0723,-0.7028,-0.2366,-3.8649,-0.3521,-3.3988,0.0361,0.682,-1.585,0.1137,1.0,3,group,Industry's median stock: RS rating
 ind_p200,-0.3248,-3.4532,-0.3441,-5.4779,-0.0002,-0.0019,-0.174,-3.6626,-1.6065,0.1096,1.0,4,group,Industry: % of stocks above the 200-day
 ind_order,-0.2367,-2.6251,-0.4013,-5.8892,-0.2052,-2.3898,-0.1647,-3.436,-1.8962,0.0539,0.997,4,group,Industry: % of stocks with 21 over 50 over 200-day
@@ -164,51 +164,51 @@ rs_off_best25,-0.0319,-0.4888,0.1064,1.8958,-0.0277,-0.4667,-0.047,-1.0771,-0.03
 vs_last_list,,0.0,-0.109,-1.1607,,0.0,0.0782,0.8985,-0.144,0.8882,1.0,1,list,"Price vs its last close on the Top 30, ATR"
 w_vol10,-0.0839,-0.7785,-0.0879,-1.1595,-0.3023,-3.5862,0.027,0.5204,-1.4548,0.1497,1.0,3,weekly,Last week's volume / its 10-week average (per session)
 w_vol3_10,-0.1774,-1.8589,-0.2041,-2.603,-0.3876,-4.5485,0.072,1.3469,-1.9308,0.0536,0.995,3,weekly,Last 3 weeks' volume / 10-week average
-w_vol_low10,0.2144,1.8394,0.1928,2.6528,0.297,2.9689,0.0193,0.381,2.5621,0.0092,0.6587,4,weekly,Last week's volume was the lowest of 10 weeks (1/0)
+w_vol_low10,0.2144,1.8394,0.1928,2.6528,0.297,2.9689,0.0193,0.381,2.5621,0.0092,0.6592,4,weekly,Last week's volume was the lowest of 10 weeks (1/0)
 w_updown_vol10,-0.2884,-2.8449,-0.14,-2.0721,-0.1073,-1.3463,-0.1593,-3.0201,-2.0256,0.0387,0.986,4,weekly,Share of 10 weeks' volume traded in up weeks
 w_accum10,-0.1911,-2.4496,-0.1316,-2.2282,-0.0837,-1.1153,-0.1004,-2.215,-1.6741,0.0911,1.0,4,weekly,"Up weeks minus down weeks on above-average volume, last 10"
 w_heaviest_up,-0.0222,-0.3095,-0.0493,-0.9507,0.1032,1.8657,-0.03,-0.8744,-0.0662,0.9518,1.0,3,weekly,The heaviest week of the last 26 closed up (1/0)
 w_since_heaviest,0.2553,2.7362,-0.0257,-0.3474,0.0948,1.1705,0.0236,0.4613,0.9139,0.3622,1.0,3,weekly,Weeks since the heaviest week of the last 26
-w_dvol4_26,-0.3215,-3.4193,-0.3344,-5.7098,-0.4156,-4.5375,-0.0363,-0.6789,-2.5738,0.0084,0.6469,4,weekly,"Dollar volume, last 4 weeks / 26 weeks"
+w_dvol4_26,-0.3215,-3.4193,-0.3344,-5.7098,-0.4156,-4.5375,-0.0363,-0.6789,-2.5738,0.0084,0.6473,4,weekly,"Dollar volume, last 4 weeks / 26 weeks"
 w_down_vol,-0.0117,-0.1247,0.0507,0.6661,0.1212,1.537,-0.004,-0.0795,0.5668,0.5771,1.0,2,weekly,Volume in the last down week / the last up week
 wtd_vol,0.1095,1.1847,-0.0663,-1.0954,-0.282,-3.1703,0.1144,2.2956,-0.2295,0.8214,1.0,2,weekly,This week so far: volume per session / 10-week average
 wtd_ret,-0.0214,-0.2392,-0.0075,-0.1293,-0.0627,-0.7574,0.0119,0.2336,-0.3433,0.737,1.0,3,weekly,"This week so far, % (for a Monday entry, the full week before)"
 w_run_up,-0.0671,-0.8809,-0.0384,-0.7186,-0.0926,-1.3766,-0.0828,-2.0861,-1.3144,0.1901,1.0,4,weekly,Weeks up in a row
 w_run_down,0.0909,1.4102,-0.018,-0.393,0.1201,2.0206,0.0561,1.654,1.3852,0.1645,1.0,3,weekly,Weeks down in a row
 w_up13,-0.1747,-2.1139,-0.2039,-3.811,-0.0571,-0.8172,-0.1027,-2.4165,-1.8846,0.0569,0.9974,4,weekly,Up weeks in the last 13
-w_ext10,-0.1381,-1.4061,-0.104,-1.2625,-0.3642,-4.2875,-0.2254,-4.5512,-2.8977,0.0018,0.3181,4,weekly,"Close vs the 10-week average, weekly ATRs"
+w_ext10,-0.1381,-1.4061,-0.104,-1.2625,-0.3642,-4.2875,-0.2254,-4.5512,-2.8977,0.0018,0.3183,4,weekly,"Close vs the 10-week average, weekly ATRs"
 w_slope10,-0.4505,-4.2743,-0.3654,-5.7816,-0.2759,-3.243,-0.341,-6.2816,-2.7901,0.003,0.4172,4,weekly,"10-week average, % change over 4 weeks"
 w_ext40,-0.3134,-3.1717,-0.4434,-7.6093,-0.6373,-7.6843,-0.4908,-10.0205,-3.3092,0.0005,0.0786,4,weekly,"Close vs the 40-week average, %"
-w_above10_run,-0.3016,-3.497,-0.3017,-4.2027,-0.0973,-1.329,-0.1474,-2.9663,-2.196,0.025,0.9414,4,weekly,Weeks in a row closing above the 10-week average
+w_above10_run,-0.3016,-3.497,-0.3017,-4.2027,-0.0973,-1.329,-0.1474,-2.9663,-2.196,0.025,0.9416,4,weekly,Weeks in a row closing above the 10-week average
 w_test10,0.0869,1.178,-0.0668,-1.2043,0.0191,0.2806,0.0657,1.5596,0.3851,0.7061,1.0,3,weekly,Weeks of the last 10 that touched the 10-week average and closed above it
 w_inside,0.0217,0.2385,-0.1853,-3.4439,0.1904,2.0493,0.0739,1.5343,0.1463,0.8876,1.0,3,weekly,Last week traded inside the week before (1/0)
-w_tight3,-0.1175,-1.1033,-0.1832,-2.5629,-0.45,-5.2347,0.0176,0.3303,-2.2527,0.0221,0.9158,3,weekly,"Spread of the last 3 weekly closes, weekly ATRs"
+w_tight3,-0.1175,-1.1033,-0.1832,-2.5629,-0.45,-5.2347,0.0176,0.3303,-2.2527,0.0221,0.9161,3,weekly,"Spread of the last 3 weekly closes, weekly ATRs"
 w_range,-0.1509,-1.4641,-0.0927,-1.2215,-0.3193,-3.7976,0.0064,0.1169,-1.6294,0.1007,1.0,3,weekly,Last week's range / its 10-week average
 w_close_pos,0.1587,1.559,0.0223,0.2941,-0.304,-3.8434,-0.0349,-0.655,-0.6716,0.5113,1.0,2,weekly,"Where last week closed in its range, 0 low to 1 high"
 w_body,0.1459,1.4858,0.0623,1.0716,-0.2784,-3.5319,-0.0296,-0.5659,-0.3623,0.7253,1.0,2,weekly,"Last week's close vs its open, weekly ATRs"
 w_since_hi52,0.1456,1.727,0.276,4.428,0.2368,3.1401,0.3015,6.156,3.2324,0.0004,0.1054,4,weekly,Weeks since the highest weekly close of 52
-w_rsi14,-0.2066,-2.215,-0.2784,-3.3046,-0.473,-4.9609,-0.2079,-3.9525,-2.6726,0.0066,0.5418,4,weekly,Weekly RSI(14)
-w_rsl_hi26,0.05,0.7564,-0.1182,-2.4872,-0.2502,-4.5785,-0.1294,-3.8026,-2.5227,0.0104,0.7015,3,weekly,RS line vs SPY at a 26-week weekly high (1/0)
+w_rsi14,-0.2066,-2.215,-0.2784,-3.3046,-0.473,-4.9609,-0.2079,-3.9525,-2.6726,0.0066,0.542,4,weekly,Weekly RSI(14)
+w_rsl_hi26,0.05,0.7564,-0.1182,-2.4872,-0.2502,-4.5785,-0.1294,-3.8026,-2.5227,0.0104,0.7019,3,weekly,RS line vs SPY at a 26-week weekly high (1/0)
 cc50_res,0.3213,0.9314,0.1649,1.2194,-0.1081,-0.7887,0.0608,0.692,0.8199,0.4225,1.0,3,character,Times the 50-day has held the stock down in this stretch under it
 cc50_sup,-0.3698,-4.9705,-0.1712,-3.2609,-0.063,-0.8718,-0.0293,-0.7001,-1.787,0.0724,0.9996,4,character,Times the 50-day has held the stock up in this stretch over it
 cc21_res,0.0387,0.2488,0.1181,1.3378,0.0402,0.3982,0.1387,1.9937,1.4443,0.1513,1.0,4,character,Times the 21EMA has held the stock down in this stretch under it
-cc21_turn,-0.0809,-0.7379,-0.1893,-3.404,-0.3571,-3.0141,-0.1611,-2.629,-2.3122,0.0196,0.8819,4,character,"21EMA's last change of character still stands: 1 now support, -1 now resistance"
+cc21_turn,-0.0809,-0.7379,-0.1893,-3.404,-0.3571,-3.0141,-0.1611,-2.629,-2.3122,0.0196,0.8822,4,character,"21EMA's last change of character still stands: 1 now support, -1 now resistance"
 w30_ext,-0.2056,-2.1058,-0.3834,-5.7424,-0.5496,-5.9588,-0.2463,-4.6654,-3.1573,0.0013,0.1396,4,character,"Last week's close vs the 30-week average, weekly ATRs"
-w30_run,-0.2181,-2.0925,-0.2884,-3.8964,-0.3475,-3.4086,-0.2533,-5.0051,-2.3502,0.0179,0.8545,4,character,Weeks in a row closing above the 30-week average (minus = below)
-w30_before,-0.1648,-1.8977,-0.2305,-3.0827,-0.2999,-4.9593,-0.2417,-5.5185,-2.619,0.0076,0.5992,4,character,While above the 30-week average: weeks in a row it had closed below before
+w30_run,-0.2181,-2.0925,-0.2884,-3.8964,-0.3475,-3.4086,-0.2533,-5.0051,-2.3502,0.0179,0.8549,4,character,Weeks in a row closing above the 30-week average (minus = below)
+w30_before,-0.1648,-1.8977,-0.2305,-3.0827,-0.2999,-4.9593,-0.2417,-5.5185,-2.619,0.0076,0.5996,4,character,While above the 30-week average: weeks in a row it had closed below before
 o_gap,0.1055,1.1004,0.2853,4.4437,0.1918,2.2363,0.2736,5.3119,4.5217,0.0,0.0002,4,at the open,"Open vs the prior close, ATR"
 o_over,0.2528,2.9895,0.4229,6.5779,0.4357,4.6621,0.4063,8.4461,6.0372,0.0,0.0,4,at the open,"Open above the prior high, ATR"
 o_gap_pct,0.0553,0.5962,0.2334,3.6862,0.1832,2.148,0.2357,4.7096,4.2959,0.0,0.0006,4,at the open,"Open vs the prior close, %"
 o_stop,0.4788,4.8703,0.5748,8.6871,0.4081,5.0604,0.5631,12.0465,6.6589,0.0,0.0,4,at the open,"Open to the prior low, ATR (the stop)"
-o_spy,0.0109,0.1225,0.237,4.2374,0.2995,3.9108,0.179,3.7877,3.0578,0.0016,0.1965,4,at the open,"SPY's open vs its prior close, %"
-o_qqq,0.1483,1.6588,0.2262,4.1383,0.1795,2.188,0.2112,4.2819,3.2679,0.0005,0.092,4,at the open,"QQQ's open vs its prior close, %"
+o_spy,0.0109,0.1225,0.237,4.2374,0.2995,3.9108,0.179,3.7877,3.0578,0.0016,0.1967,4,at the open,"SPY's open vs its prior close, %"
+o_qqq,0.1483,1.6588,0.2262,4.1383,0.1795,2.188,0.2112,4.2819,3.2679,0.0005,0.0921,4,at the open,"QQQ's open vs its prior close, %"
 o_iwm,-0.3028,-3.1014,0.1355,1.9508,0.2471,2.8877,0.2188,4.5296,1.6889,0.0917,1.0,3,at the open,"IWM's open vs its prior close, %"
 o_vs_spy,0.0077,0.0844,0.1944,2.5156,0.0284,0.342,0.0277,0.5297,1.6944,0.0894,1.0,4,at the open,"Stock's opening gap minus SPY's, points"
 o_all_up,-0.2102,-2.2351,0.1433,2.0935,0.2349,2.7842,0.2307,4.6005,2.0188,0.041,0.9864,3,at the open,% of all stocks opening above their prior close
-o_all_over,-0.1717,-2.0826,0.0983,1.4019,0.3364,3.8676,0.3267,6.4999,2.4386,0.0131,0.7824,3,at the open,% of all stocks opening over their prior high
-o_list_over,0.1882,2.166,0.12,2.203,0.1026,1.2457,0.1855,3.9466,2.0909,0.0342,0.9744,4,at the open,% of the Top 30 opening over their prior high
-o_ind_med,-0.0848,-0.9244,0.1518,2.4471,0.1846,2.0034,0.2528,4.6871,2.3752,0.0165,0.8349,3,at the open,"Industry's median other stock: open vs prior close, %"
-o_ind_over,0.083,0.7862,0.2417,3.2391,0.1456,1.8423,0.169,3.5897,3.3204,0.0007,0.0755,4,at the open,% of its industry's other stocks opening over their prior high
+o_all_over,-0.1717,-2.0826,0.0983,1.4019,0.3364,3.8676,0.3267,6.4999,2.4386,0.0131,0.7827,3,at the open,% of all stocks opening over their prior high
+o_list_over,0.1882,2.166,0.12,2.203,0.1026,1.2457,0.1855,3.9466,2.0909,0.0342,0.9745,4,at the open,% of the Top 30 opening over their prior high
+o_ind_med,-0.0848,-0.9244,0.1518,2.4471,0.1846,2.0034,0.2528,4.6871,2.3752,0.0165,0.8352,3,at the open,"Industry's median other stock: open vs prior close, %"
+o_ind_over,0.083,0.7862,0.2417,3.2391,0.1456,1.8423,0.169,3.5897,3.3204,0.0007,0.0756,4,at the open,% of its industry's other stocks opening over their prior high
 o_ind_n,-0.2985,-3.4543,0.2186,3.4221,0.1367,1.922,0.198,4.5305,1.7098,0.09,1.0,3,at the open,How many of its industry's other stocks open over their prior high
 o_vs_ind,-0.049,-0.4877,0.1745,2.2232,0.0421,0.5042,0.0395,0.6873,1.3297,0.1849,1.0,3,at the open,"Stock's opening gap minus its industry's median stock's, points"
 p_change,0.203,2.2227,0.1647,2.6461,0.1462,1.9093,0.2432,5.0989,4.2695,0.0,0.0007,4,the day before,"Prior day's change, ATR"
@@ -216,21 +216,22 @@ p_close_pos,0.4756,4.9707,0.4019,6.0567,0.3297,4.4581,0.3457,6.9215,6.094,0.0,0.
 p_range,0.3646,3.9075,0.2616,3.8662,0.0673,0.7667,0.276,5.4024,4.6984,0.0,0.0,4,the day before,"Prior day's range, ATR"
 p_high_ext50,-0.0846,-0.8382,-0.1664,-2.1956,-0.3448,-4.0008,-0.211,-4.1643,-2.7873,0.0045,0.4203,4,the day before,"Prior high above the 50-day, ATR"
 p_gaps20,0.0385,0.4401,0.0443,0.6881,-0.04,-0.5696,0.0195,0.4916,0.2612,0.7949,1.0,3,the day before,Opens over the prior high in the last 20 sessions
+ext_app,0.035,0.3224,-0.1692,-2.2788,-0.2684,-3.1004,-0.1655,-3.258,-2.1003,0.0337,0.9722,3,near the 50-day,"Close above the 50-day, ATR(14) as a plain average (the app's distance; ext_s50 uses Wilder's)"
 etf_corr,0.2506,2.3506,0.4437,7.5604,0.0449,0.5229,-0.1192,-2.2414,1.367,0.1722,1.0,3,its ETF,"Correlation with its closest ETF, 60 sessions"
-etf_ext21,0.0023,0.0258,-0.0799,-1.2103,-0.2624,-2.8149,-0.3487,-6.5604,-2.0688,0.0375,0.9793,3,its ETF,"ETF above its 21EMA, %"
-etf_ext50,-0.2174,-2.4249,-0.1642,-2.6955,-0.3405,-3.7401,-0.3906,-7.4992,-2.5782,0.01,0.6428,4,its ETF,"ETF above its 50-day, %"
-etf_ext200,-0.4122,-4.6173,-0.3986,-6.8941,-0.3581,-4.7443,-0.5055,-9.8985,-2.9634,0.0025,0.2653,4,its ETF,"ETF above its 200-day, %"
-etf_slope21,-0.1106,-1.1762,-0.0448,-0.7199,-0.349,-3.6296,-0.4628,-8.7689,-2.4897,0.0122,0.7348,4,its ETF,"ETF's 21EMA, % change over 5 sessions"
-etf_slope50,-0.3306,-3.4128,-0.3798,-5.9424,-0.2105,-2.9812,-0.3569,-7.1314,-2.5472,0.0091,0.6752,4,its ETF,"ETF's 50-day, % change over 10 sessions"
+etf_ext21,0.0023,0.0258,-0.0799,-1.2103,-0.2624,-2.8149,-0.3487,-6.5604,-2.0688,0.0375,0.9794,3,its ETF,"ETF above its 21EMA, %"
+etf_ext50,-0.2174,-2.4249,-0.1642,-2.6955,-0.3405,-3.7401,-0.3906,-7.4992,-2.5782,0.01,0.6432,4,its ETF,"ETF above its 50-day, %"
+etf_ext200,-0.4122,-4.6173,-0.3986,-6.8941,-0.3581,-4.7443,-0.5055,-9.8985,-2.9634,0.0025,0.2655,4,its ETF,"ETF above its 200-day, %"
+etf_slope21,-0.1106,-1.1762,-0.0448,-0.7199,-0.349,-3.6296,-0.4628,-8.7689,-2.4897,0.0122,0.735,4,its ETF,"ETF's 21EMA, % change over 5 sessions"
+etf_slope50,-0.3306,-3.4128,-0.3798,-5.9424,-0.2105,-2.9812,-0.3569,-7.1314,-2.5472,0.0091,0.6756,4,its ETF,"ETF's 50-day, % change over 10 sessions"
 etf_slope200,-0.1056,-1.0782,-0.0947,-1.5302,-0.4083,-4.9628,-0.3807,-7.794,-2.1255,0.0332,0.9651,4,its ETF,"ETF's 200-day, % change over 20 sessions"
 etf_ret5,0.1671,1.8331,-0.0048,-0.0706,-0.235,-2.6113,-0.1501,-2.9046,-0.8987,0.371,1.0,3,its ETF,"ETF's 5-session return, %"
-etf_ret20,0.0428,0.513,-0.0247,-0.4051,-0.3686,-3.9395,-0.4136,-7.8495,-2.2525,0.0234,0.916,3,its ETF,"ETF's 20-session return, %"
-etf_ret60,-0.2251,-2.3165,-0.3465,-5.6224,-0.2834,-3.841,-0.3452,-6.5751,-2.5233,0.0102,0.7007,4,its ETF,"ETF's 60-session return, %"
+etf_ret20,0.0428,0.513,-0.0247,-0.4051,-0.3686,-3.9395,-0.4136,-7.8495,-2.2525,0.0234,0.9163,3,its ETF,"ETF's 20-session return, %"
+etf_ret60,-0.2251,-2.3165,-0.3465,-5.6224,-0.2834,-3.841,-0.3452,-6.5751,-2.5233,0.0102,0.7011,4,its ETF,"ETF's 60-session return, %"
 etf_vs_spy20,0.1019,1.2586,-0.0031,-0.0549,-0.3872,-4.3336,-0.1861,-3.6025,-1.6281,0.1046,1.0,3,its ETF,ETF's 20-session return minus SPY's
 etf_vs_spy60,0.0853,1.0125,-0.1452,-2.6234,-0.3361,-4.5394,-0.1425,-2.8184,-1.8009,0.0716,0.9995,3,its ETF,ETF's 60-session return minus SPY's
-etf_dd,-0.1789,-1.8941,-0.2832,-4.6542,-0.3674,-4.0828,-0.3105,-5.9659,-2.6046,0.0084,0.6148,4,its ETF,"ETF below its 52-week closing high, %"
-etf_order,-0.2252,-2.9813,-0.16,-3.3446,-0.2185,-3.3821,-0.1571,-4.1203,-2.0669,0.0373,0.9798,4,its ETF,"ETF: price over 21, 21 over 50, 50 over 200-day, 0-3"
-o_etf,-0.0665,-0.7556,0.176,2.9255,0.125,1.5055,0.145,2.7918,2.1386,0.0309,0.9614,3,at the open,"Its ETF's open vs its prior close, %"
+etf_dd,-0.1789,-1.8941,-0.2832,-4.6542,-0.3674,-4.0828,-0.3105,-5.9659,-2.6046,0.0084,0.6152,4,its ETF,"ETF below its 52-week closing high, %"
+etf_order,-0.2252,-2.9813,-0.16,-3.3446,-0.2185,-3.3821,-0.1571,-4.1203,-2.0669,0.0373,0.9799,4,its ETF,"ETF: price over 21, 21 over 50, 50 over 200-day, 0-3"
+o_etf,-0.0665,-0.7556,0.176,2.9255,0.125,1.5055,0.145,2.7918,2.1386,0.0309,0.9615,3,at the open,"Its ETF's open vs its prior close, %"
 tape_r10,-0.1937,-1.9116,-0.0229,-0.3679,0.0192,0.2327,-0.1204,-2.4107,-0.7282,0.4804,1.0,3,how gaps have done,"The Top 30's gap trades of the last 10 sessions, as of the prior close: mean R so far"
 tape_up10,-0.3277,-3.2942,-0.1145,-1.85,-0.1192,-1.4382,-0.0802,-1.5609,-1.4016,0.1619,1.0,4,how gaps have done,"The Top 30's gap trades of the last 10 sessions, as of the prior close: % above their entry"
 tape_day1_10,0.3762,3.9149,0.3109,4.0228,0.1411,1.4647,0.1138,2.3981,1.7168,0.088,0.9999,4,how gaps have done,"The Top 30's gap trades of the last 10 sessions, as of the prior close: % stopped the day they were bought"

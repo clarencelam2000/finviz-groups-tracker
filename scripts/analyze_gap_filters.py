@@ -152,10 +152,11 @@ def own_reads(D: pd.DataFrame, X: dict, P: dict, out: Path) -> tuple[pd.DataFram
             continue
         a, b = a - a.mean(0), b - b.mean(0)
         cc = np.nan_to_num((a.T @ np.where(np.isfinite(b).all(0), b, 0)) / np.sqrt((a * a).sum(0)[:, None] * (b * b).sum(0)[None, :]), nan=-1)
-        best[m], rho[m] = cc.argmax(1), cc.max(1)
+        best[m], rho[m] = np.where(cc.max(1) > -1, cc.argmax(1), -1), np.where(cc.max(1) > -1, cc.max(1), np.nan)    # no usable ETF: no read
     s21, s50, s200 = ec.ewm(span=21, adjust=False, min_periods=21).mean(), ec.rolling(50).mean(), ec.rolling(200).mean()
     spy = P["ix"]["SPY"]["close"].ffill()
     pick = lambda d, at=p: np.where(best >= 0, d.to_numpy(float)[at, np.maximum(best, 0)], np.nan)  # noqa: E731
+    put("near the 50-day", "ext_app", "Close above the 50-day, ATR(14) as a plain average (the app's distance; ext_s50 uses Wilder's)", X["ext"][p, j])
     f = "its ETF"
     put(f, "etf_corr", "Correlation with its closest ETF, 60 sessions", rho)
     for name, text, d in (("ext21", "ETF above its 21EMA, %", (ec / s21 - 1) * 100), ("ext50", "ETF above its 50-day, %", (ec / s50 - 1) * 100), ("ext200", "ETF above its 200-day, %", (ec / s200 - 1) * 100),
@@ -294,7 +295,7 @@ RULES = ("zone", "near", "etf")
 
 def checks(Z: pd.DataFrame, zone=ZONE, near=NEAR, etf=ETF_MAX) -> pd.DataFrame:
     """PURE. The three rules, true / false per trade. A stock with no ETF read (too few prices) passes that one."""
-    return pd.DataFrame({"zone": (Z.qqq_dd >= zone[0]) & (Z.qqq_dd <= zone[1]), "near": Z.ext_s50 <= near, "etf": ~(Z.etf_ext50 > etf)})
+    return pd.DataFrame({"zone": (Z.qqq_dd >= zone[0]) & (Z.qqq_dd <= zone[1]), "near": Z.ext_app <= near, "etf": ~(Z.etf_ext50 > etf)})
 
 
 def full(d: pd.DataFrame, col: str = "gap_r") -> dict:
@@ -303,6 +304,11 @@ def full(d: pd.DataFrame, col: str = "gap_r") -> dict:
     if not out["n"]:
         return out
     r = d[col].to_numpy()
+    run = worst = 0
+    for lost in r[np.lexsort((d["rank"], d.k))] <= 0:       # by date, then rank
+        run = run + 1 if lost else 0
+        worst = max(worst, run)
+    out["longest_loss"] = worst
     out["total"] = round(float(r.sum()), 0)
     if col == "gap_r":
         out["day1"] = round(float((d.gap_hold == 0).mean()), 3)
@@ -333,7 +339,7 @@ def pick_rules(D: pd.DataFrame, Z: pd.DataFrame) -> dict:
         m = m.to_numpy()
         return -9 if min(m.mean(), 1 - m.mean()) < .1 else (r[m].mean() - r[~m].mean()) / np.sqrt(r[m].var() / m.sum() + r[~m].var() / (~m).sum())
     zone = max(((lo, hi) for lo in (-30, -25, -20, -15, -12, -10) for hi in (0, -1, -2, -3, -4, -5, -6)), key=lambda c: t((z.qqq_dd >= c[0]) & (z.qqq_dd <= c[1])))
-    return {"zone": zone, "near": max((1, 1.5, 2, 2.5, 3), key=lambda c: t(z.ext_s50 <= c)), "etf": max((0, 2, 3, 5, 7, 10), key=lambda c: t(~(z.etf_ext50 > c)))}
+    return {"zone": zone, "near": max((1, 1.5, 2, 2.5, 3), key=lambda c: t(z.ext_app <= c)), "etf": max((0, 2, 3, 5, 7, 10), key=lambda c: t(~(z.etf_ext50 > c)))}
 
 
 def forward(P_ix: pd.DataFrame) -> dict:
@@ -375,13 +381,15 @@ def conditions(got: dict) -> dict:
     """{condition: {set: [R, n]}} plus the Top 30 over all 25 years."""
     out = {}
     for name, f in CONDITIONS.items():
-        row, pool = {}, []
+        row, pool, late = {}, [], []
         for w in WINDOWS:
             D, m = got[w]["D"], f(got[w]["Z"]).to_numpy() & got[w]["D"].gap_r.notna().to_numpy()
             for top in (True, False):
                 r = D.gap_r[m & ((D["rank"] <= 30) == top)]
                 row[f"{'top30' if top else '31-100'}_{w}"] = [ll.ev(r)["R"], len(r)]
                 pool += [r] if top else []
+                late += [r[D.year.loc[r.index] != 2020]] if top else []
+        row["top30_pub_x2020"], row["top30_all_x2020"] = [ll.ev(late[0])["R"], len(late[0])], [ll.ev(pd.concat(late))["R"], sum(map(len, late))]
         row["top30_all"] = [ll.ev(pd.concat(pool))["R"], sum(map(len, pool))]
         out[name] = row
     return out
@@ -437,6 +445,11 @@ def report(out: Path, save: Path, to_library: bool = False) -> None:
             d, k, c = D[g], K[g], n[g]
             q = {"all": full(d), "steps": {i: full(d[c == i]) for i in range(4)}, "luck": ladder_luck(d, c)}
             q["rules"] = {r: {"yes": full(d[k[r]]), "no": full(d[~k[r]])} for r in RULES}
+            two = k.near.astype(int) + k.etf
+            q["cells"] = {z: [{**full(d[(k.zone == (z == "in")) & (two == i)]), "ex2020": ll.ev(d.gap_r[(k.zone == (z == "in")) & (two == i) & (d.year != 2020)])["R"]} for i in range(3)] for z in ("in", "out")}
+            q["zone_luck"] = ladder_luck(d, k.zone.astype(int))
+            q["zone_ex2020"] = [ll.ev(d.gap_r[(k.zone == v) & (d.year != 2020)])["R"] for v in (True, False)]
+            q["cells_luck"] = {z: ladder_luck(d[k.zone == (z == "in")], two[k.zone == (z == "in")]) for z in ("in", "out")}
             q["adds"] = {r: {f"{i} of the other two": [full(d[(k.drop(columns=r).sum(axis=1) == i) & (k[r] == v)]) for v in (True, False)] for i in range(3)} for r in RULES}
             q["years"] = {int(y): [[ll.ev(d.gap_r[(d.year == y) & m])["R"], int(((d.year == y) & m).sum())] for m in (c <= 1, c >= 2)] for y in sorted(d.year.unique())}
             q["caps"] = {f: {i: ll.ev(d.gap_r[(d.cap >= f) & (c == i)]) for i in range(4)} for f in (5, 10)}
@@ -463,7 +476,7 @@ def report(out: Path, save: Path, to_library: bool = False) -> None:
             res[f"{'top30' if top else '31-100'}_{w}"] = q
         if w == "pub":
             x = D[D.gap_r.notna() & (D["rank"] <= 30)]
-            x.assign(n=n, **K.astype(int), qqq_dd=Z.qqq_dd, ext50=Z.ext_s50, etf_ext50=Z.etf_ext50)[["date", "sym", "rank", "n", *RULES, "qqq_dd", "ext50", "etf_ext50", "stop_atr", "gap_r", "gap_hold", "ind"]].round(3).to_csv(
+            x.assign(n=n, **K.astype(int), qqq_dd=Z.qqq_dd, ext50=Z.ext_app, etf_ext50=Z.etf_ext50)[["date", "sym", "rank", "n", *RULES, "qqq_dd", "ext50", "etf_ext50", "stop_atr", "gap_r", "gap_hold", "ind"]].round(3).to_csv(
                 save / "gap_trades.csv.gz", index=False, compression={"method": "gzip", "mtime": 0})
     q = pd.DatetimeIndex(pd.read_pickle(EL / "wide_meta.pkl")["dates"])
     names = list(pd.read_pickle(EL / "wide_meta.pkl")["names"])
@@ -480,6 +493,8 @@ def report(out: Path, save: Path, to_library: bool = False) -> None:
             v = q["steps"][i]
             print(f"  {i} of 3  {f(v['R'])} n {v['n']} win {v['win']} aw {v['aw']} al {v['al']} 10R+ {v['t10']} day1 {v['day1']} total {v['total']} best/worst3 out {v['best3_out']} | one at a time {f(q['one_at_a_time'][i]['R'])} | $5B {f(q['caps'][5][i]['R'])} ({q['caps'][5][i]['n']}) $10B {f(q['caps'][10][i]['R'])} ({q['caps'][10][i]['n']})"
                   f" | break {f(q['break']['steps'][i]['R'])}/{f(q['break, other order']['steps'][i]['R'])} | undercut {f(q['undercut']['steps'][i]['R'])}")
+        print("  zone in / out by the other two", {z: [f(v["R"]) + f" ({v['n']}; ex-2020 {f(v['ex2020'])}; win {v['win']}, aw {v['aw']})" for v in c] for z, c in q["cells"].items()}, "luck", q["cells_luck"])
+        print("  zone alone: luck", q["zone_luck"], "ex-2020", q["zone_ex2020"])
         print("  0-1 / 2-3 by year", {y: (f(a[0]), f(b[0])) for y, (a, b) in q["years"].items()})
         print("  adds", {r: {i: [f(x["R"]) + f" ({x['n']})" for x in v] for i, v in z.items()} for r, z in q["adds"].items()})
         print("  steps with the cut-offs another period picked", {o: [f(x) for x in v] for o, v in q["picked_elsewhere"].items()})
