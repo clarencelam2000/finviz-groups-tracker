@@ -1,6 +1,21 @@
 {
-  "current": "2026.12.30.4",
+  "current": "2026.12.30.5",
   "releases": [
+    {
+      "version": "2026.12.30.5",
+      "date": "2026-12-30",
+      "title": "Lab: read the stories behind the app",
+      "tag": "feature",
+      "tab": "lab",
+      "go": "#lab/reading",
+      "why": "See where a number came from, what broke on the way, and what still isn't settled, in five minutes.",
+      "notes": [
+        "Lab → Reading: three plain-word stories to start: the gap trade's rounds, how to read a test, and what December taught us",
+        "Lab → Reading: every study in full as well, 63 of them, with search, topics and a mark on what you've read",
+        "Lab: each finding ends with a link to its full study",
+        "Today: a Billboard sign's pop-up opens its write-up"
+      ]
+    },
     {
       "version": "2026.12.30.4",
       "date": "2026-12-30",

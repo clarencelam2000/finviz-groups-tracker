@@ -286,6 +286,8 @@ def check_lab_shape(label, obj):
         if "id" in sec and not isinstance(sec["id"], str):
             errs.append(f"{w}.id must be a string")
         # LAB-BATCH: `added` = the date the section was written (YYYY-MM-DD), `batch` = the round it belongs to.
+        if "study" in sec and not (isinstance(sec["study"], str) and re.fullmatch(r"[a-z0-9-]+", sec["study"])):
+            errs.append(f"{w}.study must be the id of a write-up in reading.json (LAB-READING)")
         if "added" in sec and not (isinstance(sec["added"], str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", sec["added"])):
             errs.append(f"{w}.added must be YYYY-MM-DD")
         if "batch" in sec and not isinstance(sec["batch"], str):
