@@ -256,6 +256,10 @@ cat /tmp/bars10y/bars10y.tar.gz.part-* | tar xz -C /tmp` → `/tmp/bars10y/<TICK
 | Narrow the net, round 3 | 103 new features (market, group, volume, base, earnings, calendar), 68,687 cuts on 28 lists, market reads judged by day, month-shuffle luck | 1,000 stock and 185 market cuts passed; 261 held walk-forward at 3 floors | yes | Lab (counts and tables in the study) |
 | Narrow the net, round 3 | Market zone (net new highs 0–10%); #1 in industry + healthy group on the four-cut list; account | breaks +0.23 vs −0.14R; four + adds + zone +1.03R breaks / +1.27R undercuts ($5B); account 13.9% and 26.0% vs QQQ 11.9% and 18.0% | yes | Not shown: sprints NARROW-NET-ZONE, NARROW-NET-CARD |
 | Narrow the net, round 3 | Textbook confirmations: pocket pivot, RS new high, QQQ 50 over 200, follow-through day, trend template, EPS growth | none helped; several worse | yes | Nowhere |
+| Narrow the net, round 4 | 33 more features, 18,921 cuts, stress tests of the zone and group rules, today's names beside dated, earnings coverage, account clock fix | zone and group rules held; survivors read within 0.05R; earnings file is survivors only | yes | Lab (counts and tables in the study) |
+| Narrow the net, round 4 | Off its high at QQQ's low; ATR contracting; survived a big gap down (on the full rule); account | off-high +1.62R vs +0.50R breaks ($5B); account 16.4% and 28.6% vs QQQ 11.6% and 18.0% | yes | Not shown: sprint NARROW-NET-CARD |
+| Narrow the net, round 4 | Held up best at QQQ's low; rising on QQQ down days; fresh 20-day-high breaks; zone as a half-size dial; idle cash in QQQ | all worse than the plain rule | yes | Nowhere |
+| Narrow the net, round 4 | Listing age under 5 years; last earnings reaction (survivors only); rotation into the Top 30 | young +0.64R vs old −0.01R (2015–26 mostly); big earnings pop −0.24R vs +0.56R; 8+ new Top 30 names +0.27R vs −0.01R | yes | Lab (leads, not rules) |
 
 ## Studies outside `knowledge/` before this audit
 
