@@ -106,3 +106,9 @@ def test_app_numbers_are_the_studys():
                            "qqqOld": round(q.c03_23, 1), "qqqRecent": round(q.c24_26, 1), "dd": round(s.dd, 1), "qqqDd": round(q.dd, 1)}
     lab = {x["id"]: x for x in json.loads((ROOT / "data" / "research" / "lab.json").read_text())["sections"]}["vars-switch"]
     assert lab["chart"]["values"] == [H["on"]["gap"], H["fading"]["gap"], H["off"]["gap"]]
+
+
+def test_switch_line_has_a_slot_on_picks_watchlist_and_positions():
+    html = (ROOT / "docs" / "index.html").read_text()
+    for slot, tab in (("picks-vars-switch", "picks"), ("morning-vars-switch", "morning"), ("positions-vars-switch", "positions")):
+        assert f'<div id="{slot}"></div>' in html and f"renderVarsSwitchSlot('{slot}', '{tab}')" in html
