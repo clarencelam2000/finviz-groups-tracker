@@ -1,9 +1,9 @@
 {
-  "current": "2026.12.31.7",
+  "current": "2027.01.01",
   "releases": [
     {
-      "version": "2026.12.31.7",
-      "date": "2026-12-31",
+      "version": "2027.01.01",
+      "date": "2027-01-01",
       "title": "Leaders: big-company VARS switch, market cap, tested lists",
       "tag": "feature",
       "tab": "themes",
