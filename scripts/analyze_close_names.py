@@ -200,14 +200,20 @@ def run(window: str, out: Path) -> None:
     # leader pullbacks: score 2 while listed, and leaders 10-15% under their high (the list starts at 15%)
     Fr, RA = lh.frames(P["c"], P["h"], P["l"], P["v"], P["o"]), rs.to_numpy(float)
     peers, on_lh = lh.peers_of(Fr["cols"], P0["ind"]), {"lhg": [], "lh3": []}
+    lh_listed, lh_wait = np.zeros(C.shape, bool), np.zeros(C.shape, bool)      # on the app's pullback list; 3+ flags with their entry still to come (the app calls that on)
+    H_, L_ = h.to_numpy(), l.to_numpy()
     for j, evs in lh.all_breaks(Fr, RA).items():
         for ev in evs:
             t, pk = ev[0], ev[3]
             if t < 260 or t < d0:
                 continue
+            _, i = lh._status(Fr, j, t, pk, end)
+            lh_listed[t:i if i is not None else end + 1, j] = True
             if lh.flags_at(Fr, RA, t, j, peers)["n"] >= eb.LHG_MIN:
                 on_lh["lhg"].append((t, j))
-            _, i = lh._status(Fr, j, t, pk, end)
+                stop = min(i if i is not None else end + 1, t + eb.EDGES["lhg"]["look"], end + 1)
+                k = next((k for k in range(t + 1, stop) if L_[k, j] < L_[k - 1, j] <= H_[k, j]), stop)      # the dip entry's day
+                lh_wait[t:k, j] = True
             for u in range(t, i if i is not None else end + 1):
                 s = lh.lh_score(Fr, RA, u, j, peers)["sc"]
                 if s == 3:
@@ -216,7 +222,7 @@ def run(window: str, out: Path) -> None:
                     near.append(("lh score 2", j, u, 1.))
     with np.errstate(all="ignore"):
         drop = (1 - c / C.rolling(252, min_periods=200).max().to_numpy()) * 100
-        lead = (RA >= 90) & (drop >= 10) & (drop < 15) & (dv20 >= 20)
+        lead = (RA >= 90) & (drop >= 10) & (drop < 15) & (dv20 >= 20) & ~lh_listed
     near += [("lh drop", int(j), int(t), float(15 - drop[t, j])) for t, j in zip(*np.nonzero(lead)) if t >= d0]
     G.update(P={k: P[k].to_numpy(float) for k in "ohlcv"}, rs=RA, dv20=dv20, idx=idx, end=end)
     with Pool(4) as pool:
@@ -233,6 +239,8 @@ def run(window: str, out: Path) -> None:
         on = np.zeros(C.shape, bool)
         if fire[e]:
             on[tuple(np.array(fire[e]).T)] = True
+        if e == "lh":
+            on |= lh_wait
         ONM[e] = on
         d = N[N.edge == e].copy()
         d = d[~on[d.t, d.j]]
@@ -348,6 +356,14 @@ def same_distance(d: pd.DataFrame, end: int, bins: tuple) -> list | None:
     return [round(float((g["mean"][k] * w).sum() / w.sum()), 4) for k in (True, False)]
 
 
+def still_on(own: pd.DataFrame, least: int = 10) -> dict:
+    """PURE. Signals of a stock on already against fresh ones (from close or from nowhere) of the same edge, both with `least`+ trades: [edges ahead, edges], and the gap in R weighted by the still-on trades."""
+    g = own.assign(a=own.before == "again").groupby(["group", "a"]).r.agg(["mean", "size"]).unstack().dropna()
+    g = g[(g["size"] >= least).all(axis=1)]
+    gap, n = g["mean"][True] - g["mean"][False], g["size"][True]
+    return {"ahead": [int((gap > 0).sum()), len(g)], "gap": round(float((gap * n).sum() / n.sum()), 3) if len(g) else None}
+
+
 def pooled_odds(res: dict) -> dict:
     """PURE. The app's table: per close kind and distance bin, the share on within 5 and 10 sessions over every era (evenings added up), and the lowest and highest era."""
     out: dict = {}
@@ -387,6 +403,7 @@ def report(out: Path, save: Path) -> None:
                            "stop 0.1+ ATR": {k: ev(d.r[(d.before == k) & (d.stop >= .1)]) for k in ("close", "nowhere", "again")},
                            "cap": {f"${b}B+": {k: ev(d.r[(d.before == k) & (d.cap >= b)]) for k in ("close", "nowhere", "again")} for b in (5, 10)}}
         o["pooled"] = {k: {z: ev(own.r[(own.before == k) & m]) for z, m in (("all", own.zone | True), ("zone", own.zone), ("out", ~own.zone))} for k in ("close", "nowhere", "again")}
+        o["still on"] = still_on(own)
         o["same distance"] = {k: same_distance(N[N.kind == k], end, BINS[k]) for k in BINS if not k.startswith(("w30", "lh"))}
         pl = T[T.engine == "plain"]
         for g, d in pl.groupby("group"):
@@ -413,7 +430,7 @@ def report(out: Path, save: Path) -> None:
         for g, d in o["own"].items():
             print(f"{g:5s}", *(f"{d[k]['n']:6d} {d[k]['R']}R" for k in ("close", "nowhere", "again")), {b: [v["R"] for v in d[x].values()] for b, x in (("zone", "zone"), ("stop.1", "stop 0.1+ ATR"))},
                   {b: [(x["n"], x["R"]) for x in v.values()] for b, v in d["cap"].items()})
-        print("all edges together:", {k: {z: (x["n"], x["R"]) for z, x in v.items()} for k, v in o["pooled"].items()}, "\nnearer / not, same distance:", o["same distance"])
+        print("all edges together:", {k: {z: (x["n"], x["R"]) for z, x in v.items()} for k, v in o["pooled"].items()}, "\nstill on vs fresh, same edge:", o["still on"], "\nnearer / not, same distance:", o["same distance"])
         print("plain trade: all | on before the fill | not on yet | years ahead of any")
         for g, d in o["plain"].items():
             print(f"{g:10s}", f"{d['all']['n']:6d} {d['all']['R']}R win {d['all']['win']}", "" if "not on yet" not in d else f"| {d['on before the fill']['n']} {d['on before the fill']['R']} | {d['not on yet']['n']} {d['not on yet']['R']} | {d['years ahead of any']}")

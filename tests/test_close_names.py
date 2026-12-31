@@ -66,3 +66,9 @@ def test_every_close_reading_with_odds_names_a_known_kind():
     known = set(re.findall(r"(\w+): \{ k: '", re.search(r"const SIG_TURNED = \{(.*?)\n    \};", SRC, re.S)[1]))
     used = set(re.findall(r"\['(boxPlace|boxCorr|boxExt|early|health|drop|ma200|s50|week0|week1|ema)', ", SRC))
     assert used == known
+
+
+def test_still_on_compares_inside_the_same_edge():
+    own = pd.DataFrame({"group": ["a"] * 20 + ["b"] * 20 + ["c"] * 11, "before": (["again"] * 10 + ["close"] * 10) * 2 + ["again"] * 10 + ["close"],
+                        "r": [2.] * 10 + [1.] * 10 + [0.] * 10 + [3.] * 10 + [5.] * 11})
+    assert cn.still_on(own) == {"ahead": [1, 2], "gap": -1.0}       # c has one fresh trade: left out

@@ -282,4 +282,12 @@ def test_close_stocks_carry_their_odds_likeliest_first(app):
                 assert text in app.evaluate("([t, id]) => signalPageHtml(id, t)", [t, sid]), (sid, t)
     assert seen, "no close stock with odds on tonight's real lists"
     assert app.evaluate("() => [sigOdds(['ema', 0.1]).text, sigOdds(['ma200', 8]).text, sigOdds(['ma200', 30]), sigOdds(null)]") == [
-        "About 7 in 10 stocks this near turned on within 5 sessions", "Fewer than 1 in 10 stocks this near turned on within 5 sessions", None, None]
+        "About 72 in 100 stocks this near turned on within 5 sessions", "About 4 in 100 stocks this near turned on within 5 sessions", None, None]
+
+
+def test_today_says_what_a_stock_already_on_an_edge_is_also_close_to(app):
+    odds = {"p": 45, "text": "About 45 in 100 stocks this near turned on within 5 sessions"}
+    html = app.evaluate("""o => { const on = { S: SIGNALS.gap, go: 'opens over $1' }, near = { S: SIGNALS.box, now: 'x', odds: o };
+      return [[on], []].map(a => mySignalsHtml({ total: 1, rows: [{ k: 'AAA', tag: 'held', on: a, near: [near] }] }, '2026-12-30')); }""", odds)
+    assert "Also close: RS Top 30, best boxes, 45 in 100" in html[0] and odds["text"] not in html[0]
+    assert odds["text"] in html[1] and "Also close" not in html[1]

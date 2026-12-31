@@ -8,7 +8,7 @@
       "tag": "feature",
       "tab": "lookup",
       "go": "#lookup",
-      "why": "\"Close\" meant anything from 1 in 20 to 7 in 10. Now each close stock says which, so you know what to get ready for.",
+      "why": "\"Close\" meant anything from 4 to 72 in 100. Now each close stock says which, so you know what to get ready for.",
       "notes": [
         "Lookup: each edge a stock is close to shows how often stocks that near turned on within 5 sessions, 2002–26",
         "App: an edge's page lists its close stocks likeliest first, with what each still needs",

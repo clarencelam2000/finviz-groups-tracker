@@ -1865,7 +1865,7 @@
           detail: ["Peers = the median RS of its industry's other stocks. Sessions at +3 vs −2, 2018–26: new high within 120 sessions 76% vs 18% (all 42%); final top 17% vs 64%.", "Tested entry the next session (prior-day-low U&R, stop 0.1 ATR under that low, exit under the 50-day): +1.09R vs +0.35R a trade. With QQQ under its 200-day, +3 made +0.03R.", "Picked on the same years; the live record is its fresh test. Lab → Leader health score."] },
         { id: 'every_signal', label: 'Everything on a stock', tabs: ['today', 'lookup', 'picks'],
           oneLiner: "Everything the app knows about one stock in one place: the tested edges it's on tonight, the ones it's close to and what's missing, ranks, groups, scans and Lab rules.",
-          detail: ["Solid = on: price, stop and the tested result. Dashed = close: one condition short, within reach.", "About 7 in 10 = how often past stocks this close had it on within 5 sessions (2002–26). No number = not tested. Buying early mostly paid less.", "Not on, and why: what each other edge needs. ◎ Everything on any chart opens this. Search an edge by name (gap, pullback) for tonight's names."] },
+          detail: ["Solid = on: price, stop and the tested result. Dashed = close: one condition short, within reach.", "72 in 100 = how often past stocks this near had it on within 5 sessions (2002–26). No number = not measured. Buying early mostly paid less.", "Not on, and why: what each other edge needs. ◎ Everything on any chart opens this. Search an edge by name (gap, pullback) for tonight's names."] },
         { id: 'live_edges', label: 'Live edges', tabs: ['today', 'morning', 'lookup'],
           oneLiner: "Every stock with a tested entry for the next session, in one list by edge: the price it hangs on, what that entry made in testing, and a tap to its card.",
           detail: ["Listed while its tested entry can still come, or the evening it came. Distance is in ATR.", "Zone = Nasdaq 4–15% below its high. On companies as they were, nine lists over three periods since 2002: ahead in it 26 of 27 times. Calm = moves up to 4% a day.", "Live record: logged the evening it's first seen. \"Usually\" = the middle 80% of past records just as long, since 2018."] },
@@ -29319,7 +29319,7 @@
     // Not tested, so no number: the gap trade, sales growers, rested legs, the Lab checklist, and a leader winning back half its drop.
     const SIG_TURNED = {
       boxPlace: { k: 'box place', at: [[1, 19]] }, boxCorr: { k: 'box corr', at: [[0.025, 45], [0.05, 25], [0.1, 15]] }, boxExt: { k: 'box ext', at: [[0.25, 70], [0.5, 61], [1, 52], [2, 35]] },
-      early: { k: 'em 4 points', at: [[1, 18]] }, health: { k: 'lh score 2', at: [[1, 14]] }, drop: { k: 'lh drop', at: [[1, 18], [2, 18], [3, 16], [5, 14]] },
+      early: { k: 'em 4 points', at: [[1, 18]] }, health: { k: 'lh score 2', at: [[1, 14]] }, drop: { k: 'lh drop', at: [[1, 25], [2, 23], [3, 20], [5, 15]] },
       ma200: { k: 'fl 200-day', at: [[1, 16], [2, 13], [3, 11], [5, 7], [10, 4]] }, s50: { k: 'cc 50-day', at: [[0.25, 51], [0.5, 43], [1, 30]] },
       week1: { k: 'w30 one week', at: [[0, 32]] }, week0: { k: 'w30 under', days: 10, at: [[1, 12], [2, 10], [3, 10], [5, 7]] }, ema: { k: 'rc gap', at: [[0.25, 72], [0.5, 62], [1, 48], [2, 31], [9, 14]] },
     };
@@ -29327,8 +29327,7 @@
     function sigOdds(by) {
       const T = by && SIG_TURNED[by[0]], st = T && Number.isFinite(by[1]) ? T.at.find(([d]) => by[1] <= d) : null;
       if (!st) return null;
-      const n = Math.round(st[1] / 10);
-      return { p: st[1], text: `${st[1] < 10 ? 'Fewer than 1 in 10' : `About ${n} in 10`} stocks this near turned on within ${T.days || 5} sessions` };
+      return { p: st[1], text: `About ${st[1]} in 100 stocks this near turned on within ${T.days || 5} sessions` };
     }
     const _sigUp = (v, need) => typeof v === 'number' && v >= need;
     // One step short → 'near' when that one is in reach. steps: [met, text, reach?].
@@ -29836,7 +29835,7 @@
     }
     function mySignalsHtml(m, day) {
       if (!m.rows.length) return `<div class="today-mine rounded-xl bg-slate-800 border border-slate-600 px-3 py-2 mb-3 text-xs text-slate-300">None of your ${m.total} name${m.total === 1 ? '' : 's'} is on a tested edge or close to one tonight. <button type="button" class="text-sky-400 min-h-[44px]" onclick="__openSignals()">Every edge ›</button></div>`;
-      const on = m.rows.filter(r => r.on.length).length, line = r => { const q = r.on.find(z => !z.in) || r.on[0] || r.near[0], more = r.on.length + r.near.length - 1; return `<button type="button" class="mine-row block w-full text-left border-t border-slate-700/60 py-1.5 min-h-[44px]" data-sym="${escapeHtml(r.k)}" data-on="${r.on.length ? 1 : 0}" onclick="__stockSignals(this.dataset.sym)"><span class="flex items-baseline justify-between gap-2 text-xs"><span class="text-slate-200"><b class="text-slate-100">${escapeHtml(r.k)}</b> <span class="text-slate-500">${r.tag}</span> ${q.S.icon} ${escapeHtml(q.S.name)}${r.on.length ? '' : ', close'}</span><span class="text-[0.65rem] text-slate-400 whitespace-nowrap">${more > 0 ? `+${more} more ` : ''}<span class="text-sky-400">›</span></span></span><span class="block text-[0.7rem] text-slate-300 leading-snug">${escapeHtml(q.go || (q.in ? `entry came: ${q.in}` : q.now))}${sigOddsHtml(q)}</span></button>`; };
+      const on = m.rows.filter(r => r.on.length).length, line = r => { const q = r.on.find(z => !z.in) || r.on[0] || r.near[0], more = r.on.length + r.near.length - 1; return `<button type="button" class="mine-row block w-full text-left border-t border-slate-700/60 py-1.5 min-h-[44px]" data-sym="${escapeHtml(r.k)}" data-on="${r.on.length ? 1 : 0}" onclick="__stockSignals(this.dataset.sym)"><span class="flex items-baseline justify-between gap-2 text-xs"><span class="text-slate-200"><b class="text-slate-100">${escapeHtml(r.k)}</b> <span class="text-slate-500">${r.tag}</span> ${q.S.icon} ${escapeHtml(q.S.name)}${r.on.length ? '' : ', close'}</span><span class="text-[0.65rem] text-slate-400 whitespace-nowrap">${more > 0 ? `+${more} more ` : ''}<span class="text-sky-400">›</span></span></span><span class="block text-[0.7rem] text-slate-300 leading-snug">${escapeHtml(q.go || (q.in ? `entry came: ${q.in}` : q.now))}${sigOddsHtml(q)}${r.on.length && r.near.length && r.near[0].odds ? `<span class="mine-near block text-slate-400 leading-snug">Also close: ${escapeHtml(r.near[0].S.name)}, ${r.near[0].odds.p} in 100</span>` : ''}</span></button>`; };
       return `<div class="today-mine rounded-xl bg-slate-800 border border-slate-600 px-3 py-2 mb-3"><div class="flex items-center justify-between gap-2 mb-1"><span class="text-sm font-semibold text-slate-100">Your names tonight ${guideInfoBtn('every_signal')}</span><span class="text-[0.6rem] text-slate-500 whitespace-nowrap">${_rlDay(day)} close</span></div>
           <div class="text-[0.7rem] text-slate-300 mb-1">${on} of the ${m.total} you hold or watch ${on === 1 ? 'is' : 'are'} on a tested edge, ${m.rows.length - on} more ${m.rows.length - on === 1 ? 'is' : 'are'} close.</div>
           ${m.rows.slice(0, _sigMineAll ? m.rows.length : SIG_MINE_SHOWN).map(line).join('')}
@@ -29854,7 +29853,7 @@
       if (b) b.addEventListener('click', () => { _sigMineAll = !_sigMineAll; renderTodayMine(); });
     }
     // Exposed for tests/test_signals.py.
-    Object.assign(window, { SIG_TURNED, sigOdds, SIGNALS, sigCtx, sigRead, sigAll, sigNames, sigWeek, screenMisses, mySignalRows, stockSignalsHtml, signalPageHtml });
+    Object.assign(window, { mySignalsHtml, SIG_TURNED, sigOdds, SIGNALS, sigCtx, sigRead, sigAll, sigNames, sigWeek, screenMisses, mySignalRows, stockSignalsHtml, signalPageHtml });
     window.__sigTest = () => ({ state, SCREEN_TESTED, loadSignals, edges: () => Object.keys(ebEdges()), tested: () => radarTested(state.radarData), loadScans: loadLeaderScans });
     // ── end SIGNALS ──
 
