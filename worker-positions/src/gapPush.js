@@ -9,6 +9,7 @@
 
 import { sendPush, listSubscriptionsForUser, pruneSubscriptionById } from "./push.js";
 import { etDateStr } from "./time.js";
+import { logSent } from "./marketPush.js";
 import { etMinutes, prevSession, quotes, LEVEL_BASIS_TOL } from "./levels.js";
 
 // Minutes past midnight ET. Each must be a tick of the cron in wrangler.toml (every 5 minutes, 13-21 UTC). 9:20 leaves time for an order at the open.
@@ -102,7 +103,13 @@ export async function gapRun(db, { lookup, vapid, now = new Date(), sendPushFn =
         // best effort: next device
       }
     }
-    if (any) out.pushed++;
+    if (!any) return;
+    out.pushed++;
+    try {
+      await logSent(db, u, today, "gap_push_sent", now); // read by the Alerts page only; a tick is never repeated
+    } catch {
+      // the push went out: a lost marker only leaves the page's "last" date older
+    }
   };
   const failed = async (why, who) => {
     out.failed = why;

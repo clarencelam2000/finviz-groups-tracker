@@ -47,7 +47,14 @@ export function validateScanPut(id, body) {
   if (typeof body.alert !== "boolean") return { ok: false, error: "alert must be true or false" };
   const updated_at = typeof body.updated_at === "string" ? body.updated_at : "";
   if (!updated_at || Number.isNaN(Date.parse(updated_at))) return { ok: false, error: "updated_at must be an ISO time" };
-  return { ok: true, value: { id: String(id), name, scr_json, scr_key: body.scr_key, alert: body.alert ? 1 : 0, updated_at } };
+  // ALERTS-PAGE: what the scan matches in the app right now, so the first evening after the bell goes on already has something to compare with.
+  let seen = null;
+  if (body.seen != null) {
+    const syms = tickerList(body.seen.syms);
+    if (!syms || typeof body.seen.date !== "string" || !ISO_DATE_RE.test(body.seen.date)) return { ok: false, error: "bad seen" };
+    seen = { date: body.seen.date, syms: [...new Set(syms)].sort() };
+  }
+  return { ok: true, value: { id: String(id), name, scr_json, scr_key: body.scr_key, alert: body.alert ? 1 : 0, updated_at, seen } };
 }
 
 function parseJson(text, fallback) {
@@ -84,8 +91,8 @@ async function readScan(db, userId, id) {
 
 // Upsert one scan. An older write than the stored one is ignored (returns {scan, stale:true}). The
 // baseline (last_date / last_syms) resets when the screen changes, when a deleted scan comes back,
-// or when the bell goes from off to on, so the first night after any of those is a fresh baseline
-// and never diffs against an old match set.
+// or when the bell goes from off to on, so the first night after any of those never diffs against an
+// old match set. The app sends what the scan matches now (`seen`) as the new baseline; without it the first night is one.
 export async function putScan(db, userId, v) {
   const cur = await readScan(db, userId, v.id);
   if (cur && v.updated_at < cur.updated_at) return { scan: scanOut(cur), stale: true };
@@ -96,24 +103,25 @@ export async function putScan(db, userId, v) {
       .first();
     if ((live && live.n) >= SCANS_MAX_PER_USER) return { error: `at most ${SCANS_MAX_PER_USER} saved scans`, status: 400 };
   }
+  const seen = v.alert === 1 && v.seen ? v.seen : null, baseDate = seen ? seen.date : null, baseSyms = seen ? JSON.stringify(seen.syms) : null;
   if (!cur) {
     await db
       .prepare(
-        `INSERT INTO saved_scans (user_id, id, name, scr_json, scr_key, alert, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO saved_scans (user_id, id, name, scr_json, scr_key, alert, updated_at, last_date, last_syms) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
-      .bind(userId, v.id, v.name, v.scr_json, v.scr_key, v.alert, v.updated_at)
+      .bind(userId, v.id, v.name, v.scr_json, v.scr_key, v.alert, v.updated_at, baseDate, baseSyms)
       .run();
   } else {
     const reset = cur.scr_key !== v.scr_key || !!cur.deleted_at || (cur.alert === 0 && v.alert === 1);
     await db
       .prepare(
         `UPDATE saved_scans SET name = ?, scr_json = ?, scr_key = ?, alert = ?, updated_at = ?, deleted_at = NULL,
-           last_date = CASE WHEN ? THEN NULL ELSE last_date END,
-           last_syms = CASE WHEN ? THEN NULL ELSE last_syms END,
+           last_date = CASE WHEN ? THEN ? ELSE last_date END,
+           last_syms = CASE WHEN ? THEN ? ELSE last_syms END,
            last_push_date = CASE WHEN ? THEN NULL ELSE last_push_date END
          WHERE user_id = ? AND id = ?`
       )
-      .bind(v.name, v.scr_json, v.scr_key, v.alert, v.updated_at, reset ? 1 : 0, reset ? 1 : 0, reset ? 1 : 0, userId, v.id)
+      .bind(v.name, v.scr_json, v.scr_key, v.alert, v.updated_at, reset ? 1 : 0, baseDate, reset ? 1 : 0, baseSyms, reset ? 1 : 0, userId, v.id)
       .run();
   }
   return { scan: scanOut(await readScan(db, userId, v.id)) };
@@ -171,7 +179,7 @@ export function validateScanResults(body) {
 }
 
 // Pure: the combined push for one user. items: [{name, fresh: [tickers], total}].
-export function buildScanPushPayload(items) {
+export function buildScanPushPayload(items, date = "") {
   const n = items.reduce((s, x) => s + x.fresh.length, 0);
   const parts = items.map((x) => {
     const shown = x.fresh.slice(0, SCAN_PUSH_NAMES_MAX).join(", ");
@@ -181,7 +189,7 @@ export function buildScanPushPayload(items) {
   return JSON.stringify({
     title: `Scans: ${n} new name${n === 1 ? "" : "s"}`,
     body: parts.join("; "),
-    tag: "finviz-scans",
+    tag: `finviz-scans-${date}`, // per evening: an unread push from the night before would otherwise be replaced without a sound
     url: "#themes/leaders",
   });
 }
@@ -229,7 +237,7 @@ export async function applyScanResults(db, { radar_date, coverage, results }, { 
     try {
       const subs = await listSubscriptionsForUser(db, userId);
       if (!subs.length) continue;
-      const payload = buildScanPushPayload(items);
+      const payload = buildScanPushPayload(items, radar_date);
       let any = false;
       for (const sub of subs) {
         try {
