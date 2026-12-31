@@ -648,6 +648,7 @@
     const QUICK_TESTS_URL = `${BASE}/themes/quick_tests.json`;
     const EDGE_BOARD_URL = `${BASE}/themes/edge_board.json`;
     const GROWTH_LIST_URL = `${BASE}/themes/growth_list.json`;
+    const SIGNALS_NIGHT_URL = `${BASE}/themes/signals_night.json`;   // SIGNAL-NEAR-ALERT (2026-12-31, scripts/signals_night.py): what is new on each tested edge tonight; the evening push reads the same file
     const GAP_CHECKS_URL = `${BASE}/themes/gap_checks.json`;   // GAP-CHECKS (2026-12-30, scripts/gap_checks.py): the gap trade's three checks per Top 30 stock, and QQQ's distance from its high
     // BASKET-ETF (2026-12-15): closest-tracking ETFs per industry / Finviz theme, by correlation of
     // daily moves with the radar basket index over ~60 sessions (scripts/basket_etfs.py).
@@ -1223,6 +1224,7 @@
       rotFocus: null,           // ETF-CHARTS-2: ticker highlighted on the Rotation map (session-only)
       radarWaves: null,         // radar_waves.json for the Today line (null = not loaded, false = failed)
       edgeBoard: null,          // edge_board.json for Today's Live edges (null = not loaded, false = failed)
+      signalsNight: null,       // signals_night.json (null = not loaded, false = failed)
       gapChecks: null,          // gap_checks.json for Picks live and the Billboard's Nasdaq sign (null = not loaded, false = failed)
       growthList: null,         // growth_list.json for Today's Sales growers (null = not loaded, false = failed)
       radarKind: 'industry',    // 'industry' | 'theme' (session-only)
@@ -1865,7 +1867,7 @@
           detail: ["Peers = the median RS of its industry's other stocks. Sessions at +3 vs −2, 2018–26: new high within 120 sessions 76% vs 18% (all 42%); final top 17% vs 64%.", "Tested entry the next session (prior-day-low U&R, stop 0.1 ATR under that low, exit under the 50-day): +1.09R vs +0.35R a trade. With QQQ under its 200-day, +3 made +0.03R.", "Picked on the same years; the live record is its fresh test. Lab → Leader health score."] },
         { id: 'every_signal', label: 'Everything on a stock', tabs: ['today', 'lookup', 'picks'],
           oneLiner: "Everything the app knows about one stock in one place: the tested edges it's on tonight, the ones it's close to and what's missing, ranks, groups, scans and Lab rules.",
-          detail: ["Solid = on: price, stop and the tested result. Dashed = close: one condition short, within reach.", "72 in 100 = how often past stocks this near had it on within 5 sessions (2002–26). No number = not measured. Buying early mostly paid less.", "Not on, and why: what each other edge needs. ◎ Everything on any chart opens this. Search an edge by name (gap, pullback) for tonight's names."] },
+          detail: ["Solid = on, with price and stop; New = turned on tonight. Dashed = close: one condition short.", "72 in 100 = how often past stocks this near had it on within 5 sessions (2002–26). No number = not measured. Buying early mostly paid less.", "Not on: what each other edge needs. ◎ on any chart opens this; search an edge by name for its stocks. 🔔 on Today: a push the evening one you hold or watch turns on."] },
         { id: 'live_edges', label: 'Live edges', tabs: ['today', 'morning', 'lookup'],
           oneLiner: "Every stock with a tested entry for the next session, in one list by edge: the price it hangs on, what that entry made in testing, and a tap to its card.",
           detail: ["Listed while its tested entry can still come, or the evening it came. Distance is in ATR.", "Zone = Nasdaq 4–15% below its high. On companies as they were, nine lists over three periods since 2002: ahead in it 26 of 27 times. Calm = moves up to 4% a day.", "Live record: logged the evening it's first seen. \"Usually\" = the middle 80% of past records just as long, since 2018."] },
@@ -26930,12 +26932,13 @@
       } catch {}
       _watchPushOn = on;
       if (state.tab === 'morning') watchSafeRerender();
+      if (state.tab === 'today') renderTodayMine();
     }
     window.__watchAlertsOn = async function () {
       const r = await posPushEnsure();
       _watchPushOn = r === 'on';
       _watchPushErr = r === 'on' ? '' : r;
-      watchSafeRerender();
+      if (state.tab === 'today') renderTodayMine(); else watchSafeRerender();
     };
 
     window.__toggleWatchExpired = function (btn) {
@@ -29590,21 +29593,32 @@
     function sigNames(id) {
       const d = state.radarData;
       if (!d || !d.names) return null;
-      if (!_sigNamesMemo.key || _sigNamesMemo.key.some((v, i) => v !== [d, state.edgeBoard, state.gapChecks, state.growthList, state.labLive][i])) _sigNamesMemo = { key: [d, state.edgeBoard, state.gapChecks, state.growthList, state.labLive], m: {} };
+      if (!_sigNamesMemo.key || _sigNamesMemo.key.some((v, i) => v !== [d, state.edgeBoard, state.gapChecks, state.growthList, state.labLive, state.signalsNight][i])) _sigNamesMemo = { key: [d, state.edgeBoard, state.gapChecks, state.growthList, state.labLive, state.signalsNight], m: {} };
       if (_sigNamesMemo.m[id]) return _sigNamesMemo.m[id];
       const out = { on: [], past: [], near: [], fact: [] };
       Object.keys(d.names).forEach(t => { const x = sigCtx(t), r = x && sigRead(id, x); const at = r && (r.s === 'on' && r.role !== SIGNALS[id].role ? 'fact' : r.past ? 'past' : r.s); if (at && out[at]) out[at].push({ t, r, rs: x.f.rs || 0 }); });
-      Object.values(out).forEach(a => a.sort((p, q) => sigOrd(p.r) - sigOrd(q.r) || sigLikely(p.r, q.r) || (p.r.away ?? 99) - (q.r.away ?? 99) || q.rs - p.rs));
+      Object.values(out).forEach(a => a.sort((p, q) => sigOrd(p.r) - sigOrd(q.r) || (p.r.s === 'on' ? sigIsNew(id, q.t) - sigIsNew(id, p.t) : 0) || sigLikely(p.r, q.r) || (p.r.away ?? 99) - (q.r.away ?? 99) || q.rs - p.rs));
       return (_sigNamesMemo.m[id] = out);
     }
+    // New tonight: on this edge now and not in the 5 sessions before. Optional: without the file (or from another evening) nothing is marked.
+    let _sigNightLoading = null;
+    function loadSignalsNight() {
+      if (state.signalsNight !== null) return Promise.resolve();
+      if (_sigNightLoading) return _sigNightLoading;
+      return (_sigNightLoading = (async () => {
+        try { const res = await fetchSide(SIGNALS_NIGHT_URL); state.signalsNight = (res.ok && await res.json()) || false; } catch { state.signalsNight = false; }
+      })().finally(() => { _sigNightLoading = null; }));
+    }
+    function sigIsNew(id, t) { const d = state.signalsNight; return !!(d && d.new && d.date === radarLastDate(state.radarData) && d.new[id] && t in d.new[id]); }
+    const SIG_NEW = '<span class="sig-new rounded bg-sky-500/20 text-sky-200 px-1 text-[0.65rem] font-semibold">New</span>';
     // ── the pages that read SIGNALS ──
     let _sigLoading = null;
     // Loads whatever the sheet still misses (each once), then calls back. Files already in the page cost nothing.
     function loadSignals() {
       if (_sigLoading) return _sigLoading;
-      return (_sigLoading = Promise.all([loadRadar(), loadGapChecks(), loadGrowthList(), loadEdgeBoard(), loadParticipation(), loadParticipationThemes(), loadLabNow()]).finally(() => { _sigLoading = null; }));
+      return (_sigLoading = Promise.all([loadRadar(), loadGapChecks(), loadGrowthList(), loadEdgeBoard(), loadParticipation(), loadParticipationThemes(), loadLabNow(), loadSignalsNight()]).finally(() => { _sigLoading = null; }));
     }
-    function signalsReady() { return ['radarData', 'gapChecks', 'growthList', 'edgeBoard', 'participationData', 'participationThemeData', 'labLive'].every(k => state[k] !== null && state[k] !== undefined); }
+    function signalsReady() { return ['radarData', 'gapChecks', 'growthList', 'edgeBoard', 'participationData', 'participationThemeData', 'labLive', 'signalsNight'].every(k => state[k] !== null && state[k] !== undefined); }
     const _sigR = r => (r.dated ? `<b class="text-slate-100">${_rcR(r.dated[0])}</b> a trade since 2018${r.dated[2] ? ` with the Nasdaq ${r.dated[2] === 'on' ? '' : 'not '}${GAP_CHECKS_TESTED.zone.join('–')}% below its high, as now; ${_rcR(r.dated[1])} otherwise` : ''}` : r.res ? `<b class="text-slate-100">${_rcR(r.res[0])}</b> a trade in testing, ${escapeHtml(r.res[2])} ${_rcR(r.res[1])}` : '');
     const sigOddsHtml = r => (r.odds ? `<span class="sig-odds block text-slate-400 leading-snug">${r.odds.text}</span>` : '');
     const sigAway = r => (r.away != null ? `${Math.max(0, r.away).toFixed(1)} ATR away` : '');
@@ -29783,7 +29797,7 @@
     function signalPageHtml(id, sym = null) {
       const S = SIGNALS[id], G = sigEB(), N = sigNames(id), z = ebZone((gapChecksData(state.gapChecks) || {}).qqq, radarLastDate(state.radarData));
       const x = sym && sigCtx(sym), mine = x && sigRead(id, x);
-      const chip = ({ t, r }) => `<button type="button" class="sig-name block w-full text-left rounded-lg active:bg-slate-700 border border-slate-600 bg-slate-900/40 px-2 py-1.5 min-h-[44px]" data-sym="${escapeHtml(t)}" onclick="__sigStock('${id}',this.dataset.sym)"><span class="flex items-baseline justify-between gap-2"><b class="text-xs text-slate-100">${escapeHtml(t)}</b><span class="text-[0.65rem] text-slate-400 whitespace-nowrap">${r.in ? 'entry came' : sigAway(r)}</span></span>
+      const chip = ({ t, r }) => `<button type="button" class="sig-name block w-full text-left rounded-lg active:bg-slate-700 border border-slate-600 bg-slate-900/40 px-2 py-1.5 min-h-[44px]" data-sym="${escapeHtml(t)}" onclick="__sigStock('${id}',this.dataset.sym)"><span class="flex items-baseline justify-between gap-2"><span class="text-xs"><b class="text-slate-100">${escapeHtml(t)}</b>${r.s === 'on' && r.role === 'entry' && !r.past && sigIsNew(id, t) ? ` ${SIG_NEW}` : ''}</span><span class="text-[0.65rem] text-slate-400 whitespace-nowrap">${r.in ? 'entry came' : sigAway(r)}</span></span>
           <span class="block text-slate-300 leading-snug">${escapeHtml(r.go || r.in || r.now)}${r.past ? '. No entry waiting' : ''}</span>${r.s === 'near' && sigMiss(r).length ? `<span class="block text-slate-400 leading-snug">Still needs: ${escapeHtml(sigMiss(r).join('; '))}</span>` : ''}${sigOddsHtml(r)}</button>`;
       const list = (key, head) => { const a = N ? N[key] : [], all = _sigOpen.has(`${id}-${key}`), shown = all ? a : a.slice(0, SIG_SHOWN); return `<div class="sig-list mt-3" data-list="${key}"><div class="flex items-center justify-between gap-2 mb-1"><span class="text-xs font-semibold text-slate-200">${head} <span class="text-slate-400">${a.length}</span></span>${a.length ? chartFlipDeckButton(`sig-${id}-${key}`, a.map(({ t, r }) => ({ ticker: t, company: '', group: null, sub: escapeHtml(r.go || r.now), levels: [] })), S.name) : ''}</div>${a.length ? `<div class="space-y-1">${shown.map(chip).join('')}</div>${a.length > SIG_SHOWN ? `<button type="button" class="text-sky-400 min-h-[44px]" onclick="__sigMore('${id}','${key}')">${all ? 'Show fewer' : `Show all ${a.length}`}</button>` : ''}` : `<div class="text-slate-400">${key === 'on' ? 'None tonight.' : 'None within reach.'}</div>`}</div>`; };
       const go = (kind, v, label) => `<button type="button" class="sig-link tap touch-manipulation px-2.5 min-h-[40px] rounded-full border border-slate-600 bg-slate-800 text-xs text-sky-300" data-kind="${kind}" onclick="__sigGo('${kind}','${v}')">${label}</button>`;
@@ -29829,17 +29843,22 @@
       const w = (Array.isArray(state.watchlistData) ? state.watchlistData : []).filter(e => e.status === 'active').map(e => [_leKey(e.ticker), watchTierOf(e) === 'focus' ? 'Focus' : 'watching']);
       const seen = new Map();
       [...held, ...w].forEach(([k, tag]) => { if (!seen.has(k)) seen.set(k, tag); });
-      const rows = [...seen].map(([k, tag]) => { const x = sigCtx(k); if (!x) return null; const all = sigAll(x); return { k, tag, on: all.filter(r => r.s === 'on' && r.role === 'entry' && !r.past), near: all.filter(r => r.s === 'near' && r.role === 'entry').sort(sigLikely) }; }).filter(Boolean);
+      const rows = [...seen].map(([k, tag]) => { const x = sigCtx(k); if (!x) return null; const all = sigAll(x); const on = all.filter(r => r.s === 'on' && r.role === 'entry' && !r.past).map(r => (sigIsNew(r.id, k) ? { ...r, fresh: true } : r)); return { k, tag, fresh: on.some(r => r.fresh), on, near: all.filter(r => r.s === 'near' && r.role === 'entry').sort(sigLikely) }; }).filter(Boolean);
       const best = r => Math.min(99, ...r.on.filter(q => !q.in).map(q => q.away ?? 50));
-      return { total: seen.size, rows: rows.filter(r => r.on.length || r.near.length).sort((a, b) => (b.on.length ? 1 : 0) - (a.on.length ? 1 : 0) || best(a) - best(b) || (a.on.length ? 0 : sigLikely(a.near[0], b.near[0])) || b.on.length - a.on.length || (a.k < b.k ? -1 : 1)) };
+      return { total: seen.size, rows: rows.filter(r => r.on.length || r.near.length).sort((a, b) => (b.fresh ? 1 : 0) - (a.fresh ? 1 : 0) || (b.on.length ? 1 : 0) - (a.on.length ? 1 : 0) || best(a) - best(b) || (a.on.length ? 0 : sigLikely(a.near[0], b.near[0])) || b.on.length - a.on.length || (a.k < b.k ? -1 : 1)) };
     }
     function mySignalsHtml(m, day) {
-      if (!m.rows.length) return `<div class="today-mine rounded-xl bg-slate-800 border border-slate-600 px-3 py-2 mb-3 text-xs text-slate-300">None of your ${m.total} name${m.total === 1 ? '' : 's'} is on a tested edge or close to one tonight. <button type="button" class="text-sky-400 min-h-[44px]" onclick="__openSignals()">Every edge ›</button></div>`;
-      const on = m.rows.filter(r => r.on.length).length, line = r => { const q = r.on.find(z => !z.in) || r.on[0] || r.near[0], more = r.on.length + r.near.length - 1; return `<button type="button" class="mine-row block w-full text-left border-t border-slate-700/60 py-1.5 min-h-[44px]" data-sym="${escapeHtml(r.k)}" data-on="${r.on.length ? 1 : 0}" onclick="__stockSignals(this.dataset.sym)"><span class="flex items-baseline justify-between gap-2 text-xs"><span class="text-slate-200"><b class="text-slate-100">${escapeHtml(r.k)}</b> <span class="text-slate-500">${r.tag}</span> ${q.S.icon} ${escapeHtml(q.S.name)}${r.on.length ? '' : ', close'}</span><span class="text-[0.65rem] text-slate-400 whitespace-nowrap">${more > 0 ? `+${more} more ` : ''}<span class="text-sky-400">›</span></span></span><span class="block text-[0.7rem] text-slate-300 leading-snug">${escapeHtml(q.go || (q.in ? `entry came: ${q.in}` : q.now))}${sigOddsHtml(q)}${r.on.length && r.near.length && r.near[0].odds ? `<span class="mine-near block text-slate-400 leading-snug">Also close: ${escapeHtml(r.near[0].S.name)}, ${r.near[0].odds.p} in 100</span>` : ''}</span></button>`; };
+      if (!m.rows.length) return `<div class="today-mine rounded-xl bg-slate-800 border border-slate-600 px-3 py-2 mb-3 text-xs text-slate-300">None of your ${m.total} name${m.total === 1 ? '' : 's'} is on a tested edge or close to one tonight. <button type="button" class="text-sky-400 min-h-[44px]" onclick="__openSignals()">Every edge ›</button>${mySignalsBellHtml(_watchPushOn)}</div>`;
+      const on = m.rows.filter(r => r.on.length).length, fresh = m.rows.filter(r => r.fresh).length, line = r => { const q = r.on.find(z => z.fresh) || r.on.find(z => !z.in) || r.on[0] || r.near[0], more = r.on.length + r.near.length - 1; return `<button type="button" class="mine-row block w-full text-left border-t border-slate-700/60 py-1.5 min-h-[44px]" data-sym="${escapeHtml(r.k)}" data-on="${r.on.length ? 1 : 0}" onclick="__stockSignals(this.dataset.sym)"><span class="flex items-baseline justify-between gap-2 text-xs"><span class="text-slate-200"><b class="text-slate-100">${escapeHtml(r.k)}</b> <span class="text-slate-500">${r.tag}</span> ${q.fresh ? SIG_NEW + ' ' : ''}${q.S.icon} ${escapeHtml(q.S.name)}${r.on.length ? '' : ', close'}</span><span class="text-[0.65rem] text-slate-400 whitespace-nowrap">${more > 0 ? `+${more} more ` : ''}<span class="text-sky-400">›</span></span></span><span class="block text-[0.7rem] text-slate-300 leading-snug">${escapeHtml(q.go || (q.in ? `entry came: ${q.in}` : q.now))}${sigOddsHtml(q)}${r.on.length && r.near.length && r.near[0].odds ? `<span class="mine-near block text-slate-400 leading-snug">Also close: ${escapeHtml(r.near[0].S.name)}, ${r.near[0].odds.p} in 100</span>` : ''}</span></button>`; };
       return `<div class="today-mine rounded-xl bg-slate-800 border border-slate-600 px-3 py-2 mb-3"><div class="flex items-center justify-between gap-2 mb-1"><span class="text-sm font-semibold text-slate-100">Your names tonight ${guideInfoBtn('every_signal')}</span><span class="text-[0.6rem] text-slate-500 whitespace-nowrap">${_rlDay(day)} close</span></div>
-          <div class="text-[0.7rem] text-slate-300 mb-1">${on} of the ${m.total} you hold or watch ${on === 1 ? 'is' : 'are'} on a tested edge, ${m.rows.length - on} more ${m.rows.length - on === 1 ? 'is' : 'are'} close.</div>
+          <div class="text-[0.7rem] text-slate-300 mb-1">${on} of the ${m.total} you hold or watch ${on === 1 ? 'is' : 'are'} on a tested edge${fresh ? `, <b class="text-sky-200">${fresh} new tonight</b>` : ''}, ${m.rows.length - on} more ${m.rows.length - on === 1 ? 'is' : 'are'} close.</div>
           ${m.rows.slice(0, _sigMineAll ? m.rows.length : SIG_MINE_SHOWN).map(line).join('')}
-          <div class="flex gap-4 text-[0.7rem]">${m.rows.length > SIG_MINE_SHOWN ? `<button type="button" class="mine-all text-sky-400 min-h-[44px]">${_sigMineAll ? 'Show fewer' : `Show all ${m.rows.length}`}</button>` : ''}<button type="button" class="text-sky-400 min-h-[44px]" onclick="__openSignals()">Every edge ›</button></div></div>`;
+          <div class="flex gap-4 text-[0.7rem]">${m.rows.length > SIG_MINE_SHOWN ? `<button type="button" class="mine-all text-sky-400 min-h-[44px]">${_sigMineAll ? 'Show fewer' : `Show all ${m.rows.length}`}</button>` : ''}<button type="button" class="text-sky-400 min-h-[44px]" onclick="__openSignals()">Every edge ›</button></div>${mySignalsBellHtml(_watchPushOn)}</div>`;
+    }
+    // Pure: whether this phone gets the evening push (worker-positions/src/signalPush.js). It shares the device's one subscription with the other alerts.
+    function mySignalsBellHtml(on) {
+      if (on === null) return '<div class="mine-bell min-h-[44px]"></div>';
+      return `<div class="mine-bell flex items-center justify-between gap-2 min-h-[44px] text-[0.65rem] text-slate-400 leading-snug"><span>${on ? '🔔 This phone gets a push the evening one of these turns on.' : `Get a push the evening one of these turns on.${_watchPushErr ? ` <span class="text-amber-300">${escapeHtml(_watchPushErr)}</span>` : ''}`}</span>${on ? '' : '<button type="button" class="tap touch-manipulation shrink-0 min-h-[44px] px-3 rounded-lg bg-slate-700 text-slate-100" onclick="__watchAlertsOn()">🔔 Turn on</button>'}</div>`;
     }
     function renderTodayMine() {
       const el = document.getElementById('today-mine');
@@ -29849,11 +29868,12 @@
       if (!signalsReady()) { loadSignals().then(() => { if (state.tab === 'today' && signalsReady()) renderTodayMine(); }); return; }
       if (!state.radarData) { el.innerHTML = ''; return; }
       try { el.innerHTML = mySignalsHtml(mySignalRows(), radarLastDate(state.radarData)); } catch (e) { console.warn('Your names tonight:', e); el.innerHTML = ''; }
+      if (_watchPushOn === null) watchPushCheck();
       const b = el.querySelector('.mine-all');
       if (b) b.addEventListener('click', () => { _sigMineAll = !_sigMineAll; renderTodayMine(); });
     }
     // Exposed for tests/test_signals.py.
-    Object.assign(window, { mySignalsHtml, SIG_TURNED, sigOdds, SIGNALS, sigCtx, sigRead, sigAll, sigNames, sigWeek, screenMisses, mySignalRows, stockSignalsHtml, signalPageHtml });
+    Object.assign(window, { mySignalsHtml, mySignalsBellHtml, sigIsNew, SIG_TURNED, sigOdds, SIGNALS, sigCtx, sigRead, sigAll, sigNames, sigWeek, screenMisses, mySignalRows, stockSignalsHtml, signalPageHtml });
     window.__sigTest = () => ({ state, SCREEN_TESTED, loadSignals, edges: () => Object.keys(ebEdges()), tested: () => radarTested(state.radarData), loadScans: loadLeaderScans });
     // ── end SIGNALS ──
 
@@ -30804,7 +30824,7 @@
       state.radarWaves = null;
       state.edgeBoard = null;
       state.growthList = null;
-      state.gapChecks = null;
+      state.signalsNight = null; state.gapChecks = null;
       state.breadth = null;
       state.breadthLive = null;
       state.basketEtfs = null;

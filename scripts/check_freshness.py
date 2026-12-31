@@ -265,6 +265,8 @@ STORES: list[Store] = [
           "data/themes/basket_etfs.json"),
     Store("gap_checks", "gap trade checks on the Top 30", READY_THEMES,
           lambda r: newest_json_date(r / "data/themes/gap_checks.json", "date"), "data/themes/gap_checks.json"),
+    Store("signals_night", "what turned on tonight (Today, evening push)", READY_THEMES,
+          lambda r: newest_json_date(r / "data/themes/signals_night.json", "date"), "data/themes/signals_night.json"),
     Store("market_breadth", "Nasdaq-100 / S&P 500 breadth (Today card)", READY_THEMES,
           lambda r: newest_json_date(r / "data/market/breadth.json", "date"), "data/market/breadth.json"),
     Store("lab_live", "Lab tab: tonight's list and newest trades", READY_THEMES,

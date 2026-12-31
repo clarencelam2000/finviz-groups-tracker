@@ -148,6 +148,13 @@ jobs:
         # continues); the app shows the file's date and an amber note when it is behind.
         continue-on-error: true
         run: python scripts/market_breadth_live.py --refresh-members
+      - name: What turned on tonight (every stock, every tested edge)
+        id: signals
+        # SIGNAL-NEAR-ALERT: opens the app on the files just written and lists what is new on each edge -> derived
+        # data/themes/signals_night.json ("New" marks on Today). After every list the app reads; ~10 s.
+        if: steps.radar.outcome == 'success'
+        continue-on-error: true
+        run: python scripts/signals_night.py
       - name: Commit and push
         run: |
           git config user.name "github-actions[bot]"
@@ -176,6 +183,15 @@ jobs:
           POSITIONS_API: ${{ secrets.POSITIONS_WORKER_URL }}
           POSITIONS_INGEST_TOKEN: ${{ secrets.POSITIONS_INGEST_TOKEN }}
         run: node scripts/scan_alerts.js
+      - name: Push what turned on among the owner's names
+        # Sends that public list to the finviz-positions worker, which matches it with positions and watches and pushes. Private names never
+        # reach this log. A rerun the same evening sends only what is new; from the next open on, the worker ignores the list.
+        if: steps.signals.outcome == 'success'
+        continue-on-error: true
+        env:
+          POSITIONS_API: ${{ secrets.POSITIONS_WORKER_URL }}
+          POSITIONS_INGEST_TOKEN: ${{ secrets.POSITIONS_INGEST_TOKEN }}
+        run: python scripts/signals_night.py --post
       - name: Ping healthcheck
         # The "no Picks list tonight" alarm (healthchecks.io, period 24h): moved here from collect_picks.yml with the list itself.
         if: steps.picks.outcome == 'success'
