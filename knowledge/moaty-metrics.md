@@ -770,6 +770,12 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 - **Display:** Picks live strip and open rows; the Billboard sign "Nasdaq 4–15% below its high" uses the first check alone.
 - **User one-liner:** "Three facts from the evening before that sorted the gap trade's results in 2002–07, 2008–17 and 2018–26: the Nasdaq, the stock's 50-day and its ETF."
 
+## alerts_page (Alerts: the bell on top, ALERTS-PAGE, 2026-12-31)
+- **Source:** `GET /push/status` and `POST /push/test` on the finviz-positions worker (`worker-positions/src/alerts.js`); the device's own push sign-up; saved scans.
+- **Definition:** last = trading date a push of that kind last went out to any of his devices. The market switch: `scripts/signals_night.py` `market_switch()` → `worker-positions/src/marketPush.js`.
+- **Display:** header bell → sheet `alertsHtml()`; amber dot when signed in and this device gets none.
+- **User one-liner:** "Every push the app can send, in one place: whether this phone gets them, what each kind watches, when it last fired, and a test you can send yourself."
+
 ## gap_alerts (Gap trade: the 🔔 alerts, GAP-NEAR-PUSH, 2026-12-30)
 - **Source:** `scripts/scan_alerts.js` (evening), `worker-positions/src/gapPush.js` (9:20 and 9:35 ET), for a saved scan of the gap trade's names with its bell on.
 - **Definition:** before the open = last pre-market price over the prior high; at the open = opening price over it. Prior high and low from `radar_waves.json` `stack`.

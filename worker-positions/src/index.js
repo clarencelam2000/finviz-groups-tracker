@@ -10,6 +10,8 @@ import { sweep } from "./sweep.js";
 import { gapRun } from "./gapPush.js";
 import { levelRun } from "./levels.js";
 import { validateSignals, signalRun } from "./signalPush.js";
+import { marketRun } from "./marketPush.js";
+import { alertStatus, sendTest } from "./alerts.js";
 import { subscribePush, unsubscribePush, readVapidConfig, dispatchPreClosePushes } from "./push.js";
 import { computePreCloseAdvisory, readPreCloseAdvisory } from "./preclose.js";
 import { etDateStr } from "./time.js";
@@ -289,12 +291,20 @@ export async function handleRequest(request, env, ctx) {
     }
     const v = validateSignals(body);
     if (!v.ok) return json({ error: v.error }, 400, request, env);
+    // MARKET-PUSH first and on its own: neither push may stop the other.
+    let bad = false;
+    try {
+      console.log(JSON.stringify({ job: "market_push", ...(await marketRun(env.POSITIONS_DB, v.value, { vapid: readVapidConfig(env) })) }));
+    } catch (e) {
+      bad = true;
+    }
     try {
       const r = await signalRun(env.POSITIONS_DB, v.value, { vapid: readVapidConfig(env) });
       console.log(JSON.stringify({ job: "signal_push", ...r }));
     } catch (e) {
       return json({ error: "signals failed" }, 500, request, env);
     }
+    if (bad) return json({ error: "market push failed" }, 500, request, env);
     return json({ ok: true, items: v.value.items.length }, 200, request, env);
   }
 
@@ -434,6 +444,29 @@ export async function handleRequest(request, env, ctx) {
       return json({ error: "write failed" }, 500, request, env);
     }
     return json({ ok: true }, 200, request, env);
+  }
+
+  // ALERTS-PAGE: when each kind last fired, and a test push to the phone that asks.
+  if (pathname === "/push/status" && method === "GET") {
+    try {
+      return json(await alertStatus(env.POSITIONS_DB, auth.user_id), 200, request, env);
+    } catch (e) {
+      return json({ error: "read failed" }, 500, request, env);
+    }
+  }
+  if (pathname === "/push/test" && method === "POST") {
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return json({ error: "invalid JSON" }, 400, request, env);
+    }
+    if (!body || typeof body.endpoint !== "string" || !body.endpoint) return json({ error: "endpoint is required" }, 400, request, env);
+    try {
+      return json(await sendTest(env.POSITIONS_DB, auth.user_id, body.endpoint, { vapid: readVapidConfig(env) }), 200, request, env);
+    } catch (e) {
+      return json({ error: "test failed" }, 500, request, env);
+    }
   }
 
   // ── Owner watchlist routes — WS5 §8b P1 (issue #319) ────────────────────────────────────────────

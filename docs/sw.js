@@ -1,7 +1,7 @@
 // Bump CACHE on every release (see CLAUDE.md § Automation release-bump checklist):
 // prepend a releases.json entry + update its `current` + bump CACHE here — all three
 // together, so the new shell + releases.json aren't served from a stale cache.
-const CACHE = 'finviz-v303';
+const CACHE = 'finviz-v304';
 
 self.addEventListener('install', e => {
   e.waitUntil(
@@ -48,7 +48,8 @@ self.addEventListener('push', event => {
   const tag = (data && data.tag) || 'finviz-exit';
   const url = (data && data.url) || '#positions';
   event.waitUntil(
-    self.registration.showNotification(title, { body, tag, data: { url } })
+    // renotify: a push that replaces an unread one with the same tag still rings.
+    self.registration.showNotification(title, { body, tag, renotify: true, data: { url } })
   );
 });
 

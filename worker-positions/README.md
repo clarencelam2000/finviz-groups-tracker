@@ -139,6 +139,8 @@ by construction (the engine runs exactly when fresh bars exist) and keeps us cle
 | `GET` | `/scans/defs` | Service token | SCAN-ALERTS: alerting live scans for the nightly evaluator (`scripts/scan_alerts.js`): `{user_id, id, scr, scr_key, last_syms}`. |
 | `POST` | `/scans/results` | Service token | SCAN-ALERTS: `{radar_date, coverage, results:[{user_id, id, scr_key, syms, carry}]}`. Under `SCAN_ALERT_MIN_COVERAGE` → stores and sends nothing. Per scan: skipped unless alert on, live, same `scr_key` and `radar_date` newer than `last_date`; stores `syms ∪ carry` by compare-and-set on `last_date` (two runs on one date can't both push); first night = baseline. One combined push per user (tag `finviz-scans`, opens `#themes/leaders`) listing new names per scan. Returns counts only. |
 | `POST` | `/push/subscribe` | Bearer | WS5-4b: register/renew a Web Push subscription. Body `{endpoint, keys:{p256dh, auth}}` (the shape `PushSubscription.toJSON()` produces) — UPSERT on `(user_id, endpoint)`. `{ok:true}`. |
+| `GET` | `/push/status` | Bearer | ALERTS-PAGE: `{devices, last: {positions, levels, signals, scans, gap, market}}`, the trading date each kind of push last went out (null = never). |
+| `POST` | `/push/test` | Bearer | ALERTS-PAGE: a test push to the asking device only. Body `{endpoint}`; `{ok}` or `{ok:false, reason: unknown / off / gone / refused}`. |
 | `POST` | `/push/unsubscribe` | Bearer | WS5-4b: remove a subscription. Body `{endpoint}`. `{ok:true}`. |
 
 **Two auth paths, one seam.** The interactive `Bearer` rows above are the owner's HMAC login token
