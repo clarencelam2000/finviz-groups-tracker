@@ -1,6 +1,23 @@
 {
-  "current": "2026.12.31.7",
+  "current": "2026.12.31.8",
   "releases": [
+    {
+      "version": "2026.12.31.8",
+      "date": "2026-12-31",
+      "title": "How likely a close stock is to turn on",
+      "tag": "feature",
+      "tab": "lookup",
+      "go": "#lookup",
+      "why": "\"Close\" meant anything from 4 to 72 in 100. Now each close stock says which, so you know what to get ready for.",
+      "notes": [
+        "Lookup: each edge a stock is close to shows how often stocks that near turned on within 5 sessions, 2002–26",
+        "App: an edge's page lists its close stocks likeliest first, with what each still needs",
+        "Today: Your names tonight puts the likeliest close stock first, with its odds",
+        "Lookup: best Top 30 boxes count as close up to 2 ATR past the limit; 35 in 100 of those 1–2 ATR over still turned on",
+        "Lab: the six-point checklist now also shows its result on companies as they were: +1.24R at 6 of 6, +0.29R without 2020 (table: +2.52R)",
+        "App: ◎ now on full-screen charts too, and opens over the chart, not behind it. Panels stop lower; dragging in one won't refresh"
+      ]
+    },
     {
       "version": "2026.12.31.7",
       "date": "2026-12-31",
@@ -33,22 +50,6 @@
         "Today: Live edges, on top, its place held as it loads: each edge's stocks, nearest entry first, with its tested R and tested entry",
         "Today: open a list for ATR distances, stops, the stock's own box or points; calm first on Top 30 and reclaims. Flip charts, tap for a card",
         "Today: a live record from Dec 24: each signal scored by its tested rules, beside past records as long, now on companies as they were"
-      ]
-    },
-    {
-      "version": "2026.12.31.3",
-      "date": "2026-12-31",
-      "title": "How likely a close stock is to turn on",
-      "tag": "feature",
-      "tab": "lookup",
-      "go": "#lookup",
-      "why": "\"Close\" meant anything from 4 to 72 in 100. Now each close stock says which, so you know what to get ready for.",
-      "notes": [
-        "Lookup: each edge a stock is close to shows how often stocks that near turned on within 5 sessions, 2002–26",
-        "App: an edge's page lists its close stocks likeliest first, with what each still needs",
-        "Today: Your names tonight puts the likeliest close stock first, with its odds",
-        "Lookup: best Top 30 boxes count as close up to 2 ATR past the limit; 35 in 100 of those 1–2 ATR over still turned on",
-        "Lab: the six-point checklist now also shows its result on companies as they were: +1.24R at 6 of 6, +0.29R without 2020 (table: +2.52R)"
       ]
     },
     {

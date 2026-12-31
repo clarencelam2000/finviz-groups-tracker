@@ -231,6 +231,16 @@ parameters and, if it's a scoring/display constant tracked by the anti-drift gua
 | `POS_PRECLOSE_SEVERITY_META` | see code | Positions tab (WS5-8): pre-close advisory band item severity (`act`/`close`/old `heads_up`) → pill label + Tailwind classes. Display strings/classes, not a numeric threshold — see § Pre-close read below. |
 | `POS_ENGINE_DEFAULTS` | `{BREAKEVEN_R: 3, ADVISE_TRIM_PCT: 0.15, TWO_CLOSE_EXIT: 999, SEVERE_BREAKDOWN_ATR: 3, TRIM_START_ATR: 7, TRIM_PCT: 0.1, EXIT_SWITCH_R: null, PRE_WIDEN_TRAIL: "none", WIDEN_TRAIL_BASIS: false}` | ENGINE-RULES (2026-12-23, #670): mirror of the worker's `ENGINE_CONFIG` for "How this trade exits" (`posExitRuleLines`), the +3R trim chip (`posTrimSuggestion`) and the old-stop note (`posOldRuleStop`). Held equal by `tests/test_pwa_engine_rules.py`; change the worker first. |
 
+## Layers: what covers what (LAYER-ORDER, 2026-12-31)
+
+Whatever opened last is on top. Every screen that covers the app is in `LAYER_IDS` and calls `raiseLayer(el)` as it opens
+(`LAYER_BASE` 50; each takes the highest open one + 1). Don't give a new layer a fixed `z-index`: add it to `LAYER_IDS`.
+Back and Esc close the top one (`navCloseTopOverlay`); chart keys stand down while a sheet or search is on top
+(`sheetOnTop`); `switchTab()` closes the chart layers, so a link in a sheet never lands on a hidden screen. Fixed levels
+below the layers: header `z-[35]` (over in-page chart handles at 20–30), Back pill 40. Toasts 100. `showModal()` dialogs
+(`#rs-own`) are the browser's own top layer. Sheets stop at 75dvh (group / Everything) and 80dvh (Guide). Pull-to-refresh
+ignores every layer. Test: `tests/test_pwa_layers.py`.
+
 ## Billboard signs (TWIN-DISPLAY, 2026-12-22)
 
 The Billboard (Today, `#today-billboard`) is level 4 of working agreement rule 15: market signs that passed

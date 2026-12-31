@@ -113,7 +113,7 @@
   <!-- LANDSCAPE-NAV (2026-12-22): header and tab bar stick as ONE block. Before, the tab bar had its
        own sticky top measured in JS at load; rotating the phone changes the header's height (the
        notch inset), so the tabs floated mid-page. Together there is nothing to measure. -->
-  <div id="top-bar" class="sticky top-0 z-20">
+  <div id="top-bar" class="sticky top-0 z-[35]">
   <header id="header" class="bg-slate-900/95 backdrop-blur-sm border-b border-slate-700 pb-2"
           style="padding-top: calc(env(safe-area-inset-top) + 0.6rem); padding-left: max(1rem, env(safe-area-inset-left)); padding-right: max(1rem, env(safe-area-inset-right))">
     <div class="flex items-center justify-between">
@@ -547,7 +547,7 @@
   <div id="hub-overlay" class="fixed inset-0 z-[55] hidden">
     <div id="hub-backdrop" class="absolute inset-0 bg-black/60"></div>
     <div id="hub-sheet"
-         class="absolute left-0 right-0 bottom-0 max-h-[88vh] bg-slate-900 rounded-t-2xl border-t border-slate-700 flex flex-col translate-y-full transition-transform duration-300"
+         class="absolute left-0 right-0 bottom-0 max-h-[80dvh] bg-slate-900 rounded-t-2xl border-t border-slate-700 flex flex-col translate-y-full transition-transform duration-300"
          style="padding-bottom: env(safe-area-inset-bottom)">
       <div class="flex items-center justify-between px-4 pt-3 pb-2 border-b border-slate-700">
         <div class="flex bg-slate-800 rounded-lg p-1 text-sm font-medium">
@@ -557,7 +557,7 @@
         </div>
         <button id="hub-close" class="w-9 h-9 flex items-center justify-center rounded-full text-slate-400 active:bg-slate-700 text-xl leading-none" aria-label="Close">×</button>
       </div>
-      <div id="hub-body" class="overflow-y-auto px-4 py-3 scrollbar-none"></div>
+      <div id="hub-body" class="overflow-y-auto overscroll-contain px-4 py-3 scrollbar-none"></div>
     </div>
   </div>
 
@@ -572,7 +572,7 @@
                class="flex-1 min-w-0 bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-base text-white placeholder-slate-500 focus:outline-none focus:border-sky-500">
         <button id="qs-cancel" class="text-sm text-sky-400 px-1 active:text-sky-300">Cancel</button>
       </div>
-      <div id="qs-results" class="max-h-[70vh] overflow-y-auto pb-2 scrollbar-none" role="listbox"></div>
+      <div id="qs-results" class="max-h-[70vh] overflow-y-auto overscroll-contain pb-2 scrollbar-none" role="listbox"></div>
     </div>
   </div>
 
@@ -582,13 +582,13 @@
   <div id="peek-overlay" class="fixed inset-0 z-40 hidden">
     <div id="peek-backdrop" class="absolute inset-0 bg-black/60"></div>
     <div id="peek-sheet"
-         class="absolute left-0 right-0 bottom-0 max-h-[85vh] bg-slate-900 rounded-t-2xl border-t border-slate-700 flex flex-col translate-y-full transition-transform duration-300"
+         class="absolute left-0 right-0 bottom-0 max-h-[75dvh] bg-slate-900 rounded-t-2xl border-t border-slate-700 flex flex-col translate-y-full transition-transform duration-300"
          style="padding-bottom: env(safe-area-inset-bottom)">
       <div class="flex items-center justify-between px-4 pt-3 pb-2 border-b border-slate-700">
         <div id="peek-title" class="text-sm font-semibold text-slate-200"></div>
         <button id="peek-close" class="w-9 h-9 flex items-center justify-center rounded-full text-slate-400 active:bg-slate-700 text-xl leading-none" aria-label="Close">×</button>
       </div>
-      <div id="peek-body" class="overflow-y-auto px-4 py-3 scrollbar-none"></div>
+      <div id="peek-body" class="overflow-y-auto overscroll-contain px-4 py-3 scrollbar-none"></div>
     </div>
   </div>
 
@@ -2734,7 +2734,7 @@
       if (!toast) {
         toast = document.createElement('div');
         toast.id = 'share-toast';
-        toast.style.cssText = 'position:fixed;bottom:6rem;left:50%;transform:translateX(-50%);background:#334155;color:#f1f5f9;font-size:0.875rem;padding:0.5rem 1.25rem;border-radius:9999px;box-shadow:0 4px 12px rgba(0,0,0,0.4);transition:opacity 0.3s;z-index:50;pointer-events:none;';
+        toast.style.cssText = 'position:fixed;bottom:6rem;left:50%;transform:translateX(-50%);background:#334155;color:#f1f5f9;font-size:0.875rem;padding:0.5rem 1.25rem;border-radius:9999px;box-shadow:0 4px 12px rgba(0,0,0,0.4);transition:opacity 0.3s;z-index:100;pointer-events:none;';
         document.body.appendChild(toast);
       }
       toast.textContent = msg;
@@ -3819,6 +3819,7 @@
       }
       const lab = body.querySelector('.billboard-lab');
       if (lab) lab.addEventListener('click', () => { closeGroupPeek(); window.openLab(sign.lab); });
+      raiseLayer(overlay);
       overlay.classList.remove('hidden');
       requestAnimationFrame(() => sheet.classList.remove('translate-y-full'));
     }
@@ -10059,6 +10060,7 @@
       if (!ov || !input) return;
       ov.classList.remove('hidden');
       input.value = '';
+      raiseLayer(ov);
       _qsIdx = 0;
       renderQuickSearch();
       input.focus();
@@ -14268,15 +14270,18 @@
       el.innerHTML = `<div class="pc-full-body"><div class="flex flex-wrap gap-y-1 items-center justify-between mb-1"><span class="pc-full-title font-mono ${o.title ? 'text-sm' : 'text-lg'} font-bold text-white whitespace-nowrap">${escapeHtml(o.title || o.symbol || '')}</span>
           <label class="pc-replay-date relative ml-2 inline-flex items-center"><span class="pc-replay-read text-xs text-amber-200"></span><input type="date" class="pc-replay-day hidden absolute left-0 w-full opacity-0" style="top:-10px;height:44px" aria-label="Replay from a day" onclick="__pcReplayPick(this)" onchange="__pcReplayDate(this.value)"></label>
           <span class="ml-auto"></span><button type="button" class="tap touch-manipulation pc-ctx-btn hidden mr-2 px-2 rounded-lg border border-slate-600 bg-slate-800 text-slate-200 text-sm whitespace-nowrap" onclick="__pcCtxToggle()"></button>
+          <button type="button" class="tap sig-open pc-full-all hidden mr-2 px-2.5 rounded-lg border border-slate-600 bg-slate-800 text-sky-300 text-sm" title="Everything on this stock" aria-label="Everything on this stock" onclick="__stockSignals(this.dataset.sym)">◎</button>
           <button type="button" class="tap pc-replay-btn mr-2 px-2 whitespace-nowrap rounded-lg border border-slate-600 bg-slate-800 text-slate-200 text-sm" title="Hide what came after a day, then step forward" onclick="__pcReplay()">↺ Replay</button>
           <button type="button" class="tap pc-full-close px-2 whitespace-nowrap rounded-lg border border-slate-600 bg-slate-800 text-slate-200 text-sm" onclick="__pcFullClose()">✕ Close</button></div><div class="pc-ctx"></div><div class="pc-full-chart"></div><div class="pc-full-note mt-2"></div><div class="pc-replay-bar sticky z-20 bg-slate-950" style="bottom:calc(-1 * max(0.5rem, env(safe-area-inset-bottom)));margin-bottom:calc(-1 * max(0.5rem, env(safe-area-inset-bottom)));padding-bottom:max(0.5rem, env(safe-area-inset-bottom))"></div><div class="pc-flip-bar sticky z-20 bg-slate-950" style="bottom:calc(-1 * max(0.5rem, env(safe-area-inset-bottom)));margin-bottom:calc(-1 * max(0.5rem, env(safe-area-inset-bottom)))"></div></div>`;
       _pcFullOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
       document.body.appendChild(el);
+      raiseLayer(el);
       // Held as "already open" so a day read on the card is kept.
       el.querySelector('.pc-full-chart').innerHTML = `<div id="${PC_FULL_ID}" data-key="${escapeHtml(pcToolKey(PC_FULL_ID))}"></div>`;
       document.getElementById(PC_FULL_ID).outerHTML = priceChartHtml(PC_FULL_ID, daily, o);
       if (chartId === 'pc-flip') el._flipKey = pcFlipKey();
+      pcFullAllSync();
     };
     // CHART-LINKED-FLIP (2026-12-24): full screen opened in the chart flipper keeps the flipper's own ‹ Prev / Mark / Next › at the
     // bottom and steps in place, so + Weekly, 1D / 5D / W and the range stay as set from name to name. The flipper under it stays the
@@ -14332,10 +14337,19 @@
     window.__pcFlipRetry = function () { const it = pcFlipItem(); if (it) { pcFlipWait(it.ticker); renderChartFlip(); } };
     // LAB-LIVE: a title of its own and a note under the chart (opts.title / opts.note). A followed trade's note
     // gives its ending away, so Replay hides it; a practice setup's holds only what was known that evening.
+    // Full screen's own ◎. It shows tonight's facts, so not while a replay or a study trade is hiding the future.
+    function pcFullAllSync() {
+      const el = document.getElementById('chart-full'), o = _pcReplay ? _pcReplay.opts : _priceChartOpts[PC_FULL_ID] || {};
+      const all = el && el.querySelector('.pc-full-all');
+      if (!all) return;
+      all.dataset.sym = o.symbol || '';
+      all.classList.toggle('hidden', !o.symbol || !!_pcReplay || !!o.lab || !!o.title);
+    }
     function pcFullNote() {
       const el = document.getElementById('chart-full'), o = _pcReplay ? _pcReplay.opts : _priceChartOpts[PC_FULL_ID] || {};
       if (!el) return;
       el.querySelector('.pc-full-title').textContent = o.title || o.symbol || '';
+      pcFullAllSync();
       const quiz = !!(_pcReplay && o.lab && o.lab.quiz), html = o.note && (!_pcReplay || (quiz && _pcReplay.d === o.lab.day)) ? o.note : '', box = el.querySelector('.pc-full-note'), chart = el.querySelector('.pc-full-chart');
       // Practice: the facts sit over the chart, where the buttons can't cover them.
       if (quiz !== (box.nextElementSibling === chart)) chart[quiz ? 'before' : 'after'](box);
@@ -14858,6 +14872,7 @@
       pick.classList.toggle('hidden', !can);
       if (can && document.activeElement !== pick) { pick.min = rp.loading ? '' : all.d[rp.min]; pick.max = all.d[all.d.length - 1]; pick.value = rp.d; }
       el.querySelector('.pc-replay-btn').textContent = quiz ? 'Reveal' : '✕ Replay';
+      pcFullAllSync();
       const b = (fn, txt, cls, off) => `<button type="button" style="min-height:44px" class="tap touch-manipulation whitespace-nowrap rounded-lg border text-sm px-2 disabled:opacity-40 ${cls}" ${off ? 'disabled' : ''} onclick="${fn}">${txt}</button>`, dim = 'border-slate-600 bg-slate-800 text-slate-200';
       const html = `<div class="flex items-start gap-2 mt-2"><div class="pc-replay-trade flex-1 min-w-0 text-xs text-slate-300 tabular-nums">${rp.story ? (rp.story.sample ? 'Made-up trade. ' : '') + pcTradeAtText(rp.story, pcTradeAt(all, rp.story, rp.d, rp.from)) : t ? pcReplayTradeText(t, pcReplayTrade(all, t, rp.d)) : 'Practice: tap Buy at close, or set Entry & stop to buy at a price that traded this day, or wait for one. Then Next day.'}</div>${rp.story && rp.story.r ? `<button type="button" class="pc-what-btn tap touch-manipulation shrink-0 whitespace-nowrap px-2.5 rounded-lg border text-xs ${rp.what ? 'bg-amber-500/15 text-amber-200 border-amber-500/60' : 'bg-slate-800 text-slate-300 border-slate-600'}" aria-pressed="${!!rp.what}" title="Try another stop, or skip a sale" onclick="__pcWhat()">What if</button>` : ''}</div>${pcWhatHtml(rp, all)}${rp.story ? '' : pcPracticeHtml(t, t ? pcReplayTrade(all, t, rp.d) : null, all, at, b)}
           <div class="flex gap-2 mt-1.5">${b('__pcReplayStep(-1)', '‹ Back', dim, at <= rp.min)}${b('__pcReplayStep(1)', `Next ${pcReplayWeeks() ? 'week' : 'day'} ›`, 'pc-replay-next flex-1 border-sky-500 bg-sky-600 text-white font-semibold', !left)}${b('__pcReplayStep(5)', '+5', dim, !left)}${quiz ? b('__labReveal()', t ? 'Finish' : 'Pass', `pc-quiz-done ${t ? 'border-amber-500/60 bg-amber-500/15 text-amber-200' : dim}`) : rp.story ? b('__pcReplayBuy()', '⇤ Buy', `pc-replay-buy ${dim}`, rp.d === rp.buy) : b('__pcReplayRandom()', '🎲', `pc-replay-dice ${dim}`)}</div>`;
@@ -14948,9 +14963,14 @@
       pcReplayDraw();
     };
     window.addEventListener('resize', pcFullFit);
+    // Esc on a sheet closes the sheet, not the chart under it. First listener, so the chart keys never see it.
+    document.addEventListener('keydown', ev => {
+      const t = ev.key === 'Escape' && topLayer();
+      if (t && (t.id === 'peek-overlay' || t.id === 'hub-overlay')) { ev.stopImmediatePropagation(); navCloseTopOverlay(); }
+    }, true);
     // Before the flipper's own keys (capture): Esc closes this first, ‹ › step the day read.
     document.addEventListener('keydown', ev => {
-      if (!document.getElementById('chart-full') || document.getElementById('rs-own') || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+      if (!document.getElementById('chart-full') || sheetOnTop() || document.getElementById('rs-own') || ev.altKey || ev.ctrlKey || ev.metaKey) return;
       if (ev.key === 'Escape') { ev.stopImmediatePropagation(); __pcFullClose(); return; }
       if (ev.target && ev.target.closest && ev.target.closest('input,textarea,select,[contenteditable]')) return;
       const onHandle = ev.target && ev.target.closest && ev.target.closest('.pc-rl-h');
@@ -15765,6 +15785,7 @@
         document.body.appendChild(el);
         el.addEventListener('touchstart', _flipTouchStart, { passive: true });
         el.addEventListener('touchend', _flipTouchEnd, { passive: true });
+        raiseLayer(el);
       }
       document.body.style.overflow = 'hidden';
       renderChartFlip();
@@ -15845,9 +15866,7 @@
       if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) __chartFlipStep(dx < 0 ? 1 : -1);
     }
     document.addEventListener('keydown', ev => {
-      if (!document.getElementById('chart-flip') || document.getElementById('rs-own')) return;
-      // The Guide open over the flipper gets the keys; Esc closes it.
-      if (hubIsUp()) { if (ev.key === 'Escape') closeHub(); return; }
+      if (!document.getElementById('chart-flip') || sheetOnTop() || document.getElementById('rs-own')) return;
       // Typing in the + Watch price box, or Alt/Ctrl/Cmd + arrow (browser back), never flips.
       if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
       if (ev.target && ev.target.closest && ev.target.closest('input,textarea,select,[contenteditable]')) return;
@@ -22640,7 +22659,7 @@
       if (!el) {
         el = document.createElement('div');
         el.id = 'pos-undo-toast';
-        el.style.cssText = 'position:fixed;bottom:5rem;left:50%;transform:translateX(-50%);background:#334155;color:#f1f5f9;font-size:0.875rem;padding:0.5rem 1rem;border-radius:9999px;box-shadow:0 4px 12px rgba(0,0,0,0.4);z-index:60;display:flex;gap:0.75rem;align-items:center;max-width:92vw;';
+        el.style.cssText = 'position:fixed;bottom:5rem;left:50%;transform:translateX(-50%);background:#334155;color:#f1f5f9;font-size:0.875rem;padding:0.5rem 1rem;border-radius:9999px;box-shadow:0 4px 12px rgba(0,0,0,0.4);z-index:100;display:flex;gap:0.75rem;align-items:center;max-width:92vw;';
         document.body.appendChild(el);
       }
       return el;
@@ -29060,7 +29079,7 @@
     function labBusy(txt) {
       let el = document.getElementById('lab-busy');
       if (!txt) { if (el) el.remove(); return; }
-      if (!el) { el = document.createElement('div'); el.id = 'lab-busy'; el.className = 'fixed left-1/2 -translate-x-1/2 bottom-24 z-[60] rounded-lg bg-slate-700 text-slate-100 text-sm px-4 py-2 shadow-lg'; el.setAttribute('role', 'status'); el.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:6rem;z-index:60'; document.body.appendChild(el); }
+      if (!el) { el = document.createElement('div'); el.id = 'lab-busy'; el.className = 'fixed left-1/2 -translate-x-1/2 bottom-24 z-[100] rounded-lg bg-slate-700 text-slate-100 text-sm px-4 py-2 shadow-lg'; el.setAttribute('role', 'status'); el.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:6rem;z-index:60'; document.body.appendChild(el); }
       el.textContent = txt;
     }
     function labFail(e) { labBusy(e === 'rate_limited' ? 'Too many requests, try again in a minute.' : e === 'trade_days' ? 'Yahoo no longer has bars for those days.' : 'That chart didn’t load. Try again.'); setTimeout(() => labBusy(''), 2600); }
@@ -29305,6 +29324,7 @@
     function switchTab(tab, top = false) {
       const prevTab = state.tab;
       if (_jumpGo) _navScrollStop();   // a held jump belongs to the screen being left
+      closeChartLayers();   // a link in a sheet over a chart must not land on a screen hidden under it
       // Save the outgoing tab's scroll position so it can be restored on return.
       // picksView now persists across tab switches (A4 reversed, see state.picksView
       // comment), so the saved position always matches whatever sub-view is showing.
@@ -29444,7 +29464,7 @@
       const overlay = document.getElementById('hub-overlay');
       const sheet = document.getElementById('hub-sheet');
       if (!overlay) return;
-      __pcFullClose();   // the Guide would open under the full-screen chart
+      raiseLayer(overlay);
       overlay.classList.remove('hidden');
       requestAnimationFrame(() => sheet.classList.remove('translate-y-full'));
       clearUnseen(); // the dot clears on open (not a forced dismiss)
@@ -29455,6 +29475,24 @@
     function hubIsUp() {
       return !document.getElementById('hub-overlay').classList.contains('hidden') && !document.getElementById('hub-sheet').classList.contains('translate-y-full');
     }
+    // LAYERS (LAYER-ORDER, 2026-12-31): the screens that cover the app. Whatever opened last is on top: each takes
+    // the next z-index as it opens. Fixed numbers put the Everything sheet (40) under the charts (50, 56), so
+    // tapping it on a chart did nothing until the chart was closed. A new full-screen layer goes in LAYER_IDS and
+    // calls raiseLayer(). LAYER_BASE: above the page, header and Back pill (up to 40). Toasts sit at 100, over all.
+    const LAYER_IDS = ['intro-overlay', 'peek-overlay', 'hub-overlay', 'chart-flip', 'chart-full', 'wn-story', 'qs-overlay'];
+    const LAYER_BASE = 50;
+    const SLIDING = { 'peek-overlay': 'peek-sheet', 'hub-overlay': 'hub-sheet' };
+    function openLayers() {
+      // A sheet already sliding away counts as closed, so a quick second Back isn't swallowed.
+      return LAYER_IDS.map(id => document.getElementById(id)).filter(el => el && !el.classList.contains('hidden')
+        && !(SLIDING[el.id] && document.getElementById(SLIDING[el.id]).classList.contains('translate-y-full')));
+    }
+    function raiseLayer(el) {
+      el.style.zIndex = Math.max(LAYER_BASE, ...openLayers().filter(o => o !== el).map(o => +o.style.zIndex || 0)) + 1;
+    }
+    function topLayer() { return openLayers().sort((a, b) => (+b.style.zIndex || 0) - (+a.style.zIndex || 0))[0] || null; }
+    // A sheet or search box over a chart takes the keys: the chart under it must not move or close.
+    function sheetOnTop() { const t = topLayer(); return !!t && ['peek-overlay', 'hub-overlay', 'qs-overlay'].includes(t.id); }
     // Full-screen chart and flipper both cover the app: close them before going somewhere.
     function closeChartLayers() {
       __pcFullClose();
@@ -29483,6 +29521,7 @@
       _peekExpanded = !!expanded;
       document.getElementById('peek-title').textContent = groupKey === 'sectors' ? 'Sector' : 'Industry';
       renderGroupPeekBody(name, groupKey);
+      raiseLayer(overlay);
       overlay.classList.remove('hidden');
       requestAnimationFrame(() => sheet.classList.remove('translate-y-full'));
     }
@@ -29973,6 +30012,7 @@
       const body = document.getElementById('peek-body');
       body.innerHTML = html;
       body.scrollTop = 0;
+      raiseLayer(overlay);
       overlay.classList.remove('hidden');
       requestAnimationFrame(() => document.getElementById('peek-sheet').classList.remove('translate-y-full'));
     }
@@ -30086,6 +30126,7 @@
       if (!overlay || !b) return;
       document.getElementById('peek-title').textContent = `${ticker} in the RS Top 30`;
       document.getElementById('peek-body').innerHTML = `<div class="stack-peek text-[0.7rem]">${b}</div>`;
+      raiseLayer(overlay);
       overlay.classList.remove('hidden');
       requestAnimationFrame(() => document.getElementById('peek-sheet').classList.remove('translate-y-full'));
     };
@@ -30542,6 +30583,7 @@
       el.setAttribute('aria-label', 'Catch me up');
       el.tabIndex = -1;
       document.body.appendChild(el);
+      raiseLayer(el);
       let x0 = null, y0 = 0, swiped = false;
       el.addEventListener('pointerdown', ev => { swiped = false; x0 = ev.target.closest('.wn-cmp, .wn-demo') ? null : ev.clientX; y0 = ev.clientY; });
       el.addEventListener('pointerup', ev => {
@@ -30698,6 +30740,7 @@
       if (!overlay) return;
       _introSlide = 0;
       _buildCarouselSlides();
+      raiseLayer(overlay);
       overlay.classList.remove('hidden');
       overlay.classList.add('flex');
       _updateIntroDots();
@@ -31430,8 +31473,8 @@
     });
 
     document.addEventListener('touchstart', e => {
-      // Dragging a stop down, or scrolling / swiping inside the Guide sheet or the story, is not a pull.
-      if (e.target.closest && e.target.closest('.pc-rl-h, #hub-overlay, #wn-story, #chart-full, #rs-own')) { pullStartY = 0; return; }
+      // Dragging a stop down, or scrolling / swiping inside any layer over the app, is not a pull.
+      if (e.target.closest && e.target.closest(`.pc-rl-h, #rs-own, ${LAYER_IDS.map(id => '#' + id).join(', ')}`)) { pullStartY = 0; return; }
       if (window.scrollY === 0 && !state.loading) pullStartY = e.touches[0].clientY;
     }, { passive: true });
 
@@ -31531,22 +31574,16 @@
     function navCloseTopOverlay() {
       const own = document.getElementById('rs-own');
       if (own) { own.close(); return true; }
-      if (document.getElementById('chart-full')) { __pcFullClose(); return true; }
-      // The Guide opens over the chart flipper: Back closes it first.
-      if (document.getElementById('chart-flip') && hubIsUp()) { closeHub(); return true; }
-      if (document.getElementById('chart-flip')) {
-        if (_flipGrid) __chartFlipGrid(false); else __closeChartFlip();
-        return true;
-      }
-      const open = id => { const el = document.getElementById(id); return el && !el.classList.contains('hidden'); };
-      if (document.getElementById('wn-story')) { closeWnStory(); return true; }
-      if (open('qs-overlay')) { closeQuickSearch(); return true; }
-      // The group sheet and Guide hide their overlay 300 ms after the sheet slides away: a
-      // sheet already sliding out counts as closed, so a quick second Back isn't swallowed.
-      const sheetUp = (ov, sh) => open(ov) && !document.getElementById(sh).classList.contains('translate-y-full');
-      if (sheetUp('peek-overlay', 'peek-sheet')) { closeGroupPeek(); return true; }
-      if (sheetUp('hub-overlay', 'hub-sheet')) { closeHub(); return true; }
-      return false;
+      const top = topLayer();
+      if (!top) return false;
+      if (top.id === 'chart-full') __pcFullClose();
+      else if (top.id === 'chart-flip') { if (_flipGrid) __chartFlipGrid(false); else __closeChartFlip(); }
+      else if (top.id === 'wn-story') closeWnStory();
+      else if (top.id === 'qs-overlay') closeQuickSearch();
+      else if (top.id === 'peek-overlay') closeGroupPeek();
+      else if (top.id === 'hub-overlay') closeHub();
+      else return false;
+      return true;
     }
 
     function navRoute(hash) {
