@@ -403,6 +403,13 @@ ticker-lookup worker (`LOOKUP` service binding, `GET /ext`), and sends one combi
 (`prevSession`, `NYSE_HOLIDAYS` = a copy of `market_calendar.py`, extend both) with a close matching the quote's previous close (`LEVEL_BASIS_TOL`, a split); each kind (`high`, `low`, `level:type:price`) alerts once a day, noted in the watch's `meta.alerts` (`json_set`, no migration) after a push went out.
 A stock added today has no stored bar until the evening, so it alerts from the next session. Not advice: it names the price crossed and the price now. Reads and writes nothing in `positions`.
 
+## The gap trade around the open: `src/gapPush.js` (GAP-NEAR-PUSH, 2026-12-30)
+
+Same cron as the level alerts. `gapRun()` acts on two ticks only: 9:20 ET (names trading over their prior high) and 9:35 ET (names that opened over it). Names = `last_syms` of every alerting saved scan made only of
+`GAP_SCAN_KEYS`, stored for the previous session by `scripts/scan_alerts.js`, so the trade's rules are not copied here and outside the zone the list is empty. Prior high, low and close = the nightly `radar_waves.json` `stack`
+(must be the same evening). A close that doesn't match the quote's previous close (`LEVEL_BASIS_TOL`) drops the name. No state: one tick, one push; a failed tick isn't repeated but sends "check failed" (`buildGapFailPayload`: no list from last evening, no levels, no usable price), and a double fire replaces itself (same tag). A bell
+switched on today has no stored names until that evening's run. Reads and writes nothing in `positions`; writes nothing at all except pruning dead subscriptions.
+
 ## Saved scans and scan alerts: `src/scans.js` (SCAN-ALERTS, 2026-12-17)
 
 Table `saved_scans` (migration 0009, owner yes 2026-12-17). The PWA keeps saved Leaders scans on the

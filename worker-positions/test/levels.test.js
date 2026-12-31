@@ -107,7 +107,7 @@ describe("levelRun", () => {
   it("survives a lookup failure and is wired to the schedule", async () => {
     expect(await run({}, { lookup: { fetch: async () => { throw new Error("x"); } } })).toMatchObject({ priced: 0, pushed: 0 });
     let p;
-    await worker.scheduled({ scheduledTime: +new Date("2027-01-02T15:00:00Z") }, { POSITIONS_DB: db }, { waitUntil: (x) => (p = x) });
+    await worker.scheduled({ scheduledTime: +new Date("2027-01-02T15:00:00Z") }, { POSITIONS_DB: db }, { waitUntil: (x) => (p ??= x) });   // the level run is handed over first
     await expect(p).resolves.toBeUndefined();
   });
 });

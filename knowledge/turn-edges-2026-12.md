@@ -74,7 +74,7 @@ Stocks on no list say the same: under the 200-day, −0.05 / +0.33 / +0.57 in th
 | All three, outside it | +0.26 / +0.15 / +0.22 | −0.02 / −0.15 / −0.25 |
 
 Every cut from 3% to 6% put calm ahead in all three periods. Calm led in 17 of 25 years.
-**Not on the other six lists.** Since 2018 bigger movers did better there (+0.57R vs +0.35R): a leader coming out of a pullback is supposed to move. Stocks on no list say the same: calm −0.17R vs 0.00R since 2018, but −0.02 vs −0.20R and +0.07 vs −0.07R before. So the app marks calm on the Top 30 lists only.
+**Not on the other six lists.** Since 2018 bigger movers did better there (+0.57R vs +0.35R): a leader coming out of a pullback is supposed to move. Stocks on no list say the same: calm −0.17R vs 0.00R since 2018, but −0.02 vs −0.20R and +0.07 vs −0.07R before. So the app marks calm on the Top 30 lists and the off-list reclaims only.
 
 ## Trying to break the zone
 
@@ -97,7 +97,7 @@ Full downtrend by the averages: −0.13 / −0.37 / +0.02 against +0.41 / +0.14 
 |---|---|---|---|---|
 | The zone sorts every list | +0.64 / +0.21 / +0.60R vs +0.25 / +0.04 / +0.04R; 26 of 27 | Passes: three periods, all neighbouring limits, without its best stocks, luck 0.2% | Today → Live edges: one line on top, and on every list its own result in tonight's market; Watchlist → Tested entries; chart rows; Billboard `qqq_zone` | yes |
 | Under the 200-day the zone decides | +0.38 / +0.32 / +0.51R vs −0.17 / −0.40 / −0.28R | Passes: three periods, same on no-list stocks | The same line reads both. The old "QQQ is under its 200-day: there +0.03R" lines go from the nine lists | yes |
-| Calm on the Top 30 lists | +0.35 / +0.24 / +0.45R vs +0.07 / −0.04 / +0.03R | Passes: 9 of 9, cuts 3–6%, luck 0.04% | Calm names first and marked on the two Top 30 lists of Live edges | yes |
+| Calm on the Top 30 lists | +0.35 / +0.24 / +0.45R vs +0.07 / −0.04 / +0.03R | Passes: 9 of 9, cuts 3–6%, luck 0.04% | Calm names first and marked on the two Top 30 lists of Live edges, and on the off-list reclaims (CALM-RECLAIMS) | yes |
 | Each list on companies as they were | +0.38 / +0.10 / +0.29R; no list −0.13 / −0.04 / +0.06R | Replaces a blanket "perhaps double" note | Each list's own dated numbers on Live edges; today's-companies numbers behind "Distances and stops" | yes |
 | The turn on other entries | +1.11 / 0.00 / +0.70R vs +0.29 / +0.11 / +0.24R | Fails in 2008–17; luck 17% | Here, Lab | yes |
 | Calm on the other six lists | +0.35 / +0.14 / +0.51R vs +0.57 / +0.07 / +0.01R | Fails since 2018 | Here, Lab | yes |

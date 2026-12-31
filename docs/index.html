@@ -2087,6 +2087,9 @@
         { id: 'gap_checks', label: 'Gap trade: the three checks', tabs: ['today', 'morning', 'lookup', 'picks', 'themes'],
           oneLiner: "Three facts from the evening before that sorted the gap trade's results in 2002–07, 2008–17 and 2018–26: the Nasdaq, the stock's 50-day and its ETF.",
           detail: ["QQQ closed 4–15% below its 52-week high; the stock up to 2 ATR above its 50-day; the ETF it moves with most 7% or less above its own. All three +0.67R since 2018, none −0.16R. The Nasdaq does most of the work.", "Calm = a usual day's range (ATR) of 4% of the price or less. With the Nasdaq in its zone and 2 or 3 checks: calm +0.99R, bigger movers +0.52R; 2008–17: +0.71, +0.13R."] },
+        { id: 'gap_alerts', label: 'Gap trade: the 🔔 alerts', tabs: ['today', 'morning'],
+          oneLiner: "Three pushes for the gap trade's calm names: new ones in the evening, those over their prior high 10 minutes before the open, and those that opened over it.",
+          detail: ["Before the open: calm leaders over their prior high then opened over it 64% of the time, 75% when 0.5% or more over (45 sessions, Oct–Dec 2026).", "5 minutes after the open: the names that did, with the opening price and the prior low. Quiet when there are none, or when the Nasdaq is out of its zone; a check that fails says so. Turned on today, they start after the next evening's run."] },
         { id: 'ext_hours', label: 'Premarket / live / after hours', tabs: ['picks', 'morning', 'lookup'],
           oneLiner: "Premarket (4:00–9:30 AM ET), live (regular hours) and after-hours (to 8 PM ET) last trade from Yahoo, vs the prior close or today's close.",
           detail: ["Move = last extended-hours trade vs the prior close (premarket) or today's close (after hours). Focus levels: Vs trig = that price minus the pick day's high, in ATRs.", "Extended-hours trading is thin: a few small trades can set these prices. No volume outside regular hours (Yahoo reports none). Refreshed every 3 minutes at most.", "Positions also show the print in R (vs entry and first stop) and ATRs over the current stop."] },
@@ -3526,12 +3529,12 @@
     // Pure: the tested results for a stock that met n of the 3 checks, by whether the Nasdaq check was one of them.
     function gapCell(n, zone) { return zone ? GAP_CHECKS_TESTED.cells.on[n - 1] : GAP_CHECKS_TESTED.cells.off[n]; }
     // EDGE_DATED (TURN-EDGES, 2026-12-30): the live engine's own trades on companies as they were, [2018–26, 2008–17, 2002–07]: every evening (all), the Nasdaq 4–15% below its high (on), and not (off).
-    // lists = all nine lists' trades together; by200 = the same split by QQQ over or under its 200-day; any = $1B+ stocks over their 50-day that no list traded that day; calm = [ATR up to 4% of price], [more], RS Top 30 lists only.
+    // lists = all nine lists' trades together; by200 = the same split by QQQ over or under its 200-day; any = $1B+ stocks over their 50-day that no list traded that day; calm = [ATR up to 4% of price], [more], RS Top 30 lists and off-list reclaims only.
     // From knowledge/turn_edges/results.json (knowledge/turn-edges-2026-12.md); tests/test_turn_edges.py compares every number. Not covered: rested legs, industry take-offs.
     const EDGE_DATED = { lists: { all: [0.38, 0.10, 0.29], on: [0.64, 0.21, 0.60], off: [0.25, 0.04, 0.04] },
       by200: { over: { on: [0.71, 0.11, 0.67], off: [0.36, 0.22, 0.33] }, under: { on: [0.38, 0.32, 0.51], off: [-0.17, -0.40, -0.28] } },
       any: [-0.13, -0.04, 0.06],
-      calm: { st_u: [[0.52, 0.20, 0.65], [0.21, -0.06, 0.19]], st_b: [[0.49, 0.31, 0.44], [0.25, -0.01, 0.11]] },
+      calm: { st_u: [[0.52, 0.20, 0.65], [0.21, -0.06, 0.19]], st_b: [[0.49, 0.31, 0.44], [0.25, -0.01, 0.11]], rc: [[0.31, 0.23, 0.41], [0.02, -0.05, -0.04]] },
       e: { st_u: { all: [0.26, 0.06, 0.45], on: [0.65, 0.14, 1.08], off: [0.01, 0.00, -0.01] },
         st_b: { all: [0.29, 0.12, 0.29], on: [0.59, 0.29, 0.59], off: [0.08, 0.00, 0.00] },
         em: { all: [0.56, -0.02, 0.40], on: [0.84, 0.26, 1.30], off: [0.43, -0.09, 0.11] },
@@ -20539,8 +20542,8 @@
           <div class="text-[0.7rem] text-slate-300 leading-snug mt-1">${phase === 'pre' ? 'Top 30 stocks that' : 'The open has passed: live prices say which'} open${phase === 'pre' ? '' : 'ed'} over the prior high, with 2 or 3 of the three checks met. Nasdaq ${_zoneNow(g.q)}, in the ${T.zone[0]}–${T.zone[1]}% zone${g.q.out ? ', climbing out of a deeper drop' : ''}.</div>
           ${calm.length ? `<div class="text-[0.7rem] text-slate-400 mt-2 mb-1">${gapWidthText(true)}</div><div class="gap-calm space-y-1.5">${calm.map(row).join('')}</div>` : ''}
           ${big.length ? `<div class="text-[0.7rem] text-slate-400 mt-2 mb-1">${gapWidthText(false)}</div>${showBig ? `<div class="gap-big space-y-1.5">${big.map(row).join('')}</div>` : `<button class="gap-more tap w-full text-left text-[0.7rem] text-sky-400 min-h-[44px]">${big.map(x => escapeHtml(x.t)).join(', ')} ▾</button>`}` : ''}
-          <div class="text-[0.65rem] text-slate-500 leading-snug mt-1.5">Calm: a usual day's range (ATR) of ${C.atr}% of the price or less. Risk: from the trigger to the stop. Tested: bought at the open, stop at the prior low, out on a close under the 50-day. ${[calm.length ? `Calm: ${C.yes.win}% won, winners averaged +${C.yes.aw.toFixed(1)}R` : '', big.length ? `Bigger movers: ${C.no.win}%, +${C.no.aw.toFixed(1)}R` : ''].filter(Boolean).join('. ')}. 2018–26, past results.</div>
-          <div class="flex flex-wrap gap-x-4 text-xs text-sky-400"><button class="gap-flip tap min-h-[44px]">▶ Charts</button><button class="gap-live tap min-h-[44px]">At live prices</button><button class="gap-read tap min-h-[44px]">How we found it</button><button class="gap-bell tap min-h-[44px]" aria-pressed="${bell}">${bell ? '🔔 Evening alert on' : '🔔 Alert me to new calm names'}</button></div></div>`;
+          <div class="text-[0.65rem] text-slate-500 leading-snug mt-1.5">Calm: a usual day's range (ATR) of ${C.atr}% of the price or less. Risk: from the trigger to the stop. Tested: bought at the open, stop at the prior low, out on a close under the 50-day. ${[calm.length ? `Calm: ${C.yes.win}% won, winners averaged +${C.yes.aw.toFixed(1)}R` : '', big.length ? `Bigger movers: ${C.no.win}%, +${C.no.aw.toFixed(1)}R` : ''].filter(Boolean).join('. ')}. 2018–26, past results. Bought 5 minutes later, calm names paid 0.03R more on average, Oct–Dec 2026.</div>
+          <div class="flex flex-wrap gap-x-4 text-xs text-sky-400"><button class="gap-flip tap min-h-[44px]">▶ Charts</button><button class="gap-live tap min-h-[44px]">At live prices</button><button class="gap-read tap min-h-[44px]">How we found it</button><button class="gap-bell tap min-h-[44px]" aria-pressed="${bell}">${bell ? '🔔 Alerts on' : '🔔 Alert me: evening, before and at the open'}</button></div></div>`;
     }
     function gapDeck(g) {
       return g.items.map(x => ({ ticker: x.t, badge: `${x.calm ? 'Calm · ' : ''}${x.n} of 3 checks`, sub: `If it opens over ${_mNum(x.it.hi)}: ${x.calm ? 'calm stocks' : 'bigger movers'} with 2 or 3 checks made ${_rcR(GAP_TREND_TESTED.calm[x.calm ? 'yes' : 'no'].r)} a trade`,
@@ -20794,8 +20797,8 @@
       return z ? `Nasdaq ${z === 'on' ? 'in' : 'outside'} its zone, as now: ${b(v[0])} a trade since 2018, ${z === 'on' ? 'outside' : 'in'} it ${_rcR(e[z === 'on' ? 'off' : 'on'][0])}. 2008–17 ${_rcR(v[1])}, 2002–07 ${_rcR(v[2])}.`
         : `${b(v[0])} a trade since 2018, ${_rcR(v[1])} in 2008–17, ${_rcR(v[2])} in 2002–07.`;
     }
-    // Is a Top 30 stock calm (ATR up to 4% of price)? Its undercuts and breaks did better in all three periods, so it leads its list.
-    function ebCalm(id, ticker) { const it = EDGE_DATED.calm[id] ? stackItem(stackRadar(), ticker) : null; return !!it && it.c > 0 && gapCalm(it.atr / it.c * 100) === true; }
+    // Is the stock calm (ATR up to 4% of price)? On these lists calm did better in all three periods, so it comes first. Reclaims carry their own ATR %, `a` (radar files from 2026-12-31).
+    function ebCalm(id, ticker) { if (id === 'rc') { const r = reclaimData(state.radarWaves) || reclaimData(state.radarData), x = r && r.items[ticker]; return !!x && gapCalm(x.a) === true; } const it = EDGE_DATED.calm[id] ? stackItem(stackRadar(), ticker) : null; return !!it && it.c > 0 && gapCalm(it.atr / it.c * 100) === true; }
     const EB_SCHEMA = 1;
     const EB_SHOWN = 6;          // names per edge shown as chips while its list is closed
     const EB_TRADES_SHOWN = 12;  // newest live trades listed under the scoreboard
