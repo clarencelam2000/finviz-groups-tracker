@@ -267,3 +267,27 @@ def test_the_intro_has_the_live_card_and_a_failed_load_can_be_retried(app):
     btn.click()
     page.locator("#intro-slides .wn-try .sig-card").wait_for()
     page.context.close()
+
+
+def test_close_stocks_carry_their_odds_likeliest_first(app):
+    """CLOSE-NAMES (2026-12-31): how often a stock this close turned on, on the edge's page and the stock's sheet."""
+    got = app.evaluate("() => Object.keys(SIGNALS).map(id => [id, sigNames(id).near.map(q => [q.t, q.r.odds ? q.r.odds.p : 0, q.r.odds ? q.r.odds.text : ''])])")
+    seen = 0
+    for sid, near in got:
+        assert [p for _, p, _ in near] == sorted((p for _, p, _ in near), reverse=True), sid
+        for t, p, text in near[:3]:
+            if p:
+                seen += 1
+                assert text in app.evaluate("([t, id]) => stockSignalsHtml(t, true)", [t, sid]), (sid, t)
+                assert text in app.evaluate("([t, id]) => signalPageHtml(id, t)", [t, sid]), (sid, t)
+    assert seen, "no close stock with odds on tonight's real lists"
+    assert app.evaluate("() => [sigOdds(['ema', 0.1]).text, sigOdds(['ma200', 8]).text, sigOdds(['ma200', 30]), sigOdds(null)]") == [
+        "About 72 in 100 stocks this near turned on within 5 sessions", "About 4 in 100 stocks this near turned on within 5 sessions", None, None]
+
+
+def test_today_says_what_a_stock_already_on_an_edge_is_also_close_to(app):
+    odds = {"p": 45, "text": "About 45 in 100 stocks this near turned on within 5 sessions"}
+    html = app.evaluate("""o => { const on = { S: SIGNALS.gap, go: 'opens over $1' }, near = { S: SIGNALS.box, now: 'x', odds: o };
+      return [[on], []].map(a => mySignalsHtml({ total: 1, rows: [{ k: 'AAA', tag: 'held', on: a, near: [near] }] }, '2026-12-30')); }""", odds)
+    assert "Also close: RS Top 30, best boxes, 45 in 100" in html[0] and odds["text"] not in html[0]
+    assert odds["text"] in html[1] and "Also close" not in html[1]

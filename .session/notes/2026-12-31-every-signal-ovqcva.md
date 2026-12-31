@@ -21,3 +21,8 @@
 **Follow-up PR (after #784 merged on the owner's word, live checks passed):** he asked to champion the change in What's New and the
 intro. Shipped: `big` entries (banner "▶ Show me" → Catch me up), the `everything` live demo in What's New, Catch me up and a new intro
 slide, HNGE before/after slider, and the Lab's checklist callouts now carry the companies-as-they-were result. `INTRO_KEY` not bumped.
+
+**Third PR, CLOSE-NAMES (he said "yes merge 785, then run the close stock study"; #785 merged, live checks passed):** `scripts/analyze_close_names.py`, `knowledge/close-names-2026-12.md`, odds on every close row (`SIG_TURNED`).
+- The dated panel rebuilds in about 5 minutes now: the Hugging Face files (490 MB) download in seconds.
+- Slips caught: "on before the fill" counted the fill day's own close (made buying reclaims early look like +0.3 to +0.6R). Review of #786: pullback odds counted stocks already on the list (18 → 25 in 100 at 1 point); odds rounded to tenths flattered them, so the app says "in 100"; still-on signals are slightly ahead inside the same edge, not a coin flip.
+- Waiting on him: SIGNAL-NEAR-ALERT (changes the live worker), and the merge.
