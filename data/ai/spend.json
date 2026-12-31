@@ -1,21 +1,21 @@
 {
-  "updated_at": "2026-12-31T00:44:27Z",
+  "updated_at": "2026-12-31T04:03:41Z",
   "model": "gemini-3.8-flash",
   "month": "2026-12",
-  "month_to_date_usd": 0.9648,
-  "runs": 88,
-  "runs_with_cost": 88,
+  "month_to_date_usd": 0.974,
+  "runs": 89,
+  "runs_with_cost": 89,
   "soft_budget_usd": 10.0,
   "budget_is_shared": true,
   "last_run": {
     "date": "2026-12-30",
-    "cost_usd": 0.008986,
+    "cost_usd": 0.009256,
     "tokens": {
       "prompt_tokens": 4617,
-      "output_tokens": 1473,
+      "output_tokens": 1545,
       "thoughts_tokens": 0,
       "cached_tokens": 0,
-      "total_tokens": 6090
+      "total_tokens": 6162
     },
     "outcome": "complete"
   }

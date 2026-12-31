@@ -14,7 +14,7 @@
    "title": "Round 4 in one screen",
    "added": "2026-12-17",
    "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
-   "callout": "6/6 on the checklist with 2+ tiebreaks: **+3.40R** per position. Without 2020: **+2.07R**.",
+   "callout": "6/6 on the checklist with 2+ tiebreaks: **+3.40R** per position. Without 2020: **+2.07R**. **On companies as they were** ($1B+ on the day, 2018–26): 6 of 6 made **+1.24R** (915 trades), **+0.29R without 2020**; 4 or fewer made −0.07R. The numbers here use today's companies, so they read high. Stocks delisted before 2025 are missing from both.",
    "kpis": [
     {
      "label": "6/6 + 2 tiebreaks",
@@ -79,7 +79,7 @@
    "title": "Chasing 3R+ (round 5)",
    "added": "2026-12-17",
    "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
-   "callout": "Across 2018–26, 6/6 + 2 tiebreaks made **+4.9R a trade**. Without 2020 it's **+1.5R**; 2022–26 alone **+1.8R**.",
+   "callout": "Across 2018–26, 6/6 + 2 tiebreaks made **+4.9R a trade**. Without 2020 it's **+1.5R**; 2022–26 alone **+1.8R**. These use today's companies: 6 of 6 alone made +1.24R on companies as they were, +0.29R without 2020.",
    "kpis": [
     {
      "label": "All 10 years",
@@ -358,7 +358,7 @@
    "title": "The six-point checklist, and what splits 6/6 from 6/6",
    "added": "2026-12-17",
    "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
-   "callout": "Each point adds R, and **6/6 is where the tail lives**: 9.2% of 6/6 positions made 10R+.",
+   "callout": "Each point adds R, and **6/6 is where the tail lives**: 9.2% of 6/6 positions made 10R+. **On companies as they were** ($1B+ on the day, 2018–26): 6 of 6 made **+1.24R** (915 trades), **+0.29R without 2020**; 4 or fewer made −0.07R. The numbers here use today's companies, so they read high. Stocks delisted before 2025 are missing from both.",
    "paras": [
     "Checks: RS ≥ 98 · $ volume ≥ $175M/day · ADR ≥ 3% · stop ≥ 1% of price · ≥ 0.45 ATR above the 21EMA or a first 21EMA pullback · ≤ 2 list names in the industry and < 17 of the last 20 days on the list.",
     "Top 30 RS, both market, one position per stock. Score 3 beats score 4 here: ranks 21–30 add names that miss RS 98 but still ran (2022–26 +1.48R). In the top 20 the ladder is clean: 3 → −0.47, 4 → −0.23, 5 → +0.87, 6 → +2.64."

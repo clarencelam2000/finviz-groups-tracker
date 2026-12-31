@@ -9,6 +9,7 @@ import { validateIngestBatch, ingestQuotes, heldTickers } from "./quotes.js";
 import { sweep } from "./sweep.js";
 import { gapRun } from "./gapPush.js";
 import { levelRun } from "./levels.js";
+import { validateSignals, signalRun } from "./signalPush.js";
 import { subscribePush, unsubscribePush, readVapidConfig, dispatchPreClosePushes } from "./push.js";
 import { computePreCloseAdvisory, readPreCloseAdvisory } from "./preclose.js";
 import { etDateStr } from "./time.js";
@@ -274,6 +275,27 @@ export async function handleRequest(request, env, ctx) {
       return json({ error: "results failed" }, 500, request, env);
     }
     return json(result, 200, request, env);
+  }
+
+  // SIGNAL-NEAR-ALERT: every stock new on a tested edge tonight (scripts/signals_night.py). The answer says only that it was read: the caller's
+  // log is public, and how many of the names are the owner's is not.
+  if (pathname === "/signals/night" && method === "POST") {
+    if (!authenticateService(request, env)) return json({ error: "unauthorized" }, 401, request, env);
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return json({ error: "invalid JSON" }, 400, request, env);
+    }
+    const v = validateSignals(body);
+    if (!v.ok) return json({ error: v.error }, 400, request, env);
+    try {
+      const r = await signalRun(env.POSITIONS_DB, v.value, { vapid: readVapidConfig(env) });
+      console.log(JSON.stringify({ job: "signal_push", ...r }));
+    } catch (e) {
+      return json({ error: "signals failed" }, 500, request, env);
+    }
+    return json({ ok: true, items: v.value.items.length }, 200, request, env);
   }
 
   // ── /advance — WS5 phase 3b daily-engine sweep (SPRINT WS5-3b) ─────────────────────────────────
