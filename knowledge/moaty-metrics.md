@@ -1079,7 +1079,7 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 
 ## Everything on a stock (EVERY-SIGNAL, 2026-12-31)
 - **Source:** `SIGNALS` in `docs/index.html`, read client-side from the nightly files already loaded (radar, Live edges, gap checks, sales growers, participation) and the stock's daily bars. Nothing new is stored.
-- **On / close / not:** `read(x)` per signal. Close = one condition short and within `SIG_NEAR` (ours, a display cut-off, not tested).
+- **On / close / not:** `read(x)` per signal. Close = one condition short and within `SIG_NEAR` (ours). How often a stock that close turned on: `SIG_TURNED` (`close-names-2026-12.md`).
 - **Display:** Lookup card, the ◎ Everything button on every chart, an edge's own page (search it by name), Today "Your names tonight" and "Every edge".
 - **User one-liner:** "Everything the app knows about one stock in one place: the tested edges it's on tonight, the ones it's close to and what's missing, ranks, groups, scans and Lab rules."
 

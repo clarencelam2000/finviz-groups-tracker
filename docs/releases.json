@@ -1,6 +1,21 @@
 {
-  "current": "2026.12.31.2",
+  "current": "2026.12.31.3",
   "releases": [
+    {
+      "version": "2026.12.31.3",
+      "date": "2026-12-31",
+      "title": "How likely a close stock is to turn on",
+      "tag": "feature",
+      "tab": "lookup",
+      "go": "#lookup",
+      "why": "\"Close\" meant anything from 1 in 20 to 7 in 10. Now each close stock says which, so you know what to get ready for.",
+      "notes": [
+        "Lookup: each edge a stock is close to shows how often stocks that near turned on within 5 sessions, 2002–26",
+        "App: an edge's page lists its close stocks likeliest first, with what each still needs",
+        "Today: Your names tonight puts the likeliest close stock first, with its odds",
+        "Lookup: best Top 30 boxes count as close up to 2 ATR past the limit; 35 in 100 of those 1–2 ATR over still turned on"
+      ]
+    },
     {
       "version": "2026.12.31.2",
       "date": "2026-12-31",
