@@ -235,8 +235,8 @@ parameters and, if it's a scoring/display constant tracked by the anti-drift gua
 
 Whatever opened last is on top. Every screen that covers the app is in `LAYER_IDS` and calls `raiseLayer(el)` as it opens
 (`LAYER_BASE` 50; each takes the highest open one + 1). Don't give a new layer a fixed `z-index`: add it to `LAYER_IDS`.
-Back and Esc close the top one (`navCloseTopOverlay`); chart keys stand down while a sheet or search is on top
-(`sheetOnTop`); `switchTab()` closes the chart layers, so a link in a sheet never lands on a hidden screen. Fixed levels
+Back and Esc close the top one (`navCloseTopOverlay`); a chart's keys work only while it is on top;
+`switchTab()` closes the chart layers, so a link in a sheet never lands on a hidden screen. Fixed levels
 below the layers: header `z-[35]` (over in-page chart handles at 20–30), Back pill 40. Toasts 100. `showModal()` dialogs
 (`#rs-own`) are the browser's own top layer. Sheets stop at 75dvh (group / Everything) and 80dvh (Guide). Pull-to-refresh
 ignores every layer. Test: `tests/test_pwa_layers.py`.

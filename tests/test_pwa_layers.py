@@ -48,6 +48,17 @@ def test_a_sheet_opened_from_a_chart_is_on_top_and_back_closes_it_first():
         _top(page, "hub-overlay")
         page.evaluate("__stockSignals('AVGO')")
         _top(page, "peek-overlay")
+        page.keyboard.press("Escape")
+        page.keyboard.press("Escape")
+        # The replayed intro over a chart: keys don't reach the chart, and Back closes the intro.
+        page.evaluate("showIntroOverlay()")
+        _top(page, "intro-overlay")
+        page.keyboard.press("Escape")
+        assert page.locator("#chart-full").count() == 1
+        page.evaluate("history.back()")
+        _top(page, "chart-full")
+        page.evaluate("__stockSignals('AVGO')")
+        _top(page, "peek-overlay")
         # Leaving for another screen from the sheet takes the chart away too.
         page.evaluate("__sigGo('today', 'today-billboard')")
         page.wait_for_selector("#chart-full", state="detached")

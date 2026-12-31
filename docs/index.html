@@ -14970,7 +14970,7 @@
     }, true);
     // Before the flipper's own keys (capture): Esc closes this first, ‹ › step the day read.
     document.addEventListener('keydown', ev => {
-      if (!document.getElementById('chart-full') || sheetOnTop() || document.getElementById('rs-own') || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+      if ((topLayer() || {}).id !== 'chart-full' || document.getElementById('rs-own') || ev.altKey || ev.ctrlKey || ev.metaKey) return;
       if (ev.key === 'Escape') { ev.stopImmediatePropagation(); __pcFullClose(); return; }
       if (ev.target && ev.target.closest && ev.target.closest('input,textarea,select,[contenteditable]')) return;
       const onHandle = ev.target && ev.target.closest && ev.target.closest('.pc-rl-h');
@@ -15866,7 +15866,7 @@
       if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) __chartFlipStep(dx < 0 ? 1 : -1);
     }
     document.addEventListener('keydown', ev => {
-      if (!document.getElementById('chart-flip') || sheetOnTop() || document.getElementById('rs-own')) return;
+      if (!document.getElementById('chart-flip') || !['chart-flip', 'chart-full'].includes((topLayer() || {}).id) || document.getElementById('rs-own')) return;
       // Typing in the + Watch price box, or Alt/Ctrl/Cmd + arrow (browser back), never flips.
       if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
       if (ev.target && ev.target.closest && ev.target.closest('input,textarea,select,[contenteditable]')) return;
@@ -28624,7 +28624,7 @@
     // Open one write-up from anywhere: a Lab finding, a Billboard sign, a link inside another write-up.
     window.openRead = function (id) {
       state.labTab = 'reading'; state.labDoc = String(id || '').replace(/[^a-z0-9-]/g, '') || null;
-      if (state.tab !== 'lab') switchTab('lab', true); else labPaintTab();
+      if (state.tab !== 'lab') switchTab('lab', true); else { closeChartLayers(); labPaintTab(); }
       navViewChanged('lab');
       window.scrollTo(0, 0);
     };
@@ -29079,7 +29079,7 @@
     function labBusy(txt) {
       let el = document.getElementById('lab-busy');
       if (!txt) { if (el) el.remove(); return; }
-      if (!el) { el = document.createElement('div'); el.id = 'lab-busy'; el.className = 'fixed left-1/2 -translate-x-1/2 bottom-24 z-[100] rounded-lg bg-slate-700 text-slate-100 text-sm px-4 py-2 shadow-lg'; el.setAttribute('role', 'status'); el.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:6rem;z-index:60'; document.body.appendChild(el); }
+      if (!el) { el = document.createElement('div'); el.id = 'lab-busy'; el.className = 'fixed left-1/2 -translate-x-1/2 bottom-24 z-[100] rounded-lg bg-slate-700 text-slate-100 text-sm px-4 py-2 shadow-lg'; el.setAttribute('role', 'status'); el.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:6rem;z-index:100'; document.body.appendChild(el); }
       el.textContent = txt;
     }
     function labFail(e) { labBusy(e === 'rate_limited' ? 'Too many requests, try again in a minute.' : e === 'trade_days' ? 'Yahoo no longer has bars for those days.' : 'That chart didn’t load. Try again.'); setTimeout(() => labBusy(''), 2600); }
@@ -29491,8 +29491,6 @@
       el.style.zIndex = Math.max(LAYER_BASE, ...openLayers().filter(o => o !== el).map(o => +o.style.zIndex || 0)) + 1;
     }
     function topLayer() { return openLayers().sort((a, b) => (+b.style.zIndex || 0) - (+a.style.zIndex || 0))[0] || null; }
-    // A sheet or search box over a chart takes the keys: the chart under it must not move or close.
-    function sheetOnTop() { const t = topLayer(); return !!t && ['peek-overlay', 'hub-overlay', 'qs-overlay'].includes(t.id); }
     // Full-screen chart and flipper both cover the app: close them before going somewhere.
     function closeChartLayers() {
       __pcFullClose();
@@ -31579,6 +31577,7 @@
       if (top.id === 'chart-full') __pcFullClose();
       else if (top.id === 'chart-flip') { if (_flipGrid) __chartFlipGrid(false); else __closeChartFlip(); }
       else if (top.id === 'wn-story') closeWnStory();
+      else if (top.id === 'intro-overlay') hideIntroOverlay();
       else if (top.id === 'qs-overlay') closeQuickSearch();
       else if (top.id === 'peek-overlay') closeGroupPeek();
       else if (top.id === 'hub-overlay') closeHub();
