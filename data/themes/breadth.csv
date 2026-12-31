@@ -60291,7 +60291,7 @@ date,basket_type,basket,pct_above_10sma,pct_above_21ema,n
 2026-12-29,industry,Auto Parts,96.2,73.1,26
 2026-12-29,industry,Banks - Diversified,100.0,31.6,19
 2026-12-29,industry,Banks - Regional,92.5,22.5,40
-2026-12-29,industry,Beverages - Non-Alcoholic,53.8,38.5,13
+2026-12-29,industry,Beverages - Non-Alcoholic,50.0,33.3,12
 2026-12-29,industry,Biotechnology,40.0,40.0,40
 2026-12-29,industry,Building Materials,81.8,45.5,11
 2026-12-29,industry,Building Products & Equipment,57.9,52.6,19
@@ -60384,7 +60384,7 @@ date,basket_type,basket,pct_above_10sma,pct_above_21ema,n
 2026-12-29,theme,Commodities - Agriculture,76.9,50.0,26
 2026-12-29,theme,Commodities - Energy,85.0,62.5,40
 2026-12-29,theme,Commodities - Metals,57.4,35.2,54
-2026-12-29,theme,Consumer Goods,60.9,45.7,46
+2026-12-29,theme,Consumer Goods,62.2,46.7,45
 2026-12-29,theme,Crypto & Blockchain,76.2,42.9,21
 2026-12-29,theme,Cybersecurity,96.4,92.9,28
 2026-12-29,theme,Defense & Aerospace,73.5,70.6,34
@@ -60531,7 +60531,7 @@ date,basket_type,basket,pct_above_10sma,pct_above_21ema,n
 2026-12-30,theme,Environmental Sustainability,38.1,31.0,42
 2026-12-30,theme,FinTech,28.9,31.1,45
 2026-12-30,theme,Hardware,54.5,68.2,44
-2026-12-30,theme,Healthcare & Biotech,39.0,35.1,77
+2026-12-30,theme,Healthcare & Biotech,40.3,35.1,77
 2026-12-30,theme,Healthy Food & Nutrition,33.3,33.3,21
 2026-12-30,theme,Industrial Automation,58.1,61.3,31
 2026-12-30,theme,Internet of Things,47.4,73.7,19
