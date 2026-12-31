@@ -6,6 +6,8 @@ Owner: *"add tracking to audit and see if we are missing other stuff like VARS w
 **What it found:** the Leaders screener read only each stock's own facts: none of the eight nightly lists could be filtered, saved as a scan or alerted on (fixed the same day, SCREEN-TESTED-LISTS). Only the rested leg
 was marked on every screen with the stocks you hold, watch or check in the morning (fixed the same day too, LIST-MARKS).
 
+**Since 2026-12-31 every row also has one place by stock and one by name:** ◎ Everything (Lookup, and on every chart) and the edge's own page (search), both from `SIGNALS`; `tests/test_signals.py` fails when a list, edge or switch isn't in it.
+
 ## Nightly lists (blocks of `data/themes/radar_recent.json`)
 
 "Screen" = filter in Themes → Leaders, which also means saved scans and their evening alerts. ✅ there, ➖ not needed, ⬜ gap.
@@ -23,11 +25,11 @@ was marked on every screen with the stocks you hold, watch or check in the morni
 | `rested` rested leg | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | |
 | `reclaims` off-list reclaims (its #1 and on-its-own marks come from `stack`) | ✅ | ✅ | ✅ a line on the chart | ✅ its own section | ✅ | ✅ | ✅ | |
 | `stack` #1 in industry × RS top 10 × moves with SPY | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | |
-| `group_slope` industry 200-day trend rank | ⬜ (industries aren't a stock filter yet) | ➖ a group read | ⬜ | ⬜ | ➖ | ➖ | ➖ | EARLY-GROUP-SORT |
+| `group_slope` industry 200-day trend rank | ⬜ (industries aren't a stock filter yet) | ➖ a group read | ✅ in Everything, with its take-off | ⬜ | ➖ | ➖ | ➖ | EARLY-GROUP-SORT |
 
 Picks is built from these lists since 2026-12-29 (one section each; Nearest under 200-day and the Top 30 marks stay filters). Picks and Morning filter by the same tested lists as the Leaders screen, plus market cap and VARS days (2026-12-29); Morning → Tested entries shows every Live edges stock against the 10:05 and 3:30 prices.
 
-Not in the radar file: sales growers and the new-shares flag (`growth_list.json`, `growth_facts.json`) are on Today, Lookup and Picks but not in the screen (SCREEN-GROWTH). The new-shares flag is also
+Not in the radar file: sales growers and the new-shares flag (`growth_list.json`, `growth_facts.json`) are on Today, Lookup, Picks and, since 2026-12-31, in the screen and its alerts (SCREEN-GROWTH). The new-shares flag is also
 on Morning, Watchlist and Positions.
 
 ## Each stock's own facts (`name_fields`)
