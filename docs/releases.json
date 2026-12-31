@@ -1,8 +1,8 @@
 {
-  "current": "2026.12.31.4",
+  "current": "2026.12.31.5",
   "releases": [
     {
-      "version": "2026.12.31.4",
+      "version": "2026.12.31.5",
       "date": "2026-12-31",
       "title": "A push when one of yours turns on",
       "tag": "feature",
@@ -14,7 +14,8 @@
         "App: it says how far the Nasdaq is below its high; most edges paid best at 4–15%",
         "App: a quiet evening sends nothing, and the same stock isn't sent again while it stays on",
         "Today: Your names tonight puts new ones first, marked New, with the bell to turn the push on",
-        "App: an edge's page marks the stocks that are new on it tonight"
+        "App: an edge's page marks the stocks that are new on it tonight",
+        "Lookup: daily charts mark ▾ where the 21EMA or 50MA turned a close away; 9 and 21EMA count as held after 0.3 ATR"
       ]
     },
     {

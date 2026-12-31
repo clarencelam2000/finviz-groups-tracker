@@ -1930,7 +1930,7 @@
           detail: ["On any chart: tap a day, tap Measure, then ⚓ VWAP. The line stays on that stock, on every range, until you tap its ✕. Up to 3 per stock.", "While you Measure, dashed lines start at the stretch's high and low days; + keeps one.", "Worked out from daily bars: each day counts at (high + low + close) ÷ 3, weighted by its volume. A platform that uses minute bars can differ a little, most on the anchor day."] },
         { id: 'character_change', label: 'Character change (◆)', tabs: ['lookup', 'picks'],
           oneLiner: "An average that price respected from one side breaks, then holds from the other: resistance becomes support (▲) or support becomes resistance (▼).",
-          detail: ["Respected = 3+ visits held. Visit = within 0.25 ATR of the average; held = then a close 0.5 ATR away on the same side.", "Broke = 2 closes in a row past it. Now support or resistance = the first visit that holds from the new side. Failed = back across within 20 sessions (on W, 8 weeks).", "◈ = broke a 50-day that held it down 3+ times, RS 60+. ⟲ = two weekly closes back over the 30-week, RS 75+. Results in Lookup."] },
+          detail: ["Respected = 3+ visits held. Visit = within 0.25 ATR of the average; held = a close 0.5 ATR away on that side (9, 21EMA: 0.3).", "Broke = 2 closes in a row past it. Now support or resistance = the first visit that holds from the new side. Failed = back across within 20 sessions (on W, 8 weeks).", "◈ = broke a 50-day that held it down 3+ times, RS 60+. ⟲ = two weekly closes back over the 30-week, RS 75+. Results in Lookup."] },
         { id: 'avwap_find', label: 'Find VWAPs (⚓)', tabs: ['lookup', 'picks'],
           oneLiner: "Anchored VWAPs from the stock's main base high, that base's low, and the swing days whose line price turned at most often. Tap one to see each visit; + keeps it.",
           detail: ["Base high = the highest high of the last 504 sessions with no close over it for 40+ sessions, else the last one closed over. Base low = the low after it.", "Visit = within 0.25 ATR of the line. Held = then closed 1 ATR away on the same side. Broke = 3 closes in a row past it, or one 1 ATR past.", "Counts are the past only, picked from many lines; not tested as a sign of what the next visit does."] },
@@ -1938,8 +1938,8 @@
           oneLiner: "How ten common triggers did on this stock over the past 1 or 5 years, by one trade rule, beside the same trigger on all liquid stocks and buying on any day.",
           detail: ["Every trade: bought at the signal day's close, stop at that day's low or the prior day's, sold at the first close under the 50MA once it has closed above it. 0.02 ATR lost on each side, 120 sessions at most.", "One stock's year is a handful of trades: read its row beside all stocks and any day.", "All stocks = $1B+ and $20M+ a day now, so delisted ones are missing. Whether last year's best trigger stays best: not tested."] },
         { id: 'ma_tag', label: 'MA tag / U&R', tabs: ['lookup', 'picks'],
-          oneLiner: "Small triangle = a day that reached the 21EMA (blue) or 50MA (amber), even trading under it, and closed above. Big = the same after 1+ closes below (undercut and rally).",
-          detail: ["Tag: low no more than 0.25 ATR above the MA (it may dip under), close above it. Faint = touched from above, solid = traded under. Your Oct 5 spec without its low-at-or-above-the-MA rule.", "U&R: depth = deepest low under the MA over those days and the reclaim day, in ATR; stop = that low − 0.1 ATR. A gap back above that never reaches the zone doesn't count. Tap a day to read it."] },
+          oneLiner: "▴ = reached the 21EMA (blue) or 50MA (amber) and closed above; big ▲ after closes below. ▾ on top = came from under, turned away.",
+          detail: ["Tag: low within 0.25 ATR above the line or under it, close above. Faint = from above, solid = traded under.", "U&R stop = deepest low − 0.1 ATR; a gap over the zone doesn't count. Tap a day to read it.", "▾: closed under it the day before, high within 0.25 ATR of it or over, closed under again. Finished days, daily chart. Not tested."] },
         { id: 'undercut_next', label: 'What an undercut did next (→ R)', tabs: ['lookup', 'picks'],
           oneLiner: "On a past day a stock traded under its 21EMA or 50MA and closed back above: what buying that close made, in R. +2.4R = 2.4 times the risk to the stop.",
           detail: ["Slide to a solid small triangle or a big one (daily chart). Bought at that close, sold at the first close under the 50MA or after 120 sessions. A gap under the stop sells at the open; no slippage.", "Stop: that day's low; for a U&R, the dip's low − 0.1 ATR, as its label shows (our studies use the entry day's, so R differs).", "One past day, not an average. In Replay it only knows the days shown."] },
@@ -12051,6 +12051,32 @@
       return out.sort((a, b) => a.i - b.i || (a.ma < b.ma ? -1 : 1));
     }
 
+    // MA-REJECT (2026-12-31, owner ask): the bearish mirror of a tag, on closed daily bars. The day before closed under the
+    // average, this day's High reached it (MA − MA_TAG_BAND_ATR × ATR, or over it) and it closed under again. The day a
+    // price first closes under is a break, not a rejection. A mark of what happened; no study has tested it.
+    function maRejectAt(prevClose, prevMa, high, close, ma, atr) {
+      return prevClose < prevMa && close < ma && high >= ma - MA_TAG_BAND_ATR * atr;
+    }
+    // → [{ i, ma, over (ATR the High went past the average, negative if it stopped short), under (ATR the close ended below) }]
+    function maRejectEvents(bars) {
+      const { h, l, c } = _barsHLC(bars);
+      const atr = _wilderAtrSeries(h, l, c);
+      const series = { ema21: _setupEmaSeries(c, 21, SETUP_EMA_MIN_BARS), sma50: c.map((_, i) => _setupSma(c, 50, i)) };
+      const out = [];
+      for (const ma of ['ema21', 'sma50']) {
+        const m = series[ma];
+        for (let i = 1; i < c.length; i++) {
+          const v = m[i], a = atr[i];
+          if (v === null || m[i - 1] === null || !(a > 0) || !maRejectAt(c[i - 1], m[i - 1], h[i], c[i], v, a)) continue;
+          out.push({ i, ma, over: (h[i] - v) / a, under: (v - c[i]) / a });
+        }
+      }
+      return out.sort((a, b) => a.i - b.i || (a.ma < b.ma ? -1 : 1));
+    }
+    function maRejectText(t) {
+      return `${MA_TAG_LABEL[t.ma]} rejection · ${t.over > 0 ? `${maTagDepth(t.over)} ATR over` : t.over < 0 ? `high ${maTagDepth(-t.over)} ATR short` : 'touched it'}, closed ${maTagDepth(t.under)} ATR under`;
+    }
+
     // barsLastIsOpen(lastDate, now): pure. True when the last bar is today's (ET) and the regular
     // session hasn't closed (before 16:00 ET, 13:00 on an early close): that bar is still trading. The owner's tag spec
     // reads CLOSED bars only, so tags on it are left out until the close.
@@ -12183,15 +12209,15 @@
 
     function chartOverlays(bars) {
       // RMVP, MA tags and gap zones are rules for daily bars.
-      if (!bars || typeof bars !== 'object' || bars.tf) return { rmvp: [], tags: [], gaps: [] };
+      if (!bars || typeof bars !== 'object' || bars.tf) return { rmvp: [], tags: [], rej: [], gaps: [] };
       // Cache the pure results; apply the still-trading filter on every read so a page left
       // open across 16:00 ET shows the closed bar's tag without a refetch.
       let o = _overlayCache.get(bars);
-      if (!o) { const nb = (bars.c || []).length; o = { rmvp: rmvpLevels(bars), tags: maTagEvents(bars), gaps: gapZones(bars, GAP_LOOKBACK_SESSIONS, GAP_MIN_ATR, barsLastIsOpen((bars.d || [])[nb - 1])) }; _overlayCache.set(bars, o); }
+      if (!o) { const nb = (bars.c || []).length; o = { rmvp: rmvpLevels(bars), tags: maTagEvents(bars), rej: maRejectEvents(bars), gaps: gapZones(bars, GAP_LOOKBACK_SESSIONS, GAP_MIN_ATR, barsLastIsOpen((bars.d || [])[nb - 1])) }; _overlayCache.set(bars, o); }
       const n = (bars.c || []).length;
       if (!barsLastIsOpen((bars.d || [])[n - 1])) return o;
       // Gaps keep the still-trading bar (Drendel draws today's gap live, dotted): mark it forming.
-      return { rmvp: o.rmvp, tags: o.tags.filter(t => t.i !== n - 1), gaps: o.gaps.map(g => g.i === n - 1 ? { ...g, forming: true } : g) };
+      return { rmvp: o.rmvp, tags: o.tags.filter(t => t.i !== n - 1), rej: o.rej.filter(t => t.i !== n - 1), gaps: o.gaps.map(g => g.i === n - 1 ? { ...g, forming: true } : g) };
     }
     function chartOverlayPrefs() {
       // CHART-IND: ema9 / rsi / macd start off (opt-in), ext dots start on.
@@ -12411,6 +12437,8 @@
       m.cc = charReads(m.past ? pcCut(bars, bars.d[m.to - 1]) : bars, ((m.wk ? _weekCache : _barsCache)[symbol] || {}).at); m.allDays = bars.d;
       const ov = pcOverlaysAt(m, bars);
       ov.tags.forEach(t => { if (t.i >= m.from && t.i < m.to) (m.tagsAt[t.i - m.from] = m.tagsAt[t.i - m.from] || []).push(t); });
+      m.rejAt = {};
+      if (!m.wk && !m.m5) ov.rej.forEach(t => { if (t.i >= m.from && t.i < m.to) (m.rejAt[t.i - m.from] = m.rejAt[t.i - m.from] || []).push(t); });
       // From all the bars drawn from (in Replay: up to the day shown), also when zoomed into the past.
       m.nextAt = {};
       const lastOpen = barsLastIsOpen(bars.d[bars.d.length - 1]);
@@ -12584,6 +12612,7 @@
         + (m.showRsi && m.rsi[i] !== null ? ` <span class="pc-rsi-read text-fuchsia-300">· RSI ${m.rsi[i].toFixed(0)}</span>` : '')
         + (m.showMacd && m.macd[i] !== null ? ` <span class="pc-macd-read text-slate-400">· MACD ${m.macd[i].toFixed(2)}${m.macdSig[i] !== null ? ` / sig ${m.macdSig[i].toFixed(2)}` : ''}</span>` : '')
         + ((m.tagsAt && m.tagsAt[i]) || []).map(t => ` <span class="${MA_TAG_COLOR[t.ma]}">· ${m.m5 ? 'Daily ' : ''}${maTagText(t)}${t.soFar ? ', so far' : ''}</span>`).join('')
+        + ((m.rejAt && m.rejAt[i]) || []).map(t => ` <span class="pc-rej-read ${MA_TAG_COLOR[t.ma]}">· ${maRejectText(t)}</span>`).join('')
         + pcCharReadHtml(m, i)
         + undercutNextHtml(m.nextAt && m.nextAt[i])
         + ((m.gapAt && m.gapAt[i]) ? ` <span class="pc-gap-read ${m.gapAt[i].dir === 'up' ? 'text-emerald-300' : 'text-red-300'}">· ${gapZoneText(m.gapAt[i])}</span>` : '')
@@ -12608,8 +12637,8 @@
       const mark = m.rsLead && m.rsLead[i] ? ' <span class="text-blue-300">RS high before price</span>' : (m.rsNh && m.rsNh[i] ? ' <span class="text-teal-300">RS high</span>' : '');
       const st = m.rsEma ? rsEmaStreak(m.rs, m.rsEma, i) : null;
       const xs = m.rsEma ? rsEmaCrossesHeld(m.rs, m.rsEma).find(c => c.i === i) : null;
-      const emaMark = xs ? ` <span class="pc-rs-read-x ${xs.up ? 'text-teal-300' : 'text-rose-300'}">RS ${xs.up ? '▲ crossed above' : '▼ crossed below'} ${m.wk ? '21-week EMA' : `${RS_LINE_EMA}EMA`}</span>`
-        : (st ? ` <span class="pc-rs-read-x text-slate-500">RS ${st.above ? 'above' : 'below'} ${m.wk ? '21-week EMA' : `${RS_LINE_EMA}EMA`} ${st.n}${m.wk ? 'w' : 'd'}</span>` : '');
+      const emaMark = xs ? ` <span class="pc-rs-read-x ${xs.up ? 'text-teal-300' : 'text-rose-300'}">· RS ${xs.up ? '▲ crossed above' : '▼ crossed below'} ${m.wk ? '21-week EMA' : `${RS_LINE_EMA}EMA`}</span>`
+        : (st ? ` <span class="pc-rs-read-x text-slate-500">· RS ${st.above ? 'above' : 'below'} ${m.wk ? '21-week EMA' : `${RS_LINE_EMA}EMA`} ${st.n}${m.wk ? 'w' : 'd'}</span>` : '');
       if (ch === null && !mark) return emaMark;
       return ` <span class="pc-rs-read text-slate-500">· RS${ch === null ? '' : ` <span class="${perfColor(ch)}">${ch > 0 ? '+' : ''}${ch.toFixed(1)}%</span> vs ${escapeHtml((m.rsBench && m.rsBench.t) || 'SPY')} since ${rsSinceLabel(m.d[m.rs.findIndex(v => v !== null && v > 0)], m.noYear ? null : m.d[i])}`}</span>${mark}${emaMark}`;
     }
@@ -12830,6 +12859,8 @@
         const op = t.kind === 'ur' || t.under ? 1 : 0.6;   // touch from above fainter than an undercut
         return `<span class="pc-tag absolute leading-none pointer-events-none ${MA_TAG_COLOR[t.ma]} ${t.kind === 'ur' ? 'text-[0.7rem] font-bold' : 'text-[0.6rem]'}" data-kind="${t.kind}" style="opacity:${op};left:calc(${((+k + 0.5) / m.n * 100).toFixed(2)}% - 0.25rem);top:calc(${(+y(m.l[k]) / H * 100).toFixed(1)}% + ${2 + j * 9}px)">${glyph}</span>`;
       }).join('')).join('');
+      // MA-REJECT: the tags' mirror, above the bar's High.
+      const rejMarks = !ovp.tags ? '' : Object.entries(m.rejAt || {}).map(([k, ts]) => ts.map((t, j) => `<span class="pc-rej absolute leading-none pointer-events-none text-[0.6rem] ${MA_TAG_COLOR[t.ma]}" style="left:calc(${((+k + 0.5) / m.n * 100).toFixed(2)}% - 0.25rem);top:calc(${(+y(m.h[k]) / H * 100).toFixed(1)}% - ${11 + j * 9}px)">▾</span>`).join('')).join('');
       // CHART-IND: yellow dot above a bar whose close is ≥ EXT50_DOT_ATR ATR over the 50SMA.
       const extDots = !ovp.ext ? '' : m.ext50.map((e, k) => e === null || e < EXT50_DOT_ATR ? '' : `<span class="pc-ext-dot absolute rounded-full bg-yellow-300 pointer-events-none" title="${e.toFixed(1)} ATR above 50MA" style="width:5px;height:5px;left:calc(${((k + 0.5) / m.n * 100).toFixed(2)}% - 2.5px);top:calc(${(+y(m.h[k]) / H * 100).toFixed(1)}% - 9px)"></span>`).join('');
       // Level tags sit left, or right of the middle when the trade's own B badge is there.
@@ -12872,7 +12903,7 @@
               <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="pc-svg w-full block" style="height:var(--pc-h,${plotPx}px)" aria-label="${m.hr ? '1-hour' : m.d5 ? '15-minute' : m5 ? '5-minute' : wk ? 'Weekly' : 'Daily'} price chart">
                 ${m5 ? pcDaySvg(m, bars, y, line) : ''}${since && ovp.since && since.k > m.from && since.k < m.to ? `<rect class="pc-since text-slate-200" x="${(since.k - m.from) * 10}" y="0" width="${(m.n - since.k + m.from) * 10}" height="${H}" fill="currentColor" fill-opacity="0.07"/>` : ''}${rlSvg}${gapSvg}${line(m.sma200, 'text-violet-400/80')}${wk && (ovp.w30 || (ovp.cc && _pcCc[toolKey] === 'w30')) ? line(m.sma30w, 'pc-w30 text-lime-400/80') : ''}${line(m.sma50, 'text-amber-400/80')}${line(m.ema21, 'text-sky-400/80')}${ovp.ema9 || (ovp.cc && !wk && _pcCc[toolKey] === 'ema9' && (m.cc || []).length) ? line(m.ema9, 'pc-ema9 text-pink-400/80') : ''}${m.av.map(a => line(a.arr, `pc-av ${a.cls}`)).join('')}${pcAvfSvg(avf, m, line)}<g class="pc-mav"></g>${lvLines}${pivSvg}${candles}${stSvg}${pairLv.map(l => `<line class="pc-pair-lv ${l.cls}" data-side="${l.side}" x1="${l.i * 10 + 5}" x2="${l.end === null ? W : l.end * 10 + 5}" y1="${y(l.p)}" y2="${y(l.p)}" stroke="currentColor" stroke-opacity="0.7" stroke-width="1" stroke-dasharray="1 3" vector-effect="non-scaling-stroke"/>`).join('')}${rs ? (m.rsDiv || []).map(w => pcDivLine(w, w.sa, w.sb, m.c, y)).join('') : ''}${PC_SWING_LINE('p')}
               </svg>
-<div class="pc-fib absolute inset-0 pointer-events-none"></div>${axisLeft}${lvTags}${pairTags}${rlTags}${pivTags}${m5 ? pcOrTagHtml(m, y, plotPx) : ''}${tagMarks}${ovp.cc ? pcCharMarksHtml(chartId, m, m.cc || [], y) : ''}${pcQtDotsHtml(qt, m, y)}${pcAvfDotsHtml(avf, m, y)}${extDots}${pcWatchMarkHtml(m, y)}${pcEarnMarkHtml(m)}${pcStoryLayerHtml(m, m.story, y, lo, hi, !rulerSt)}${rulerSt ? pcRulerLayerHtml(rulerSt, lo, hi) : ''}
+<div class="pc-fib absolute inset-0 pointer-events-none"></div>${axisLeft}${lvTags}${pairTags}${rlTags}${pivTags}${m5 ? pcOrTagHtml(m, y, plotPx) : ''}${tagMarks}${rejMarks}${ovp.cc ? pcCharMarksHtml(chartId, m, m.cc || [], y) : ''}${pcQtDotsHtml(qt, m, y)}${pcAvfDotsHtml(avf, m, y)}${extDots}${pcWatchMarkHtml(m, y)}${pcEarnMarkHtml(m)}${pcStoryLayerHtml(m, m.story, y, lo, hi, !rulerSt)}${rulerSt ? pcRulerLayerHtml(rulerSt, lo, hi) : ''}
               ${gutterTags}<span class="pc-cur-price hidden absolute text-[0.55rem] leading-[0.75rem] px-0.5 rounded-sm pointer-events-none tabular-nums bg-slate-600 text-white z-10" data-lo="${lo}" data-span="${span}" data-pad="${pad}" data-h="${H}" style="right:-${PC_GUTTER_REM}rem"></span>
             </div>
             <svg viewBox="0 0 ${W} 20" preserveAspectRatio="none" class="w-full h-5 block" aria-hidden="true">${vols}</svg>
@@ -12890,7 +12921,7 @@
                 + tog('gaps', ovp.gaps, 'text-emerald-300', `▭ Gaps${ovp.gaps && !gz.length ? ': none near' : ''}`, 'gap_zones', true)
                 // The two nearest zones by date and price: the day they came from isn't on this chart to slide to.
                 + gz.slice(0, 2).map(g => `<span class="pc-gap-leg ${GAP_CLS[g.role]}">Gap ${g.dir} ${_setupFmtD(g.day)} ${g.bottom.toFixed(2)}–${g.top.toFixed(2)}</span>`).join('') : '') : wk ? ccTog : `${tog('pivots', ovp.pivots, 'text-blue-400', '━ RMVP', 'rmvp', !piv.length)}
-            ${tog('tags', ovp.tags, 'text-sky-300', '▴ MA tags', 'ma_tag', !Object.keys(m.tagsAt).length)}
+            ${tog('tags', ovp.tags, 'text-sky-300', '▴ MA tags', 'ma_tag', !Object.keys(m.tagsAt).length && !Object.keys(m.rejAt || {}).length)}
             ${tog('gaps', ovp.gaps, 'text-emerald-300', '▭ Gaps', 'gap_zones', !gz.length)}
             ${ccTog}
             ${tog('ext', ovp.ext, 'text-yellow-300', '● ' + EXT50_DOT_ATR + '+ ATR', 'ext50_dot', !m.ext50.some(e => e !== null && e >= EXT50_DOT_ATR))}`}
@@ -13374,6 +13405,9 @@
     const PC_CC_CROSS = 2;
     const PC_CC_TAG = 0.25;
     const PC_CC_AWAY = 0.5;
+    // PC_CC_AWAY_EMA (2026-12-31, owner): the same distance for the daily 9 and 21EMA, which price hugs closer. The 50MA and
+    // weekly lines keep PC_CC_AWAY, so the tested 50-day break (Live edge cc) is unchanged. = char_read.AWAY_EMA.
+    const PC_CC_AWAY_EMA = 0.3;
     const PC_CC_MIN_HELD = 3;
     const PC_CC_FAIL = 20;
     const PC_CC_FAIL_SHOW = 10;
@@ -13388,17 +13422,17 @@
     // role: days the respect on this side has run (through one failed break), first (that stretch starts at the first bar read),
     // was: the side before { side, days, held, first }, from (first close on this side), cross, change, events: [{ k, i, at, dir }] }.
     // i = the bar it happened on (a cross: its first close past the line), at = the close that settled it.
-    function charRead(b, line, atr, failN = PC_CC_FAIL, showN = PC_CC_FAIL_SHOW) {
+    function charRead(b, line, atr, failN = PC_CC_FAIL, showN = PC_CC_FAIL_SHOW, away = PC_CC_AWAY) {
       const ev = [], N = b.c.length;
       let run = null, was = null, stage = null, dir = 0, cnt = 0, tag = -1, left = false, fails = 0, fresh = 0, cross = -1, change = -1;
       for (let i = 0; i < N; i++) {
         if (!(atr[i] > 0) || !(line[i] > 0)) continue;
         const off = (b.c[i] - line[i]) / atr[i], side = off >= 0 ? 1 : -1;
-        if (!run) { run = { side, from: i, base: i, held: [], first: true }; left = Math.abs(off) >= PC_CC_AWAY; continue; }
+        if (!run) { run = { side, from: i, base: i, held: [], first: true }; left = Math.abs(off) >= away; continue; }
         cnt = side === run.side ? 0 : cnt + 1;
         if (cnt >= PC_CC_CROSS) {
           const old = run, start = i - cnt + 1, broken = stage === 'broke' || stage === 'changed';
-          cnt = 0; tag = -1; left = Math.abs(off) >= PC_CC_AWAY; change = -1; cross = start; dir = side;
+          cnt = 0; tag = -1; left = Math.abs(off) >= away; change = -1; cross = start; dir = side;
           if (broken && start - old.from <= failN) {
             // The old respect goes on through one failed break (base = where it began); the second in a row ends it.
             fails++; fresh = 0; stage = 'failed';
@@ -13418,9 +13452,9 @@
           continue;
         }
         if (stage === 'failed' && i - cross >= showN) { stage = null; dir = 0; cross = -1; }
-        if (!left) { left = off * run.side >= PC_CC_AWAY; continue; }
+        if (!left) { left = off * run.side >= away; continue; }
         if (tag < 0 && (run.side > 0 ? b.l[i] - line[i] : line[i] - b.h[i]) / atr[i] <= PC_CC_TAG) tag = i;
-        if (tag >= 0 && off * run.side >= PC_CC_AWAY) {
+        if (tag >= 0 && off * run.side >= away) {
           run.held = [...run.held, tag]; tag = -1;
           if (stage === 'broke') { stage = 'changed'; change = i; ev.push({ k: 'changed', i, at: i, dir: run.side }); }
           else if (!was && ++fresh >= PC_CC_MIN_HELD) fails = 0;   // respected afresh since the failed break
@@ -13443,7 +13477,10 @@
       const sma = k => b.c.map((_, i) => _setupSma(b.c, k, i));
       const of = wk ? { w10: sma(PC_WEEK_MAS[0]), w21: _setupEmaSeries(b.c, 21, PC_WEEK_EMA_MIN), w30: sma(PC_WEEK_MAS[2]), w40: sma(PC_WEEK_MAS[1]) }
         : { ema9: _setupEmaSeries(b.c, 9, SETUP_EMA_MIN_BARS), ema21: _setupEmaSeries(b.c, 21, SETUP_EMA_MIN_BARS), sma50: sma(50) };
-      const out = (wk ? PC_CC_WEEK_MAS : PC_CC_MAS).map(([key, name, quiet]) => ({ key, name, quiet, line: of[key], r: wk ? charRead(b, of[key], atr, PC_CC_WEEK_FAIL, PC_CC_WEEK_FAIL_SHOW) : charRead(b, of[key], atr) })).filter(q => q.r);
+      const out = (wk ? PC_CC_WEEK_MAS : PC_CC_MAS).map(([key, name, quiet]) => {
+        const away = !wk && key.startsWith('ema') ? PC_CC_AWAY_EMA : PC_CC_AWAY;
+        return { key, name, quiet, away, line: of[key], r: wk ? charRead(b, of[key], atr, PC_CC_WEEK_FAIL, PC_CC_WEEK_FAIL_SHOW) : charRead(b, of[key], atr, PC_CC_FAIL, PC_CC_FAIL_SHOW, away) };
+      }).filter(q => q.r);
       _pcCcMemo.set(bars, { open, out });
       return out;
     }
@@ -13456,10 +13493,11 @@
         : r.stage === 'failed' ? `failed break ${r.side > 0 ? 'below' : 'above'} · ${d} back` : r.stage === 'respected' ? `${role} · ${charDays(r.role, r.first, unit)}` : `${d} ${side}`;
     }
     // pure: the full sentence. day(i) names a bar.
-    function charLong(name, r, day, unit = 'day') {
+    function charLong(name, r, day, unit = 'day', away = PC_CC_AWAY) {
       const role = s => (s > 0 ? 'support' : 'resistance'), side = r.side > 0 ? 'above' : 'below', n = r.held.length, d = charDays(r.days, r.first && r.role === r.days, unit);
       const list = l => `${l.length}×: ${l.length > 6 ? '… ' : ''}${l.slice(-6).map(day).join(', ')}`;
-      const held = n ? ` Held as ${role(r.side)} ${list(r.held)}.` : ` Not yet held as ${role(r.side)}.`;
+      const held = n ? ` Held as ${role(r.side)} ${list(r.held)}.` : ` Not yet held as ${role(r.side)}.`
+        + (r.stage === 'broke' ? ` A hold: price closes ${away} ATR ${side}, comes back to the line, then closes ${away} ATR ${side} it again.` : '');
       if (r.stage === 'changed' || r.stage === 'broke') return `${name}: ${r.stage === 'changed' ? `now ${role(r.side)}` : `broke ${side}`}. ${d} ${side}, since ${day(r.cross)}, after ${charDays(r.was.days, r.was.first, unit)} as ${role(r.was.side)} (held ${list(r.was.held)}).${held}`;
       if (r.stage === 'failed') return `${name}: failed break ${r.side > 0 ? 'below' : 'above'}, back ${side} since ${day(r.cross)}.${held}`;
       if (r.stage === 'respected') return `${name}: ${role(r.side)} for ${charDays(r.role, r.first, unit)}${r.role > r.days ? `, with a failed break before ${day(r.from)}` : ''}.${held}`;
@@ -13475,7 +13513,7 @@
     function pcCharHtml(chartId, m, reads) {
       if (!reads.length) return '';
       const pick = _pcCc[pcToolKey(chartId)], unit = m.wk ? 'week' : 'day', day = i => _setupFmtD(m.allDays[i]) + (m.wk ? `/${m.allDays[i].slice(2, 4)}` : ''), on = reads.find(q => q.key === pick);
-      return `<div class="pc-cc mt-1.5 pt-1.5 border-t border-slate-700/60 text-[0.68rem]" onclick="event.stopPropagation()"><div class="flex flex-wrap items-center gap-1.5">${reads.map(({ key, name, r }) => `<button type="button" class="pc-cc-btn touch-manipulation min-h-[36px] px-2 rounded-lg border text-left leading-tight ${CHAR_CLS(r)} ${pick === key ? 'bg-slate-700' : 'bg-slate-800'}" data-chart="${escapeHtml(chartId)}" data-k="${key}" aria-pressed="${pick === key}" onclick="event.stopPropagation();__pcCharPick(this.dataset.chart,this.dataset.k)">${r.dir > 0 ? '▲ ' : r.dir < 0 ? '▼ ' : ''}<b>${name}</b> ${charShort(r, unit)}</button>`).join('')}${guideInfoBtn('character_change')}</div>${on ? `<div class="pc-cc-more text-slate-300 mt-1.5 leading-snug">${charLong(on.name, on.r, day, unit)}</div>` : ''}</div>`;
+      return `<div class="pc-cc mt-1.5 pt-1.5 border-t border-slate-700/60 text-[0.68rem]" onclick="event.stopPropagation()"><div class="flex flex-wrap items-center gap-1.5">${reads.map(({ key, name, r }) => `<button type="button" class="pc-cc-btn touch-manipulation min-h-[36px] px-2 rounded-lg border text-left leading-tight ${CHAR_CLS(r)} ${pick === key ? 'bg-slate-700' : 'bg-slate-800'}" data-chart="${escapeHtml(chartId)}" data-k="${key}" aria-pressed="${pick === key}" onclick="event.stopPropagation();__pcCharPick(this.dataset.chart,this.dataset.k)">${r.dir > 0 ? '▲ ' : r.dir < 0 ? '▼ ' : ''}<b>${name}</b> ${charShort(r, unit)}</button>`).join('')}${guideInfoBtn('character_change')}</div>${on ? `<div class="pc-cc-more text-slate-300 mt-1.5 leading-snug">${charLong(on.name, on.r, day, unit, on.away)}</div>` : ''}</div>`;
     }
     // On the chart: ◆ where the 21EMA or 50MA broke or changed (the current one only); the tapped average also shows a dot per visit held.
     function pcCharMarksHtml(chartId, m, reads, y) {
@@ -15176,7 +15214,7 @@
       const lastV = [...m.rsi].reverse().find(v => v !== null);
       return `<div class="pc-rsi relative mt-1 border-t border-slate-800">
           <svg viewBox="0 0 ${W} ${P}" preserveAspectRatio="none" class="w-full block" style="height:${P}px" aria-label="RSI ${RSI_PERIOD}">${g(70)}${g(30)}${_indLine(m.rsi, x, yv, 'text-fuchsia-300/90')}${PC_SWING_LINE('r')}</svg>
-          <span class="absolute left-0.5 top-0 text-[0.55rem] text-slate-500 pointer-events-none">RSI ${RSI_PERIOD}${lastV === undefined ? '' : ` <span class="text-fuchsia-300">${lastV.toFixed(0)}</span>`}</span>
+          <span class="absolute left-0.5 top-0 text-[0.55rem] text-slate-400 bg-slate-950/80 rounded px-0.5 pointer-events-none">RSI ${RSI_PERIOD}${lastV === undefined ? '' : ` <span class="text-fuchsia-300">${lastV.toFixed(0)}</span>`}</span>
           <span class="absolute text-[0.5rem] text-slate-600 pointer-events-none tabular-nums" style="right:-${PC_GUTTER_REM}rem;top:calc(${(yv(70) / P * 100).toFixed(0)}% - 0.3rem)">70</span>
           <span class="absolute text-[0.5rem] text-slate-600 pointer-events-none tabular-nums" style="right:-${PC_GUTTER_REM}rem;top:calc(${(yv(30) / P * 100).toFixed(0)}% - 0.3rem)">30</span>
         </div>`;
@@ -15189,7 +15227,7 @@
       const li = m.macd.length - 1;
       return `<div class="pc-macd relative mt-1 border-t border-slate-800">
           <svg viewBox="0 0 ${W} ${P}" preserveAspectRatio="none" class="w-full block" style="height:${P}px" aria-label="MACD ${MACD_FAST} ${MACD_SLOW} ${MACD_SIGNAL}"><line x1="0" x2="${W}" y1="${P / 2}" y2="${P / 2}" class="text-slate-500/50" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke"/>${bars}${_indLine(m.macd, x, yv, 'text-sky-300/90')}${_indLine(m.macdSig, x, yv, 'text-orange-300/80', true)}${PC_SWING_LINE('m')}</svg>
-          <span class="absolute left-0.5 top-0 text-[0.55rem] text-slate-500 pointer-events-none">MACD ${MACD_FAST},${MACD_SLOW},${MACD_SIGNAL}${m.macd[li] === null ? '' : ` <span class="text-sky-300">${m.macd[li].toFixed(2)}</span>`}${m.macdSig[li] === null ? '' : ` <span class="text-orange-300">${m.macdSig[li].toFixed(2)}</span>`}</span>
+          <span class="absolute left-0.5 top-0 text-[0.55rem] text-slate-400 bg-slate-950/80 rounded px-0.5 pointer-events-none">MACD ${MACD_FAST},${MACD_SLOW},${MACD_SIGNAL}${m.macd[li] === null ? '' : ` <span class="text-sky-300">${m.macd[li].toFixed(2)}</span>`}${m.macdSig[li] === null ? '' : ` <span class="text-orange-300">${m.macdSig[li].toFixed(2)}</span>`}</span>
         </div>`;
     }
 
