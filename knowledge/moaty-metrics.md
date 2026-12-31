@@ -934,8 +934,11 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   back above) and left undercut-and-hold days unmarked; it marked 2 of 1,370 entry days of the picks
   study's best setup (uar5_ema21). The owner's 0.25–1.0 ATR "unproven" trigger band no longer
   weights the marker: over 10 years it did not sort outcomes (knowledge/rmvp-tune-study-2026-12.md).
+- **Rejection ▾ (MA-REJECT, 2026-12-31):** the mirror for a line overhead: previous close < MA, High ≥ MA − 0.25 ATR, close < MA.
+  The first close under is a break, not a rejection. Chart mark only (`maRejectEvents`, no Python twin, no study), finished
+  daily bars; not on 1D / 5D / 1H or weekly. The Character read's "now resistance" is stricter (see its entry).
 - **Limits:** 21EMA and 50SMA only (the charted lines; the owner's 50EMA tag is not drawn).
-- **User one-liner:** "Small triangle = a day that reached the 21EMA (blue) or 50MA (amber), even trading under it, and closed above. Big = the same after 1+ closes below (undercut and rally)."
+- **User one-liner:** "▴ = reached the 21EMA (blue) or 50MA (amber) and closed above; big ▲ after closes below. ▾ on top = came from under, turned away."
 
 ## What an undercut did next (PAST-SIGNALS, 2026-12-23)
 - **Formula:** R = (exit − entry) ÷ (entry − stop). Entry = the undercut day's close; stop = its low, or for a U&R the

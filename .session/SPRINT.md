@@ -23,6 +23,8 @@
 
 ### 🔴 Backlog
 - ✅ Done 2026-12-31 (owner ask) **EVERY-SIGNAL**: from any stock to every signal, edge, near miss, rank, group, scan and Lab rule, and from any edge's name to its stocks. `SIGNALS` in `docs/index.html`, guarded by `tests/test_signals.py`; working agreement rule 23.
+- ✅ Done 2026-12-31 (owner ask) **MA-REJECT**: ▾ on daily charts where the 21EMA or 50MA turned a close away from under.
+  - ⬜ **MA-REJECT-DAY** (backlog): no ▾ on 1D / 5D / 1H, weekly, or the "Last MA tag" card row; no study of what follows a rejection; the Character rule unchanged (needs 0.5 ATR away before a hold counts) unless the owner asks.
   - ⬜ **SIGNAL-NEAR-ALERT** (waiting on the owner's yes): a push when a stock he holds or watches turns from close to on. CLOSE-NAMES: such signals pay like the rest, best with the Nasdaq 4–15% below its high. The nightly job would need the same reading as the app, and the private names stay in the worker.
   - ✅ **SIGNAL-NEAR-STUDY** (2026-12-31): `knowledge/close-names-2026-12.md`; odds in the app (`SIG_TURNED`). Not run: gap trade, sales growers, rested legs, checklist, half-won-back.
   - ⬜ **SIGNAL-NEAR-LOG** (backlog): log each evening's close stocks and whether they turned on, so the odds get a live record beside the 2002–26 ones.
