@@ -1,6 +1,6 @@
 {
   "schema_version": "2.4",
-  "generated_at": "2026-12-31T22:13:44Z",
+  "generated_at": "2026-12-31T22:25:06Z",
   "as_of": "2026-12-31",
   "session": "eod",
   "data_branch": "claude/elegant-babbage-hlxnfy",
@@ -305,80 +305,59 @@
         "ticker": "CECO",
         "group": "Pollution & Treatment Controls",
         "list_category": "back200",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 2.34
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 2.08
       },
       {
         "ticker": "CORT",
         "group": "Biotechnology",
         "list_category": "back200",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 0.13
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 0.42
       },
       {
         "ticker": "HII",
         "group": "Aerospace & Defense",
         "list_category": "back200",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 2.67
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 2.13
       },
       {
         "ticker": "JBL",
         "group": "Electronic Components",
         "list_category": "back200",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 2.6
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 2.04
       }
     ],
     "broke50": [
       {
-        "ticker": "DHT",
-        "group": "Oil & Gas Midstream",
-        "list_category": "broke50",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 3.09
-      },
-      {
         "ticker": "DXCM",
         "group": "Medical Devices",
         "list_category": "broke50",
-        "signal_date": "2026-12-30",
+        "signal_date": "2026-12-31",
         "atr_ext_50": 0.58
-      },
-      {
-        "ticker": "ECO",
-        "group": "Marine Shipping",
-        "list_category": "broke50",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 2.32
-      },
-      {
-        "ticker": "OPLN",
-        "group": "Auto & Truck Dealerships",
-        "list_category": "broke50",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 0.3
       },
       {
         "ticker": "SHEL",
         "group": "Oil & Gas Integrated",
         "list_category": "broke50",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 0.1
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 0.47
       },
       {
         "ticker": "SNOW",
         "group": "Software - Application",
         "list_category": "broke50",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 1.0
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 1.49
       },
       {
         "ticker": "STNG",
         "group": "Oil & Gas Midstream",
         "list_category": "broke50",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 0.97
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 1.04
       }
     ],
     "early": [
@@ -386,71 +365,57 @@
         "ticker": "AKAM",
         "group": "Software - Infrastructure",
         "list_category": "early",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 5.29
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 4.65
       },
       {
         "ticker": "APP",
         "group": "Advertising Agencies",
         "list_category": "early",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 5.22
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 5.04
       },
       {
         "ticker": "BH",
         "group": "Restaurants",
         "list_category": "early",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 2.65
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 2.39
       },
       {
         "ticker": "CHTR",
         "group": "Telecom Services",
         "list_category": "early",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 4.62
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 4.26
       },
       {
         "ticker": "DOCS",
         "group": "Health Information Services",
         "list_category": "early",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": -0.44
-      },
-      {
-        "ticker": "LBTYA",
-        "group": "Telecom Services",
-        "list_category": "early",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 4.99
+        "signal_date": "2026-12-31",
+        "atr_ext_50": -0.55
       },
       {
         "ticker": "OPCH",
         "group": "Medical Care Facilities",
         "list_category": "early",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": -0.38
+        "signal_date": "2026-12-31",
+        "atr_ext_50": -0.19
       },
       {
         "ticker": "RHLD",
         "group": "Specialty Business Services",
         "list_category": "early",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 3.4
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 2.97
       },
       {
         "ticker": "WING",
         "group": "Restaurants",
         "list_category": "early",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 1.06
-      },
-      {
-        "ticker": "WOLF",
-        "group": "Semiconductors",
-        "list_category": "early",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 2.05
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 0.99
       }
     ],
     "health3": [
@@ -458,122 +423,150 @@
         "ticker": "AVAH",
         "group": "Medical Care Facilities",
         "list_category": "health3",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 1.5
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 0.39
+      },
+      {
+        "ticker": "BJRI",
+        "group": "Restaurants",
+        "list_category": "health3",
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 2.13
       },
       {
         "ticker": "BTSG",
         "group": "Health Information Services",
         "list_category": "health3",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 0.89
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 0.03
       },
       {
         "ticker": "CRL",
         "group": "Diagnostics & Research",
         "list_category": "health3",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 1.51
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 1.3
       },
       {
         "ticker": "CRWD",
         "group": "Software - Infrastructure",
         "list_category": "health3",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 2.39
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 2.14
+      },
+      {
+        "ticker": "EAT",
+        "group": "Restaurants",
+        "list_category": "health3",
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 0.74
       },
       {
         "ticker": "GH",
         "group": "Diagnostics & Research",
         "list_category": "health3",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 1.36
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 1.46
       },
       {
         "ticker": "GTLB",
         "group": "Software - Infrastructure",
         "list_category": "health3",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 1.47
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 1.53
       },
       {
-        "ticker": "HURN",
-        "group": "Consulting Services",
+        "ticker": "HUM",
+        "group": "Healthcare Plans",
         "list_category": "health3",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 0.3
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 1.17
       },
       {
         "ticker": "ILMN",
         "group": "Diagnostics & Research",
         "list_category": "health3",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 0.8
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 0.82
       },
       {
         "ticker": "KOD",
         "group": "Biotechnology",
         "list_category": "health3",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 0.13
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 0.21
       },
       {
         "ticker": "KYMR",
         "group": "Biotechnology",
         "list_category": "health3",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 1.25
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 1.12
       },
       {
         "ticker": "MRNA",
         "group": "Biotechnology",
         "list_category": "health3",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 1.45
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 1.19
       },
       {
         "ticker": "NEO",
         "group": "Diagnostics & Research",
         "list_category": "health3",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 1.69
-      },
-      {
-        "ticker": "NSIT",
-        "group": "Electronics & Computer Distribution",
-        "list_category": "health3",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 1.36
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 1.29
       },
       {
         "ticker": "NTAP",
         "group": "Software - Infrastructure",
         "list_category": "health3",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 2.45
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 2.04
+      },
+      {
+        "ticker": "PSX",
+        "group": "Oil & Gas Refining & Marketing",
+        "list_category": "health3",
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 0.82
       },
       {
         "ticker": "PTGX",
         "group": "Biotechnology",
         "list_category": "health3",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 1.41
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 0.85
       },
       {
         "ticker": "SMMT",
         "group": "Biotechnology",
         "list_category": "health3",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 1.81
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 1.96
+      },
+      {
+        "ticker": "VLO",
+        "group": "Oil & Gas Refining & Marketing",
+        "list_category": "health3",
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 1.41
       }
     ],
     "reclaim": [
       {
-        "ticker": "ULCC",
-        "group": "Airlines",
+        "ticker": "NAVN",
+        "group": "Software - Application",
         "list_category": "reclaim",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 2.13
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 2.4
+      },
+      {
+        "ticker": "TGTX",
+        "group": "Biotechnology",
+        "list_category": "reclaim",
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 0.51
       }
     ],
     "top_rs": [
@@ -581,211 +574,211 @@
         "ticker": "MRNA",
         "group": "Biotechnology",
         "list_category": "top_rs",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 1.45
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 1.19
       },
       {
         "ticker": "NTSK",
         "group": "Software - Infrastructure",
         "list_category": "top_rs",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 6.52
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 5.77
       },
       {
         "ticker": "NLST",
         "group": "Electronics & Computer Distribution",
         "list_category": "top_rs",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 2.41
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 2.03
       },
       {
         "ticker": "CDNA",
         "group": "Diagnostics & Research",
         "list_category": "top_rs",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 0.31
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 0.1
       },
       {
         "ticker": "XERS",
         "group": "Drug Manufacturers - Specialty & Generic",
         "list_category": "top_rs",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 6.69
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 6.71
       },
       {
         "ticker": "BB",
         "group": "Software - Infrastructure",
         "list_category": "top_rs",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 6.0
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 5.69
       },
       {
         "ticker": "RPD",
         "group": "Software - Infrastructure",
         "list_category": "top_rs",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 4.57
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 3.96
       },
       {
         "ticker": "KOD",
         "group": "Biotechnology",
         "list_category": "top_rs",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 0.13
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 0.21
       },
       {
         "ticker": "TENB",
         "group": "Software - Infrastructure",
         "list_category": "top_rs",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 4.33
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 4.05
       },
       {
         "ticker": "S",
         "group": "Software - Infrastructure",
         "list_category": "top_rs",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 6.71
-      },
-      {
-        "ticker": "ATEX",
-        "group": "Telecom Services",
-        "list_category": "top_rs",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 1.55
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 6.56
       },
       {
         "ticker": "GDYN",
         "group": "Information Technology Services",
         "list_category": "top_rs",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 4.37
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 4.06
       },
       {
-        "ticker": "HNGE",
-        "group": "Health Information Services",
+        "ticker": "ATEX",
+        "group": "Telecom Services",
         "list_category": "top_rs",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 3.22
-      },
-      {
-        "ticker": "AMC",
-        "group": "Entertainment",
-        "list_category": "top_rs",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 1.99
-      },
-      {
-        "ticker": "ETON",
-        "group": "Drug Manufacturers - Specialty & Generic",
-        "list_category": "top_rs",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 0.23
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 1.28
       },
       {
         "ticker": "RBRK",
         "group": "Software - Infrastructure",
         "list_category": "top_rs",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 5.29
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 5.62
       },
       {
-        "ticker": "OKTA",
-        "group": "Software - Infrastructure",
+        "ticker": "HNGE",
+        "group": "Health Information Services",
         "list_category": "top_rs",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 3.57
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 2.77
+      },
+      {
+        "ticker": "ETON",
+        "group": "Drug Manufacturers - Specialty & Generic",
+        "list_category": "top_rs",
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 0.45
+      },
+      {
+        "ticker": "AMC",
+        "group": "Entertainment",
+        "list_category": "top_rs",
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 1.49
       },
       {
         "ticker": "PRCH",
         "group": "Insurance - Property & Casualty",
         "list_category": "top_rs",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 2.58
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 2.4
       },
       {
-        "ticker": "GKOS",
-        "group": "Medical Devices",
-        "list_category": "top_rs",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 3.37
-      },
-      {
-        "ticker": "PANW",
+        "ticker": "OKTA",
         "group": "Software - Infrastructure",
         "list_category": "top_rs",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 5.75
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 3.11
       },
       {
         "ticker": "ORKA",
         "group": "Biotechnology",
         "list_category": "top_rs",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 1.57
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 1.33
       },
       {
-        "ticker": "ERAS",
-        "group": "Biotechnology",
+        "ticker": "BMBL",
+        "group": "Internet Content & Information",
         "list_category": "top_rs",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 1.34
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 1.26
       },
       {
-        "ticker": "ATEN",
+        "ticker": "PANW",
         "group": "Software - Infrastructure",
         "list_category": "top_rs",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 7.71
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 5.15
+      },
+      {
+        "ticker": "GKOS",
+        "group": "Medical Devices",
+        "list_category": "top_rs",
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 3.09
       },
       {
         "ticker": "SGRY",
         "group": "Medical Care Facilities",
         "list_category": "top_rs",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 6.01
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 5.79
       },
       {
-        "ticker": "ARDT",
-        "group": "Medical Care Facilities",
+        "ticker": "ATEN",
+        "group": "Software - Infrastructure",
         "list_category": "top_rs",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 4.11
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 6.98
       },
       {
         "ticker": "RDWR",
         "group": "Software - Infrastructure",
         "list_category": "top_rs",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 6.25
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 5.92
+      },
+      {
+        "ticker": "ARDT",
+        "group": "Medical Care Facilities",
+        "list_category": "top_rs",
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 3.18
       },
       {
         "ticker": "QLYS",
         "group": "Software - Infrastructure",
         "list_category": "top_rs",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 3.16
-      },
-      {
-        "ticker": "LIND",
-        "group": "Travel Services",
-        "list_category": "top_rs",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 6.24
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 2.63
       },
       {
         "ticker": "FTNT",
         "group": "Software - Infrastructure",
         "list_category": "top_rs",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 6.62
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 6.4
+      },
+      {
+        "ticker": "ZS",
+        "group": "Software - Infrastructure",
+        "list_category": "top_rs",
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 3.84
       },
       {
         "ticker": "CRWD",
         "group": "Software - Infrastructure",
         "list_category": "top_rs",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 2.39
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 2.14
       }
     ],
     "w30": [
@@ -793,71 +786,92 @@
         "ticker": "CASY",
         "group": "Specialty Retail",
         "list_category": "w30",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 2.7
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 2.52
+      },
+      {
+        "ticker": "CVX",
+        "group": "Oil & Gas Integrated",
+        "list_category": "w30",
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 0.59
       },
       {
         "ticker": "GNRC",
         "group": "Specialty Industrial Machinery",
         "list_category": "w30",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 2.99
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 2.69
       },
       {
         "ticker": "KMX",
         "group": "Auto & Truck Dealerships",
         "list_category": "w30",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 1.72
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 1.76
       },
       {
         "ticker": "KODK",
         "group": "Specialty Business Services",
         "list_category": "w30",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 2.99
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 2.29
       },
       {
         "ticker": "NAT",
         "group": "Oil & Gas Midstream",
         "list_category": "w30",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 3.55
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 3.62
       },
       {
         "ticker": "NTAP",
         "group": "Software - Infrastructure",
         "list_category": "w30",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 2.45
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 2.04
+      },
+      {
+        "ticker": "PTEN",
+        "group": "Oil & Gas Drilling",
+        "list_category": "w30",
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 0.87
       },
       {
         "ticker": "PWR",
         "group": "Engineering & Construction",
         "list_category": "w30",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 2.41
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 2.0
+      },
+      {
+        "ticker": "SBLK",
+        "group": "Marine Shipping",
+        "list_category": "w30",
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 2.33
       },
       {
         "ticker": "SNOW",
         "group": "Software - Application",
         "list_category": "w30",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 1.0
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 1.49
+      },
+      {
+        "ticker": "SU",
+        "group": "Oil & Gas Integrated",
+        "list_category": "w30",
+        "signal_date": "2026-12-31",
+        "atr_ext_50": -0.16
       },
       {
         "ticker": "TS",
         "group": "Oil & Gas Equipment & Services",
         "list_category": "w30",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 2.95
-      },
-      {
-        "ticker": "TWST",
-        "group": "Biotechnology",
-        "list_category": "w30",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": -0.35
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 2.73
       }
     ],
     "won": [
@@ -865,316 +879,295 @@
         "ticker": "ATI",
         "group": "Metal Fabrication",
         "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 4.67
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 3.45
       },
       {
         "ticker": "AVAH",
         "group": "Medical Care Facilities",
         "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 1.5
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 0.39
       },
       {
         "ticker": "BJRI",
         "group": "Restaurants",
         "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 2.89
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 2.13
       },
       {
         "ticker": "BTSG",
         "group": "Health Information Services",
         "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 0.89
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 0.03
       },
       {
         "ticker": "CRL",
         "group": "Diagnostics & Research",
         "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 1.51
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 1.3
       },
       {
         "ticker": "CRWD",
         "group": "Software - Infrastructure",
         "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 2.39
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 2.14
       },
       {
         "ticker": "CXW",
         "group": "Security & Protection Services",
         "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 0.33
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 0.21
       },
       {
         "ticker": "DAC",
         "group": "Marine Shipping",
         "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 1.38
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 1.13
       },
       {
         "ticker": "DHT",
         "group": "Oil & Gas Midstream",
         "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 3.09
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 3.27
       },
       {
         "ticker": "DT",
         "group": "Software - Application",
         "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 2.62
-      },
-      {
-        "ticker": "EAT",
-        "group": "Restaurants",
-        "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 1.6
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 2.39
       },
       {
         "ticker": "ECO",
         "group": "Marine Shipping",
         "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 2.32
-      },
-      {
-        "ticker": "FA",
-        "group": "Specialty Business Services",
-        "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": -0.9
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 2.66
       },
       {
         "ticker": "FRO",
         "group": "Oil & Gas Midstream",
         "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 2.66
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 3.11
       },
       {
         "ticker": "GH",
         "group": "Diagnostics & Research",
         "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 1.36
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 1.46
       },
       {
         "ticker": "GTLB",
         "group": "Software - Infrastructure",
         "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 1.47
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 1.53
       },
       {
         "ticker": "HPQ",
         "group": "Computer Hardware",
         "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 1.36
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 1.26
       },
       {
         "ticker": "HUM",
         "group": "Healthcare Plans",
         "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 1.32
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 1.17
       },
       {
         "ticker": "HURN",
         "group": "Consulting Services",
         "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 0.3
+        "signal_date": "2026-12-31",
+        "atr_ext_50": -0.15
       },
       {
         "ticker": "INSW",
         "group": "Oil & Gas Midstream",
         "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 2.88
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 3.18
       },
       {
         "ticker": "JAZZ",
         "group": "Biotechnology",
         "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": -0.52
+        "signal_date": "2026-12-31",
+        "atr_ext_50": -0.61
       },
       {
         "ticker": "KMX",
         "group": "Auto & Truck Dealerships",
         "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 1.72
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 1.76
       },
       {
         "ticker": "KRYS",
         "group": "Biotechnology",
         "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 1.44
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 1.4
       },
       {
         "ticker": "LNG",
         "group": "Oil & Gas Midstream",
         "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 1.63
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 0.69
+      },
+      {
+        "ticker": "LPG",
+        "group": "Oil & Gas Midstream",
+        "list_category": "won",
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 1.37
       },
       {
         "ticker": "LQDA",
         "group": "Drug Manufacturers - Specialty & Generic",
         "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 1.97
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 2.04
       },
       {
         "ticker": "MIRM",
         "group": "Biotechnology",
         "list_category": "won",
-        "signal_date": "2026-12-30",
+        "signal_date": "2026-12-31",
         "atr_ext_50": 2.11
       },
       {
         "ticker": "MRNA",
         "group": "Biotechnology",
         "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 1.45
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 1.19
       },
       {
         "ticker": "NAT",
         "group": "Oil & Gas Midstream",
         "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 3.55
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 3.62
       },
       {
         "ticker": "NEO",
         "group": "Diagnostics & Research",
         "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 1.69
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 1.29
       },
       {
         "ticker": "NSIT",
         "group": "Electronics & Computer Distribution",
         "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 1.36
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 0.75
       },
       {
         "ticker": "NTAP",
         "group": "Software - Infrastructure",
         "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 2.45
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 2.04
       },
       {
         "ticker": "P",
         "group": "Computer Hardware",
         "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 3.24
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 2.84
       },
       {
         "ticker": "PD",
         "group": "Software - Application",
         "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 1.69
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 1.18
       },
       {
         "ticker": "PRG",
         "group": "Rental & Leasing Services",
         "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 4.08
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 3.78
       },
       {
         "ticker": "PTEN",
         "group": "Oil & Gas Drilling",
         "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 0.71
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 0.87
       },
       {
         "ticker": "PTGX",
         "group": "Biotechnology",
         "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 1.41
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 0.85
       },
       {
         "ticker": "RGEN",
         "group": "Medical Instruments & Supplies",
         "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 0.58
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 0.44
       },
       {
         "ticker": "SBLK",
         "group": "Marine Shipping",
         "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 2.36
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 2.33
       },
       {
-        "ticker": "SLDE",
-        "group": "Insurance - Property & Casualty",
+        "ticker": "SNOW",
+        "group": "Software - Application",
         "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 1.16
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 1.49
       },
       {
         "ticker": "SPHR",
         "group": "Entertainment",
         "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 2.18
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 1.72
       },
       {
         "ticker": "TNK",
         "group": "Oil & Gas Midstream",
         "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 2.38
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 2.52
       },
       {
         "ticker": "TRMD",
         "group": "Oil & Gas Midstream",
         "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 2.99
-      },
-      {
-        "ticker": "TX",
-        "group": "Steel",
-        "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 0.92
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 2.96
       },
       {
         "ticker": "UFPT",
         "group": "Medical Devices",
         "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 1.29
-      },
-      {
-        "ticker": "VIK",
-        "group": "Travel Services",
-        "list_category": "won",
-        "signal_date": "2026-12-30",
-        "atr_ext_50": 0.37
+        "signal_date": "2026-12-31",
+        "atr_ext_50": 1.12
       }
     ]
   }
