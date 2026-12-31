@@ -1,6 +1,22 @@
 {
-  "current": "2026.12.31.3",
+  "current": "2026.12.31.4",
   "releases": [
+    {
+      "version": "2026.12.31.4",
+      "date": "2026-12-31",
+      "title": "A push when one of yours turns on",
+      "tag": "feature",
+      "tab": "today",
+      "go": "#today",
+      "why": "Your stock can start a tested edge on an evening you don't look. Now the phone tells you, with the entry and stop, before the next open.",
+      "notes": [
+        "App: a push the evening a stock you hold or watch turns on a tested edge: entry, stop, and its odds if it was close",
+        "App: it says how far the Nasdaq is below its high; most edges paid best at 4–15%",
+        "App: a quiet evening sends nothing, and the same stock isn't sent again while it stays on",
+        "Today: Your names tonight puts new ones first, marked New, with the bell to turn the push on",
+        "App: an edge's page marks the stocks that are new on it tonight"
+      ]
+    },
     {
       "version": "2026.12.31.3",
       "date": "2026-12-31",
