@@ -73,9 +73,10 @@ def unsplit(C: pd.DataFrame, splits: dict) -> pd.DataFrame:
     return f
 
 
-def context(F: dict, spy: pd.DataFrame, qqq: pd.DataFrame, industry: dict, theme: dict, on_list=None, splits=None) -> SimpleNamespace:
+def context(F: dict, spy: pd.DataFrame, qqq: pd.DataFrame, industry: dict, theme: dict, on_list=None, splits=None, member=None) -> SimpleNamespace:
     """Shared inputs. F = open/high/low/close/volume frames; industry and theme = {group: [tickers]}; on_list = bool frame;
-    splits = {ticker: [(date, ratio)]}, needed for the price as it stood that day."""
+    splits = {ticker: [(date, ratio)]}, needed for the price as it stood that day.
+    member = bool frame of the stocks that belonged to the universe that evening (dated studies): only they are rated, counted in a group or in the breadth."""
     C = F["close"].ffill()
     O, H, L = (F[k].fillna(C) for k in ("open", "high", "low"))
     V = F["volume"]
@@ -86,8 +87,20 @@ def context(F: dict, spy: pd.DataFrame, qqq: pd.DataFrame, industry: dict, theme
     keep = {k: {g: [s for s in v if s in C.columns] for g, v in m.items()} for k, m in (("i", industry), ("t", theme))}
     x.industry, x.theme = ({g: v for g, v in keep[k].items() if len(v) >= MIN_GROUP} for k in "it")
     x.unsplit = unsplit(C, splits or {})
+    x.member = member.reindex(index=C.index, columns=C.columns).fillna(False).astype(bool) if member is not None else None
+    if member is not None:
+        x.tt["rs"] = (rs_score(C).where(x.member).rank(axis=1, pct=True) * 99).clip(lower=1).round()
     x.on = on_list if on_list is not None else x.tt["rs"].rank(axis=1, ascending=False, method="first") <= RS_LIST_N
     return x
+
+
+def _in(x, d):
+    """PURE. A frame with the stocks that weren't members that evening blanked (no change without a member list)."""
+    return d if x.member is None else d.where(x.member)
+
+
+def _slope(m, n):
+    return (m / m.shift(n) - 1) * 100
 
 
 # ── families ───────────────────────────────────────────────────────────────
@@ -128,6 +141,12 @@ def trend(x):
     yield "e9_e21", "9EMA above the 21EMA, ATR", (x.e9 - x.e21) / A
     yield "e21_s50", "21EMA above the 50-day, ATR", (x.e21 - x.s50) / A
     yield "s50_s200", "50-day above the 200-day, %", (x.s50 / x.s200 - 1) * 100
+    lines = (x.e9, x.e21, x.s50, x.s200)
+    up = sum((m > m.shift(5)).astype(float) for m in lines).where(x.s200.notna())
+    order = sum((a > b).astype(float) for a, b in zip(lines, lines[1:])).where(x.s200.notna())
+    yield "mas_up", "How many of the 9, 21, 50 and 200-day averages rose over 5 sessions, 0-4", up
+    yield "mas_order", "Averages in order, 9 over 21, 21 over 50, 50 over 200, 0-3", order
+    yield "mas_order_up", "All four averages in order and all rising (1/0)", ((up == 4) & (order == 3)).astype(float).where(x.s200.notna())
     yield "tt_met", "Trend template checks passed, 0-8", tt["met"]
     yield "off_high", "% below the 52-week closing high", tt["h52"]
     yield "since_high", "Sessions since a 52-week closing high", since(tt["nh"])
@@ -148,6 +167,8 @@ def volatility(x):
     sd = C.rolling(20).std() / x.s20
     yield "bbw_pct", "Bollinger width, rank within its last 120 sessions (0-1)", sd.rolling(120, min_periods=60).rank(pct=True)
     rng = H - L
+    yield "bar_atr", "Prior day's high-low range, ATR", rng / A
+    yield "bar_pct", "Prior day's high-low range, % of price", rng / C * 100
     yield "nr7", "Prior day had the narrowest range of 7 (1/0)", (rng <= rng.rolling(7).min()).astype(float)
     yield "inside", "Prior day was an inside day (1/0)", ((H <= H.shift(1)) & (L >= L.shift(1))).astype(float)
     yield "close_tight3", "Spread of the last 3 closes, ATR", (C.rolling(3).max() - C.rolling(3).min()) / A
@@ -245,10 +266,20 @@ def entry_day(x):
     yield "d_weekday", "Day of the week, Monday 0", pd.Series(C.index.dayofweek.astype(float), index=C.index)
 
 
+def _per_group(f, mem, how):
+    """PURE. Each group's median / mean across its members, handed back to every member (a stock in two groups gets the later one)."""
+    out = pd.DataFrame(np.nan, index=f.index, columns=f.columns)
+    for v in mem.values():
+        out[v] = np.repeat(getattr(f[v], how)(axis=1).to_numpy(float)[:, None], len(v), 1)
+    return out
+
+
 def group(x):
-    C = x.C
-    rs20, score = x.tt["rs"], rs_score(C)
+    C = _in(x, x.C)
+    rs20, score = x.tt["rs"], _in(x, rs_score(x.C))
     for tag, word, mem in (("ind", "Industry", x.industry), ("th", "Best theme", x.theme)):
+        if not mem:
+            continue
         M = rm.group_measures(C, x.V, mem, x.spy["close"])
         rank = M["g_ret20"].rank(axis=1, pct=True)
         R = {"ret20": (f"{word}'s 20-session return, %", M["g_ret20"]), "rank20": (f"{word}'s rank by that return, 1 = best", rank),
@@ -281,10 +312,24 @@ def group(x):
             yield "ind_leader", "Stock's RS rank inside its industry, 1 = best", out
             yield "ind_first", "Highest RS score in its industry, ties broken by the unrounded score (1/0)", first
             yield "ind_on_list", "Stocks from its industry on the Top 30", cnt
+            # the industry's typical stock (median), not its basket: one runaway name can't stand in for the group
+            own = lambda v: _in(x, v)  # noqa: E731
+            med = {"ind_med5": ("5-session return, %", own(_ret(x.C, 5))), "ind_med20": ("20-session return, %", own(_ret(x.C, 20))), "ind_med60": ("60-session return, %", own(_ret(x.C, 60))),
+                   "ind_med_ext50": ("distance above its 50-day, ATR", own((x.C - x.s50) / x.A)), "ind_med_slope50": ("50-day change over 10 sessions, %", own(_slope(x.s50, 10))),
+                   "ind_med_rs": ("RS rating", rs20)}
+            for k, (what, f) in med.items():
+                out = _per_group(f, mem, "median")
+                yield k, f"Industry's median stock: {what}", out
+                if k == "ind_med20":
+                    yield "vs_ind_med20", "Stock's 20-session return minus its industry's median stock's, points", f - out
+            share = {"ind_p200": ("above the 200-day", (x.C > x.s200).where(x.s200.notna())), "ind_order": ("with 21 over 50 over 200-day", ((x.e21 > x.s50) & (x.s50 > x.s200)).where(x.s200.notna())),
+                     "ind_up50": ("whose 50-day is rising", (x.s50 > x.s50.shift(10)).where(x.s50.shift(10).notna())), "ind_up1": ("that closed up the day before", (x.C > x.C.shift(1)).where(x.C.shift(1).notna()))}
+            for k, (what, f) in share.items():
+                yield k, f"Industry: % of stocks {what}", _per_group(own(f.astype(float)), mem, "mean") * 100
 
 
 def market(x):
-    C = x.C
+    C = _in(x, x.C)
     for k, d in (("spy", x.spy), ("qqq", x.qqq)):
         c, up = d["close"], k.upper()
         yield f"{k}_ext21", f"{up} above its 21EMA, %", (c / _ema(c, 21) - 1) * 100
@@ -292,20 +337,32 @@ def market(x):
         yield f"{k}_ext200", f"{up} above its 200-day, %", (c / _sma(c, 200) - 1) * 100
         yield f"{k}_ret20", f"{up} 20-session return, %", _ret(c, 20)
         yield f"{k}_dd", f"{up} below its 52-week closing high, %", (c / c.rolling(252, min_periods=60).max() - 1) * 100
+        m = {n: _ema(c, n) if n < 50 else _sma(c, n) for n in (21, 50, 200)}
+        for n, back in ((21, 5), (50, 10), (200, 20)):
+            yield f"{k}_slope{n}", f"{up}'s {n}-day average, % change over {back} sessions", _slope(m[n], back)
+        yield f"{k}_order", f"{up}: price over 21, 21 over 50, 50 over 200-day, 0-3", ((c > m[21]).astype(float) + (m[21] > m[50]) + (m[50] > m[200])).where(m[200].notna())
+        up_ = {n: m[n] > m[n].shift(back) for n, back in ((21, 5), (50, 10), (200, 20))}
+        known = m[200].shift(20).notna()
+        yield f"{k}_turn50", f"{up} back over a 50-day average that still falls (1/0)", ((c > m[50]) & ~up_[50]).astype(float).where(known)
+        yield f"{k}_trend", f"{up}: 1 = price, 21, 50, 200-day in order and all rising, -1 = the reverse, all falling, else 0", (
+            ((c > m[21]) & (m[21] > m[50]) & (m[50] > m[200]) & up_[21] & up_[50] & up_[200]).astype(float)
+            - ((c < m[21]) & (m[21] < m[50]) & (m[50] < m[200]) & ~up_[21] & ~up_[50] & ~up_[200]).astype(float)).where(known)
+        yield f"{k}_off_low60", f"{up} above its 60-session closing low, %", (c / c.rolling(60).min() - 1) * 100
+        yield f"{k}_worst60", f"{up}'s deepest drop from a 52-week high within the last 60 sessions, %", ((c / c.rolling(252, min_periods=60).max() - 1) * 100).rolling(60).min()
         r = c.pct_change()
         yield f"{k}_vol20", f"{up} daily volatility, 20 sessions, %", r.rolling(20).std() * 100
     yield "qqq_rsi", "QQQ RSI(14)", _rsi(x.qqq[["close"]], 14)["close"]
     yield "qqq_vs_spy20", "QQQ minus SPY, 20-session return", _ret(x.qqq["close"], 20) - _ret(x.spy["close"], 20)
     for n, m in ((21, x.e21), (50, x.s50), (200, x.s200)):
-        b = (C > m).astype(float).where(m.notna()).mean(axis=1) * 100
+        b = (C > m).astype(float).where(m.notna() & C.notna()).mean(axis=1) * 100
         yield f"breadth{n}", f"% of all stocks above the {n}-day", b
         yield f"breadth{n}_chg10", "Change in that share over 10 sessions", b - b.shift(10)
-    lo = (C <= C.rolling(252, min_periods=120).min()).astype(float).mean(axis=1)
-    yield "nh_nl", "% of all stocks at a 52-week high minus % at a low", (x.tt["nh"].astype(float).mean(axis=1) - lo) * 100
+    lo = _in(x, (x.C <= x.C.rolling(252, min_periods=120).min()).astype(float)).mean(axis=1)
+    yield "nh_nl", "% of all stocks at a 52-week high minus % at a low", (_in(x, x.tt["nh"].astype(float)).mean(axis=1) - lo) * 100
     on = x.on.where(x.on)
-    yield "list_ret20", "Top 30 list: median 20-session return, %", _ret(C, 20).where(x.on).median(axis=1)
-    yield "list_under21", "Top 30 list: share under the 21EMA", (C < x.e21).astype(float).where(x.on).mean(axis=1)
-    f5 = (C / C.shift(5) - 1).where(x.on.shift(5, fill_value=False).astype(bool))
+    yield "list_ret20", "Top 30 list: median 20-session return, %", _ret(x.C, 20).where(x.on).median(axis=1)
+    yield "list_under21", "Top 30 list: share under the 21EMA", (x.C < x.e21).astype(float).where(x.on).mean(axis=1)
+    f5 = (x.C / x.C.shift(5) - 1).where(x.on.shift(5, fill_value=False).astype(bool))
     yield "list_follow5", "How the Top 30 of 5 sessions ago has done since, median %", f5.median(axis=1) * 100
     del on
 

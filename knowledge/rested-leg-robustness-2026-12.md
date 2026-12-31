@@ -1,5 +1,8 @@
 # Rested-leg label: other ways to cut the history, and Gemini's addendum (STOCKBEE-ROBUST, 2026-12-20)
 
+> **2026-12-31, companies as they were:** quiet rests with QQQ over its 200-day made **+1.06R** a trade since 2018 (194, one at a time), heavy ones −0.27R. The +6.47R / +5.93R / +3.27R below count overlapping trades on today's
+> companies, with RIOT and AXTI entering under $1B. The app quotes the dated numbers: `rest-takeoff-2026-12.md`.
+
 Research only. Nothing here goes into app copy as a verdict unless it passes the bar (working agreement rule 15; root CLAUDE.md § The app shows facts).
 Written so another session can rerun every number, review the method and change it. Parent studies:
 `knowledge/stockbee-momentum-rank-2026-12.md` § 5 (the label, ledger row 111) and

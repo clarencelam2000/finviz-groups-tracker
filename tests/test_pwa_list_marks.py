@@ -67,7 +67,7 @@ def test_marks_on_the_watchlist_and_positions(server):
         b.close()
 
 
-def test_marks_on_a_morning_card_and_the_picks_row(server):
+def test_marks_on_an_open_live_row_and_the_picks_row(server):
     with sync_playwright() as p:
         b = p.chromium.launch()
         page = b.new_page()
@@ -83,6 +83,8 @@ def test_marks_on_a_morning_card_and_the_picks_row(server):
         wt.wait_app_ready(page)
         page.click("[data-tab='morning']")
         page.locator("#morning-subtab-btn-picks").dispatch_event("click")
+        page.wait_for_selector("#lv-NVDA")
+        page.evaluate("__liveOpen('NVDA')")
         page.wait_for_selector(".list-marks[data-sym=NVDA]")
         assert "moves with SPY" not in page.inner_text(".list-marks[data-sym=NVDA]") and page.locator(".pick-stack-chip").count() >= 1
         page.click("[data-tab='picks']")

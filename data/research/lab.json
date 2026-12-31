@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "updated": "2026-12-29",
+ "updated": "2026-12-31",
  "title": "Lab: backtest findings",
  "intro": [
   "Ten years of daily bars (2017–2026, ~1,600 stocks with full history in today's radar lists), each trade measured in **R** after 0.02 ATR slippage per side.",
@@ -10,11 +10,11 @@
  ],
  "sections": [
   {
-   "id": "headline", "topic": "entries",
+   "id": "headline", "study": "rs-lab-round4-2026-12", "topic": "entries",
    "title": "Round 4 in one screen",
    "added": "2026-12-17",
    "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
-   "callout": "6/6 on the checklist with 2+ tiebreaks: **+3.40R** per position. Without 2020: **+2.07R**.",
+   "callout": "6/6 on the checklist with 2+ tiebreaks: **+3.40R** per position. Without 2020: **+2.07R**. **On companies as they were** ($1B+ on the day, 2018–26): 6 of 6 made **+1.24R** (915 trades), **+0.29R without 2020**; 4 or fewer made −0.07R. The numbers here use today's companies, so they read high. Stocks delisted before 2025 are missing from both.",
    "kpis": [
     {
      "label": "6/6 + 2 tiebreaks",
@@ -75,11 +75,11 @@
    }
   },
   {
-   "id": "chase3r", "topic": "entries",
+   "id": "chase3r", "study": "rs-lab-round5-3r-2026-12", "topic": "entries",
    "title": "Chasing 3R+ (round 5)",
    "added": "2026-12-17",
    "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
-   "callout": "Across 2018–26, 6/6 + 2 tiebreaks made **+4.9R a trade**. Without 2020 it's **+1.5R**; 2022–26 alone **+1.8R**.",
+   "callout": "Across 2018–26, 6/6 + 2 tiebreaks made **+4.9R a trade**. Without 2020 it's **+1.5R**; 2022–26 alone **+1.8R**. These use today's companies: 6 of 6 alone made +1.24R on companies as they were, +0.29R without 2020.",
    "kpis": [
     {
      "label": "All 10 years",
@@ -219,7 +219,7 @@
    }
   },
   {
-   "id": "market", "topic": "market",
+   "id": "market", "study": "rs-lab-round3-2026-12", "topic": "market",
    "title": "The market you're buying into",
    "added": "2026-12-17",
    "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
@@ -354,11 +354,11 @@
    }
   },
   {
-   "id": "checklist", "topic": "entries",
+   "id": "checklist", "study": "rs-lab-round4-2026-12", "topic": "entries",
    "title": "The six-point checklist, and what splits 6/6 from 6/6",
    "added": "2026-12-17",
    "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
-   "callout": "Each point adds R, and **6/6 is where the tail lives**: 9.2% of 6/6 positions made 10R+.",
+   "callout": "Each point adds R, and **6/6 is where the tail lives**: 9.2% of 6/6 positions made 10R+. **On companies as they were** ($1B+ on the day, 2018–26): 6 of 6 made **+1.24R** (915 trades), **+0.29R without 2020**; 4 or fewer made −0.07R. The numbers here use today's companies, so they read high. Stocks delisted before 2025 are missing from both.",
    "paras": [
     "Checks: RS ≥ 98 · $ volume ≥ $175M/day · ADR ≥ 3% · stop ≥ 1% of price · ≥ 0.45 ATR above the 21EMA or a first 21EMA pullback · ≤ 2 list names in the industry and < 17 of the last 20 days on the list.",
     "Top 30 RS, both market, one position per stock. Score 3 beats score 4 here: ranks 21–30 add names that miss RS 98 but still ran (2022–26 +1.48R). In the top 20 the ladder is clean: 3 → −0.47, 4 → −0.23, 5 → +0.87, 6 → +2.64."
@@ -498,7 +498,7 @@
    }
   },
   {
-   "id": "years", "topic": "entries",
+   "id": "years", "study": "rs-lab-round4-2026-12", "topic": "entries",
    "title": "Year by year: where the R came from",
    "added": "2026-12-17",
    "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
@@ -633,7 +633,7 @@
    }
   },
   {
-   "id": "topn", "topic": "leaders",
+   "id": "topn", "study": "rs-lab-round4-2026-12", "topic": "leaders",
    "title": "How many Top RS names?",
    "added": "2026-12-17",
    "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
@@ -684,7 +684,7 @@
    }
   },
   {
-   "id": "build", "topic": "entries",
+   "id": "build", "study": "rs-lab-round3-2026-12", "topic": "entries",
    "title": "Adding the checks one at a time (both market) · round 3, every trigger counted",
    "added": "2026-12-17",
    "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
@@ -776,7 +776,7 @@
    "notes": []
   },
   {
-   "id": "mono", "topic": "entries",
+   "id": "mono", "study": "rs-lab-round3-2026-12", "topic": "entries",
    "title": "Does each split move in one direction? (both market, R/trade per bin) · round 3, every trigger counted",
    "added": "2026-12-17",
    "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
@@ -822,7 +822,7 @@
    ]
   },
   {
-   "id": "webster", "topic": "market",
+   "id": "webster", "study": "rs-lab-round3-2026-12", "topic": "market",
    "title": "Webster follow-through states as market rules · round 3, every trigger counted",
    "added": "2026-12-17",
    "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
@@ -919,7 +919,7 @@
    ]
   },
   {
-   "id": "overlay", "topic": "market",
+   "id": "overlay", "study": "rs-lab-round3-2026-12", "topic": "market",
    "title": "Selling everything when the market turns (both market) · round 3, every trigger counted",
    "added": "2026-12-17",
    "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
@@ -991,7 +991,7 @@
    "notes": []
   },
   {
-   "id": "throttle", "topic": "entries",
+   "id": "throttle", "study": "rs-lab-round3-2026-12", "topic": "entries",
    "title": "Cutting size after losses (both market) · round 3, every trigger counted",
    "added": "2026-12-17",
    "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
@@ -1063,7 +1063,7 @@
    ]
   },
   {
-   "id": "pullback", "topic": "entries",
+   "id": "pullback", "study": "rs-lab-round3-2026-12", "topic": "entries",
    "title": "First pullbacks (any market) · round 3, every trigger counted",
    "added": "2026-12-17",
    "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
@@ -1180,7 +1180,7 @@
    }
   },
   {
-   "id": "groups", "topic": "market",
+   "id": "groups", "study": "theme-radar-study-2026-12", "topic": "market",
    "title": "Participation and ranks: what 10 years of bars showed",
    "added": "2026-12-18",
    "batch": "Groups and themes: Participation, Ranks, group strength as trades",
@@ -1344,7 +1344,7 @@
    ]
   },
   {
-   "id": "groups_ev", "topic": "market",
+   "id": "groups_ev", "study": "theme-radar-study-2026-12", "topic": "market",
    "title": "Strong groups as trades: R per trade, 10 years",
    "added": "2026-12-18",
    "batch": "Groups and themes: Participation, Ranks, group strength as trades",
@@ -1567,7 +1567,7 @@
    ]
   },
   {
-   "id": "gaps", "topic": "entries",
+   "id": "gaps", "study": "gap-zones-study-2026-12", "topic": "entries",
    "title": "Gap zones (Drendel gaps): entries, stops and context, 10 years",
    "added": "2026-12-18",
    "batch": "Gap zones (Drendel gaps)",
@@ -1738,7 +1738,7 @@
    }
   },
   {
-   "id": "stockbee", "topic": "leaders",
+   "id": "stockbee", "study": "stockbee-momentum-rank-2026-12", "topic": "leaders",
    "title": "Stockbee's momentum ranking (close ÷ its 40-day average) on top of Top RS",
    "added": "2026-12-19",
    "batch": "Stockbee momentum ranking",
@@ -1920,11 +1920,11 @@
    }
   },
   {
-   "id": "stockbee-rested", "topic": "entries",
+   "id": "stockbee-rested", "study": "rested-leg-robustness-2026-12", "topic": "entries",
    "title": "Rested leg: a big 40-day move, a few quiet days, volume drying up",
    "added": "2026-12-20",
    "batch": "Stockbee momentum ranking",
-   "callout": "Top RS names after a **90%+ 40-day leg**, resting **3+ sessions**, with no one-day spike: **+3.27R per trade** (522) vs **+0.48R** for all of Top RS. With **volume drying up** during the rest: **+5.93R** (252). With **QQQ above its 200-day** too: **+6.47R** (228).",
+   "callout": "**On companies as they were, quiet rested legs made +1.06R a trade** since 2018 (194, QQQ above its 200-day), against +0.13R for the same entry on other top 20 stocks; on heavy volume −0.27R. The numbers below are the first study's, on today's companies with overlapping trades, and read high: **+6.47R** (228) for the same setup.",
    "kpis": [
     {
      "label": "All Top RS",
@@ -2055,7 +2055,7 @@
     "**Where the R came from:** NIO, AXTI and RIOT give the largest share. Without them the dry-up still beats the rest of the rested leg, **+1.43R vs +0.77R**: smaller, same direction.",
     "**By year (rested leg vs the rest of Top RS):** 2024 +0.66R vs +1.02R; 2025 +6.03R vs +0.94R; 2026 +0.61R vs −0.55R. 2021 (−0.47R) and 2023 (−1.22R) lost with or without the dry-up.",
     "**Buying the next open** instead of the trigger close: +3.36R vs +3.27R (+6.12R vs +5.93R with the dry-up). Fills don't explain it.",
-    "**Setups that never dip to a line** can be caught with a buy stop over the prior day's high: it traded 77% of them. On those setups it made only +0.27R a trade, and they weren't stronger as a group across years (20-day median +3.4% vs +3.2%). On every rested leg it made +1.21R a trade (1,069); in the **top 10 by RS** with the 9/21 EMAs rising, **+2.01R** (436), so Picks and Lookup show it as a second entry for those names (+4.41R for the pullback on the same names; 2020 and 2025 made most of both). 2,736 entry and stop combinations, 73 features and stacked filters all did worse on years they weren't picked on. Notes: knowledge/rested-leg-entries-2026-12.md.",
+    "**Setups that never dip to a line** can be caught with a buy stop over the prior day's high: it traded 77% of them. On those setups it made only +0.27R a trade, and they weren't stronger as a group across years (20-day median +3.4% vs +3.2%). On every rested leg it made +1.21R a trade (1,069); in the **top 10 by RS** with the 9/21 EMAs rising, **+2.01R** (436), so Picks and Lookup show it as a second entry for those names (+0.32R on companies as they were; here +4.41R for the pullback on the same names; 2020 and 2025 made most of both). 2,736 entry and stop combinations, 73 features and stacked filters all did worse on years they weren't picked on. Notes: knowledge/rested-leg-entries-2026-12.md.",
     "**What did not hold up:** a \"neat flag\" score (worse than its mirror); rules found by searching 105 features (in-sample up to +14.9R, then **−0.43R and −0.23R** when each year's rule was found on earlier years only); close location (CLV), range contraction, up/down volume, ranking reads within the day's top 100 instead of fixed cut-offs, market breadth, and QQQ's shorter averages.",
     "**My earlier 3-day ÷ 50-day dry-up** (+7.89R on 114) is a bigger number on fewer trades and failed more of the cuts above; the 5 ÷ 15 form is the one to trust.",
     "**Why the price rises but the R doesn't:** the stock was higher 20 sessions after the entry in 48% of trades, but only 17% of trades won. Two thirds of the trades whose stock rose were stopped first at the trigger day's low (a median 0.44 ATR, 3.9% of price); that's a third of all trades, with the stock up a median +15.8%. A wider stop won more often (36% at 2 ATR) but made less (+1.10R vs +3.27R): the tight stop is what makes the few big runs worth 10R+. In 2026 the setups that never dipped to a line rose most (+12.2% median) and so never became trades.",
@@ -2094,7 +2094,7 @@
    }
   },
   {
-   "id": "stockbee-v2", "topic": "entries",
+   "id": "stockbee-v2", "study": "stockbee-v2-harness-2026-12", "topic": "entries",
    "title": "Stockbee v2 and the metrics harness: what held up",
    "added": "2026-12-20",
    "batch": "Stockbee momentum ranking",
@@ -2186,6 +2186,7 @@
     "caption": "Same stop (the trigger day's low) and exit (a close below the 50-day) in every row."
    },
    "notes": [
+    "**Read high:** today's companies, overlapping trades. On companies as they were, one trade at a time, the quiet rested leg made **+1.06R** since 2018 (194); see the finding \"Rested legs and take-offs on companies as they were\".",
     "**In $100M+ names** the setup made +6.91R (127) and below $100M +5.93R (101), but each side is carried by a different half (2017–21 vs 2022–26). Together they're steady, so there's no reason for a higher volume floor.",
     "**How it moves:** E-ratio (average run for you ÷ against you, in ATR) rises from 1.40 on day 1 to 1.81 on day 20. Half the trades close under the trigger day's low within 5 sessions. Beat QQQ over the hold by +24% on average; median −3.5%.",
     "**Running it:** about 2 trades a month, none on 91% of sessions, at most 12 open at once, no industry over 10% of trades. Summed-R worst fall −62.5R.",
@@ -2195,7 +2196,7 @@
    ]
   },
   {
-   "id": "market-breadth", "topic": "market",
+   "id": "market-breadth", "study": "market-breadth-study-2026-12", "topic": "market",
    "title": "Market breadth: Nasdaq-100 washouts, and overheat rechecked on the app's list",
    "added": "2026-12-21",
    "batch": "Market breadth",
@@ -2334,7 +2335,7 @@
    }
   },
   {
-   "id": "divergence", "topic": "entries",
+   "id": "divergence", "study": "divergence-study-2026-12", "topic": "entries",
    "added": "2026-12-23",
    "batch": "Divergence",
    "title": "RSI, MACD and PPO divergences: do they matter?",
@@ -2430,7 +2431,7 @@
    ]
   },
   {
-   "id": "reclaim-watch", "topic": "entries",
+   "id": "reclaim-watch", "study": "reclaim-study-2026-12", "topic": "entries",
    "added": "2026-12-23",
    "batch": "Entries and exits",
    "title": "Buy the cross or the close, and stocks that slipped off the list",
@@ -2497,7 +2498,7 @@
    ]
   },
   {
-   "id": "entries-exits", "topic": "entries",
+   "id": "entries-exits", "study": "entries-exits-study-2026-12", "topic": "entries",
    "added": "2026-12-23",
    "batch": "Entries and exits",
    "title": "Late reclaims, and every entry and exit on the charts",
@@ -2619,7 +2620,7 @@
    ]
   },
   {
-   "id": "rank-volume", "topic": "leaders",
+   "id": "rank-volume", "study": "rank-volume-study-2026-12", "topic": "leaders",
    "added": "2026-12-24",
    "batch": "Entries and exits",
    "title": "#1 in its industry, RS rank and dollar volume",
@@ -2682,7 +2683,7 @@
    ]
   },
   {
-   "id": "stacked-edges", "topic": "leaders",
+   "id": "stacked-edges", "study": "stacked-edges-study-2026-12", "topic": "leaders",
    "added": "2026-12-24",
    "batch": "Entries and exits",
    "title": "Stacked edges: #1 in industry, RS top 10, moves with SPY",
@@ -2781,7 +2782,7 @@
    ]
   },
   {
-   "id": "leader-greens", "topic": "leaders",
+   "id": "leader-greens", "study": "leader-greens-2026-12", "topic": "leaders",
    "title": "Leader green flags: a top RS leader's 15% pullback",
    "added": "2026-12-24",
    "batch": "Leader green flags",
@@ -2906,7 +2907,7 @@
    ]
   },
   {
-   "id": "leader-health-score", "topic": "leaders",
+   "id": "leader-health-score", "study": "leader-greens-2026-12", "topic": "leaders",
    "title": "Leader health score: a leader's 15% pullback, re-read every close",
    "added": "2026-12-24",
    "batch": "Leader green flags",
@@ -3052,7 +3053,7 @@
    ]
   },
   {
-   "id": "model-book", "topic": "book",
+   "id": "model-book", "study": "leader-greens-2026-12", "topic": "book",
    "title": "Model book: 3,176 leader runs, 1995–2026",
    "added": "2026-12-24",
    "batch": "Leader green flags",
@@ -3087,7 +3088,7 @@
    ]
   },
   {
-   "id": "leader-edges", "topic": "leaders",
+   "id": "leader-edges", "study": "leader-edges-2026-12", "topic": "leaders",
    "title": "Leader edges: early emergence, ex-leader comebacks, group 200-day trend",
    "added": "2026-12-24",
    "batch": "Leader green flags",
@@ -3119,7 +3120,7 @@
     "**Why it can work:** model-book winners start as violent rebounds in groups that are already working, and the RS rating (a 12-month average) notices last. Volatility is the fuel; far off the low but far under the RS-line high picks the turn, not the extension; peers at RS 90 say money is already flowing into the group. The payoff is a fatter right tail (winners +10.5R vs +4.9R) on a lower win rate (18% vs 23%).",
     "**How it was judged:** walk-forward by year against a 347-feature LightGBM: the six inputs rank 2× leaders as well (AUC 0.837 vs 0.830) and beat it through entries (+0.58R matched vs +0.20R). Every entry and stop is positive: prior-day-low stop +0.66R, the signal-day close +0.65R, U&R at the close +0.58R, the 21EMA reclaim +0.70R. Weak spot: behind the rest in 2021–23 (ahead in 4 of 7 years).",
     "**Ex-leader comebacks** (ours): a former RS 90 leader at a 52-week high that fell 35%+ and lost RS 50, on its first close back over the 200-day since the low. Ex-leaders bought on the next prior-day-high break with a prior-day-low stop made +0.25R a trade (1,077) vs −0.01R for never-leaders on the same signal, ahead in 7 of 9 years. RS crossing 80 (stage 2) made +1.24R vs +0.14R at the close, but 2025 alone was +8.54R a trade; without 2025, −0.16R a trade. Neither passed the noise test (p 0.18, 0.056); without the best 3 trades the 200-day line keeps +0.01R. Restated 2026-12-29: a day that touched both the entry and the stop now counts as stopped (it was +0.32R vs +0.04R).",
-    "**Group 200-day trend rank** (ours): the slope of each group's basket index 200-day average over 21 sessions, ranked within industries and within themes. Group level: IC +0.053 at 63 sessions for industries (t 4.6, 6 of 9 years), +0.215 for themes (today's lists: an upper bound). Member trades peak in decile 9 (RS 90+ breaks +1.03R) and fall at decile 10 (+0.34R); the top-20% gap failed the noise test (p 0.08). When an industry first enters the top 10%, its top 3 by RS stay leaders (RS 90 three months later 32% vs 9%) but entries in the first 20 sessions made −0.12R vs +0.29R for its other members (229 take-offs since 2018; a take-off needs 63 ranked sessions outside the top 10%)."
+    "**Newer:** on companies as they were, a take-off's top 3 made +0.18R since 2018, the same as equal RS elsewhere (finding \"Rested legs and take-offs on companies as they were\"). **Group 200-day trend rank** (ours): the slope of each group's basket index 200-day average over 21 sessions, ranked within industries and within themes. Group level: IC +0.053 at 63 sessions for industries (t 4.6, 6 of 9 years), +0.215 for themes (today's lists: an upper bound). Member trades peak in decile 9 (RS 90+ breaks +1.03R) and fall at decile 10 (+0.34R); the top-20% gap failed the noise test (p 0.08). When an industry first enters the top 10%, its top 3 by RS stay leaders (RS 90 three months later 32% vs 9%) but entries in the first 20 sessions made −0.12R vs +0.29R for its other members (229 take-offs since 2018; a take-off needs 63 ranked sessions outside the top 10%)."
    ],
    "table": {
     "cols": [
@@ -3203,7 +3204,7 @@
    ]
   },
   {
-   "id": "leader-fundamentals", "topic": "leaders",
+   "id": "leader-fundamentals", "study": "leader-fundamentals-2026-12", "topic": "leaders",
    "title": "Sales growth finds future leaders before price does",
    "added": "2026-12-25",
    "batch": "Leader green flags",
@@ -3322,7 +3323,7 @@
    ]
   },
   {
-   "id": "vars-days", "topic": "leaders",
+   "id": "vars-days", "study": "vars-rs-2026-12", "topic": "leaders",
    "added": "2026-12-28",
    "batch": "Leader green flags",
    "title": "VARS days: which RS 90+ leaders keep going",
@@ -3379,7 +3380,7 @@
    ]
   },
   {
-   "id": "vars-switch",
+   "id": "vars-switch", "study": "vars-switch-2026-12",
    "topic": "leaders",
    "added": "2026-12-29",
    "batch": "Leader green flags",
@@ -3434,7 +3435,7 @@
    ]
   },
   {
-   "id": "week30",
+   "id": "week30", "study": "weekly-character-study-2026-12",
    "topic": "entries",
    "added": "2026-12-29",
    "batch": "Leader green flags",
@@ -3493,7 +3494,7 @@
    ]
   },
   {
-   "id": "character", "topic": "entries",
+   "id": "character", "study": "character-change-study-2026-12", "topic": "entries",
    "added": "2026-12-29",
    "batch": "Leader green flags",
    "title": "Character change: breaking a 50-day that held it down",
@@ -3551,6 +3552,287 @@
    "notes": [
     "Entry: over the prior day's high within 5 sessions of the break, stop at that day's low, out on a close under the 50-day; a day that touched both entry and stop counts as stopped (without that, +0.46R against +0.20R). Both groups lost money in 2018, 2021, 2022 and 2026.",
     "Today's stocks only, so every R reads too high; the gap is the finding. Study: knowledge/character-change-study-2026-12.md; script scripts/analyze_char_change.py."
+   ]
+  },
+  {
+   "id": "gap-checks", "study": "gap-filters-2026-12",
+   "topic": "entries",
+   "added": "2026-12-30",
+   "batch": "Leader green flags",
+   "title": "The gap trade: three checks the evening before",
+   "callout": "A Top 30 stock that opens over the prior day's high made **+0.67R** a trade when three facts lined up the evening before, and **−0.16R** when none did. The same order held in 2008–17 and in 2002–07, a period left unread until the rules were written. The Nasdaq check does most of the work.",
+   "kpis": [
+    {
+     "label": "All three checks",
+     "value": "+0.67R",
+     "sub": "989 trades, 2018–26; +0.43R without 2020"
+    },
+    {
+     "label": "None",
+     "value": "−0.16R",
+     "sub": "916 trades"
+    },
+    {
+     "label": "All three, 2008–17 and 2002–07",
+     "value": "+0.44R, +0.50R",
+     "sub": "1,452 and 854 trades"
+    },
+    {
+     "label": "Won, and the average winner",
+     "value": "24%, +6.0R",
+     "sub": "2 or 3 checks beat 0 or 1 in 23 of 25 years"
+    }
+   ],
+   "chart": {
+    "type": "bar",
+    "title": "R per trade by checks met, 2018–26",
+    "labels": [
+     "0",
+     "1",
+     "2",
+     "3"
+    ],
+    "values": [
+     -0.16,
+     -0.12,
+     0.24,
+     0.67
+    ],
+    "unit": "R"
+   },
+   "paras": [
+    "**The checks:** 1) QQQ closed 4–15% below its 52-week closing high. 2) The stock closed no more than 2 ATR above its 50-day. 3) The ETF it moves with most is no more than 7% above its own 50-day.",
+    "**You had it:** \"in a downtrending market, gap ups get sold into\" and \"coming out of a correction, they're even stronger\". With QQQ over 20% down, gap opens made −0.38R (2,571 trades). In the zone after a deeper drop they made **+0.75R** (1,858), against +0.34R on a first dip; without 2020, +0.54R against +0.30R, and level in 2008–17.",
+    "**Which check matters most:** the Nasdaq's. In its zone a stock with both of its own checks made +0.67R, with one +0.56R, with none −0.02R. Outside the zone: +0.01R, −0.14R, −0.16R.",
+   "**The surprise:** a full uptrend was no help. With QQQ over its 21EMA, 50-day and 200-day in order, −0.01R (7,237 trades). Within 1% of its high it lost in all three periods.",
+    "**Why it can work:** after a pullback the sellers are done and few people own the leaders yet. Near the 50-day the stop is close to where the trend is wrong. A stretched ETF means the whole group has already had its run.",
+    "**What didn't separate them:** all four averages in order and rising (+0.05R), peers opening over their highs too (+0.10R), and whether recent gaps had worked (+0.03R)."
+   ],
+   "notes": [
+    "Entry: the open, when it is over the prior day's high; stop at the prior day's low; out on the first close under the 50-day. Companies as they were, though most delisted before mid-2024 are missing, so every R leans kind; the order between groups much less.",
+    "2 or 3 checks still lost money in 2002, 2006, 2008, 2011, 2015, 2018, 2021 and 2022. Study: knowledge/gap-filters-2026-12.md; script scripts/analyze_gap_filters.py."
+   ]
+  },
+  {
+    "id": "zone-edges",
+    "study": "turn-edges-2026-12",
+    "topic": "entries",
+    "added": "2026-12-30",
+    "batch": "Leader green flags",
+    "title": "Every tested entry, by how far the Nasdaq is below its high",
+    "callout": "With the Nasdaq 4–15% below its 52-week high, the nine other lists on Live edges made **+0.64R** a trade since 2018, against **+0.25R** on every other evening. The zone led in 26 of 27 comparisons across three periods.",
+    "kpis": [
+      {
+        "label": "In the zone",
+        "value": "+0.64R",
+        "sub": "11,711 trades since 2018; +0.21R and +0.60R in 2008–17 and 2002–07"
+      },
+      {
+        "label": "Outside it",
+        "value": "+0.25R",
+        "sub": "+0.04R and +0.04R in the earlier periods"
+      },
+      {
+        "label": "In the zone, under the 200-day",
+        "value": "+0.38R",
+        "sub": "outside the zone, under it: −0.17R; the same order in all three periods"
+      },
+      {
+        "label": "Calm, RS Top 30 lists",
+        "value": "+0.35R",
+        "sub": "bigger movers +0.07R; ahead 9 of 9 times"
+      }
+    ],
+    "chart": {
+      "type": "bar",
+      "title": "R per trade, nine lists, by QQQ below its high, 2018–26",
+      "labels": [
+        "Within 1%",
+        "1–4%",
+        "4–8%",
+        "8–15%",
+        "15–25%",
+        "Over 25%"
+      ],
+      "values": [
+        0.21,
+        0.52,
+        0.55,
+        0.77,
+        -0.03,
+        -0.31
+      ],
+      "unit": "R"
+    },
+    "paras": [
+      "**The 200-day alone was the wrong read.** Under it and in the zone these lists made +0.38R, +0.32R and +0.51R in 2018–26, 2008–17 and 2002–07. Under it and outside the zone: −0.17R, −0.40R and −0.28R.",
+      "**As tested:** each list's own entry, stop and exit, with QQQ's close the evening before 4–15% below its 52-week closing high. 23% won since 2018, winners averaged +6.2R.",
+      "**Calm stocks** (usual day up to 4% of the price) led on the three lists made from the RS Top 30, with every cut from 3% to 6%. On the other six lists bigger movers did better since 2018.",
+      "**The lists against a stock on no list:** +0.38R vs −0.13R since 2018, +0.10R vs −0.04R and +0.29R vs +0.06R before.",
+      "**The turn didn't carry over.** The Nasdaq back over a falling 50-day led on all nine lists since 2018, but did nothing for them in 2008–17 (0.00R vs +0.11R)."
+    ],
+    "notes": [
+      "Without 2020: +0.41R vs +0.17R. The zone was behind in 7 of 24 years, among them 2025. In 2008–17 the six lists not made from the Top 30 were level (+0.08R vs +0.11R).",
+      "Companies as they were, $1B+; most delisted before mid-2024 are missing. Rested legs and industry take-offs weren't run. Study: knowledge/turn-edges-2026-12.md; script scripts/analyze_turn_edges.py."
+    ]
+  },
+  {
+   "id": "rest-takeoff",
+   "study": "rest-takeoff-2026-12",
+   "topic": "entries",
+   "title": "Rested legs and take-offs on companies as they were, and the zone further down the list",
+   "added": "2026-12-31",
+   "batch": "Leader green flags",
+   "callout": "**The Nasdaq zone also works where it had not been tried:** undercuts on RS ranks 51–100 made **+0.26R / +0.42R / +0.61R** (2018–26 / 2008–17 / 2002–07) with the Nasdaq 4–15% below its high, and about 0R on every other evening. Quiet rested legs made **+1.06R** since 2018.",
+   "kpis": [
+    {
+     "label": "Zone, RS 51–100",
+     "value": "+0.26R",
+     "sub": "3,880 trades since 2018; outside it −0.01R (6,520)"
+    },
+    {
+     "label": "Quiet rested legs",
+     "value": "+1.06R",
+     "sub": "194 trades, QQQ over its 200-day; winners +17.6R"
+    },
+    {
+     "label": "Heavy rested legs",
+     "value": "−0.27R",
+     "sub": "277 trades"
+    },
+    {
+     "label": "Take-offs, top 3",
+     "value": "+0.18R",
+     "sub": "equal RS in other industries +0.19R"
+    }
+   ],
+   "chart": {
+    "type": "bar",
+    "title": "Undercuts on RS ranks 51–100, R per trade",
+    "labels": [
+     "2018–26, zone",
+     "outside",
+     "2008–17, zone",
+     "outside ",
+     "2002–07, zone",
+     "outside  "
+    ],
+    "values": [
+     0.26,
+     -0.01,
+     0.42,
+     -0.02,
+     0.61,
+     0.01
+    ],
+    "unit": "R"
+   },
+   "paras": [
+    "**New ranks, fixed limits.** The 4–15% zone was found on leaders. It had not been tried on RS ranks 51–100, and the limits weren't moved. It led in all three periods with every other limit tried, without each side's best 10 stocks, and in 16 of 24 years. Luck: 0.28%.",
+    "**Rested legs are rare and lumpy.** 7 in 8 lost, half of those within 2 days. 1 in 16 ran to 10R or more, held about 12 weeks: NIO +80R, AXTI +49R, TSLA +42R. They paid in 2020, 2025 and 2026 and lost in the other five years.",
+    "**Why the old number was higher.** +6.47R counted overlapping trades on today's companies. RIOT and AXTI made about +150R each while worth under $1B, too small for the live list that evening.",
+    "**Take-offs add nothing to their leaders.** The top 3 of an industry whose 200-day average took off made what stocks of equal RS elsewhere made, on the same evenings."
+   ],
+   "table": {
+    "cols": [
+     "Rested legs, 2018–26",
+     "R per trade",
+     "Trades"
+    ],
+    "rows": [
+     [
+      "Quiet, QQQ over its 200-day",
+      "+1.06",
+      "194"
+     ],
+     [
+      "Heavy, QQQ over its 200-day",
+      "−0.27",
+      "277"
+     ],
+     [
+      "Any, QQQ under its 200-day",
+      "−0.61",
+      "58"
+     ],
+     [
+      "Same entry, top 20, no rested leg",
+      "+0.13",
+      "2,498"
+     ]
+    ],
+    "tone_cols": [
+     1
+    ],
+    "caption": "Bought at the close that undercut a line and came back over it, stop that low, exit a close under the 50-day."
+   },
+   "notes": [
+    "In 2008–17 quiet rested legs made +0.75R on 21 trades; before that there are 7.",
+    "Companies as they were, $1B+; most delisted before mid-2024 are missing. Study: knowledge/rest-takeoff-2026-12.md; script scripts/analyze_rest_takeoff.py."
+   ]
+  },
+  {
+   "id": "gap-trend",
+   "study": "gap-trend-width-2026-12",
+   "topic": "entries",
+   "added": "2026-12-30",
+   "batch": "Leader green flags",
+   "title": "The gap trade: Nasdaq trends, and calm stocks",
+   "callout": "With the Nasdaq back over a 50-day average that still falls, a Top 30 stock that opened over the prior high made **+1.02R** a trade since 2018, against **+0.02R** on every other evening. And calm stocks, whose usual day is 4% of the price or less, beat bigger movers in all three periods.",
+   "kpis": [
+    {
+     "label": "Nasdaq turn on",
+     "value": "+1.02R",
+     "sub": "649 trades, 2018–26; +0.72R without 2020"
+    },
+    {
+     "label": "Turn, 2008–17 and 2002–07",
+     "value": "+0.36R, +0.83R",
+     "sub": "other evenings +0.08R, +0.09R"
+    },
+    {
+     "label": "Calm, Nasdaq in its zone",
+     "value": "+0.99R",
+     "sub": "2 or 3 checks met; +0.71R and +0.58R in the earlier periods"
+    },
+    {
+     "label": "Bigger movers, same evenings",
+     "value": "+0.52R",
+     "sub": "+0.12R without 2020; +0.13R and +0.12R earlier"
+    }
+   ],
+   "chart": {
+    "type": "bar",
+    "title": "R per trade by the Nasdaq's trend, 2018–26",
+    "labels": [
+     "Full downtrend",
+     "Under a falling 50-day",
+     "The turn",
+     "Under a rising 50-day",
+     "Over a rising 50-day",
+     "Full uptrend"
+    ],
+    "values": [
+     -0.23,
+     0.46,
+     1.02,
+     -0.15,
+     -0.25,
+     0.01
+    ],
+    "unit": "R"
+   },
+   "paras": [
+    "**You asked:** \"in downtrending markets funds use gap ups to sell\". By the averages, yes: with QQQ under its 21, 50 and 200-day in order and all falling, this trade made −0.23R, −0.65R and −0.28R in 2018–26, 2008–17 and 2002–07.",
+    "**The uptrend didn't pay either.** All averages in order and rising: +0.01R, −0.14R, −0.08R. The turn between them held 10% of the trades and 55% of all the R in 25 years.",
+    "**The turn as tested:** QQQ closed over its 50-day while that average was lower than 10 sessions ago. A Top 30 stock bought at an open over its prior high, stop at the prior low, out on a close under the 50-day. About 2 of 10 won, winners averaged +8.2R.",
+    "**Calm stocks:** with the Nasdaq 4–15% below its high, a calm stock with 2 of the 3 checks beat a bigger mover with all 3, in every period. NVDA on Jul 7, 2016 was one: a 2.5% usual day, +43.3R.",
+    "**MRNA's wide stop, Dec 29:** 7.7% of the price but 0.99 ATR, the best band by ATRs. What counts against it is a usual day of 7.8%: stocks moving 6–8% a day made +0.22R since 2018, −0.14R without 2020, and −0.19R and −0.36R before.",
+    "**What didn't sort it:** most of the 24 orders of price and averages, 50 over 200-day, higher highs and lows, the Nasdaq or small caps against SPY, and the stop's width in ATRs."
+   ],
+   "notes": [
+    "The turn lost in 2002, 2006, 2008, 2009, 2011, 2021 and 2022, and undercuts did a little less on it in 2008–17. Calm is firm in 2002–17 and softer since 2018: there FTAI alone made the lead, a 3.5% cut turned it around, and $5B+ companies did worse calm. 4% is our round number.",
+    "Same trade, list and companies as the three checks. 2002–07 had been read once before. Study: knowledge/gap-trend-width-2026-12.md; script scripts/analyze_gap_trend_width.py."
    ]
   }
  ]

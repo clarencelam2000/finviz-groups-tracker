@@ -286,3 +286,36 @@ def test_renew_all_says_so_when_one_name_does_not_save(server):
         page.wait_for_function("(document.querySelector('.watch-renew-all') || {}).textContent === 'Some not saved, try again'")
         assert page.locator(".watch-row[data-ticker='AXON'] .watch-renew").count() == 0
         b.close()
+
+
+# A browser that can take pushes: permission "denied" first, then window.__allow = true grants it.
+PUSH_STUB = """
+  const sub = { endpoint: 'https://push/1', toJSON: () => ({ endpoint: 'https://push/1', keys: { p256dh: 'a', auth: 'b' } }), unsubscribe: async () => true };
+  let has = null;
+  const reg = { pushManager: { getSubscription: async () => has, subscribe: async () => (has = sub) } };
+  Object.defineProperty(navigator, 'serviceWorker', { value: { ready: Promise.resolve(reg), getRegistration: async () => reg,
+    register: async () => reg, addEventListener() {}, controller: null } });
+  window.PushManager = window.PushManager || function () {};
+  window.Notification = { get permission() { return window.__allow ? 'granted' : 'default'; }, requestPermission: async () => (window.__allow ? 'granted' : 'denied') };
+"""
+
+
+def test_alert_line_says_what_pushes_and_offers_to_turn_on(server):
+    """LIVE-CROSS-PUSH: Focus stocks and own levels count; a device with no push gets the button."""
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page()
+        page.add_init_script(PUSH_STUB)
+        _setup(page, rows=[*ROWS, _entry(4, "MCK", "later", level_type="above", level_value=150.0)])
+        page.route("**/push/subscribe", lambda r: r.fulfill(status=200, content_type="application/json", body="{}"))
+        _open_watchlist(page)
+        page.wait_for_selector(".watch-alerts-on")
+        assert "Focus: over the prior high" in page.inner_text(".watch-alerts")
+        page.click(".watch-alerts-on")
+        page.wait_for_function("document.querySelector('.watch-alerts').innerText.includes('permission denied')")
+        page.evaluate("window.__allow = true")
+        page.click(".watch-alerts-on")
+        page.wait_for_function("document.querySelector('.watch-alerts').innerText.includes('2 stocks can alert')")
+        assert page.query_selector(".watch-alerts-on") is None
+        browser.close()

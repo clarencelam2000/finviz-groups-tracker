@@ -7,6 +7,9 @@ import { authenticate, authenticateService, login, mintToken } from "./auth.js";
 import { validateCreatePayload, buildPositionRow, insertPosition, listPositions, ALL_STATES } from "./positions.js";
 import { validateIngestBatch, ingestQuotes, heldTickers } from "./quotes.js";
 import { sweep } from "./sweep.js";
+import { gapRun } from "./gapPush.js";
+import { levelRun } from "./levels.js";
+import { validateSignals, signalRun } from "./signalPush.js";
 import { subscribePush, unsubscribePush, readVapidConfig, dispatchPreClosePushes } from "./push.js";
 import { computePreCloseAdvisory, readPreCloseAdvisory } from "./preclose.js";
 import { etDateStr } from "./time.js";
@@ -70,6 +73,21 @@ function json(body, status, request, env) {
 export default {
   async fetch(request, env, ctx) {
     return handleRequest(request, env, ctx);
+  },
+  // LIVE-CROSS-PUSH: every 5 minutes in market hours (wrangler.toml [triggers]); levelRun() itself checks the New York clock.
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(
+      levelRun(env.POSITIONS_DB, { lookup: env.LOOKUP, vapid: readVapidConfig(env), now: new Date(event.scheduledTime) }).then(
+        (r) => console.log(JSON.stringify({ job: "levels", ...r })),
+        (e) => console.error(JSON.stringify({ job: "levels", error: String((e && e.message) || e) }))
+      )
+    );
+    ctx.waitUntil(
+      gapRun(env.POSITIONS_DB, { lookup: env.LOOKUP, vapid: readVapidConfig(env), now: new Date(event.scheduledTime) }).then(
+        (r) => r.idle || console.log(JSON.stringify({ job: "gap_push", ...r })),
+        (e) => console.error(JSON.stringify({ job: "gap_push", error: String((e && e.message) || e) }))
+      )
+    );
   },
 };
 
@@ -257,6 +275,27 @@ export async function handleRequest(request, env, ctx) {
       return json({ error: "results failed" }, 500, request, env);
     }
     return json(result, 200, request, env);
+  }
+
+  // SIGNAL-NEAR-ALERT: every stock new on a tested edge tonight (scripts/signals_night.py). The answer says only that it was read: the caller's
+  // log is public, and how many of the names are the owner's is not.
+  if (pathname === "/signals/night" && method === "POST") {
+    if (!authenticateService(request, env)) return json({ error: "unauthorized" }, 401, request, env);
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return json({ error: "invalid JSON" }, 400, request, env);
+    }
+    const v = validateSignals(body);
+    if (!v.ok) return json({ error: v.error }, 400, request, env);
+    try {
+      const r = await signalRun(env.POSITIONS_DB, v.value, { vapid: readVapidConfig(env) });
+      console.log(JSON.stringify({ job: "signal_push", ...r }));
+    } catch (e) {
+      return json({ error: "signals failed" }, 500, request, env);
+    }
+    return json({ ok: true, items: v.value.items.length }, 200, request, env);
   }
 
   // ── /advance — WS5 phase 3b daily-engine sweep (SPRINT WS5-3b) ─────────────────────────────────

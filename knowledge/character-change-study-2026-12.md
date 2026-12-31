@@ -65,7 +65,7 @@ Check figure: `broke` prints 3,159 trades at +0.40R for "3-99 holds", RS 60+. No
 ## Limits
 - Today's stocks only: companies that died are missing, so every R reads too high. The gap between groups is the finding.
 - The 3-hold and RS 60 cuts: 3 is the app's own definition from before the study; RS 60 was picked after seeing RS bands, 70+ gives the same gap.
-- The 0.25 / 0.5 ATR visit rules were not tuned. AVWAP lines and the RS line are untested (CC-AVWAP, CC-RS); weekly: `weekly-character-study-2026-12.md`.
+- The 0.25 / 0.5 ATR visit rules were not tuned. Since 2026-12-31 the app uses 0.3 for the 9 and 21EMA (owner's choice, not tested in R); the 21EMA and 9EMA figures above are at 0.5. The 50-day results are unaffected. AVWAP lines and the RS line are untested (CC-AVWAP, CC-RS); weekly: `weekly-character-study-2026-12.md`.
 
 ## Where each finding goes
 | Finding | Result | Verdict | Where in the app | Told the owner |

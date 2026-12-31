@@ -232,18 +232,17 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 - **User one-liner:** "The price divided by SPY's, drawn under every chart. Rising = beating SPY. Teal dot = a 1-year high; blue dot = a high while the price is still below its own high."
 
 ## vs SPY today (RS-TODAY, 2026-12-16)
-- **Source:** Morning / Pre-close: `scripts/collect_morning.py` scrapes `MORNING_BENCH_TICKERS` (SPY, QQQ)
+- **Source:** Picks live (PICKS-LIVE, 2026-12-29): the stock's and SPY's live Yahoo quotes. Fallback: `scripts/collect_morning.py` scrapes `MORNING_BENCH_TICKERS` (SPY, QQQ)
   in their own screener request right after the card scrape (the screener drops ETFs from a list that
   also holds stocks) → DERIVED `data/picks/sessions/<session>_bench.json` (date, collected_at, each
   ticker's Finviz Change and Price). Picks: SPY's `perf_day` from `benchmark/snapshots.csv`.
 - **Formula:** PWA `vsSpyToday(change, date, bench)` = the row's day % − SPY's day %, in points; null
-  when the bench file is for another date or has no SPY. Card row `vsSpyTodayRow()`, Morning sort
-  `vs_spy` (bucket-scoped, no read last), pick filter `minVsSpy` over `vsSpyTf` (RS-TF: 1D/1W/1M, default 1M; `vsSpyMulti()` gives `_vsSpyW`/`_vsSpyM` = Perf Week/Month − SPY's on the same EOD date; 1D = `_vsSpy`).
+  when the bench file is for another date or has no SPY. Open row and sort `vs_spy` on Picks live (no read last), pick filter `minVsSpy` over `vsSpyTf` (RS-TF: 1D/1W/1M, default 1M; `vsSpyMulti()` gives `_vsSpyW`/`_vsSpyM` = Perf Week/Month − SPY's on the same EOD date; 1D = `_vsSpy`).
   Same release: pick filter `rsl` (RS line high / before price, from `pickRsLine`), RS line chip on
   Positions cards.
 - **Limits:** a single moment (10:05 / 15:30 / the close), not a trend; a points gap, not a ratio
   (fine for a day). No file before the first run after this ships → no row, no sort pill.
-- **User one-liner:** "Your stock's move today minus SPY's, in points, both read in the same scrape. +2 pts = it is up 2% more than SPY (or down 2% less) at that moment."
+- **User one-liner:** "Your stock's move today minus SPY's, in points, read minutes apart at most. +2 pts = it is up 2% more than SPY (or down 2% less) at that moment."
 
 ## ETF board (ETF-BOARD, 2026-12-15)
 - **Source:** `scripts/basket_etfs.py` `build_board()` → DERIVED `data/themes/etf_board.json` (same
@@ -745,18 +744,41 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   top-20% runners lagged the same-day pool, -1.55 points over 10 sessions. Facts only, no advice.
 - **User one-liner:** "Shown only on picks in the top 20% of today's list by 1-month return. Top 5% = ran more than 95% of today's picks."
 
-## pick_levels (Next-session levels — PWA Picks Focus sheet + Morning "Vs trigger", PICKS-PLUS, 2026-12-16)
-- **Source:** PWA-computed (`pickLevels()`, `morningTriggerGap()` in `docs/index.html`) from `High`, `Low`,
-  `Price`, `ATR`, `Earnings` already in `picks_latest.csv`, and `price`/`trigger`/`atr` in the Morning stores.
+## pick_levels (Next-session levels — PWA Picks Focus sheet, PICKS-PLUS, 2026-12-16)
+- **Source:** PWA-computed (`pickLevels()` in `docs/index.html`) from `High`, `Low`,
+  `Price`, `ATR`, `Earnings` already in `picks_latest.csv`.
   No CSV column. Trigger/stop match `scripts/collect_morning.py` `pick_levels` (pick-day High / Low).
-- **Definition:** risk ATR = (High − Low) / ATR; risk % = (High − Low) / High; to trig ATR = (High − Price) / ATR;
-  Vs trigger = (price − trigger) / ATR and %. Earnings shown when the next known date is upcoming.
+- **Definition:** risk ATR = (High − Low) / ATR; risk % = (High − Low) / High; to trig ATR = (High − Price) / ATR.
+  Earnings shown when the next known date is upcoming.
 - **Signals:** none; facts the owner uses to set alerts. Copy levels = plain text, one line per stock.
-- **User one-liner:** "Where each Focus stock has to trade next session: trigger = the pick day's high, stop = the pick day's low. The same levels the Morning and pre-close reads check."
+- **User one-liner:** "Where each Focus stock has to trade next session: trigger = the pick day's high, stop = the pick day's low. The same levels Watchlist → Picks live follows."
 
-## ext_hours (Premarket / after hours — PWA Picks chip, levels sheet Ext column, Morning → Ext hours, EXT-HOURS, 2026-12-16)
+## picks_live (Picks live — PWA Watchlist → Picks live, PICKS-LIVE, 2026-12-29)
+- **Source:** ticker-lookup worker `GET /ext?...&path=1` (Yahoo 5-minute bars: last, open, high, low, first 30 minutes, the day's path) for
+  last night's picks; the stored 10:05 / 15:30 rows when a stock has no live quote. PWA `liveState()` / `livePhrase()`. Nothing stored.
+- **Definition:** level = the pick day's high and low, its 21EMA and 50SMA. Over = price > high (opened over / crossed). Undercut and back over =
+  low under a level (by `LIVE_LEVEL_TOL_ATR` 0.01 ATR) and price over it. Went over, back under = high over the prior high, price not. When both
+  happened, the later one names the state. Since = start of the first 5-minute bar after the last close on the other side.
+- **Signals:** states and times are facts. On top, the gap trade's names by how many of the three checks they met (`GAP_CHECKS_TESTED`, § gap_checks); without that file, Top 30 by RS within 2 ATR of the 50-day (`GAP_TESTED`, `knowledge/live-labels-2026-12.md`).
+- **Limits:** prices up to 3 minutes old plus Yahoo's own delay; times to 5 minutes; averages are last night's.
+- **User one-liner:** "Last night's picks at live prices, one line each: where the price is against the prior day's high and low, and since when."
+
+## gap_checks (Gap trade: the three checks, GAP-CHECKS, 2026-12-30)
+- **Source:** `scripts/gap_checks.py` in the evening job → DERIVED `data/themes/gap_checks.json`, one row per stock and night in append-only `gap_checks.csv`.
+- **Definition:** zone = QQQ 4 to 15% below its 252-session closing high; near = the stock 0 to 2 ATR above its 50-day; ETF = the one of 30 with the highest 60-session correlation of daily moves, 7% or less above its own 50-day. Top 30 by RS, up to 4 ATR above the 50-day.
+- **Tested results:** `knowledge/gap-filters-2026-12.md` → `GAP_CHECKS_TESTED` in `docs/index.html`.
+- **Display:** Picks live strip and open rows; the Billboard sign "Nasdaq 4–15% below its high" uses the first check alone.
+- **User one-liner:** "Three facts from the evening before that sorted the gap trade's results in 2002–07, 2008–17 and 2018–26: the Nasdaq, the stock's 50-day and its ETF."
+
+## gap_alerts (Gap trade: the 🔔 alerts, GAP-NEAR-PUSH, 2026-12-30)
+- **Source:** `scripts/scan_alerts.js` (evening), `worker-positions/src/gapPush.js` (9:20 and 9:35 ET), for a saved scan of the gap trade's names with its bell on.
+- **Definition:** before the open = last pre-market price over the prior high; at the open = opening price over it. Prior high and low from `radar_waves.json` `stack`.
+- **Measured:** `knowledge/gap-preopen-2026-12.md` (`scripts/analyze_premarket_open.py`).
+- **User one-liner:** "Three pushes for the gap trade's calm names: new ones in the evening, those over their prior high 10 minutes before the open, and those that opened over it."
+
+## ext_hours (Premarket / after hours — PWA Picks chip, levels sheet Ext column, Watchlist → Picks live, EXT-HOURS, 2026-12-16)
 - **Source:** ticker-lookup worker `GET /ext?t=A,B,...` (≤ 12 symbols; Yahoo chart `range=1d&interval=5m&includePrePost=true`,
-  edge-cached 180 s). PWA `extRead()`/`extVsTrigger()`/`extRows()` in `docs/index.html`. Nothing stored; no CSV column.
+  edge-cached 180 s). PWA `extRead()` in `docs/index.html`. Nothing stored; no CSV column.
 - **Definition:** premarket move = last pre bar close vs `chartPreviousClose`; after-hours move = last post bar close vs
   today's regular close (`regularMarketPrice` once settled, else the last regular bar). Vs trig = (last − pick-day High) / ATR.
   Fetched only weekdays 04:00–09:30 ET and after 16:00 ET (weekends: Friday's after hours).
@@ -766,7 +788,7 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   from the held scrape). Premarket % uses `regularMarketPrice` as the prior close when it predates today's open (Yahoo's
   `chartPreviousClose` is two sessions back then, EXT-PREV). Yahoo is asked for a symbol at most once per 3 min per
   Cloudflare location (per-symbol cache) and not at all for 5 min after a 429 (EXT-GUARD).
-- **User one-liner:** "Premarket (4:00–9:30 AM ET), live (regular hours, Lookup and Positions) and after-hours (to 8 PM ET) last trade from Yahoo, vs the prior close or today's close."
+- **User one-liner:** "Premarket (4:00–9:30 AM ET), live (regular hours) and after-hours (to 8 PM ET) last trade from Yahoo, vs the prior close or today's close."
 
 ## ariel_match (Ariel Hernandez swing-match — PWA Picks tab, Phase 4)
 - **Source:** PWA-computed (`arielMatch()` in `docs/index.html`). Fully client-side — derived
@@ -912,8 +934,11 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   back above) and left undercut-and-hold days unmarked; it marked 2 of 1,370 entry days of the picks
   study's best setup (uar5_ema21). The owner's 0.25–1.0 ATR "unproven" trigger band no longer
   weights the marker: over 10 years it did not sort outcomes (knowledge/rmvp-tune-study-2026-12.md).
+- **Rejection ▾ (MA-REJECT, 2026-12-31):** the mirror for a line overhead: previous close < MA, High ≥ MA − 0.25 ATR, close < MA.
+  The first close under is a break, not a rejection. Chart mark only (`maRejectEvents`, no Python twin, no study), finished
+  daily bars; not on 1D / 5D / 1H or weekly. The Character read's "now resistance" is stricter (see its entry).
 - **Limits:** 21EMA and 50SMA only (the charted lines; the owner's 50EMA tag is not drawn).
-- **User one-liner:** "Small triangle = a day that reached the 21EMA (blue) or 50MA (amber), even trading under it, and closed above. Big = the same after 1+ closes below (undercut and rally)."
+- **User one-liner:** "▴ = reached the 21EMA (blue) or 50MA (amber) and closed above; big ▲ after closes below. ▾ on top = came from under, turned away."
 
 ## What an undercut did next (PAST-SIGNALS, 2026-12-23)
 - **Formula:** R = (exit − entry) ÷ (entry − stop). Entry = the undercut day's close; stop = its low, or for a U&R the
@@ -933,10 +958,12 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 
 ## Character change on the price chart (CHARACTER-CHANGE, 2026-12-28)
 - **Formula:** daily bars against the 9EMA, 21EMA and 50SMA (`charRead` in `docs/index.html`). A visit = the low (from above) or high
-  (from below) within 0.25 ATR of the average, after a close 0.5 ATR away; held = a later close (or that one) 0.5 ATR away on the same side.
+  (from below) within 0.25 ATR of the average, after a close 0.5 ATR away; held = a later close (or that one) 0.5 ATR away on the same side. The 9 and
+  21EMA use 0.3 ATR for both since 2026-12-31 (owner: CDNA capped four closes at its 21EMA and never got 0.5 under); the
+  50MA, weekly lines and the tested 50-day break keep 0.5.
   Respected = 3+ visits held in a row of days on one side. Broke = 2 closes in a row past it. Changed = the first visit held from the new
   side. Failed = back across within 20 sessions of the break (also after a first retest held); the old respect then goes on, and ends at the second failed break in a row.
-- **How often (156 stocks, 5 years):** a full change 1.2 times a year per stock in each direction on the 21EMA, 0.7 on the 50SMA.
+- **How often (156 stocks, 5 years, at 0.5 everywhere; at 0.3 the 21EMA changes about 1.8× as often, checked on 60 picks over 2 years):** a full change 1.2 times a year per stock in each direction on the 21EMA, 0.7 on the 50SMA.
 - **First look (`knowledge/character_change/after_a_change.js`; next 20 sessions in ATR, any day +0.29):** 21EMA bullish +0.48, bearish +0.25;
   9EMA +0.39 and +0.11; 50SMA +0.50 and +0.56. Tested as trades in `knowledge/character-change-study-2026-12.md`: a 50-day that had held a stock
   down 3+ times and is broken made +0.34R against +0.07R for other 50-day breaks; the bearish change didn't predict weakness.
@@ -952,6 +979,13 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   within 6 ATR of price and 0.5 ATR apart. A visit = within 0.25 ATR; held = a close 1 ATR back; broke = 3 closes in a row past, or one 1 ATR past.
 - **Limits:** picked from about 60 lines a stock, so some look good by luck. Not tested as a prediction.
 - **User one-liner:** "Anchored VWAPs from the stock's main base high, that base's low, and the swing days whose line price turned at most often. Tap one to see each visit; + keeps it."
+
+## Quick tests on the price chart (QUICK-TESTS, 2026-12-29)
+- **Formula:** ten triggers (`QT_TRIGGERS` in `docs/index.html`). Every one is bought at its signal day's close; stop at that day's low, or
+  the lower of it and the prior day's; sold at the first close under the 50MA once the price has closed above it, after 120 sessions, or
+  counted at the last close if still open. 0.02 ATR lost on each side. All stocks = the same code on ~1,800 liquid stocks (`scripts/quick_tests.py`).
+- **Limits:** a handful of trades a stock a year. Today's stocks only. Whether last year's best trigger stays best isn't tested.
+- **User one-liner:** "How ten common triggers did on this stock over the past 1 or 5 years, by one trade rule, beside the same trigger on all liquid stocks and buying on any day."
 
 ## Gap zones on the price chart + Picks gap chip (DRENDEL-GAPS, 2026-12-18; DRENDEL-SPEC rewrite)
 - **Source:** the owner's spec distilled from Nick Drendel's own teaching ("Mastering Unfilled Gaps")
@@ -1026,7 +1060,7 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 ## Market reminder line (MARKET-REMINDERS, 2026-12-17)
 - **Source:** `scripts/market_state.py` → `data/picks/market_state.json`: per index `above_sma50`, `webster` {state, day, ftd_date, line, rally_low}; top-level `groups` {my_up, up_or_ftd, segment, webster_trouble_both}.
 - **Display:** one line above Picks and Morning, near the confirm button of the "I took it" sheet, and under the Today market state card (with each index's Webster detail). Amber left border when the segment is "FTD window only" or "Neither", or both indices are in Webster trouble: a colour for the market's state, not a verdict. Links to the Lab tab section `market`.
-- **User one-liner:** "SPY and QQQ against their 50-day average, the market segment and each index's Webster follow-through state, as one line above Picks, Morning and the ticket."
+- **User one-liner:** "SPY and QQQ against their 50-day average, the market segment and each index's Webster follow-through state, as one line above Picks, Picks live and the ticket."
 
 ## M40 rank: close ÷ 40-day average (MOM40 / STOCKBEE-MOMRANK, 2026-12-19)
 - **Source:** `scripts/theme_radar.py` (radar schema 7): name fields `m40` = close ÷ its `MOM_SMA_SESSIONS` (40)-day simple average (today included; Stockbee's TC2000 `C/AVGC40`) and `m40r` = its rank (1 = highest) among the names the Top RS bucket ranks (`MOM_RANK_MIN_DOLLAR_VOL_M` $15M/day, within `MOM_RANK_NEAR_HIGH_PCT` 20% of the 52-week closing high, close above the 50-day SMA; ties by $ volume then ticker). `radar_waves.json` `m40_ranks` carries ranks 1..`MOM_WAVES_MAX_RANK` (50).
@@ -1047,6 +1081,12 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 - **Source:** `scripts/leader_health.py` `lh_score` (constants `LH_SCORE_*`), per listed item of the radar `leader_health` block: `sc` tonight, `sb` at the break, `si` the five inputs (1/0), `sv` [close vs the 200SMA %, peers' median RS, close vs the 50SMA %]; the tested entry's `se` (the score at the close before its fill); `sp` the score at the close before tonight; `gone` items carry `sb` and `sl` (last listed). LH = +1 close ≥ 10% above the 200SMA, +1 industry peers' median RS ≥ 75 (G4's peers: 3+ other members of its first Finviz industry), +1 close above the 50SMA, −1 close under the 200SMA, −1 RS rating under 80; −2..+3; an input with no read scores 0. The live log (`leader_health_signals.csv`) records `lh_break` and `lh_entry`; `live.by_lh` / `live.trades_lh` score the live record by level.
 - **Display:** a score block on the leader-health card (score now and at the break, the five inputs ✓/✗, tonight's level's tested rates beside all sessions, the next-session tested entry's payoff shape, halves, years, the 60-session exit, the level table, the weak spots, the live line for the break's level); `health n` on the Picks chip and the card badge; Today's counts by score, chips `score · greens/4` ordered by score. On Positions, for a held stock in such a pullback: score, the close before, and how often leaders at that score and distance from the peak made a new high (`posHealthHtml`, `knowledge/position-health-2026-12.md`). Numbers: `LEADER_HEALTH_SCORE` = `scripts/leader_greens/lh_score_constant.py` on `knowledge/leader_greens/lh_score_card_table.json` (test). Facts and tested results, no sizing, no sell/skip. Research: `knowledge/leader-greens-2026-12.md` § The leader-health score (Lab section `leader-health-score`).
 - **User one-liner:** "A 15% pullback leader's health, −2 to +3, re-read every close: +1 each for 10%+ over the 200-day, peers' RS 75+ and above the 50-day; −1 under the 200-day or RS under 80."
+
+## Everything on a stock (EVERY-SIGNAL, 2026-12-31)
+- **Source:** `SIGNALS` in `docs/index.html`, read client-side from the nightly files already loaded (radar, Live edges, gap checks, sales growers, participation) and the stock's daily bars. Nothing new is stored.
+- **On / close / not:** `read(x)` per signal. Close = one condition short and within `SIG_NEAR` (ours). How often a stock that close turned on: `SIG_TURNED` (`close-names-2026-12.md`).
+- **Display:** Lookup card, the ◎ Everything button on every chart, an edge's own page (search it by name), Today "Your names tonight" and "Every edge".
+- **User one-liner:** "Everything the app knows about one stock in one place: the tested edges it's on tonight, the ones it's close to and what's missing, ranks, groups, scans and Lab rules."
 
 ## Live edges (EDGE-BOARD, 2026-12-25)
 - **Source:** `scripts/edge_board.py`, nightly after the radar, from `radar_recent.json` and the radar's cached bars: `data/themes/edge_board.json` {date, from, small_n, edges, rows, score, trades}. A row = one stock on one edge while its tested entry can still come (`st` wait: `lv` the price it hangs on, `gap` its distance in ATR, `left` sessions, `s` the stop when it's known in advance) or the evening it came (`in`: fill, stop, R at the close). Edges and their entries: `EDGES`. Signals are logged append-only (`edge_signals.csv`), results once over (`edge_trades.csv`), one trade per stock and edge at a time. `on` = a live trade of the same name is still open since that date (listed, not logged again). `score[edge]`: counts, average R (open trades at tonight's close), `usual` = [average, low, high] of past records of the same length (`sessions`; middle 80%, started every fifth evening), `bt` the finished replay and its years.

@@ -120,12 +120,26 @@ jobs:
         if: steps.radar.outcome == 'success'
         continue-on-error: true
         run: python scripts/lab_trades.py live --bars-cache "$RUNNER_TEMP/bars2y"
+      - name: Quick tests (common triggers on all liquid stocks, past year)
+        # QUICK-TESTS: the all-stocks numbers beside each row of the charts' Quick tests, by the app's own code (lifted from
+        # docs/index.html) on the charts the radar just fetched -> data/themes/quick_tests.json. About 20 s. A failure keeps
+        # yesterday's file; the panel shows the date it runs to.
+        if: steps.radar.outcome == 'success'
+        continue-on-error: true
+        run: python scripts/quick_tests.py --bars-cache "$RUNNER_TEMP/bars2y"
       - name: Closest ETFs per basket
         # BASKET-ETF: correlates each radar basket's daily moves with ~200 liquid ETFs (~250 Yahoo
         # requests, < 1 min) → derived data/themes/basket_etfs.json, plus the ETF board
         # data/themes/etf_board.json (ETF-BOARD) from the same prices. Never blocks the commit.
         continue-on-error: true
         run: python scripts/basket_etfs.py
+      - name: Gap trade checks (Top 30)
+        # GAP-CHECKS: the three facts that sorted the gap trade in its study, for each Top 30 stock tonight -> derived
+        # data/themes/gap_checks.json (Picks live, Billboard) + append-only gap_checks.csv. Reads the radar's charts and the ETF board
+        # just written, one Yahoo request (QQQ). Dates that disagree or a failure keep yesterday's file (red step, job continues).
+        if: steps.radar.outcome == 'success'
+        continue-on-error: true
+        run: python scripts/gap_checks.py --bars-cache "$RUNNER_TEMP/bars2y"
       - name: Market breadth (Nasdaq-100 + S&P 500)
         # MARKET-BREADTH: % of each index's members above their 20/50/200-day, up/down, washout and
         # thrust facts (~530 Yahoo chart requests, < 2 min) -> derived data/market/breadth.json for the
@@ -134,6 +148,13 @@ jobs:
         # continues); the app shows the file's date and an amber note when it is behind.
         continue-on-error: true
         run: python scripts/market_breadth_live.py --refresh-members
+      - name: What turned on tonight (every stock, every tested edge)
+        id: signals
+        # SIGNAL-NEAR-ALERT: opens the app on the files just written and lists what is new on each edge -> derived
+        # data/themes/signals_night.json ("New" marks on Today). After every list the app reads; ~10 s.
+        if: steps.radar.outcome == 'success'
+        continue-on-error: true
+        run: python scripts/signals_night.py
       - name: Commit and push
         run: |
           git config user.name "github-actions[bot]"
@@ -162,6 +183,15 @@ jobs:
           POSITIONS_API: ${{ secrets.POSITIONS_WORKER_URL }}
           POSITIONS_INGEST_TOKEN: ${{ secrets.POSITIONS_INGEST_TOKEN }}
         run: node scripts/scan_alerts.js
+      - name: Push what turned on among the owner's names
+        # Sends that public list to the finviz-positions worker, which matches it with positions and watches and pushes. Private names never
+        # reach this log. A rerun the same evening sends only what is new; from the next open on, the worker ignores the list.
+        if: steps.signals.outcome == 'success'
+        continue-on-error: true
+        env:
+          POSITIONS_API: ${{ secrets.POSITIONS_WORKER_URL }}
+          POSITIONS_INGEST_TOKEN: ${{ secrets.POSITIONS_INGEST_TOKEN }}
+        run: python scripts/signals_night.py --post
       - name: Ping healthcheck
         # The "no Picks list tonight" alarm (healthchecks.io, period 24h): moved here from collect_picks.yml with the list itself.
         if: steps.picks.outcome == 'success'

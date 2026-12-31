@@ -1,4 +1,4 @@
-"""TOP-RS-CHIP-FACTS PWA helpers (Node, no browser): "RS 98 · $312M/day" on Picks rows + Morning cards.
+"""TOP-RS-CHIP-FACTS PWA helpers (Node, no browser): "RS 98 · $312M/day" on Picks rows.
 Facts only: neutral slate chip, no verdict words."""
 import json
 import shutil
@@ -19,7 +19,7 @@ const [fn, args, trend, picks] = JSON.parse(process.argv[2]);
 const state = { trendData: trend, picksData: picks };
 const ecd = s.match(/const EARNINGS_CAUTION_DAYS\s*= [^;]+;/)[0];
 const api = eval(ecd + grabFn('_pF') + grabFn('_pVolRaw') + grabFn('focusDollarVol') + grabFn('escapeHtml') + grabFn('posFmtDate')
-  + s.slice(a, b) + ';({rsDvolText, rsDvolFmt, rsDvolChipHtml, morningRsDvolHtml, morningUarChipHtml})');
+  + s.slice(a, b) + ';({rsDvolText, rsDvolFmt, rsDvolChipHtml, morningUarChipHtml})');
 console.log(JSON.stringify(api[fn](...args)));
 """
 
@@ -77,11 +77,6 @@ def test_stale_trend_file_is_ignored():
     row = {"Ticker": "AAA", "Price": "10.00", "Avg Volume": "5.00M"}
     h = _js("rsDvolChipHtml", row, trend=_trend(), picks=[{"date": "2026-12-17"}])
     assert _vis(h) == "$50M/day"      # RS half gone with the stale file; the row's own volume stays
-
-
-def test_morning_line_has_no_row_fallback_and_hides_when_empty():
-    assert "RS 98 · $312M/day" in _js("morningRsDvolHtml", {"ticker": "AAA"}, trend=_trend())
-    assert _js("morningRsDvolHtml", {"ticker": "ZZZ"}, trend=_trend()) == ""
 
 
 def test_morning_u_and_r_chip_ignores_entries_without_ema_keys():

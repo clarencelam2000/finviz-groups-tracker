@@ -250,6 +250,9 @@ token is minted server-side from a login passphrase and lives only in the owner'
 | secret | `POSITIONS_INGEST_TOKEN` | — | WS5 phase 2 machine token for the GH-Actions held feed (`/held-tickers`, `/ingest/quotes`); also a GitHub Actions secret. Least-privilege, distinct from the owner passphrase. |
 | `wrangler.toml` `[vars]` | `VAPID_PUBLIC_KEY` | (public keypair half) | WS5-4b: the `applicationServerKey` shipped to the PWA for `pushManager.subscribe()`; safe to expose — it's public by design. |
 | `wrangler.toml` `[vars]` | `VAPID_SUBJECT` | `mailto:...` | WS5-4b: the RFC 8292 contact address in the VAPID JWT's `sub` claim; a push service may use it to contact the sender if something's wrong. |
+| `src/levels.js` | `LEVEL_TIER` / `LEVEL_FROM_MIN` / `LEVEL_TO_MIN` / `LEVEL_MAX_STOCKS` / `LEVEL_CHUNK` / `LEVEL_BASIS_TOL` / `LEVEL_NAMES_MAX` | `focus` / 9:35 / 16:00 ET / `72` / `12` / `0.005` / `5` | Level alerts (LIVE-CROSS-PUSH): the list that alerts on the prior high and low, the hours, most stocks priced a run and per call (= `EXT_MAX_SYMBOLS`), how closely the stored close must match the quote's previous close, crossings spelled out in one push. |
+| `src/gapPush.js` | `GAP_PRE_MIN` / `GAP_OPEN_MIN` / `GAP_SCAN_KEYS` / `GAP_NAMES_MAX` / `GAP_LEVELS_URL` | 9:20 / 9:35 ET / `gapcalm`, `gapbig` / `6` / `radar_waves.json` | The gap trade's two pushes (GAP-NEAR-PUSH): when (each must be a cron tick), which saved scans count, names spelled out, where the prior highs and lows come from. |
+| `wrangler.toml` | `[triggers] crons`, `[[services]] LOOKUP` | every 5 min, 13–21 UTC, Mon–Fri | the level alerts' schedule and price source |
 | secret | `VAPID_PRIVATE_KEY` | — | WS5-4b: private half of the VAPID keypair; signs the push auth JWT (`buildVapidJwt`). Never in `wrangler.toml`. Rotate all three together — see the comment above the `[vars]` block. |
 
 ### Watchlist constants (`src/watchlist.js`, WS5 §8b)

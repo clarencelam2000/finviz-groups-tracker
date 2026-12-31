@@ -50,7 +50,7 @@ new on screen or changes scoring.
 | `test` | `pytest` on everything except browser tests (browser tests, any file with a line starting `from playwright`, are skipped by grep, so no manual list), `eval_ai` regression, and `scripts/validate_data.py --base HEAD^1` (the base the PR merge commit was built on) | A real regression: fix the code. A data-check error: see § 5 |
 | `lint` | `ruff` (`ruff.toml`: syntax errors and undefined names only, for now) and `scripts/check_static.py` (`node --check` on the PWA's inline script and `docs/sw.js`, JSON parse of `releases.json` and `manifest.json`) | A broken JS edit in `docs/index.html` is caught here before Pages serves it |
 | `playwright-changes` → `playwright-shard` (4 machines) → `playwright-test` | Every Playwright test, on ubuntu-22.04 (playwright 1.44 can't install deps on newer images), split over 4 shards (~3 min; files dealt by measured time from `tests/browser_test_times.json`). The whole run shares one Chromium (`tests/pw_shared.py`, each test still gets its own browser context; `PW_SHARED_BROWSER=0` turns it off) (CI-FAST, 2026-12-12). Runs on every merge to the default branch and on PRs touching `docs/`, `dashboard/`, a browser test, `tests/fixtures/`, `tests/conftest.py`, `scripts/delta_config.py`, `requirements*.txt` or `tests.yml`; otherwise skipped and `playwright-test` passes in seconds. Includes `tests/test_pwa_focus_parity.py`: the app's Focus list for the fixture day in `tests/fixtures/focus_parity/` (2026-12-10) must match `scripts/replay_picks.py` | Parity failure: the JS and Python Focus rules drifted. Fix whichever side changed, never loosen the test |
-| `worker-test`, `worker-cron-test`, `worker-positions-test` | Each worker's own test suite | |
+| `worker-test`, `worker-cron-test`, `worker-positions-test` | Each worker's own test suite, then `wrangler deploy --dry-run` (a broken `wrangler.toml` fails here, not after the merge: WORKER-DRY-RUN) | |
 | `merge-tier` | Labels and comments the tier (§ 1). PRs only | Never fails on a tier; fails only on a script error |
 
 **Required before merge** (set by the owner, § 4): `test`, `lint`, `playwright-test`, `worker-test`,
@@ -68,6 +68,12 @@ push as him. So:
   find out whether it works: each red push is an email (Dec 7: 8 in about 30 minutes on PR 475).
 - Don't add a temporary trigger that points an after-merge workflow at a feature branch.
   Use `workflow_dispatch` with the branch as the ref instead.
+
+### The description (every PR)
+
+The first section pitches the change to the owner (his words, 2026-12-29: "Pitch me, convince me … Don’t bury the lede"): template sections "The pitch" and "Alpha found, and how to trade it".
+The reviewer below also checks it: is the best thing first, does each finding have a recipe and a baseline, is anything from the commits or the study missing?
+It also runs the **surface check** (working agreement rule 22, owner 2026-12-30: "Is it evident? Does it help my decisions?") by opening the app's screens, not by reading the PR: would he meet the finding on Today, with names and prices, and on the stock itself?
 
 ### Review step (every PR, free)
 

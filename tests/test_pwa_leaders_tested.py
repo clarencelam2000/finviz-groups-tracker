@@ -132,3 +132,28 @@ def test_back_over_the_30_week_filters_marks_and_has_its_card(static_server):
         assert page.locator(".w30-card").count() == 0
         assert "(tonight 44%)" in page.inner_text(".char-breadth") and "35–50% · tonight" in page.inner_text(".char-breadth")
         b.close()
+
+
+def test_the_gap_trades_names_are_two_switches_with_their_prices(static_server):
+    """GAP-SURFACES: the names on Today's gap card, calm and not, and "no list" when the checks are from another evening."""
+    it = {"k": 1, "ind": "X", "pl": 1, "n": 5, "corr": .5, "p": "rest", "l": "mid", "c": 100.0, "ext": 1.0, "hi": 102.5, "lo": 97.25, "up": 1}
+    radar = {**_padded(), "stack": {"date": "2026-12-11", "rules": {"ext_max_atr": 4}, "names": {"AAA": {**it, "atr": 2.0}, "CCC": {**it, "atr": 6.0}}}}
+    k = {"ext": 1.0, "etf": "XBI", "r": 0.6, "x": 1.0}
+    gc = {"schema": 1, "date": "2026-12-11", "qqq": {"date": "2026-12-11", "below": 9.0, "worst": 12.0, "zone": True, "out": True, "on_sessions": 3, "last_on": None},
+          "names": {"AAA": {**k, "n": 2, "k": [1, 1, 0]}, "CCC": {**k, "n": 3, "k": [1, 1, 1]}}}
+    for date, now, want in (("2026-12-11", "2026-12-12T15:00:00Z", True), ("2026-12-10", "2026-12-12T15:00:00Z", False), ("2026-12-11", "2026-12-14T23:00:00Z", False)):   # the last one: that session has closed
+        with sync_playwright() as p:
+            b, page, errors = _page(p, static_server, radar, gap={**gc, "date": date}, now=now)
+            page.wait_for_selector(".leader-row")
+            page.click(".leader-mode[data-mode='stocks']")
+            if not want:
+                assert "no list tonight" in _chip(page, "gapcalm").inner_text()
+            else:
+                _chip(page, "gapcalm").click()
+                assert _syms(page) == ["AAA"]
+                _chip(page, "gapcalm").click()
+                _chip(page, "gapbig").click()
+                page.click(".leader-choice[data-key=ttMin][data-v='0']")
+                assert _syms(page) == ["CCC"]
+            assert errors == []
+            b.close()

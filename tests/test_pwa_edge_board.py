@@ -19,11 +19,13 @@ _HARNESS = r"""
 const fs = require('fs');
 const s = fs.readFileSync(process.argv[1], 'utf8');
 const a = s.indexOf('    // ── RESTED-LEG (owner ask 2026-12-20)'), b = s.indexOf('    // ── RS-TODAY (2026-12-16)');
+const gct = s.slice(s.indexOf('    const GAP_CHECKS_TESTED = {'), s.indexOf('    // Pure: gap_checks.json'));   // the gap trade's checks, defined with the Billboard signs
 const grabFn = f => { const i = s.indexOf('\n    function ' + f + '('); if (i < 0) throw new Error(f); return s.slice(i, s.indexOf('\n    }\n', i) + 7); };
 const window = {}, state = { edgeBoard: null };
+const _obPct = v => Math.abs(v).toFixed(1) + '%';
 function guideInfoBtn(id) { return '<i data-guide="' + id + '"></i>'; }
 const [fn, args] = JSON.parse(process.argv[2]);
-const api = eval(grabFn('escapeHtml') + s.slice(a, b) + ';({WEEK_HISTORY, ebEdgesRaw: ebEdges, edgeBoardHtml, edgeScoreHtml, edgeDeck, ebScoreText, ebRows, ebAlso, ebData, ebEdges: () => { const G = ebEdges(); return Object.fromEntries(Object.keys(G).map(k => [k, { ...G[k], six: G[k].mark("6"), box: G[k].mark("lead10|with") }])); }, LEADER_EDGES, LEADER_HEALTH_SCORE, STACK_GRID, RECLAIM_HISTORY, RESTED_HISTORY})');
+const api = eval(grabFn('escapeHtml') + gct + s.slice(a, b) + ';({EDGE_DATED, WEEK_HISTORY, ebEdgesRaw: ebEdges, edgeBoardHtml, edgeScoreHtml, edgeDeck, ebScoreText, ebRows, ebAlso, ebData, ebEdges: () => { const G = ebEdges(); return Object.fromEntries(Object.keys(G).map(k => [k, { ...G[k], six: G[k].mark("6"), box: G[k].mark("lead10|with") }])); }, LEADER_EDGES, LEADER_HEALTH_SCORE, STACK_GRID, RECLAIM_HISTORY, RESTED_HISTORY})');
 api.week30 = () => { const g = api.ebEdgesRaw().w30; return [g.res, g.mark('90'), g.mark('75|50'), g.vs('90|50'), g.vs('75'), g.won('75')]; };
 const v = api[fn];
 console.log(JSON.stringify(typeof v === 'function' ? v(...args) : v));
@@ -61,8 +63,9 @@ BANNED = re.compile(r"\b(sell|skip|avoid|hold off|size down|fewer shares|reduce|
 COLOURS = re.compile(r"\b(text|bg|border)-(emerald|green|rose|red)-\d")
 
 
-def _html(open_=None, behind=False, board=BOARD, qqq=None):
-    return _js("edgeBoardHtml", board, open_ or {}, "2026-12-28", behind, qqq)
+def _html(open_=None, behind=False, board=BOARD, qqq=None, zone=None):
+    q = None if zone is None else {"date": board["date"], "below": 11.2 if zone else 1.0, "zone": zone}
+    return _js("edgeBoardHtml", board, open_ or {}, "2026-12-28", behind, qqq, q)
 
 
 def _text(h):
@@ -72,7 +75,7 @@ def _text(h):
 def test_groups_names_and_prices():
     h, t = _html(), _text(_html())
     assert "Live edges for Mon, Dec 28" in t and "11 stocks with a tested entry still ahead, 1 whose entry came last session" in t
-    assert re.findall(r'eb-group[^>]*data-edge="(\w+)"', h) == ["rl", "st_u", "lh3", "em", "st_b", "fl", "rc"], "best-tested first; take-offs aren't listed"
+    assert re.findall(r'eb-group[^>]*data-edge="(\w+)"', h) == ["lh3", "em", "st_u", "st_b", "fl", "rc", "rl"], "best-tested first; take-offs aren't listed"
     assert "TOP" not in t.split("Live record")[0]
     em = h.split('eb-group mt-2 pt-2 border-t border-slate-700/60" data-edge="em">')[1].split("eb-more")[0]
     assert re.findall(r'data-sym="(\w+)"', em) == ["EM7", "EM6", "EM5", "EM4", "EM3", "EM2"], "nearest first, six shown"
@@ -138,13 +141,28 @@ def test_facts_only_and_neutral_colours():
     assert not BANNED.search(_text(h)) and not COLOURS.search(h) and "—" not in _text(h)
 
 
-def test_the_tape_line_reads_each_studys_own_split():
-    E, S = _js("LEADER_EDGES"), _js("LEADER_HEALTH_SCORE")
-    down, up = _text(_html(qqq=False)), _text(_html(qqq=True))
-    f = E["em"]["e"]["pdh"]["flag"]
-    assert f"QQQ is under its 200-day: there +{f['down']:.2f}R , over it +{f['up']:.2f}R." in down
-    assert f"QQQ is over its 200-day: there +{S['tape']['up']['r3']:.2f}R , under it +{S['tape']['down']['r3']:.2f}R." in up
-    assert "its 200-day: there" not in _text(_html()), "no market read, no line"
+def test_each_list_shows_its_result_in_this_market_on_companies_as_they_were():
+    D = _js("EDGE_DATED")
+    f = lambda v: f"{'+' if v >= 0 else '−'}{abs(v):.2f}R"  # noqa: E731
+    on, off, none = _text(_html(zone=True)), _text(_html(zone=False)), _text(_html())
+    em = D["e"]["em"]
+    assert f"in its zone, as now: {f(em['on'][0])} a trade since 2018, outside it {f(em['off'][0])}" in on
+    assert f"outside its zone, as now: {f(em['off'][0])} a trade since 2018, in it {f(em['on'][0])}" in off
+    assert f"{f(em['all'][0])} a trade since 2018, {f(em['all'][1])} in 2008–17" in none and "zone" not in none
+
+
+def test_the_market_line_uses_the_zone_and_the_200_day():
+    D = _js("EDGE_DATED")
+    t = _text(_html(zone=True, qqq=False))
+    assert "Nasdaq 11.2% below its high, under its 200-day." in t and f"+{D['by200']['under']['on'][0]:.2f}R" in t and f"−{-D['by200']['under']['off'][0]:.2f}R" in t
+    stale = _js("edgeBoardHtml", BOARD, {}, "2026-12-28", False, False, {"date": "2026-12-23", "below": 9, "zone": True})
+    assert "below its high" not in _text(stale), "another evening's market read isn't tonight's"
+
+
+def test_lists_stand_in_the_order_of_their_dated_r_in_the_zone():
+    E, D = list(_js("ebEdges")), _js("EDGE_DATED")["e"]
+    on = [D[k]["on"][0] for k in E if k in D]
+    assert on == sorted(on, reverse=True) and set(D) == set(eb.EDGES) - {"gp", "gs", "rl"} and E[-3:] == ["rl", "gp", "gs"]
 
 
 def test_empty_or_unknown_board():
@@ -152,15 +170,16 @@ def test_empty_or_unknown_board():
     assert "No stock has a tested entry tonight." in _text(_html(board={**BOARD, "rows": []}))
 
 
-def test_the_section_says_its_backtests_read_too_high():
-    assert "too high, perhaps double" in _text(_html())
-    assert "too high" not in _text(_html(board={**BOARD, "rows": []}))
+def test_the_section_says_which_numbers_read_high():
+    assert "On today's companies, which reads high" in _text(_html({"em": True})) and "reads high" not in _text(_html({"rl": True}))
+    assert "On companies as they were: Quiet rest with QQQ over its 200-day +1.06R" in _text(_html({"rl": True}))
+    assert "reads high" not in _text(_html(board={**BOARD, "rows": []}))
 
 
 def test_deck_has_each_name_once_with_its_entry_line():
     d = _js("edgeDeck", BOARD)
-    assert [x["ticker"] for x in d][:2] == ["ONN", "BOX"] and len(d) == 12
-    assert d[1]["levels"] == [{"p": 9.9, "label": "Undercut", "cls": "text-slate-200"}]
+    assert [x["ticker"] for x in d][:2] == ["BOX", "EM7"] and len(d) == 12
+    assert next(x for x in d if x["ticker"] == "BOX")["levels"][0]["label"] in ("Undercut", "Dip under") and next(x for x in _js("edgeDeck", {**BOARD, "rows": [r for r in BOARD["rows"] if r["e"] == "st_u"]}) if x["ticker"] == "BOX")["levels"] == [{"p": 9.9, "label": "Undercut", "cls": "text-slate-200"}]
 
 
 def test_todays_real_board_renders():
@@ -168,3 +187,23 @@ def test_todays_real_board_renders():
     real = json.loads(eb.BOARD_JSON.read_text())
     t = _text(_html(board=real))
     assert "undefined" not in t and "NaN" not in t and "null" not in t
+
+
+def test_the_200_day_counts_only_from_the_lists_own_evening():
+    """Review of #780: market_state.json lands before the board, so for a while it is a day ahead."""
+    src = INDEX.read_text()
+    cut = lambda f: src[src.index(f"    function {f}("):].split("\n    }\n")[0] + "\n    }"  # noqa: E731
+    one = src[src.index("    function qqqOnAsOf("):].split("\n")[0]
+    js = cut("restedQqqOn") + one + "; const ms = {indices: {QQQ: {last_date: '2026-12-30', above_sma200: true}}}; console.log(JSON.stringify([qqqOnAsOf(ms, '2026-12-30'), qqqOnAsOf(ms, '2026-12-29'), qqqOnAsOf(null, 'x')]))"
+    assert json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout) == [True, None, None]
+
+
+def test_a_calm_reclaim_is_read_from_its_own_atr():
+    """CALM-RECLAIMS: `a` on the radar's reclaim items; a file from before it says nothing."""
+    src = INDEX.read_text()
+    one = lambda f: src[src.index(f"    function {f}("):].split("\n")[0]  # noqa: E731
+    js = one("reclaimData") + one("ebCalm") + """
+      const EDGE_DATED = {calm: {rc: 1}}, gapCalm = a => a > 0 ? a <= 4 : null, stackRadar = () => null, stackItem = () => null;
+      const state = {radarWaves: {reclaims: {watch: {}, items: {A: {a: 3.4}, B: {a: 6}, C: {}}}}};
+      console.log(JSON.stringify(['A', 'B', 'C', 'X'].map(t => ebCalm('rc', t))))"""
+    assert json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout) == [True, False, False, False]

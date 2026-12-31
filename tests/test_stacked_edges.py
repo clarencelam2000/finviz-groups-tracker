@@ -29,7 +29,8 @@ const a = s.indexOf('    // ── RECLAIM-CARD (owner yes'), b = s.indexOf('   
 const grab = f => { const i = s.indexOf('\n    function ' + f + '('); return s.slice(i, s.indexOf('\n    }\n', i) + 7); };
 const oneLine = f => { const i = s.indexOf('    function ' + f + '('); return s.slice(i, s.indexOf('\n', i) + 1); };
 const [fn, args, waves] = JSON.parse(process.argv[2]);
-const state = { radarWaves: waves }, window = {};
+const state = { radarWaves: waves, gapChecks: false }, window = {};
+const gapChecksData = () => null;   // GAP-TODAY's lines have their own test
 const guideInfoBtn = id => '<i data-guide="' + id + '"></i>';
 const api = eval(grab('escapeHtml') + oneLine('_rlDay') + s.slice(s.indexOf('    const NYSE_HOLIDAYS = '), s.indexOf('    // Local-calendar date ->')) + grab('barsLastIsOpen') + grab('nyseNextSession') + grab('nyseSessionOver') + s.slice(a, b)
   + ';({STACK_GRID, STACK_ALL, STACK_DIP, STACK_BEST, STACK_SHAPE, stackData, stackSorted, stackLines, stackLineText, stackMove, stackTodayHtml, stackDeck, stackCardHtml, stackChipHtml, stackDipText})');

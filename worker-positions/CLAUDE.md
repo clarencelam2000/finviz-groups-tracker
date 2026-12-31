@@ -396,6 +396,28 @@ Four things to internalize before editing this file:
   no-op cleanly on `null` — there is no second "is push configured" branch to keep in sync.
 - **Earnings-approach push (POS-EARNINGS-PUSH, 2026-12-19).** `dispatchEarningsPushes()` in `src/push.js`, called in `sweep.js` right after `dispatchExitPushes()` in its own try/catch (failure never fails the sweep or exit pushes; its `sent` adds to `pushed`). It reads `positions.days_to_earnings` (state open/managing/closing) and ages it with `earningsDaysFrom()`: stored value minus the calendar days since `last_advanced_date` (or the ET date of `opened_at` before the first advance); it sends when that is 0..`EARNINGS_PUSH_DAYS` 3, and uses it in the text and `earnings_date`. Without the ageing, a held name whose bars stopped (or a `closing` row, never advanced) re-sent the same reminder every 8 days after the report (fixed 2026-12-19). Known limit: `advance()` keeps the old value when a bar has no earnings date while `last_advanced_date` moves on, so the ageing then counts from too late a date and can read a day or more high; fixing it needs the value's own date stored (not done). That column is refreshed by `advance()` from each `ticker_quotes` bar (typed column, else Finviz raw "Earnings" via `parseEarningsToDays`) and persisted by `persistAdvance`, so it is as fresh as the last advance (a `closing` position keeps its last value). Dedupe: marker event `earnings_notified` `{days, earnings_date}` written only after a real send; a position with one in the last `EARNINGS_PUSH_DEDUPE_DAYS` (7) calendar days is skipped. No migration. Payload from `buildEarningsPushPayload` (facts only).
 
+## Level alerts: `src/levels.js` (LIVE-CROSS-PUSH, 2026-12-30)
+
+This worker's only cron (`wrangler.toml` `[triggers]`, every 5 minutes; `levelRun()` keeps to 9:35 AM–4:00 PM ET). It reads active Focus watches and any watch with a level, prices them through the
+ticker-lookup worker (`LOOKUP` service binding, `GET /ext`), and sends one combined push a run. Rules: a level counts only when the last close was on the other side and the price is past it now (a spike that comes and goes between two runs is missed); the stored bar must be the previous session's
+(`prevSession`, `NYSE_HOLIDAYS` = a copy of `market_calendar.py`, extend both) with a close matching the quote's previous close (`LEVEL_BASIS_TOL`, a split); each kind (`high`, `low`, `level:type:price`) alerts once a day, noted in the watch's `meta.alerts` (`json_set`, no migration) after a push went out.
+A stock added today has no stored bar until the evening, so it alerts from the next session. Not advice: it names the price crossed and the price now. Reads and writes nothing in `positions`.
+
+## The gap trade around the open: `src/gapPush.js` (GAP-NEAR-PUSH, 2026-12-30)
+
+Same cron as the level alerts. `gapRun()` acts on two ticks only: 9:20 ET (names trading over their prior high) and 9:35 ET (names that opened over it). Names = `last_syms` of every alerting saved scan made only of
+`GAP_SCAN_KEYS`, stored for the previous session by `scripts/scan_alerts.js`, so the trade's rules are not copied here and outside the zone the list is empty. Prior high, low and close = the nightly `radar_waves.json` `stack`
+(must be the same evening). A close that doesn't match the quote's previous close (`LEVEL_BASIS_TOL`) drops the name. No state: one tick, one push; a failed tick isn't repeated but sends "check failed" (`buildGapFailPayload`: no list from last evening, no levels, no usable price), and a double fire replaces itself (same tag). A bell
+switched on today has no stored names until that evening's run. Reads and writes nothing in `positions`; writes nothing at all except pruning dead subscriptions.
+
+## One of yours turned on: `src/signalPush.js` (SIGNAL-NEAR-ALERT, 2026-12-31)
+
+`POST /signals/night` (service token) takes every stock in the market that is new on a tested edge tonight, worked out by the app's own code (`scripts/signals_night.py`, last steps of `theme_breadth.yml`).
+`signalRun()` matches it with `HELD_STATES` positions and active watches and sends one push per user: edge, entry, stop, the odds it had the evening before, the Nasdaq's distance from its high. Private names stay here: the answer
+carries no match count, because the caller's log is public. "Already sent" = `$.sig {date, sent}` in the row's `meta` (`json_set`, no migration), written after a push went out, so the job's second run the same evening sends only
+what the first didn't. Last evening's list is ignored from 9:30 ET (`SIGNAL_STALE_MIN`). The only thing it writes in `positions` is that `meta` key.
+How it differs: scans = the owner's saved scans over the whole market; levels = a price crossed during the day; gapPush = the gap trade at the open; push.js = exits, trims, earnings.
+
 ## Saved scans and scan alerts: `src/scans.js` (SCAN-ALERTS, 2026-12-17)
 
 Table `saved_scans` (migration 0009, owner yes 2026-12-17). The PWA keeps saved Leaders scans on the

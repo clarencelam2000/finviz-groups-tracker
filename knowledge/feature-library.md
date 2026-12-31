@@ -41,9 +41,13 @@ The table below is redrawn from both.
 | **#1 RS in its own industry** (`ind_first`) | Top 30 entries and off-list 21EMA U&Rs, also against the same day's others | Top 30 21EMA U&R +0.91 vs −0.17R; off-list reclaims +0.42 vs +0.11R | Off-list reclaims and ranks 31-50, against the same day's others |
 | #1 in its industry **and top 10 by RS** | Top 30, three entries | +1.27R vs −0.38R for top 10 but not #1 (21EMA U&R) | Fresh trades |
 | Quiet last week (`w_vol10`), volume in up weeks (`w_updown_vol10`) | Off-list stocks | Quietest fifth +0.90 vs +0.25R; most up-week volume +1.11 vs +0.23R | Reversed or flat on some Top 30 sets |
+| **Stretched is worse**, at every level (`m40`, `etf_ext50`, `ext_s50`, `ind_order`) | Opens over the prior high, Top 30 and ranks 31–100, 2008–26 (`gap`, `gap08`) | Its ETF 7%+ over its 50-day −0.19R; with the Nasdaq's distance from its high it makes the three checks, +0.73 vs −0.17R | Two per-stock checks alone on ranks 31–100, same evening |
+| **Nasdaq 4–15% below its high** (`qqq_dd`) | Every Top 30 and 31–100 entry, 2002–26 | Ahead in 18 of 18 comparisons; over 20% below −0.38R | The exact edges; part is the index's own rebound |
+| **Nasdaq back over a falling 50-day** (`qqq_turn50`) | Opens over the prior high, Top 30 and ranks 31–100, 2002–26; breaks | +1.02 / +0.36 / +0.83R vs +0.02 / +0.08 / +0.09R | Undercuts in 2008–17 |
+| **Calm** (`atr_pct` 4 or less) | Same trades, inside the three checks | In the zone +0.99 / +0.71 / +0.58R vs +0.52 / +0.13 / +0.12R | Softer since 2018: one stock makes the lead, 3.5% turns it; $5B+; ranks 31–100 |
 | QQQ stretched (`qqq_rsi`, `qqq_ext21`) | Both Top 30 sets | Most stretched fifth loses, −0.18 to −0.51R | Weak on off-list stocks |
 
-Sources: `winners-losers-2026-12.md`, `rank-volume-study-2026-12.md`, `big-volume-breakout-2026-12.md`, `spy-linked-study-2026-12.md`. Earlier feature studies: `rs-winners-losers-features-2026-12.md` (Top 20),
+Sources: `gap-trend-width-2026-12.md`, `gap-filters-2026-12.md`, `winners-losers-2026-12.md`, `rank-volume-study-2026-12.md`, `big-volume-breakout-2026-12.md`, `spy-linked-study-2026-12.md`. Earlier feature studies: `rs-winners-losers-features-2026-12.md` (Top 20),
 `rested-leg-features-2026-12.md`, `app-feature-inventory.md` (everything the app shows).
 
 ## Ideas, not tested yet
@@ -61,6 +65,7 @@ Add freely; one line each. "Needs" = data we don't have over 10 years.
 | Volume on the undercut's low vs the reclaim | Sellers done? | 5-minute bars (since 2026-09-11) |
 | Time of day of the low; share of the day's volume in the last hour | Late buying | 30- and 5-minute bars |
 | RS vs its own theme, not only vs SPY | Leader inside the theme | - |
+| Tried 2026-12-30 on opens over the high, no help: peers opening over too, how the last 5–20 sessions' gaps did | Kept so nobody repeats it; code in `analyze_gap_filters.own_reads` | - |
 | Number of industry peers also reclaiming that day | Group move or one stock | - |
 | Correlation with its industry basket | The corr60 idea, one level down | - |
 | VIX level and change; new highs minus lows trend; put/call | Fear at the entry | VIX is on Yahoo |
@@ -71,7 +76,7 @@ Add freely; one line each. "Needs" = data we don't have over 10 years.
 
 Gap = R/trade with the app's exits, top fifth of the feature minus bottom fifth. "Own luck" ignores how many features were
 tried; treat a single 1-5% as nothing. Sets: `off` and `rec` off-list reclaims, `on` Top 30 reclaims, `uar21` and `u21` Top 30 21EMA U&Rs, `uar` other Top 30 U&Rs, `pdh` Top 30
-prior-day-high breaks, `off21` off-list 21EMA U&Rs. (`rec`, `u21`: ranked as the app ranks.)
+prior-day-high breaks, `off21` off-list 21EMA U&Rs. (`rec`, `u21`: ranked as the app ranks.) `gap`, `gap08`: Top 30 opens over the prior high, 2018–26 and 2008–17, first close under the 50-day.
 
 <!-- table:start -->
 
@@ -99,7 +104,7 @@ prior-day-high breaks, `off21` off-list 21EMA U&Rs. (`rec`, `u21`: ranked as the
 | `rs_downdays` | Mean daily gain over SPY on SPY's down days, last 40 sessions, % | 8 | pdh -0.21 (10.7%) | no |
 | `up_share60` | Share of the last 60 sessions that closed up | 8 | off -0.51 (0.1%) | no |
 
-### Trend (18)
+### Trend (21)
 
 | Feature | What it is | Sets tested | Best showing: gap in R (own luck) | Same sign on every set |
 |---|---|---|---|---|
@@ -114,6 +119,9 @@ prior-day-high breaks, `off21` off-list 21EMA U&Rs. (`rec`, `u21`: ranked as the
 | `e9_e21` | 9EMA above the 21EMA, ATR | 8 | uar21 +0.67 (13.8%) | no |
 | `e21_s50` | 21EMA above the 50-day, ATR | 8 | back30w -0.38 (32.2%) | no |
 | `s50_s200` | 50-day above the 200-day, % | 8 | off -0.40 (4.0%) | no |
+| `mas_up` | How many of the 9, 21, 50 and 200-day averages rose over 5 sessions, 0-4 | 2 | gap +0.06 (1.4%) | no |
+| `mas_order` | Averages in order, 9 over 21, 21 over 50, 50 over 200, 0-3 | 2 | gap -0.15 (28.4%) | yes |
+| `mas_order_up` | All four averages in order and all rising (1/0) | 2 | gap -0.02 (5.2%) | yes |
 | `tt_met` | Trend template checks passed, 0-8 | 8 | broke50 -0.54 (0.5%) | no |
 | `off_high` | % below the 52-week closing high | 8 | pdh1b +0.61 (0.5%) | no |
 | `since_high` | Sessions since a 52-week closing high | 8 | broke50 +0.52 (3.0%) | no |
@@ -122,7 +130,7 @@ prior-day-high breaks, `off21` off-list 21EMA U&Rs. (`rec`, `u21`: ranked as the
 | `off_low` | % above the 52-week closing low | 8 | off +0.35 (7.6%) | no |
 | `age` | Sessions since the stock's first bar (10-year data) | 8 | pdh +0.22 (18.2%) | no |
 
-### Volatility (24)
+### Volatility (26)
 
 | Feature | What it is | Sets tested | Best showing: gap in R (own luck) | Same sign on every set |
 |---|---|---|---|---|
@@ -150,6 +158,8 @@ prior-day-high breaks, `off21` off-list 21EMA U&Rs. (`rec`, `u21`: ranked as the
 | `down_up_range` | Range on down days / up days, 20 sessions | 8 | off -0.32 (5.1%) | no |
 | `down_up_vol` | Volume on down days / up days, 20 sessions | 8 | off -0.41 (1.4%) | no |
 | `orderly` | Orderliness score, 0-1 (radar_measures) | 8 | pdh1b +0.42 (6.5%) | no |
+| `bar_atr` | Prior day's high-low range, ATR | 2 | gap08 +0.12 (28.1%) | yes |
+| `bar_pct` | Prior day's high-low range, % of price | 2 | gap08 -0.35 (4.4%) | yes |
 
 ### Volume (16)
 
@@ -218,7 +228,7 @@ prior-day-high breaks, `off21` off-list 21EMA U&Rs. (`rec`, `u21`: ranked as the
 | `d_breadth` | Share of all stocks up that day | 8 | pdh +0.59 (0.0%) | yes |
 | `d_weekday` | Day of the week, Monday 0 | 8 | uar21 +0.60 (7.1%) | no |
 
-### Group (21)
+### Group (32)
 
 | Feature | What it is | Sets tested | Best showing: gap in R (own luck) | Same sign on every set |
 |---|---|---|---|---|
@@ -234,6 +244,17 @@ prior-day-high breaks, `off21` off-list 21EMA U&Rs. (`rec`, `u21`: ranked as the
 | `ind_leader` | Stock's RS rank inside its industry, 1 = best | 8 | pdh +0.31 (0.1%) | no |
 | `ind_first` | Highest RS score in its industry, ties broken by the unrounded score (1/0) | 8 | pdh +0.32 (0.0%) | no |
 | `ind_on_list` | Stocks from its industry on the Top 30 | 8 | pdh1b +0.65 (0.0%) | no |
+| `ind_med5` | Industry's median stock: 5-session return, % | 2 | gap +0.13 (27.8%) | no |
+| `ind_med20` | Industry's median stock: 20-session return, % | 2 | gap +0.13 (2.2%) | no |
+| `vs_ind_med20` | Stock's 20-session return minus its industry's median stock's, points | 2 | gap -0.22 (8.1%) | yes |
+| `ind_med60` | Industry's median stock: 60-session return, % | 2 | gap -0.31 (0.4%) | yes |
+| `ind_med_ext50` | Industry's median stock: distance above its 50-day, ATR | 2 | gap -0.17 (0.4%) | yes |
+| `ind_med_slope50` | Industry's median stock: 50-day change over 10 sessions, % | 2 | gap -0.31 (0.7%) | yes |
+| `ind_med_rs` | Industry's median stock: RS rating | 2 | gap -0.17 (15.2%) | yes |
+| `ind_p200` | Industry: % of stocks above the 200-day | 2 | gap -0.57 (0.5%) | yes |
+| `ind_order` | Industry: % of stocks with 21 over 50 over 200-day | 2 | gap -0.57 (0.4%) | yes |
+| `ind_up50` | Industry: % of stocks whose 50-day is rising | 2 | gap -0.45 (1.9%) | yes |
+| `ind_up1` | Industry: % of stocks that closed up the day before | 2 | gap +0.01 (85.8%) | yes |
 | `th_ret20` | Best theme's 20-session return, % | 8 | back30w -1.10 (2.9%) | no |
 | `th_rank20` | Best theme's rank by that return, 1 = best | 8 | on +0.90 (1.5%) | no |
 | `th_p21` | Best theme: % of stocks above the 21EMA | 8 | on -0.76 (7.9%) | no |
@@ -244,7 +265,7 @@ prior-day-high breaks, `off21` off-list 21EMA U&Rs. (`rec`, `u21`: ranked as the
 | `th_flow` | Best theme: share of dollar volume on up days | 8 | back30w -0.80 (9.9%) | no |
 | `th_dvol` | Best theme: dollar volume, 10 / 50 sessions | 8 | on -0.48 (26.3%) | no |
 
-### Market (24)
+### Market (40)
 
 | Feature | What it is | Sets tested | Best showing: gap in R (own luck) | Same sign on every set |
 |---|---|---|---|---|
@@ -253,12 +274,24 @@ prior-day-high breaks, `off21` off-list 21EMA U&Rs. (`rec`, `u21`: ranked as the
 | `spy_ext200` | SPY above its 200-day, % | 8 | back30w -1.35 (0.3%) | yes |
 | `spy_ret20` | SPY 20-session return, % | 8 | on -0.48 (21.0%) | no |
 | `spy_dd` | SPY below its 52-week closing high, % | 8 | broke50 -0.92 (0.6%) | yes |
+| `spy_slope21` | SPY's 21-day average, % change over 5 sessions | 2 | gap +0.31 (47.8%) | no |
+| `spy_slope50` | SPY's 50-day average, % change over 10 sessions | 2 | gap -0.40 (73.7%) | no |
+| `spy_slope200` | SPY's 200-day average, % change over 20 sessions | 2 | gap -0.33 (61.0%) | no |
+| `spy_order` | SPY: price over 21, 21 over 50, 50 over 200-day, 0-3 | 2 | gap -0.43 (17.8%) | yes |
+| `spy_off_low60` | SPY above its 60-session closing low, % | 2 | gap +0.56 (97.0%) | no |
+| `spy_worst60` | SPY's deepest drop from a 52-week high within the last 60 sessions, % | 2 | gap -0.69 (59.6%) | no |
 | `spy_vol20` | SPY daily volatility, 20 sessions, % | 8 | broke50 +0.84 (1.3%) | yes |
 | `qqq_ext21` | QQQ above its 21EMA, % | 8 | on -1.21 (0.1%) | no |
 | `qqq_ext50` | QQQ above its 50-day, % | 8 | on -1.11 (0.4%) | yes |
 | `qqq_ext200` | QQQ above its 200-day, % | 8 | back30w -1.32 (0.3%) | yes |
 | `qqq_ret20` | QQQ 20-session return, % | 8 | on -1.00 (0.9%) | no |
 | `qqq_dd` | QQQ below its 52-week closing high, % | 8 | broke50 -0.76 (2.7%) | yes |
+| `qqq_slope21` | QQQ's 21-day average, % change over 5 sessions | 2 | gap +0.29 (67.6%) | no |
+| `qqq_slope50` | QQQ's 50-day average, % change over 10 sessions | 2 | gap -0.23 (43.9%) | yes |
+| `qqq_slope200` | QQQ's 200-day average, % change over 20 sessions | 2 | gap +0.63 (51.3%) | no |
+| `qqq_order` | QQQ: price over 21, 21 over 50, 50 over 200-day, 0-3 | 2 | gap -0.04 (37.3%) | yes |
+| `qqq_off_low60` | QQQ above its 60-session closing low, % | 2 | gap +0.43 (31.5%) | no |
+| `qqq_worst60` | QQQ's deepest drop from a 52-week high within the last 60 sessions, % | 2 | gap -0.45 (66.7%) | no |
 | `qqq_vol20` | QQQ daily volatility, 20 sessions, % | 8 | broke50 +0.76 (2.1%) | no |
 | `qqq_rsi` | QQQ RSI(14) | 8 | uar21 -1.83 (0.4%) | no |
 | `qqq_vs_spy20` | QQQ minus SPY, 20-session return | 8 | uar21 -1.79 (0.2%) | no |
@@ -272,6 +305,10 @@ prior-day-high breaks, `off21` off-list 21EMA U&Rs. (`rec`, `u21`: ranked as the
 | `list_ret20` | Top 30 list: median 20-session return, % | 8 | uar21 -0.99 (10.0%) | no |
 | `list_under21` | Top 30 list: share under the 21EMA | 8 | uar21 +0.96 (6.1%) | no |
 | `list_follow5` | How the Top 30 of 5 sessions ago has done since, median % | 8 | uar21 -1.40 (0.7%) | no |
+| `spy_turn50` | SPY back over a 50-day average that still falls (1/0) | 2 | gap +0.97 (4.8%) | yes |
+| `spy_trend` | SPY: 1 = price, 21, 50, 200-day in order and all rising, -1 = the reverse, all falling, else 0 | 2 | gap08 +0.18 (35.9%) | yes |
+| `qqq_turn50` | QQQ back over a 50-day average that still falls (1/0) | 2 | gap +1.00 (2.3%) | yes |
+| `qqq_trend` | QQQ: 1 = price, 21, 50, 200-day in order and all rising, -1 = the reverse, all falling, else 0 | 2 | gap08 +0.51 (15.1%) | yes |
 
 ### List (6)
 

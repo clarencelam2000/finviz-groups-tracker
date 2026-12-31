@@ -41,3 +41,17 @@ VAPID_SUBJECT = "mailto:salmonbaby8@gmail.com"
 binding = "POSITIONS_DB"
 database_name = "finviz-positions"
 database_id = "0e59c0fb-cac6-48ee-b90d-60ca89b3bb90"
+
+# LIVE-CROSS-PUSH: level alerts for the watchlist (src/levels.js). 13-21 UTC covers 9:35 am to 4 pm New York in both clock seasons; the code
+# checks the exact minutes. The account allows 5 cron triggers; this is the 3rd in use (2026-12-30).
+[triggers]
+crons = ["*/5 13-21 * * MON-FRI"]
+
+# Prices come from the ticker-lookup worker's /ext, so its cache and Yahoo cooldown cover these calls too. That worker must exist first.
+[[services]]
+binding = "LOOKUP"
+service = "finviz-ticker-lookup"
+
+# Keep the runs' one-line logs ({"job":"levels"...}, {"job":"gap_push"...}) readable in the dashboard after the fact. They hold counts only.
+[observability]
+enabled = true

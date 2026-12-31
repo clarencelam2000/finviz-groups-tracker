@@ -86,6 +86,8 @@ APPEND_ONLY = {
     "data/themes/growth_trades.csv": ["date", "edge", "ticker"],
     # VARS-DAYS live record (scripts/vars_days.py): every RS 90+ name's count each night, never rewritten.
     "data/themes/vars_days.csv": ["date", "ticker"],
+    # GAP-CHECKS live record (scripts/gap_checks.py): each Top 30 stock's three checks each night, never rewritten.
+    "data/themes/gap_checks.csv": ["date", "ticker"],
 }
 PICKS_KEY = ["date", "list_category", "ticker"]
 
@@ -284,6 +286,8 @@ def check_lab_shape(label, obj):
         if "id" in sec and not isinstance(sec["id"], str):
             errs.append(f"{w}.id must be a string")
         # LAB-BATCH: `added` = the date the section was written (YYYY-MM-DD), `batch` = the round it belongs to.
+        if "study" in sec and not (isinstance(sec["study"], str) and re.fullmatch(r"[a-z0-9-]+", sec["study"])):
+            errs.append(f"{w}.study must be the id of a write-up in reading.json (LAB-READING)")
         if "added" in sec and not (isinstance(sec["added"], str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", sec["added"])):
             errs.append(f"{w}.added must be YYYY-MM-DD")
         if "batch" in sec and not isinstance(sec["batch"], str):
@@ -487,6 +491,16 @@ def check_live_log(themes: Path, log: tuple[str, list], results: tuple[str, list
     return errors
 
 
+def check_signals_night(themes: Path) -> list[str]:
+    """SIGNAL-NEAR-ALERT: every new name is on its edge tonight, and none of them was on it in the evenings the file remembers."""
+    p = themes / "signals_night.json"
+    if not p.exists():
+        return []
+    f = json.loads(p.read_text())
+    out = [f"themes/signals_night.json: {e} {t} is new but not on tonight" for e, v in f["new"].items() for t in v if t not in f["on"].get(e, {})]
+    return out + [f"themes/signals_night.json: {e} {t} is new but was on {f['last'][e][t]}" for e, v in f["new"].items() for t in v if t in f["last"].get(e, {})]
+
+
 def check_edge_board(themes: Path) -> list[str]:
     """EDGE-BOARD's signal log and its results."""
     import edge_board as eb
@@ -586,7 +600,11 @@ def run(root: Path = ROOT, base: str | None = None) -> tuple[list[str], list[str
     vd_p = d / "themes" / "vars_days.csv"
     if vd_p.exists():
         errors += check_unique("themes/vars_days", _read(vd_p), APPEND_ONLY["data/themes/vars_days.csv"])
+    gc_p = d / "themes" / "gap_checks.csv"
+    if gc_p.exists():
+        errors += check_unique("themes/gap_checks", _read(gc_p), APPEND_ONLY["data/themes/gap_checks.csv"])
     errors += check_edge_board(d / "themes")
+    errors += check_signals_night(d / "themes")
     errors += check_growth_list(d / "themes")
 
     # --- JSON files the PWA and agents parse ---
