@@ -233,11 +233,13 @@ def test_usual_range_is_read_from_past_records_of_the_same_length():
 
 
 def test_backtest_covers_every_edge_and_matches_the_studies():
-    """Every-signal R of the replay against each study's own number (knowledge/edge-board-2026-12.md)."""
-    want = {"st_u": 1.28, "st_b": 0.62, "em": 0.99, "lhg": 0.80, "lh3": 1.09, "gs": -0.12, "fl": 0.25, "gp": 0.12, "rc": 0.25}
+    """The replay, on companies as they were, against the dated studies' own trades (YARDSTICK-DATED, 2026-12-31): one trade per stock and edge at a time."""
+    E, L = (json.loads((ROOT / "knowledge" / d / "results.json").read_text()) for d in ("turn_edges", "rest_takeoff"))
+    want = {**{e: E["edges"][e]["pub"]["R"] for e in ("st_u", "st_b", "lhg", "lh3", "fl", "cc", "w30", "rc")}, "rl": L["lists"]["rl"]["all"][0][0], "gs": L["lists"]["gs"]["all"][0][0], "gp": 0.09}
+    assert BACKTEST["companies"] == "as they were"
     assert set(BACKTEST["edges"]) == set(eb.EDGES) and BACKTEST["windows"] == list(eb.WINDOWS)
     for e, r in want.items():
-        assert BACKTEST["edges"][e]["all"]["r"] == pytest.approx(r, abs=0.05), e
+        assert BACKTEST["edges"][e]["one"]["r"] == pytest.approx(r, abs=0.01), e
 
 
 def test_map_boxes_and_gate_follow_the_radar():

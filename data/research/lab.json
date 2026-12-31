@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "updated": "2026-12-30",
+ "updated": "2026-12-31",
  "title": "Lab: backtest findings",
  "intro": [
   "Ten years of daily bars (2017–2026, ~1,600 stocks with full history in today's radar lists), each trade measured in **R** after 0.02 ATR slippage per side.",
@@ -1924,7 +1924,7 @@
    "title": "Rested leg: a big 40-day move, a few quiet days, volume drying up",
    "added": "2026-12-20",
    "batch": "Stockbee momentum ranking",
-   "callout": "Top RS names after a **90%+ 40-day leg**, resting **3+ sessions**, with no one-day spike: **+3.27R per trade** (522) vs **+0.48R** for all of Top RS. With **volume drying up** during the rest: **+5.93R** (252). With **QQQ above its 200-day** too: **+6.47R** (228).",
+   "callout": "**On companies as they were, quiet rested legs made +1.06R a trade** since 2018 (194, QQQ above its 200-day), against +0.13R for the same entry on other top 20 stocks; on heavy volume −0.27R. The numbers below are the first study's, on today's companies with overlapping trades, and read high: **+6.47R** (228) for the same setup.",
    "kpis": [
     {
      "label": "All Top RS",
@@ -2055,7 +2055,7 @@
     "**Where the R came from:** NIO, AXTI and RIOT give the largest share. Without them the dry-up still beats the rest of the rested leg, **+1.43R vs +0.77R**: smaller, same direction.",
     "**By year (rested leg vs the rest of Top RS):** 2024 +0.66R vs +1.02R; 2025 +6.03R vs +0.94R; 2026 +0.61R vs −0.55R. 2021 (−0.47R) and 2023 (−1.22R) lost with or without the dry-up.",
     "**Buying the next open** instead of the trigger close: +3.36R vs +3.27R (+6.12R vs +5.93R with the dry-up). Fills don't explain it.",
-    "**Setups that never dip to a line** can be caught with a buy stop over the prior day's high: it traded 77% of them. On those setups it made only +0.27R a trade, and they weren't stronger as a group across years (20-day median +3.4% vs +3.2%). On every rested leg it made +1.21R a trade (1,069); in the **top 10 by RS** with the 9/21 EMAs rising, **+2.01R** (436), so Picks and Lookup show it as a second entry for those names (+4.41R for the pullback on the same names; 2020 and 2025 made most of both). 2,736 entry and stop combinations, 73 features and stacked filters all did worse on years they weren't picked on. Notes: knowledge/rested-leg-entries-2026-12.md.",
+    "**Setups that never dip to a line** can be caught with a buy stop over the prior day's high: it traded 77% of them. On those setups it made only +0.27R a trade, and they weren't stronger as a group across years (20-day median +3.4% vs +3.2%). On every rested leg it made +1.21R a trade (1,069); in the **top 10 by RS** with the 9/21 EMAs rising, **+2.01R** (436), so Picks and Lookup show it as a second entry for those names (+0.32R on companies as they were; here +4.41R for the pullback on the same names; 2020 and 2025 made most of both). 2,736 entry and stop combinations, 73 features and stacked filters all did worse on years they weren't picked on. Notes: knowledge/rested-leg-entries-2026-12.md.",
     "**What did not hold up:** a \"neat flag\" score (worse than its mirror); rules found by searching 105 features (in-sample up to +14.9R, then **−0.43R and −0.23R** when each year's rule was found on earlier years only); close location (CLV), range contraction, up/down volume, ranking reads within the day's top 100 instead of fixed cut-offs, market breadth, and QQQ's shorter averages.",
     "**My earlier 3-day ÷ 50-day dry-up** (+7.89R on 114) is a bigger number on fewer trades and failed more of the cuts above; the 5 ÷ 15 form is the one to trust.",
     "**Why the price rises but the R doesn't:** the stock was higher 20 sessions after the entry in 48% of trades, but only 17% of trades won. Two thirds of the trades whose stock rose were stopped first at the trigger day's low (a median 0.44 ATR, 3.9% of price); that's a third of all trades, with the stock up a median +15.8%. A wider stop won more often (36% at 2 ATR) but made less (+1.10R vs +3.27R): the tight stop is what makes the few big runs worth 10R+. In 2026 the setups that never dipped to a line rose most (+12.2% median) and so never became trades.",
@@ -2186,6 +2186,7 @@
     "caption": "Same stop (the trigger day's low) and exit (a close below the 50-day) in every row."
    },
    "notes": [
+    "**Read high:** today's companies, overlapping trades. On companies as they were, one trade at a time, the quiet rested leg made **+1.06R** since 2018 (194); see the finding \"Rested legs and take-offs on companies as they were\".",
     "**In $100M+ names** the setup made +6.91R (127) and below $100M +5.93R (101), but each side is carried by a different half (2017–21 vs 2022–26). Together they're steady, so there's no reason for a higher volume floor.",
     "**How it moves:** E-ratio (average run for you ÷ against you, in ATR) rises from 1.40 on day 1 to 1.81 on day 20. Half the trades close under the trigger day's low within 5 sessions. Beat QQQ over the hold by +24% on average; median −3.5%.",
     "**Running it:** about 2 trades a month, none on 91% of sessions, at most 12 open at once, no industry over 10% of trades. Summed-R worst fall −62.5R.",
@@ -3674,6 +3675,101 @@
       "Without 2020: +0.41R vs +0.17R. The zone was behind in 7 of 24 years, among them 2025. In 2008–17 the six lists not made from the Top 30 were level (+0.08R vs +0.11R).",
       "Companies as they were, $1B+; most delisted before mid-2024 are missing. Rested legs and industry take-offs weren't run. Study: knowledge/turn-edges-2026-12.md; script scripts/analyze_turn_edges.py."
     ]
+  },
+  {
+   "id": "rest-takeoff",
+   "study": "rest-takeoff-2026-12",
+   "topic": "entries",
+   "title": "Rested legs and take-offs on companies as they were, and the zone on fresh stocks",
+   "added": "2026-12-31",
+   "batch": "Leader green flags",
+   "callout": "**The Nasdaq zone passed on stocks no study had traded:** undercuts on RS ranks 51–100 made **+0.26R / +0.42R / +0.61R** (2018–26 / 2008–17 / 2002–07) with the Nasdaq 4–15% below its high, and about 0R on every other evening. Quiet rested legs made **+1.06R** since 2018.",
+   "kpis": [
+    {
+     "label": "Zone, RS 51–100",
+     "value": "+0.26R",
+     "sub": "3,880 trades since 2018; outside it −0.01R (6,520)"
+    },
+    {
+     "label": "Quiet rested legs",
+     "value": "+1.06R",
+     "sub": "194 trades, QQQ over its 200-day; winners +17.6R"
+    },
+    {
+     "label": "Heavy rested legs",
+     "value": "−0.27R",
+     "sub": "277 trades"
+    },
+    {
+     "label": "Take-offs, top 3",
+     "value": "+0.18R",
+     "sub": "equal RS in other industries +0.19R"
+    }
+   ],
+   "chart": {
+    "type": "bar",
+    "title": "Undercuts on RS ranks 51–100, R per trade",
+    "labels": [
+     "2018–26, zone",
+     "outside",
+     "2008–17, zone",
+     "outside ",
+     "2002–07, zone",
+     "outside  "
+    ],
+    "values": [
+     0.26,
+     -0.01,
+     0.42,
+     -0.02,
+     0.61,
+     0.01
+    ],
+    "unit": "R"
+   },
+   "paras": [
+    "**Fresh stocks, fixed limits.** The 4–15% zone was found on leaders. RS ranks 51–100 had never been traded in a study here, and the limits weren't moved. It led in all three periods with every other limit tried, without each side's best 10 stocks, and in 16 of 24 years. Luck: 0.28%.",
+    "**Rested legs are rare and lumpy.** 7 in 8 lost, half of those within 2 days. 1 in 16 ran to 10R or more, held about 12 weeks: NIO +80R, AXTI +49R, TSLA +42R. They paid in 2020, 2025 and 2026 and lost in the other five years.",
+    "**Why the old number was higher.** +6.47R counted overlapping trades on today's companies. RIOT and AXTI made about +150R each while worth under $1B, too small for the live list that evening.",
+    "**Take-offs add nothing to their leaders.** The top 3 of an industry whose 200-day average took off made what stocks of equal RS elsewhere made, on the same evenings."
+   ],
+   "table": {
+    "cols": [
+     "Rested legs, 2018–26",
+     "R per trade",
+     "Trades"
+    ],
+    "rows": [
+     [
+      "Quiet, QQQ over its 200-day",
+      "+1.06",
+      "194"
+     ],
+     [
+      "Heavy, QQQ over its 200-day",
+      "−0.27",
+      "277"
+     ],
+     [
+      "Any, QQQ under its 200-day",
+      "−0.61",
+      "58"
+     ],
+     [
+      "Same entry, top 20, no rested leg",
+      "+0.13",
+      "2,498"
+     ]
+    ],
+    "tone_cols": [
+     1
+    ],
+    "caption": "Bought at the close that undercut a line and came back over it, stop that low, exit a close under the 50-day."
+   },
+   "notes": [
+    "In 2008–17 quiet rested legs made +0.75R on 21 trades; before that there are 7.",
+    "Companies as they were, $1B+; most delisted before mid-2024 are missing. Study: knowledge/rest-takeoff-2026-12.md; script scripts/analyze_rest_takeoff.py."
+   ]
   },
   {
    "id": "gap-trend",

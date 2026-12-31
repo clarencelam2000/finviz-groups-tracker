@@ -1,6 +1,23 @@
 {
-  "current": "2026.12.30.9",
+  "current": "2026.12.31.1",
   "releases": [
+    {
+      "version": "2026.12.31.1",
+      "date": "2026-12-31",
+      "title": "Today: live edges in one list, with a live record",
+      "tag": "feature",
+      "tab": "today",
+      "go": "#today",
+      "why": "One list of every stock with a tested entry for the next session, with its price, and a record of how each edge does from here on.",
+      "notes": [
+        "Today: rested legs, retested on companies as they were: on quiet volume +1.06R a trade (was +6.5R), on heavy −0.27R. Shorter card",
+        "Today: Billboard: the Nasdaq zone held on stocks never tested before, RS ranks 51–100: undercuts +0.26R in it, −0.01R outside. Tap the sign",
+        "Today: Live edges, best list first, each with its result in tonight's market. Nasdaq 4–15% below its high: +0.64R since 2018, else +0.25R",
+        "Today: Live edges, on top: each edge's stocks, nearest entry first, with its tested R, its weak spot and the tested entry",
+        "Today: open a list for ATR distances, stops, the stock's own box or points; calm first on Top 30 and reclaims. Flip charts, tap for a card",
+        "Today: a live record from Dec 24: each signal scored by its tested rules, beside past records as long, now on companies as they were"
+      ]
+    },
     {
       "version": "2026.12.30.9",
       "date": "2026-12-30",
@@ -16,23 +33,6 @@
         "Today: Billboard adds Nasdaq back over a falling 50-day: this trade +1.02R on it, +0.02R on other evenings. Tap for all six trends",
         "Today: Billboard, Nasdaq 4–15% below its high: this trade +0.52R in it, −0.10R out; climbing out, +0.75R over 25 years (ex-2020 +0.54R)",
         "Lookup, Picks: a stock's three checks (3 of 3 +0.67R, none −0.16R), calm or not. Lab: a full Nasdaq downtrend lost, a full uptrend paid 0"
-      ]
-    },
-    {
-      "version": "2026.12.30.7",
-      "date": "2026-12-30",
-      "title": "Today: live edges in one list, with a live record",
-      "tag": "feature",
-      "tab": "today",
-      "go": "#today",
-      "why": "One list of every stock with a tested entry for the next session, with its price, and a record of how each edge does from here on.",
-      "notes": [
-        "Today: Live edges shows each list's result in tonight's market. Nasdaq 4–15% below its high: +0.64R a trade since 2018, else +0.25R",
-        "Today: Live edges, on top: each edge's stocks, nearest entry first, with its tested R, its weak spot and the tested entry",
-        "Today: open a list for distances in ATR, known stops, and what the stock's own box or points made; calm stocks first on Top 30 and reclaims",
-        "Today: flip every listed chart with its entry price drawn, Top 30 opens over the prior high too; tap a stock for its Lookup card",
-        "Today: a live record from Dec 24: each signal logged and scored by its tested rules, beside past records just as long",
-        "Today: the page holds the list's place while it loads, so the market tape under it stays put"
       ]
     },
     {
