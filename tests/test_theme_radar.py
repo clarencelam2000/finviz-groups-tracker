@@ -870,6 +870,7 @@ def test_reclaims_lists_a_slipped_stock_that_closed_back_above():
     it = r["items"]["SLIP"]
     assert it["ma"] in ("e21", "e9") and it["n"] == 3 and it["left"] == 3 and it["ind"] == "Chips"
     assert it["stop"] == pytest.approx(C["SLIP"].iloc[-1] * 0.975, rel=1e-3) and "SLIP" not in r["watch"]
+    assert it["a"] * C["SLIP"].iloc[-2] / 100 * it["sa"] == pytest.approx(it["c"] - it["stop"], rel=.05)   # same ATR as the stop distance
     assert "i1" not in it                               # the industry mark didn't hold on these trades
     assert json.loads(json.dumps(r)) == r
 

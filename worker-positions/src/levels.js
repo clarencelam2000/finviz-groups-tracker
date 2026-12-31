@@ -113,7 +113,7 @@ async function watches(db) {
   return (results ?? []).filter((w) => w.level_type || parse(w.meta).tier === LEVEL_TIER);
 }
 
-async function quotes(lookup, tickers) {
+export async function quotes(lookup, tickers) {
   const out = {};
   for (let i = 0; i < tickers.length; i += LEVEL_CHUNK) {
     try {

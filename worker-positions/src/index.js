@@ -7,6 +7,7 @@ import { authenticate, authenticateService, login, mintToken } from "./auth.js";
 import { validateCreatePayload, buildPositionRow, insertPosition, listPositions, ALL_STATES } from "./positions.js";
 import { validateIngestBatch, ingestQuotes, heldTickers } from "./quotes.js";
 import { sweep } from "./sweep.js";
+import { gapRun } from "./gapPush.js";
 import { levelRun } from "./levels.js";
 import { subscribePush, unsubscribePush, readVapidConfig, dispatchPreClosePushes } from "./push.js";
 import { computePreCloseAdvisory, readPreCloseAdvisory } from "./preclose.js";
@@ -78,6 +79,12 @@ export default {
       levelRun(env.POSITIONS_DB, { lookup: env.LOOKUP, vapid: readVapidConfig(env), now: new Date(event.scheduledTime) }).then(
         (r) => console.log(JSON.stringify({ job: "levels", ...r })),
         (e) => console.error(JSON.stringify({ job: "levels", error: String((e && e.message) || e) }))
+      )
+    );
+    ctx.waitUntil(
+      gapRun(env.POSITIONS_DB, { lookup: env.LOOKUP, vapid: readVapidConfig(env), now: new Date(event.scheduledTime) }).then(
+        (r) => r.idle || console.log(JSON.stringify({ job: "gap_push", ...r })),
+        (e) => console.error(JSON.stringify({ job: "gap_push", error: String((e && e.message) || e) }))
       )
     );
   },

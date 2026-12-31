@@ -3,7 +3,7 @@
  "note": "THEME-HOME: read by scripts/theme_breadth.theme_baskets to pick a widely shared stock's home themes. Refreshed a slice per daily run (refresh_subthemes); `dates` = when each list was fetched, `fetched` = the oldest.",
  "source": "https://finviz.com/screener/stocks?v=111&f=subtheme_{value}&o=-marketcap",
  "dates": {
-  "AI - AGI, general intelligence": "2026-12-29",
+  "AI - AGI, General Intelligence": "2026-12-30",
   "AI - Ads, Search & Recommendations": "2026-12-29",
   "AI - Apps, Domain-Specific AI": "2026-12-29",
   "AI - Cloud & Infrastructure": "2026-12-29",
@@ -273,9 +273,9 @@
   "Wearables - Sports, Fitness & Lifestyle Applications": "2026-12-29"
  },
  "subthemes": {
-  "AI - AGI, general intelligence": [
-   "GOOGL",
+  "AI - AGI, General Intelligence": [
    "MSFT",
+   "GOOGL",
    "NVDA",
    "AMZN",
    "ANT",

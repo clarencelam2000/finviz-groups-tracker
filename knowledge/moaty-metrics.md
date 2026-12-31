@@ -770,6 +770,12 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 - **Display:** Picks live strip and open rows; the Billboard sign "Nasdaq 4–15% below its high" uses the first check alone.
 - **User one-liner:** "Three facts from the evening before that sorted the gap trade's results in 2002–07, 2008–17 and 2018–26: the Nasdaq, the stock's 50-day and its ETF."
 
+## gap_alerts (Gap trade: the 🔔 alerts, GAP-NEAR-PUSH, 2026-12-30)
+- **Source:** `scripts/scan_alerts.js` (evening), `worker-positions/src/gapPush.js` (9:20 and 9:35 ET), for a saved scan of the gap trade's names with its bell on.
+- **Definition:** before the open = last pre-market price over the prior high; at the open = opening price over it. Prior high and low from `radar_waves.json` `stack`.
+- **Measured:** `knowledge/gap-preopen-2026-12.md` (`scripts/analyze_premarket_open.py`).
+- **User one-liner:** "Three pushes for the gap trade's calm names: new ones in the evening, those over their prior high 10 minutes before the open, and those that opened over it."
+
 ## ext_hours (Premarket / after hours — PWA Picks chip, levels sheet Ext column, Watchlist → Picks live, EXT-HOURS, 2026-12-16)
 - **Source:** ticker-lookup worker `GET /ext?t=A,B,...` (≤ 12 symbols; Yahoo chart `range=1d&interval=5m&includePrePost=true`,
   edge-cached 180 s). PWA `extRead()` in `docs/index.html`. Nothing stored; no CSV column.
