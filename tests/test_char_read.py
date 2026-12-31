@@ -17,7 +17,7 @@ _JS = r"""
 const fs = require('fs'), s = fs.readFileSync(process.argv[1], 'utf8');
 const fn = f => { const i = s.indexOf('    function ' + f + '('); return s.slice(i, s.indexOf('\n    }\n', i) + 7); };
 const code = ['_wilderAtrSeries', '_setupEmaSeries', '_setupSma'].map(fn).join('') + s.slice(s.indexOf('    const PC_CC_CROSS'), s.indexOf('    const _pcCcMemo'));
-const f = eval(code + ';(b => { const A = _wilderAtrSeries(b.h, b.l, b.c); return [_setupEmaSeries(b.c, 9, 63), _setupEmaSeries(b.c, 21, 63), b.c.map((_, i) => _setupSma(b.c, 50, i))].map(L => charRead(b, L, A)); })');
+const f = eval(code + ';(b => { const A = _wilderAtrSeries(b.h, b.l, b.c); return [_setupEmaSeries(b.c, 9, 63), _setupEmaSeries(b.c, 21, 63), b.c.map((_, i) => _setupSma(b.c, 50, i))].map((L, k) => charRead(b, L, A, PC_CC_FAIL, PC_CC_FAIL_SHOW, k < 2 ? PC_CC_AWAY_EMA : PC_CC_AWAY)); })');
 console.log(JSON.stringify(JSON.parse(fs.readFileSync(0, 'utf8')).map(f)));
 """
 
@@ -37,12 +37,23 @@ def test_same_read_as_the_app():
     for b, want in zip(sets, js):
         L = cr.lines(b["h"], b["l"], b["c"])
         for key, w in zip(cr.MAS, want):
-            got = cr.read(b["h"], b["l"], b["c"], L[key], L["atr"])
+            got = cr.read(b["h"], b["l"], b["c"], L[key], L["atr"], away=cr.AWAY if key == "s50" else cr.AWAY_EMA)
             assert got == w
             if got:
                 stages.add(got["stage"])
                 kinds |= {(e["k"], e["dir"]) for e in got["events"]}
     assert stages >= {"broke", "changed", "failed", "respected", None} and len(kinds) == 6   # every stage, both ways
+
+
+def test_the_21ema_holds_from_0_3_atr_and_the_50_day_still_needs_0_5():
+    """CDNA, 12/30: three closes over a flat line, a break, then 0.4 ATR under, back up to it, 0.39 under."""
+    c = [102, 100.1] * 3 + [102, 99.8, 99.8, 99.6, 99.94, 99.61]
+    h, l = [x + .3 for x in c], [x - .3 for x in c]
+    h[1], h[3], h[5] = 102.3, 102.3, 102.3
+    l[2], l[4], l[6] = 100.1, 100.1, 100.1
+    line, atr = [100.0] * len(c), [1.0] * len(c)
+    assert cr.read(h, l, c, line, atr, away=cr.AWAY_EMA)["stage"] == "changed"
+    assert cr.read(h, l, c, line, atr)["stage"] == "broke"
 
 
 def test_visits_name_the_change_once():

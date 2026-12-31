@@ -4,20 +4,6 @@
     {
       "version": "2026.12.31.5",
       "date": "2026-12-31",
-      "title": "Rejections at the 21EMA and 50MA",
-      "tag": "feature",
-      "tab": "lookup",
-      "go": "#lookup",
-      "why": "Charts marked a stock holding a line, never a line turning it away. Now both show.",
-      "notes": [
-        "Lookup: on daily charts, ▾ above a bar = came from under, got up to the 21EMA or 50MA and closed under again. Slide to it to read how far",
-        "Tap a broken average under the chart: it now says what it takes to count as support or resistance",
-        "Lookup: in the chart read, a dot now separates the RS change from its 21EMA streak; RSI and MACD labels are easier to read"
-      ]
-    },
-    {
-      "version": "2026.12.31.4",
-      "date": "2026-12-31",
       "title": "A push when one of yours turns on",
       "tag": "feature",
       "tab": "today",
@@ -28,7 +14,8 @@
         "App: it says how far the Nasdaq is below its high; most edges paid best at 4–15%",
         "App: a quiet evening sends nothing, and the same stock isn't sent again while it stays on",
         "Today: Your names tonight puts new ones first, marked New, with the bell to turn the push on",
-        "App: an edge's page marks the stocks that are new on it tonight"
+        "App: an edge's page marks the stocks that are new on it tonight",
+        "Lookup: daily charts mark ▾ where the 21EMA or 50MA turned a close away; 9 and 21EMA count as held after 0.3 ATR"
       ]
     },
     {

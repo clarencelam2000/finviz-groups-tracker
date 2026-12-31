@@ -7,3 +7,7 @@ below first (CDNA's lowest was 0.40 ATR under since the 12/23 break), then a ret
 sentence says what a hold takes; missing "·" in the chart read; RSI/MACD pane labels on a backing.
 **Not changed (owner's call):** the Character rule itself (also `char_read.py` and Live edge `cc`).
 **Open:** MA-REJECT-DAY on SPRINT (▾ on 1D / cards / weekly).
+
+**Owner follow-up, same day:** "lower it to 0.3", then merge. Done for the daily 9 and 21EMA only
+(`PC_CC_AWAY_EMA` / `char_read.AWAY_EMA`); 50MA, weekly and Live edge `cc` keep 0.5. CDNA 12/30 now reads
+"now resistance"; on 60 picks, 2 years, 21EMA changes go 227 → 411 (supersedes "Not changed" above).

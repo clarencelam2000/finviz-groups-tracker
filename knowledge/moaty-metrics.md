@@ -958,10 +958,12 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 
 ## Character change on the price chart (CHARACTER-CHANGE, 2026-12-28)
 - **Formula:** daily bars against the 9EMA, 21EMA and 50SMA (`charRead` in `docs/index.html`). A visit = the low (from above) or high
-  (from below) within 0.25 ATR of the average, after a close 0.5 ATR away; held = a later close (or that one) 0.5 ATR away on the same side.
+  (from below) within 0.25 ATR of the average, after a close 0.5 ATR away; held = a later close (or that one) 0.5 ATR away on the same side. The 9 and
+  21EMA use 0.3 ATR for both since 2026-12-31 (owner: CDNA capped four closes at its 21EMA and never got 0.5 under); the
+  50MA, weekly lines and the tested 50-day break keep 0.5.
   Respected = 3+ visits held in a row of days on one side. Broke = 2 closes in a row past it. Changed = the first visit held from the new
   side. Failed = back across within 20 sessions of the break (also after a first retest held); the old respect then goes on, and ends at the second failed break in a row.
-- **How often (156 stocks, 5 years):** a full change 1.2 times a year per stock in each direction on the 21EMA, 0.7 on the 50SMA.
+- **How often (156 stocks, 5 years, at 0.5 everywhere; at 0.3 the 21EMA changes about 1.8× as often, checked on 60 picks over 2 years):** a full change 1.2 times a year per stock in each direction on the 21EMA, 0.7 on the 50SMA.
 - **First look (`knowledge/character_change/after_a_change.js`; next 20 sessions in ATR, any day +0.29):** 21EMA bullish +0.48, bearish +0.25;
   9EMA +0.39 and +0.11; 50SMA +0.50 and +0.56. Tested as trades in `knowledge/character-change-study-2026-12.md`: a 50-day that had held a stock
   down 3+ times and is broken made +0.34R against +0.07R for other 50-day breaks; the bearish change didn't predict weakness.
