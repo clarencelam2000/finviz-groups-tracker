@@ -1,8 +1,8 @@
 {
-  "current": "2026.12.31.2",
+  "current": "2026.12.31.3",
   "releases": [
     {
-      "version": "2026.12.31.2",
+      "version": "2026.12.31.3",
       "date": "2026-12-31",
       "title": "Picks: narrow the net, one mark per rule",
       "tag": "feature",
@@ -15,6 +15,31 @@
         "Today: Billboard adds net new highs in the middle band (0.32–10.45%): breakouts +0.23R a trade inside, −0.14R outside ($5B+)",
         "Picks: a line with tonight's net new highs and whether they sit inside the tested band",
         "Lab: Narrow the net, four rounds: what we cut, what held, and the accounts beside QQQ"
+      ]
+    },
+    {
+      "version": "2026.12.31",
+      "date": "2026-12-31",
+      "title": "Everything on a stock, in one place",
+      "tag": "feature",
+      "tab": "lookup",
+      "go": "#lookup",
+      "why": "Type a ticker, or an edge's name. See every tested edge the stock is on, the ones it's close to, and what's still missing.",
+      "shots": [
+        {
+          "src": "whatsnew/2026-12-31-everything.webp",
+          "w": 732,
+          "h": 940,
+          "cap": "Lookup: everything on GKOS, Dec 30 close"
+        }
+      ],
+      "notes": [
+        "Lookup: ◎ Everything on a stock: edges on tonight with price, stop and tested result; close ones with what's missing; the rest with why not",
+        "Charts: ◎ Everything opens that page from any stock's chart, without leaving the screen",
+        "Today: Your names tonight: which stocks you hold or watch are on a tested edge or close to one, nearest entry first",
+        "App: search \"gap\" or \"pullback\" for that edge's page: tonight's names, prices, the close ones, and links to every place it lives",
+        "Lookup: its industry and themes, plus which of your saved scans and the Lab's trade rules it meets, and what it misses on the rest",
+        "Themes → Leaders: new switches: Best-tested boxes, 3+ green flags, sales growers (strong, quiet) and 10%+ new shares; in saved scans too"
       ]
     },
     {

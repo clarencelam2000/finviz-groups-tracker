@@ -49,14 +49,14 @@ def _radar(tmp_path):
     return p
 
 
-def _run(tmp_path, scans, index=INDEX, radar=None, gap=None):
+def _run(tmp_path, scans, index=INDEX, radar=None, gap=None, growth=None):
     if shutil.which("node") is None:
         pytest.skip("node not installed")
     defs = tmp_path / "defs.json"
     defs.write_text(json.dumps({"scans": scans}))
     return subprocess.run(
         ["node", str(SCRIPT), "--radar", str(radar or _radar(tmp_path)), "--index", str(index),
-         "--defs", str(defs), "--gap", str(gap or tmp_path / "none.json"), "--dry-run"],
+         "--defs", str(defs), "--gap", str(gap or tmp_path / "none.json"), "--growth", str(growth or tmp_path / "none.json"), "--dry-run"],
         capture_output=True, text=True, env={"PATH": "/usr/bin:/bin:/usr/local/bin:" + str(Path(shutil.which("node")).parent)},
     )
 
@@ -130,6 +130,20 @@ def test_gap_trade_scans_use_tonights_list_and_wait_when_it_is_stale(tmp_path):
     old = _run(tmp_path, scans, radar=p, gap=(g.write_text(json.dumps({**gc, "date": "2026-12-15"})), g)[1])
     missing = _run(tmp_path, scans, radar=p)
     assert "gapcalm" not in old.stdout.splitlines()[-1] and "gapcalm" not in missing.stdout.splitlines()[-1]
+
+
+def test_sales_grower_scans_use_tonights_list_and_wait_when_it_is_stale(tmp_path):
+    """EVERY-SIGNAL: same names as the Sales growers card; no file, or another evening's, keeps last night's names."""
+    p, g = _radar(tmp_path), tmp_path / "growth.json"
+    gl = {"schema": 9, "date": "2026-12-16", "items": [{"t": "AAA", "k": "lead"}, {"t": "BRK.B", "k": "quiet"}], "issuers": {"CCC": {"sh": 20}}}
+    keys = ("growlead", "growquiet", "newshares")
+    scans = [{"user_id": "o", "id": i, "scr": {"ttMin": 0, "tested": [i]}, "scr_key": "k", "last_syms": ["AAA"]} for i in keys]
+    g.write_text(json.dumps(gl))
+    got = {x["id"]: x["syms"] for x in _body(_run(tmp_path, scans, radar=p, growth=g))["results"]}
+    assert got == {"growlead": ["AAA"], "growquiet": ["BRK-B"], "newshares": ["CCC"]}
+    g.write_text(json.dumps({**gl, "date": "2026-12-15"}))
+    for r in (_run(tmp_path, scans, radar=p, growth=g), _run(tmp_path, scans, radar=p)):
+        assert not any(k in r.stdout.splitlines()[-1] for k in keys)
 
 
 def test_a_cap_or_vars_column_blank_for_every_stock_skips_its_scans(tmp_path):

@@ -22,6 +22,12 @@
 - **TOP-RS-HOLD-CAP** (backlog) — the study capped holds at 120 sessions; the engine has no cap. Max-hold knob if wanted.
 
 ### 🔴 Backlog
+- ✅ Done 2026-12-31 (owner ask) **EVERY-SIGNAL**: from any stock to every signal, edge, near miss, rank, group, scan and Lab rule, and from any edge's name to its stocks. `SIGNALS` in `docs/index.html`, guarded by `tests/test_signals.py`; working agreement rule 23.
+  - ⬜ **SIGNAL-NEAR-ALERT** (idea): a push when a stock he holds or watches turns from close to on. The nightly job would need the same reading as the app, and the private names stay in the worker.
+  - ⬜ **SIGNAL-NEAR-STUDY** (research): how often a close stock turns on within 5 or 10 sessions, per edge, and whether the ones that do pay the same. `SIG_NEAR` is a guess until then.
+  - ⬜ **SIGNAL-NEAR-NIGHTLY** (backlog): close names for the resisting 50-day and the 30-week need each stock's bars, so they show on a stock's sheet but not in the edge's list. `char_read.py` could write them.
+  - ⬜ **LAB-DATED-SAID** (backlog): the Lab's trade tables quote R on today's companies (6 of 6 +2.52R; +1.24R on companies as they were, CHECKS-DATED). The stock sheet says so; the Lab sections themselves should carry the dated number.
+  - ⬜ **SIGNAL-UNCOVERED** (backlog): stocks outside the radar (under $1B, new listings) and ETFs get no sheet.
 - ✅ Done 2026-12-23 (#697, owner ask) **RS-HIGH-PAIR**: the same mark for highs: SPY higher high, stock lower high (orange).
 - ✅ Done 2026-12-23 (owner yes) **RS-PAIR-GROUPS**: Themes → Ranks / ETFs: mark groups that held a higher low while SPY made a lower one (and the reverse). `rsDivergence` on the basket `idx` (130 sessions) and ETF board closes (84); no new data.
 - **RS-PAIR-SCREEN** (backlog; owner 2026-12-23: "track those for later"): the same as a Leaders filter and group count across ~2,300 stocks; needs a radar field per name (nightly).
@@ -1197,7 +1203,7 @@ After 7d data arrives: consider adding `rank_day_delta_7d` to the delta schema (
     - ✅ **CC-TWO-STEP** (owner yes 2026-12-29; release 2026.12.29.4): Broke above → Now support as one filter row on Leaders and Picks, with the character change on weekly charts and a 30-week average (weekly part of CC-WEEK).
     - ✅ **PICKS-FROM-LISTS** (owner yes 2026-12-29, built the same day: selector v10, old buckets in Legacy → Old picks and unhooked from Focus, the 10:05 / 3:30 reads and the AI brief; `knowledge/picks-buckets-2026-12.md`. Follow-up ⬜ **PICKS-LISTS-LIVE**: check the first real night, then the next 10:05 read): build the nightly Picks file from the tested lists instead of the industry buckets. Over 2018–26 the buckets did as well as any radar stock on the same night (−0.02R); the tested lists +0.17 to +0.42R better than the same night's stocks. June to December 2026 every list lost about the same.
     - ⬜ **MORNING-TESTED-LIVE**: look at the first real 10:05 and 3:30 reads (built on made-up quotes); then a What's New picture.
-    - ⬜ **SCREEN-GROWTH**: sales grower and new shares as Leaders filters. They live in `growth_list.json` / `growth_facts.json`, which neither the Leaders screen nor `scan_alerts.js` loads.
+    - ✅ Done 2026-12-31 (EVERY-SIGNAL) **SCREEN-GROWTH**: sales grower and new shares as Leaders filters. They live in `growth_list.json` / `growth_facts.json`, which neither the Leaders screen nor `scan_alerts.js` loads.
     - ✅ **LIST-MARKS** (takes in VARS-VIEWS; release 2026.12.28.9, `listMarks()`): the same marks on Morning, Watchlist and Positions as on Picks, from one shared function so a new list reaches all four at once.
   - **CHART-KEEP**: keep one chart picture per logged trade. Needs new Cloudflare storage: ask the owner first.
   - ✅ Done 2026-12-23 (#669) **TRADE-REPLAY** (owner idea 2026-12-23): from a Positions card, open or closed, replay the chart from the buy day: hide the days after it, step forward with the real buy, trims and stop moves appearing on their days and R at each close. The `story` data is already there.

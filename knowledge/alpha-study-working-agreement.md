@@ -534,6 +534,29 @@ A study dated 2026-12-31 or later without the table fails `tests/test_repo_guard
 **Write it up to read.** Lab → Reading opens every study in the app. A big finding, or a run of rounds on one question, also gets a **dossier** in `knowledge/dossiers/`: a five-minute story in plain words, for him, not for the next session. What we asked, what each round found, how the answer changed, what we got wrong,
 what isn't settled, what it changed on screen. Charts and small tables welcome; no code names. Then `python3 scripts/build_reading.py`. `tests/test_reading.py` fails when a study or dossier isn't in the list. Update an old dossier when a later round changes its answer.
 
+### 23. From any stock to everything, and from any edge to its stocks (owner, 2026-12-30)
+
+**His words:**
+
+> *"do we package or are able to connect / join tables or rows every single signal, edge, everything we know to a certain stock? As in we are able to go from HNGE or GKOS or PANW to all of its attributes, firing edges, edges that are close or forming, signals, rankings everywhere, lists, filters and scans it matches, studies and how it matches or doesn't match or how far away it is from matching, etc"*
+
+> *"currently we're just operating on best intentions in, in terms of where we are building these filters or scans or these tested edges"* *"I'm not fully confident that we are attaching them to names and stocks and that we are actually showing them on the surfaces that matter"*
+
+> *"I have to hold mental load to remember - "gap trade? Hmm ok to find it I need to go to... Picks? My list? What's my list? Hmm can I find it on scanner?""*
+
+> *"make high value changes, delightful additions, helping me make better or earlier decisions, cool surprises, reduce mental load, etc - Write this thoughts from me into rules and code and guidance"* *"This all goes along with the "hidden alpha is no alpha" motto? Do we surface everything? Champion and pitch to me the user in the app? Is it evident? Does it help my decisions? Anything else that can delight me? Cool surprises? Reduce mental load?"*
+
+**What the check found.** Each screen joined the pieces by hand and nothing looked for misses: sales growers, new shares, 3+ green flags and the best Top 30 boxes had a tested result but no scanner switch, and no screen said how close a stock was to an edge.
+
+**In practice (ours).**
+1. **One list, `SIGNALS` in `docs/index.html`.** A new edge, nightly list or stock-level finding gets a row there in the same PR: name, other words for search, its edge ids, scanner switches, Today card, study, Guide entry, and `read()`: on, close (with what's missing and by how much) or not (with why). Its sheet, edge page, search and Today's "Your names" follow from the row.
+2. **A scanner switch, or the written reason it has none** (`noSwitch`).
+3. **Guarded, not remembered.** `tests/test_signals.py` fails when an edge, switch or nightly list has no signal, and when a stock on tonight's real lists doesn't show it on its own sheet. Fix the row, never the test.
+4. **Nobody should need to know where a thing lives.** If finding it takes knowing the tab, it isn't surfaced. It must be reachable from the stock and by its name in search.
+5. **Say how far, not only yes or no.** The nearest miss is the earlier decision: "correlation 0.496, needs 0.5" tonight is tomorrow's name.
+6. **Take a result from `alpha-register.md`, never from the card or Lab table that happens to be open.** The checklist's Lab table says +2.52R (today's companies); the register's later row says +1.24R, +0.29R without 2020. The old number nearly shipped on the new sheet.
+7. **Walk it as the user before calling it ready.** Pick three real tickers and one edge name and read every line on a phone-sized screen. That walk is what caught "Not in the Top 30" on a stock ranked #20.
+
 ### Where findings go: the setup ledger
 
 Every tested entry/exit/market combination goes into **`knowledge/setup-ledger.md`**: one row,
