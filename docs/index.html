@@ -17335,6 +17335,7 @@
     // What each stage did in the 10-year study (knowledge/character-change-study-2026-12.md), beside its own baseline.
     // Step 2's figures: first hold from above bought at that close, RS 90+; ledger row "wait for the first hold".
     const CC_STEP2 = { r: 0.67, rest: 0.07, n: 345 };
+    const CC_STEP2_RS = 90;   // the RS that result was tested at; at 60+ a first hold made no more than others
     function twoStepNoteHtml() {
       const H = CC_HISTORY, R = v => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(2)}R`;
       return `<div class="scr-two-step text-[0.68rem] text-slate-300 leading-snug">1: closed over a 50-day that had held it down 3+ times, in the last 5 sessions, RS 60+. Tested <b>${R(H.flag.r)}</b> a trade vs ${R(H.rest.r)} for other 50-day breaks.<br>2: then came back to it and held, in the last 10 sessions. Bought at that close: <b>${R(CC_STEP2.r)}</b> vs ${R(CC_STEP2.rest)} for first holds of other 50-days, both at RS 90+ (${CC_STEP2.n} trades); at RS 60+ no better.</div>`;
@@ -29339,7 +29340,7 @@
           return { s: fact ? 'on' : st, ...(fact ? { role: 'mark' } : {}), now: `#${it.k} of 30${lead ? ', #1 in its industry' : ''}${wit ? ', moves with SPY' : it.l === 'own' ? ', moves on its own' : ''}`, steps, tag: `${it.p}|${it.l}`, res: u ? [u[0], STACK_ALL.undercuts, 'the whole Top 30 (undercuts)'] : null,
             go: on ? `over ${_rcP(it.hi)}, stop ${_rcP(it.lo)}${dip ? `; or ${stackLineText(dip)}` : ''}` : '', more: b ? `Prior-day-high breaks from its box: ${_rcR(b[0])} vs ${_rcR(STACK_ALL.breaks)}.` : '' };
         } },
-      early: { name: 'Early leader', icon: '⇡', role: 'entry', aka: 'emerging emergence six points before rs 90 next leaders', edges: ['em'], lists: ['early'], blocks: ['emergence'], today: 'today-emergence', study: 'leader-edges-2026-12', guide: 'early_emergence',
+      early: { either: true, name: 'Early leader', icon: '⇡', role: 'entry', aka: 'emerging emergence six points before rs 90 next leaders', edges: ['em'], lists: ['early'], blocks: ['emergence'], today: 'today-emergence', study: 'leader-edges-2026-12', guide: 'early_emergence',
         what: 'RS 40–89, not a leader for 63 sessions, with 5 or 6 of six points that came before past leaders.',
         read(x) {
           const b = x.block('emergence');
@@ -29374,19 +29375,20 @@
           if (ar) return { s: 'near', now: `${ar.gap.toFixed(1)}% under its 200-day`, steps: [[true, `Fell ${Math.round(ar.dep)}% from ${_rlPx(ar.pk[1])}`], [false, `Close ${_rlPx(ar.c)}, needs a close over ${_rlPx(ar.s200)}`, true]] };
           return { s: 'off', now: 'Not a leader that fell 35%+ in the last year, or not among the 40 nearest its 200-day' };
         } },
-      broke50: { fromChart: true, name: 'Broke a resisting 50-day', icon: '◈', role: 'entry', aka: 'character change resistance now support 50 day held down', edges: ['cc'], lists: ['broke50', 'cc_s50_up'], blocks: ['character'], today: 'today-edges', study: 'character-change-study-2026-12', guide: 'character_change',
+      broke50: { fromChart: true, part: 'Now support, under RS 90 (no gain in testing)', name: 'Broke a resisting 50-day', icon: '◈', role: 'entry', aka: 'character change resistance now support 50 day held down', edges: ['cc'], lists: ['broke50', 'cc_s50_up'], blocks: ['character'], today: 'today-edges', study: 'character-change-study-2026-12', guide: 'character_change',
         what: 'A close over a 50-day that had turned the stock back 3 or more times, at RS 60+; then the first hold of it from above.',
         read(x) {
           const cc = x.block('character');
           if (!cc) return null;
           const R = cc.rules, it = (cc.broke || {})[x.k], up = (((cc.turn || {}).s50 || {}).up || {})[x.k];
           if (it) return { s: 'on', now: `Broke above it ${_rlDay(it.d)}, held down ${it.held} times before`, tag: String(it.held), steps: [[true, `Held down ${it.held} times (needs ${R.held})`], [true, `RS ${x.f.rs} (needs ${R.rs})`], [typeof up === 'number', 'Came back to it and held']] };
-          if (typeof up === 'number') return { s: 'on', now: `Its 50-day now holds from above (${up ? `${up} session${up === 1 ? '' : 's'} ago` : 'tonight'})`, steps: [[true, 'Broke above a 50-day that had held it down'], [true, 'Came back to it and held']], res: [CC_STEP2.r, CC_STEP2.rest, 'first holds of other 50-days'], more: 'Bought at the close that held, RS 90+.' };
+          // The first hold paid at RS 90+ only (no gain at 60+, see CC_STEP2): below that it is a fact, not a tested entry.
+          if (typeof up === 'number') { const top = _sigUp(x.f.rs, CC_STEP2_RS); return { s: 'on', ...(top ? {} : { role: 'mark' }), now: `Its 50-day now holds from above (${up ? `${up} session${up === 1 ? '' : 's'} ago` : 'tonight'})${top ? '' : `. RS ${x.f.rs == null ? '—' : x.f.rs}: this paid at RS ${CC_STEP2_RS}+ only`}`, steps: [[true, 'Broke above a 50-day that had held it down'], [true, 'Came back to it and held'], [top, `RS ${x.f.rs == null ? '—' : x.f.rs} (tested at ${CC_STEP2_RS}+)`]], ...(top ? { in: up === 0 && x.f.c > 0 ? `tonight's close, ${_rlPx(x.f.c)}` : '', res: [CC_STEP2.r, CC_STEP2.rest, 'first holds of other 50-days'], more: 'Bought at the close that held.' } : {}) }; }
           const r = x.char('sma50'), d = x.off('s50');
           if (d == null) return { s: 'off', now: 'No 50-day yet' };
           if (d >= 0) return { s: 'off', now: r && r.stage === 'respected' ? `Above it: the 50-day has been support ${r.held.length} times` : `${d.toFixed(1)} ATR above its 50-day, no recent break of a resisting one` };
           const held = r && r.side < 0 ? r.held.length : null, steps = [[held !== null && held >= R.held, held === null ? 'Times the 50-day turned it back: open its chart to count' : `Turned back ${held} time${held === 1 ? '' : 's'} (needs ${R.held})`], [_sigUp(x.f.rs, R.rs), `RS ${x.f.rs == null ? '—' : x.f.rs} (needs ${R.rs})`, _sigUp(x.f.rs, R.rs - SIG_NEAR.rs)], [false, `${Math.abs(d).toFixed(1)} ATR under its 50-day${x.f.s50 ? ` (${_rlPx(x.f.s50)})` : ''}`, true]];
-          return { s: steps[0][0] && (steps[1][0] || steps[1][2]) && d >= -SIG_NEAR.atr ? 'near' : 'off', now: `${Math.abs(d).toFixed(1)} ATR under its 50-day${held ? `, turned back ${held} time${held === 1 ? '' : 's'}` : ''}`, steps };
+          return { s: steps[0][0] && steps[1][0] && d >= -SIG_NEAR.atr ? 'near' : 'off', now: `${Math.abs(d).toFixed(1)} ATR under its 50-day${held ? `, turned back ${held} time${held === 1 ? '' : 's'}` : ''}`, steps };
         } },
       w30: { fromChart: true, name: 'Back over the 30-week', icon: '⟲', role: 'entry', aka: 'weekly stage weinstein 30 week average', edges: ['w30'], lists: ['w30'], blocks: ['character'], today: 'today-edges', study: 'weekly-character-study-2026-12', guide: 'live_edges',
         what: 'RS 75+ and two weekly closes back over the 30-week average.',
@@ -29399,7 +29401,7 @@
           if (!w) return { s: 'off', now: 'Not on tonight\'s list' };
           const steps = [[rsOk, `RS ${x.f.rs == null ? '—' : x.f.rs} (needs ${W.rs})`, _sigUp(x.f.rs, W.rs - SIG_NEAR.rs)], [false, w.over ? `${w.over} weekly close${w.over === 1 ? '' : 's'} over it` : `Last weekly close ${Math.abs(w.pct).toFixed(1)}% under it (${_rlPx(w.ma)})`, w.over === 1 || (w.over === 0 && w.pct >= -SIG_NEAR.pct)]];
           if (w.over >= 2) return { s: 'off', now: `Above it for ${w.over}${w.all ? '+' : ''} weeks already` };
-          return { s: (rsOk || steps[0][2]) && steps[1][2] ? 'near' : 'off', now: w.over === 1 ? 'One weekly close over it; the second makes the signal' : `${Math.abs(w.pct).toFixed(1)}% under it`, steps };
+          return { s: rsOk && steps[1][2] ? 'near' : 'off', now: w.over === 1 ? 'One weekly close over it; the second makes the signal' : `${Math.abs(w.pct).toFixed(1)}% under it`, steps };
         } },
       reclaim: { name: 'Off the Top 30, coming back', icon: '↩', role: 'entry', aka: 'off-list reclaim 9ema 21ema left the list', edges: ['rc'], lists: ['reclaim'], blocks: ['reclaims'], today: 'today-reclaim', study: 'reclaim-study-2026-12', guide: 'off_list_reclaim',
         what: 'A stock that left the RS Top 30 within 25 sessions and closes back over its 9 or 21EMA after 1 to 10 closes under.',
@@ -29412,7 +29414,7 @@
           if (l) return { s: 'near', now: `Needs a close over ${_rcP(l.p)}, its ${l.label}`, steps: [[true, `Left the Top 30 ${w.left} session${w.left === 1 ? '' : 's'} ago`], [false, `${w.gap.toFixed(1)} ATR under its ${l.label}, ${_rcDays(l.n)}`, true]], away: w.gap };
           return { s: 'off', now: x.st ? 'Still in the RS Top 30' : 'Hasn\'t left the RS Top 30 in the last 25 sessions, or is over both averages' };
         } },
-      lab6: { name: 'Leader checklist, 6 of 6', icon: '✚', role: 'mark', aka: 'lab checklist six points tiebreaks top rs undercut and rally', edges: [], lists: [], noSwitch: 'its market and stop points come from the Lab\'s nightly file, which the scanner doesn\'t read', blocks: [], today: null, study: 'rs-lab-round4-2026-12', guide: 'top_rs_checks',
+      lab6: { name: 'Leader checklist', icon: '✚', role: 'mark', aka: 'lab checklist six points tiebreaks top rs undercut and rally', edges: [], lists: [], noSwitch: 'its market and stop points come from the Lab\'s nightly file, which the scanner doesn\'t read', blocks: [], today: null, study: 'rs-lab-round4-2026-12', guide: 'top_rs_checks',
         what: 'A Top RS stock with its 9 and 21EMA rising that meets all six checklist points, in a market that passes, on a dip under a line that closes back over it.',
         read(x) {
           const now = x.lab, C = LAB_CK, T = LAB6_TESTED;
@@ -29425,8 +29427,8 @@
             [a21 || first, a21 || !first ? `${f.e21.toFixed(2)} ATR above its 21EMA (needs ${C.e21}, or a first pullback to it)` : 'First pullback to its 21EMA', f.e21 >= C.e21 - SIG_NEAR.atr], [f.clus <= C.clus && f.days < C.days, `${f.clus} of the list in its industry (up to ${C.clus}), on the list ${f.days} of 20 days (under ${C.days})`, f.clus <= C.clus + 1 && f.days < C.days + 2],
             [null, `Sixth point, settled on the day: a stop ${C.stp}%+ of price away`], [!!w.up, '9 and 21EMA both rising', true], [mkt, 'Market passes the Lab\'s test', false]];
           const on = !!w.up && mkt && p.pts >= 6, ln = LAB_LINES.filter(([, k]) => w[k] > 0 && w[k] < w.c).sort((q, z) => w[z[1]] - w[q[1]])[0];
-          return { s: on ? 'on' : sigNear(steps), now: on ? `Meets the five it can tonight.${ln ? ` The Lab's trade: a dip under ${_rlPx(w[ln[1]])} (${ln[0]}) that closes back over` : ''}` : `${p.pts - 1} of the 5 points it can meet tonight`, steps, away: on && ln ? (w.c - w[ln[1]]) / w.atr : null,
-            res: on ? [T.six, T.low, `${_rcR(T.x20)} without 2020; 4 or fewer points`] : null, more: on ? `On companies as they were, 2018–26. In 2003–17 the six points sorted nothing.` : '' };
+          return { s: on ? 'on' : sigNear(steps), now: on ? `5 of 6 met; the sixth, the stop's width, settles on the day.${ln ? ` The Lab's trade: a dip under ${_rlPx(w[ln[1]])} (${ln[0]}) that closes back over` : ''}` : `${p.pts - 1} of the 5 points it can meet tonight`, steps, away: on && ln ? (w.c - w[ln[1]]) / w.atr : null,
+            res: on ? [T.six, T.low, `with all six (${_rcR(T.x20)} without 2020); 4 or fewer points`] : null, more: on ? `On companies as they were, 2018–26. In 2003–17 the six points sorted nothing.` : '' };
         } },
       rested: { name: 'Rested leg', icon: '◆', role: 'entry', aka: 'stockbee bonde quiet pause after a big run breakout', edges: ['rl'], lists: ['rested'], blocks: ['rested'], today: 'today-rested', study: 'rested-leg-robustness-2026-12', guide: 'rested_leg',
         what: 'A top 20 RS stock up 90%+ in 40 sessions that has paused 3 or more, then undercuts a line and closes back over it.',
@@ -29480,7 +29482,7 @@
         what: 'Fast sales growth with the share count up 10%+ in the year: 28% fell 40%+ within a year vs 12% of other stocks.',
         read(x) {
           if (!x.gl) return null;
-          const r = newSharesFor(x.k);
+          const r = newSharesFor(x.k);   // same file as x.gl, so tonight's
           return r ? { s: 'on', now: `Share count ${_grPct(r.sh, 1)} in the year. 28% of these fell 40%+ within a year vs 12% of other stocks` } : { s: 'off', now: 'No fast sales growth with 10%+ new shares on record' };
         } },
       takeoff: { name: 'Industry take-off', icon: '⤴', role: 'group', aka: 'group slope 200-day trend industry enters top', edges: ['gs'], lists: [], noSwitch: 'its tested entry lost money, so it stays a fact about the industry', blocks: ['group_slope'], today: 'today-edges', study: 'leader-edges-2026-12', guide: 'group_slope_rank',
@@ -29516,10 +29518,10 @@
       const data = state.radarData, k = _leKey(ticker), f = data && data.names ? radarName(data, k) : null;
       if (!f) return null;
       if (!_sigGroups.has(data)) _sigGroups.set(data, radarMemberIndex(data));
-      const day = radarLastDate(data), stack = stackData(data), e = _barsCache[k] || _barsCache[k.replace(/-/g, '.')], bars = e && e.status === 'ok' ? e.bars : null, gc = gapChecksData(state.gapChecks), gl = growthData(state.growthList), b = ebData(state.edgeBoard);
+      const day = radarLastDate(data), stack = stackData(data), e = _barsCache[k] || _barsCache[k.replace(/-/g, '.')], bars = e && e.status === 'ok' ? e.bars : null, gc = gapChecksData(state.gapChecks), gl0 = growthData(state.growthList), gl = gl0 && gl0.date === day ? gl0 : null, b = ebData(state.edgeBoard);
       const same = d => !!d && (!d.date || d.date === day);
       return { k, f, data, day, stack, stackOk: same(stack), st: stackItem(stack, k), lab: state.labLive && state.labLive.now && state.labLive.now.date === day ? state.labLive.now : null, gc: same(gc) ? gc : null, gl, bars, groups: _sigGroups.get(data)[k] || { industry: [], theme: [] },
-        eb: b && b.date === day ? b.rows.filter(r => _leKey(r.t) === k) : [], ebEdge: b ? b.edges : {},
+        eb: b && b.date === day ? b.rows.filter(r => _leKey(r.t) === k) : [], ebEdge: b ? b.edges : {}, trades: b && b.date === day ? (b.trades || []).filter(t => t.p > 0 && typeof t.r === 'number' && _leKey(t.t) === k) : [],
         block: key => (same(data[key]) && data[key] ? data[key] : null),
         // The 50-day distance is the stack's when it has one (plain 14-day ATR): the one every tested rule reads.
         off: ma => (ma === 's50' && stackItem(stack, k) && stackItem(stack, k).ext != null ? stackItem(stack, k).ext : f.c > 0 && f.atr > 0 && f[ma] > 0 ? (f.c - f[ma]) / f.atr : null),
@@ -29543,22 +29545,26 @@
       // Companies as they were, in tonight's kind of market, whenever that test exists: it is lower than the same trade on today's companies, and truer.
       const de = r.edge || (id === 'box' ? 'st_b' : S.edges.length === 1 ? S.edges[0] : null), dv = de && EDGE_DATED.e[de], z = x.gc ? ebZone(x.gc.qqq, x.day) : null;
       if (dv && r.s === 'on' && (r.role || S.role) === 'entry' && (!r.res || r.edge || id === 'box')) r.dated = z ? [dv[z][0], dv[z === 'on' ? 'off' : 'on'][0], z] : [dv.all[0], null, null];
-      if (!r.res && r.s === 'on') { const e = r.edge || (S.edges.length === 1 ? S.edges[0] : null), v = e && G[e].vs && (r.tag !== undefined || G[e].vs.length === 0) ? G[e].vs(r.tag) : null; r.res = v || null; }
-      if (S.edges.length && r.s === 'on' && (r.role || S.role) === 'entry' && !r.go && !r.in && x.ebEdge[S.edges[0]]) r.past = true;
+      if (!r.res && r.s === 'on' && (r.role || S.role) === S.role) { const e = r.edge || (S.edges.length === 1 ? S.edges[0] : null), v = e && G[e].vs && (r.tag !== undefined || G[e].vs.length === 0) ? G[e].vs(r.tag) : null; r.res = v || null; }
+      if (S.edges.length && r.s === 'on' && (r.role || S.role) === 'entry' && !r.go && !r.in && x.ebEdge[S.edges[0]]) {
+        r.past = true;
+        const t = (x.trades || []).filter(q => S.edges.includes(q.e)).sort((a, b) => (a.d < b.d ? 1 : -1))[0];
+        if (t) r.was = `Bought ${_rlDay(t.fd || t.d)} at ${_rlPx(t.p)}: ${t.xd ? `${t.why === 'stop' ? 'stopped out' : 'sold'} ${_rlDay(t.xd)}, ` : 'still open, '}${_rcR(t.r)}${t.xd ? '' : ' so far'}`;
+      }
       return { id, S, role: S.role, ...r, steps: r.steps || [] };
     }
-    function sigAll(x) { return Object.keys(SIGNALS).map(id => sigRead(id, x) || { id, S: SIGNALS[id], role: SIGNALS[id].role, s: 'none', now: 'Its list didn\'t load tonight', steps: [] }); }
+    function sigAll(x) { return Object.keys(SIGNALS).map(id => sigRead(id, x) || { id, S: SIGNALS[id], role: SIGNALS[id].role, s: 'none', now: 'No list for tonight', steps: [] }); }
     // Names with an entry still to come first, then those whose entry came tonight, then those past it.
     const sigOrd = r => (r.past ? 2 : r.in ? 1 : 0);
-    // Tonight's names for one signal over the whole radar → { on: [{t, r}], near: [...], fact: [...] (listed for part of it, see `part`) }, nearest trigger first. Kept per radar file and board.
+    // Tonight's names for one signal over the whole radar → { on: [{t, r}] (an entry to come or just in), past: [...] (its entry is over), near: [...], fact: [...] (listed for part of it, see `part`) }, nearest trigger first. Kept per radar file and board.
     let _sigNamesMemo = { key: null, m: {} };
     function sigNames(id) {
       const d = state.radarData;
       if (!d || !d.names) return null;
       if (!_sigNamesMemo.key || _sigNamesMemo.key.some((v, i) => v !== [d, state.edgeBoard, state.gapChecks, state.growthList, state.labLive][i])) _sigNamesMemo = { key: [d, state.edgeBoard, state.gapChecks, state.growthList, state.labLive], m: {} };
       if (_sigNamesMemo.m[id]) return _sigNamesMemo.m[id];
-      const out = { on: [], near: [], fact: [] };
-      Object.keys(d.names).forEach(t => { const x = sigCtx(t), r = x && sigRead(id, x); const at = r && (r.s === 'on' && r.role !== SIGNALS[id].role ? 'fact' : r.s); if (at && out[at]) out[at].push({ t, r, rs: x.f.rs || 0 }); });
+      const out = { on: [], past: [], near: [], fact: [] };
+      Object.keys(d.names).forEach(t => { const x = sigCtx(t), r = x && sigRead(id, x); const at = r && (r.s === 'on' && r.role !== SIGNALS[id].role ? 'fact' : r.past ? 'past' : r.s); if (at && out[at]) out[at].push({ t, r, rs: x.f.rs || 0 }); });
       Object.values(out).forEach(a => a.sort((p, q) => sigOrd(p.r) - sigOrd(q.r) || (p.r.away ?? 99) - (q.r.away ?? 99) || q.rs - p.rs));
       return (_sigNamesMemo.m[id] = out);
     }
@@ -29575,17 +29581,20 @@
     const sigStep = ([m, t]) => `<div class="sig-step flex gap-1.5 leading-snug"><span class="${m === null ? 'text-slate-500' : m ? 'text-emerald-400' : 'text-slate-400'}" aria-label="${m === null ? 'note' : m ? 'met' : 'not met'}">${m === null ? '·' : m ? '✓' : '✗'}</span><span class="${m === false ? 'text-slate-100' : 'text-slate-400'}">${escapeHtml(t)}</span></div>`;
     // The conditions a stock misses, in words. For a signal any one of several conditions can switch on (`any`): the ones within reach.
     const sigMiss = r => r.steps.filter(s => s[0] === false && (!r.any || s[2] || r.s === 'off')).map(s => s[1]);
+    const sigPast = r => r.was || 'No entry waiting: it came already, or its window closed.';
     // One signal on the stock sheet; tap = the signal's own page.
     function sigRowHtml(r) {
       const on = r.s === 'on', miss = sigMiss(r);
       return `<button type="button" class="sig-row block w-full text-left rounded-lg active:bg-slate-700 border px-2 py-1.5 min-h-[44px] ${on ? 'border-sky-500/60 bg-sky-500/10' : 'border-dashed border-slate-500 bg-slate-900/40'}" data-sig="${r.id}" data-s="${r.s}" onclick="event.stopPropagation();__sigTap(this)">
           <span class="flex items-baseline justify-between gap-2"><span class="text-xs font-semibold text-slate-100">${r.S.icon} ${escapeHtml(r.S.name)}</span><span class="text-[0.65rem] text-slate-300 whitespace-nowrap">${r.in ? 'entry came' : sigAway(r)} <span class="text-sky-400">›</span></span></span>
           <span class="block text-[0.7rem] text-slate-300 leading-snug">${escapeHtml(r.now)}</span>
-          ${on && r.go ? `<span class="sig-go block text-[0.7rem] text-slate-100 leading-snug">Tested entry: <b>${escapeHtml(r.go)}</b></span>` : on && r.in ? `<span class="sig-go block text-[0.7rem] text-slate-100 leading-snug">Tested entry came: ${escapeHtml(r.in)}</span>` : on && r.past ? '<span class="sig-go block text-[0.7rem] text-slate-400 leading-snug">No entry waiting for tomorrow: it came already, or its window closed.</span>' : ''}
+          ${on && r.go ? `<span class="sig-go block text-[0.7rem] text-slate-100 leading-snug">Tested entry: <b>${escapeHtml(r.go)}</b></span>` : on && r.in ? `<span class="sig-go block text-[0.7rem] text-slate-100 leading-snug">Tested entry came: ${escapeHtml(r.in)}</span>` : on && r.past ? `<span class="sig-go block text-[0.7rem] text-slate-400 leading-snug">${escapeHtml(sigPast(r))}</span>` : ''}
           ${on && (r.res || r.dated) ? `<span class="block text-[0.65rem] text-slate-400 leading-snug">${_sigR(r)}</span>` : ''}
-          ${!on && miss.length ? `<span class="sig-miss block text-[0.7rem] text-slate-100 leading-snug">Still needs: ${escapeHtml(miss.join('; '))}</span>` : ''}</button>`;
+          ${!on && miss.length ? `<span class="sig-miss block text-[0.7rem] text-slate-100 leading-snug">${r.S.either ? 'Still needs one of: ' : 'Still needs: '}${escapeHtml(miss.join('; '))}</span>` : ''}</button>`;
     }
     // Pure: which of a screen's conditions a stock fails, in words → [] when it passes them all. Each condition is asked on its own, through leaderPass.
+    // Pure: a typed range in words: "50B or more", "2 to 4x".
+    const _sigBound = (e, u = '') => (e.min !== null && e.max !== null ? `${e.min} to ${e.max}${u}` : e.min !== null ? `${e.min}${u} or more` : `${e.max}${u} or less`);
     function screenMisses(f, eff) {
       const none = { ttMin: 0, newMax: 0, rsMin: 0, offHigh: 0, dvMin: 0, ext: {}, rr: {}, lists: [], flags: [], tested: [] }, out = [], v = x => (x === null || x === undefined ? '—' : x);
       const ask = (part, text) => { if (!leaderPass(f, { ...none, ...part })) out.push(text); };
@@ -29595,8 +29604,8 @@
       if (eff.offHigh) ask({ offHigh: eff.offHigh }, `${f.h52 == null ? '—' : Math.abs(f.h52).toFixed(1)}% off its high, needs ${eff.offHigh}% or less`);
       if (eff.dvMin) ask({ dvMin: eff.dvMin }, `$${v(f.dv)}M a day, needs $${eff.dvMin}M`);
       [['nh', 'not at a 52-week high'], ['burst', 'no burst'], ['bonde', 'not up 15% in 10 sessions'], ['surge', 'no volume surge'], ['rsl', 'RS line not at a high'], ['rslp', 'RS line not leading price']].forEach(([k, t]) => { if (eff[k]) ask({ [k]: true }, t); });
-      Object.keys(screenExtBound(eff.ext || {})).forEach(k => ask({ ext: { [k]: eff.ext[k] } }, `distance from its ${SCREEN_EXT_MAS[k]}: ${(n => (n === null || n === undefined ? '—' : n.toFixed(1)))(radarExtValue(f, k, eff.ext[k].unit))} ${SCREEN_EXT_UNITS[eff.ext[k].unit] || ''}`.trim()));
-      Object.keys(eff.rr || {}).forEach(k => { const n = SCREEN_RANGES[k] && SCREEN_RANGES[k].get(f); ask({ rr: { [k]: eff.rr[k] } }, `${SCREEN_RANGES[k] ? SCREEN_RANGES[k].label : k} ${typeof n === 'number' ? +n.toFixed(1) : '—'}`); });
+      Object.keys(screenExtBound(eff.ext || {})).forEach(k => ask({ ext: { [k]: eff.ext[k] } }, `distance from its ${SCREEN_EXT_MAS[k]}: ${(n => (n === null || n === undefined ? '—' : n.toFixed(1)))(radarExtValue(f, k, eff.ext[k].unit))} ${SCREEN_EXT_UNITS[eff.ext[k].unit] || ''}, needs ${_sigBound(eff.ext[k])}`));
+      Object.keys(eff.rr || {}).forEach(k => { const n = SCREEN_RANGES[k] && SCREEN_RANGES[k].get(f); ask({ rr: { [k]: eff.rr[k] } }, `${SCREEN_RANGES[k] ? SCREEN_RANGES[k].label : k} ${typeof n === 'number' ? `${+n.toFixed(1)}${SCREEN_RANGES[k].unit}` : '—'}, needs ${_sigBound(eff.rr[k], SCREEN_RANGES[k] ? SCREEN_RANGES[k].unit : '')}`); });
       if ((eff.lists || []).length) ask({ lists: eff.lists }, `not on the ${eff.lists.map(k => SCREEN_LISTS[k]).join(' or ')} list`);
       (eff.flags || []).forEach(k => ask({ flags: [k] }, `no ${SCREEN_FLAGS[k]}`));
       const steps = (eff.tested || []).filter(screenTestedStep);
@@ -29672,15 +29681,16 @@
       if (!signalsReady()) return box(title('') + '<div class="text-slate-400 py-2">Reading every list…</div>');
       const x = sigCtx(k);
       if (!x) return state.radarData ? (sheet ? box(`<div class="text-slate-400">${t} isn't one of the ${Object.keys(state.radarData.names || {}).length.toLocaleString('en-US')} stocks the nightly lists cover (an ETF, a new listing, or under $1B).</div>`) : '') : box(title('') + '<div class="text-slate-400 py-1">Tonight\'s lists didn\'t load.</div>');
-      const all = sigAll(x), on = all.filter(r => r.s === 'on' && r.role === 'entry').sort((a, b) => sigOrd(a) - sigOrd(b)), near = all.filter(r => r.s === 'near'), marks = all.filter(r => r.s === 'on' && r.role !== 'entry'), off = all.filter(r => r.s === 'off' || r.s === 'none');
+      const all = sigAll(x), past = all.filter(r => r.past), on = all.filter(r => r.s === 'on' && r.role === 'entry' && !r.past).sort((a, b) => sigOrd(a) - sigOrd(b)), near = all.filter(r => r.s === 'near'), marks = all.filter(r => r.s === 'on' && r.role !== 'entry'), off = all.filter(r => r.s === 'off' || r.s === 'none');
       const trig = sigTriggers(x), mine = sigMine(k), groups = sigGroupRows(x), pick = [...new Set((state.picksData || []).filter(r => _leKey(r.Ticker || r.ticker) === k).map(r => CATEGORY_LABEL[r.list_category] || r.list_category))];
       const lab = sigLabHtml(x), labN = (lab.match(/data-hit="1"/g) || []).length;
       const ranks = `<div class="sig-ranks grid grid-cols-3 gap-1">${sigRanks(x).map(([l, v, s]) => `<div class="rounded bg-slate-900/50 px-1.5 py-1"><div class="text-[0.6rem] text-slate-400">${l}</div><div class="text-xs font-semibold text-slate-100 tabular-nums leading-tight">${escapeHtml(String(v))}</div>${s ? `<div class="text-[0.6rem] text-slate-400 leading-tight">${escapeHtml(s)}</div>` : ''}</div>`).join('')}</div>`;
       const fold = (id, head, body, n) => `<details class="sig-fold border-t border-slate-700/60" data-fold="${id}" ${_sigOpen.has(id) ? 'open' : ''} ontoggle="__sigFold('${id}',this.open)"><summary class="min-h-[44px] flex items-center justify-between cursor-pointer text-xs text-slate-200"><span>${head}</span><span class="text-slate-400">${n} ▾</span></summary><div class="pb-2 leading-snug">${body}</div></details>`;
       const scans = loadLeaderScans(), hit = scans.filter(s => !leaderTestedMissing(s.scr, x.data).length && !screenMisses(x.f, leaderEffectiveScreen(s.scr, x.data)).length).length;
       return box(`${title(`${_rlDay(x.day)} close`)}
-          <div class="sig-count text-xs text-slate-300 mb-1.5"><b class="text-slate-100">${on.length} tested edge${on.length === 1 ? '' : 's'} on</b>, ${near.length} close, ${off.length} not${mine.length ? ` · ${mine.join(', ')}` : ''}${pick.length ? ` · on Picks: ${escapeHtml(pick.join(', '))}` : ''}</div>
+          <div class="sig-count text-xs text-slate-300 mb-1.5"><b class="text-slate-100">${on.length} tested edge${on.length === 1 ? '' : 's'} on</b>, ${near.length} close, ${past.length ? `${past.length} past its entry, ` : ''}${off.length} not${mine.length ? ` · ${mine.join(', ')}` : ''}${pick.length ? ` · on Picks: ${escapeHtml(pick.join(', '))}` : ''}</div>
           <div class="space-y-1.5">${on.map(sigRowHtml).join('')}${near.map(sigRowHtml).join('')}</div>
+          ${past.length ? `<div class="sig-past mt-2 leading-snug">${past.map(r => `<button type="button" class="block w-full text-left py-1 min-h-[36px]" data-sig="${r.id}" data-s="past" onclick="event.stopPropagation();__sigTap(this)"><span class="text-slate-300">${r.S.icon} ${escapeHtml(r.S.name)}, past its entry:</span> <span class="text-slate-400">${escapeHtml(r.now)}. ${escapeHtml(sigPast(r))}</span> <span class="text-sky-400">›</span></button>`).join('')}</div>` : ''}
           ${marks.length ? `<div class="sig-marks mt-2 leading-snug">${marks.map(r => `<button type="button" class="block w-full text-left py-1 min-h-[36px]" data-sig="${r.id}" data-s="on" onclick="event.stopPropagation();__sigTap(this)"><span class="text-slate-100">${r.S.icon} ${escapeHtml(r.S.name)}:</span> <span class="text-slate-300">${escapeHtml(r.now)}</span>${r.res ? ` <span class="text-slate-400">${_sigR(r)}</span>` : ''} <span class="text-sky-400">›</span></button>`).join('')}</div>` : ''}
           ${sheet ? `<div class="mt-2">${ranks}</div>` : ''}
           ${trig && trig.length ? `<div class="sig-trig text-slate-300 mt-2 leading-snug">Chart triggers in the last ${QT_NEW} sessions: ${escapeHtml(trig.join(', '))}</div>` : ''}
@@ -29737,7 +29747,7 @@
       else if (kind === 'industry') __lookupGroup(v, 'industries');
       else if (kind === 'theme') __lookupGroup(v, 'themes');
       else if (kind === 'today') { switchTab('today', true); jumpTo(() => document.getElementById(v)); }
-      else if (kind === 'scan') { state.leaders.scr = normalizeLeaderScr({ ttMin: 0, tested: [v] }); state.leaders.mode = 'stocks'; state.leaders.showAll = false; saveLeadersPrefs(); openThemesView('leaders'); }
+      else if (kind === 'scan') { state.leaders.scr = normalizeLeaderScr({ ttMin: 0, tested: [v] }); state.leaders.mode = 'stocks'; state.leaders.showAll = false; openThemesView('leaders'); }   // not saved: a reload brings your own filters back
     };
     // One signal's own page: what it is, what it made, tonight's names with their prices, the close ones, and every place it lives.
     function signalPageHtml(id, sym = null) {
@@ -29749,10 +29759,10 @@
       const go = (kind, v, label) => `<button type="button" class="sig-link tap touch-manipulation px-2.5 min-h-[40px] rounded-full border border-slate-600 bg-slate-800 text-xs text-sky-300" data-kind="${kind}" onclick="__sigGo('${kind}','${v}')">${label}</button>`;
       const edges = S.edges.map(e => { const g = G[e], d = ebDatedText(e, z); return g && g.how ? `<div class="sig-edge mt-2 rounded-lg bg-slate-900/50 px-2 py-1.5"><div class="text-slate-100 leading-snug"><b>Tested entry:</b> ${g.how}</div><div class="text-slate-300 leading-snug mt-1">${d || g.res}</div></div>` : ''; }).join('');
       return `<div class="sig-page text-[0.7rem]" data-sig="${id}"><div class="text-xs text-slate-200 leading-snug">${escapeHtml(S.what)}</div>
-          ${mine ? `<div class="sig-own mt-2 rounded-lg border ${mine.s === 'on' ? 'border-sky-500/60' : 'border-slate-600'} px-2 py-1.5"><div class="text-xs font-semibold text-slate-100">${escapeHtml(x.k)}: ${mine.s === 'on' ? 'on it' : mine.s === 'near' ? 'close' : 'not on it'}</div><div class="text-slate-300 leading-snug">${escapeHtml(mine.now)}</div>${mine.steps.map(sigStep).join('')}${mine.go ? `<div class="text-slate-100 leading-snug mt-0.5">Tested entry: <b>${escapeHtml(mine.go)}</b></div>` : ''}${mine.more ? `<div class="text-slate-400 leading-snug mt-0.5">${escapeHtml(mine.more)}</div>` : ''}</div>` : ''}${edges}
+          ${mine ? `<div class="sig-own mt-2 rounded-lg border ${mine.s === 'on' ? 'border-sky-500/60' : 'border-slate-600'} px-2 py-1.5"><div class="text-xs font-semibold text-slate-100">${escapeHtml(x.k)}: ${mine.past ? 'past its entry' : mine.s === 'on' && mine.role !== S.role ? 'part of it, no tested entry' : mine.s === 'on' ? 'on it' : mine.s === 'near' ? 'close' : 'not on it'}</div><div class="text-slate-300 leading-snug">${escapeHtml(mine.now)}</div>${mine.steps.map(sigStep).join('')}${mine.go ? `<div class="text-slate-100 leading-snug mt-0.5">Tested entry: <b>${escapeHtml(mine.go)}</b></div>` : ''}${mine.past ? `<div class="text-slate-300 leading-snug mt-0.5">${escapeHtml(sigPast(mine))}</div>` : ''}${mine.more ? `<div class="text-slate-400 leading-snug mt-0.5">${escapeHtml(mine.more)}</div>` : ''}</div>` : ''}${edges}
           ${id === 'sales' ? `<div class="sig-edge mt-2 rounded-lg bg-slate-900/50 px-2 py-1.5"><div class="text-slate-100 leading-snug"><b>Tested entry</b> (RS 90+, strong industry): the next break of a prior day's high within 20 sessions, stop 0.1 ATR under that day's low, out on a close under the 50-day.</div><div class="text-slate-300 leading-snug mt-1">${_rcR(GROWTH_TESTED.lead.r[0])} a trade, other RS 90+ stocks there ${_rcR(GROWTH_TESTED.lead.r[1])}.</div></div>` : ''}
           ${N ? list('on', S.role === 'entry' ? 'On tonight' : 'Tonight') : '<div class="text-slate-400 mt-2">Tonight\'s lists didn\'t load.</div>'}
-          ${N && (N.near.length || S.role === 'entry') ? list('near', 'Close') : ''}${N && N.fact.length ? list('fact', S.part) : ''}${S.fromChart ? '<div class="text-slate-400 mt-1">Close ones here are read from each stock\'s own chart, so they show on the stock\'s sheet, not in this list.</div>' : ''}
+          ${N && (N.near.length || S.role === 'entry') ? list('near', 'Close') : ''}${N && N.past.length ? list('past', 'Past its entry') : ''}${N && N.fact.length ? list('fact', S.part) : ''}${S.fromChart ? '<div class="text-slate-400 mt-1">Close ones here are read from each stock\'s own chart, so they show on the stock\'s sheet, not in this list.</div>' : ''}
           <div class="text-xs font-semibold text-slate-200 mt-3 mb-1">Where it lives</div>
           <div class="sig-links flex flex-wrap gap-1.5">${S.today ? go('today', S.today, 'Today') : ''}${S.lists.map(k => go('scan', k, `Scanner: ${escapeHtml(SCREEN_TESTED[k].label)}`)).join('')}${go('read', S.study, 'The study')}${go('guide', S.guide, 'Guide')}</div>
           ${S.noSwitch ? `<div class="text-slate-400 mt-1 leading-snug">No scanner switch: ${escapeHtml(S.noSwitch)}.</div>` : ''}</div>`;
@@ -29771,7 +29781,7 @@
     };
     // Every tested edge and list on one page, with tonight's counts: the answer to "where was that one again?"
     function signalIndexHtml() {
-      return `<div class="sig-index text-[0.7rem]"><div class="text-slate-300 leading-snug mb-2">Every tested edge and list the app keeps, with tonight's names. Search finds them too: 🔍 and type "gap" or "pullback".</div>${[['entry', 'With a tested entry'], ['mark', 'Facts with a tested result'], ['group', 'About the industry']].map(([role, h]) => `<div class="text-xs font-semibold text-slate-200 mt-3 mb-1">${h}</div><div class="space-y-1">${Object.entries(SIGNALS).filter(([, S]) => S.role === role).map(([id, S]) => { const N = sigNames(id); return `<button type="button" class="sig-index-row block w-full text-left rounded-lg active:bg-slate-700 border border-slate-600 bg-slate-900/40 px-2 py-1.5 min-h-[44px]" data-sig="${id}" onclick="__openSignal('${id}',__openSignals)"><span class="flex items-baseline justify-between gap-2"><span class="text-xs font-semibold text-slate-100">${S.icon} ${escapeHtml(S.name)}</span><span class="text-slate-300 whitespace-nowrap">${N ? `${N.on.length} on${N.near.length ? `, ${N.near.length} close` : ''}` : ''} <span class="text-sky-400">›</span></span></span><span class="block text-slate-400 leading-snug">${escapeHtml(S.what)}</span></button>`; }).join('')}</div>`).join('')}</div>`;
+      return `<div class="sig-index text-[0.7rem]"><div class="text-slate-300 leading-snug mb-2">Every tested edge and list the app keeps, with tonight's names. Search finds them too: 🔍 and type "gap" or "pullback".</div>${[['entry', 'With a tested entry'], ['mark', 'Facts with a tested result'], ['group', 'About the industry']].map(([role, h]) => `<div class="text-xs font-semibold text-slate-200 mt-3 mb-1">${h}</div><div class="space-y-1">${Object.entries(SIGNALS).filter(([, S]) => S.role === role).map(([id, S]) => { const N = sigNames(id); return `<button type="button" class="sig-index-row block w-full text-left rounded-lg active:bg-slate-700 border border-slate-600 bg-slate-900/40 px-2 py-1.5 min-h-[44px]" data-sig="${id}" onclick="__openSignal('${id}',__openSignals)"><span class="flex items-baseline justify-between gap-2"><span class="text-xs font-semibold text-slate-100">${S.icon} ${escapeHtml(S.name)}</span><span class="text-slate-300 whitespace-nowrap">${N ? `${N.on.length} on${N.near.length ? `, ${N.near.length} close` : ''}${N.past.length ? `, ${N.past.length} past` : ''}` : ''} <span class="text-sky-400">›</span></span></span><span class="block text-slate-400 leading-snug">${escapeHtml(S.what)}</span></button>`; }).join('')}</div>`).join('')}</div>`;
     }
     window.__openSignals = function () {
       const ready = signalsReady();

@@ -105,17 +105,40 @@ def _reading():
 
 def test_on_tonights_real_data_each_listed_stock_shows_its_signal(app):
     bad = app.evaluate("""() => {
-      const T = window.__sigTest(), by = T.tested().by, L = {}, E = {}, bad = [];
+      const NEAR_LISTS = ['armed', 'rested', 'ind1'], T = window.__sigTest(), by = T.tested().by, L = {}, E = {}, bad = [];
       Object.entries(SIGNALS).forEach(([id, S]) => { S.lists.forEach(k => { L[k] = id; }); S.edges.forEach(k => { E[k] = id; }); });
-      Object.entries(by).forEach(([t, ks]) => Object.keys(ks).forEach(k => { const x = sigCtx(t), r = x && sigRead(L[k], x); if (r ? r.s === 'off' : x) bad.push(`${t}: switch ${k}, sheet says ${r ? r.now : 'nothing'}`); }));
+      Object.entries(by).forEach(([t, ks]) => Object.keys(ks).forEach(k => { const x = sigCtx(t), r = x && sigRead(L[k], x); if (!r || r.s === 'off' || (r.s === 'near' && !NEAR_LISTS.includes(k))) bad.push(`${t}: switch ${k}, sheet says ${r ? r.now : 'nothing'}`); }));
       (T.state.edgeBoard.rows || []).forEach(q => { const x = sigCtx(q.t); if (!x || T.state.edgeBoard.date !== x.day) return; const r = sigRead(E[q.e], x); if (!r || r.s !== 'on') bad.push(`${q.t}: live edge ${q.e}, sheet says ${r ? r.now : 'nothing'}`); });
       return bad; }""")
     assert not bad, bad[:10]
 
 
-def test_every_name_shown_as_on_has_a_price_or_says_none_is_waiting(app):
-    bad = app.evaluate("""() => Object.keys(SIGNALS).flatMap(id => sigNames(id).on.filter(q => q.r.role === 'entry' && !q.r.go && !q.r.in && !q.r.past).map(q => `${id} ${q.t}`))""")
+def test_an_entry_still_to_come_shows_its_price_and_a_past_one_isnt_counted_as_on(app):
+    # The board file itself says which entries are still waiting: a missing price can't hide behind "past".
+    bad = app.evaluate("""() => {
+      const T = window.__sigTest(), E = {}, bad = [];
+      Object.entries(SIGNALS).forEach(([id, S]) => S.edges.forEach(k => { E[k] = id; }));
+      T.state.edgeBoard.rows.filter(q => q.st === 'wait' && q.e !== 'gs').forEach(q => { const x = sigCtx(q.t); if (!x || T.state.edgeBoard.date !== x.day) return; const r = sigRead(E[q.e], x); if (!r || r.past || !/[0-9]/.test(r.go || '')) bad.push(`${q.e} ${q.t}: ${r && r.go}`); });
+      Object.keys(SIGNALS).filter(id => SIGNALS[id].role === 'entry').forEach(id => sigNames(id).on.forEach(q => { if (!q.r.go && !q.r.in) bad.push(`${id} ${q.t} counted as on with nothing to enter`); }));
+      return bad; }""")
     assert not bad, bad[:10]
+
+
+def test_first_hold_is_a_tested_entry_at_rs_90_only(app):
+    got = app.evaluate("""() => {
+      const T = window.__sigTest(), d = T.state.radarData, day = d.dates[d.dates.length - 1];
+      return [95, 60].map(rs => { const r = SIGNALS.broke50.read({ k: 'ZZZ', f: { rs, c: 50 }, block: () => ({ date: day, rules: { held: 3, rs: 60 }, broke: {}, turn: { s50: { up: { ZZZ: 0 } } } }) }); return [r.role || 'entry', !!r.res]; }).concat([sigNames('broke50').fact.some(q => q.r.res)]); }""")
+    assert got == [["entry", True], ["mark", False], False]
+
+
+def test_an_old_sales_grower_list_shows_no_price(app):
+    got = app.evaluate("""() => {
+      const T = window.__sigTest(), g = T.state.growthList, t = g.items.find(r => r.k === 'lead' && sigCtx(r.t)).t, was = sigRead('sales', sigCtx(t)).s;
+      T.state.growthList = { ...g, date: '2020-01-02' };
+      const now = [sigRead('sales', sigCtx(t)), sigRead('shares', sigCtx(t))];
+      T.state.growthList = g;
+      return [was, ...now]; }""")
+    assert got == ["on", None, None]
 
 
 def test_app_copies_of_pipeline_rules_match():
@@ -172,3 +195,5 @@ def test_a_screen_says_what_a_stock_misses(app):
     got = app.evaluate("""() => { const x = sigCtx('GKOS') || sigCtx(Object.keys(window.__sigTest().state.radarData.names)[0]);
       return [screenMisses(x.f, { ttMin: 0, rsMin: 1, lists: [], flags: [], tested: [], ext: {}, rr: {} }), screenMisses({ ...x.f, rs: 50 }, { ttMin: 0, rsMin: 90, lists: [], flags: [], tested: [], ext: {}, rr: {} })]; }""")
     assert got == [[], ["RS 50, needs 90"]]
+    got = app.evaluate("() => screenMisses({ mc: 16200, dv: 1 }, { rr: { mc: { min: 50, max: null } }, ext: {}, lists: [], flags: [], tested: [] })")
+    assert len(got) == 1 and "16.2" in got[0] and "needs 50" in got[0]

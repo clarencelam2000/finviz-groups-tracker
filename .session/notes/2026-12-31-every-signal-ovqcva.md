@@ -13,6 +13,7 @@
 - `gap_checks.json` only lists Top 30 stocks within 4 ATR of the 50-day: a missing name is not "not in the Top 30".
 - The radar's `atr` is Wilder, the stack's `ext` uses a plain 14-day ATR; the sheet uses the stack's 50-day distance when there is one.
 - A Live edges row can outlast its list (early leaders: 20 sessions after 5 points), so a board row always counts as on.
+- Review caught: "now support" claimed +0.67R under RS 90, an old sales list showed old prices, and "on" counted entries already over. All fixed; past entries have their own count.
 - Browser tests here need `PLAYWRIGHT_BROWSERS_PATH` at a scratch folder with symlinks named for the pinned revision.
 
 **Next:** SIGNAL-NEAR-STUDY, SIGNAL-NEAR-ALERT, SIGNAL-NEAR-NIGHTLY, SIGNAL-UNCOVERED (SPRINT).
