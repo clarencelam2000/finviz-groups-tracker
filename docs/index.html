@@ -20762,14 +20762,6 @@
       const t = escapeHtml(String(ticker));
       return `<span role="button" tabindex="0" class="pick-narrow-chip tap cursor-pointer text-[0.6rem] px-1.5 py-0.5 rounded font-bold ml-1 bg-slate-700 text-slate-200" onclick="event.stopPropagation();__narrowPeek('${t}')" onkeydown="if(event.key==='Enter'){event.stopPropagation();__narrowPeek('${t}')}">${escapeHtml(narrowChipText(it, nd))} ›</span>`;
     }
-    window.__narrowPeek = function (ticker) {
-      const overlay = document.getElementById('peek-overlay'), b = narrowCardBody(narrowData(), ticker);
-      if (!overlay || !b) return;
-      document.getElementById('peek-title').textContent = `${ticker}: narrow the net`;
-      document.getElementById('peek-body').innerHTML = `<div class="narrow-peek text-[0.7rem]">${b}</div>`;
-      overlay.classList.remove('hidden');
-      requestAnimationFrame(() => document.getElementById('peek-sheet').classList.remove('translate-y-full'));
-    };
     // Pure: does a row pass the Narrow filter (f.narrow = 'brk' / 'und', f.narrowStep)? Off the list, or no block: no.
     function narrowFilterPass(ticker, f, nd) {
       const it = narrowItem(nd, ticker);
@@ -29407,6 +29399,15 @@
     }
     // STACKED-EDGES: the ▦ chip's pop-up.
     window.__stackLab = function () { closeGroupPeek(); window.openLab('stacked-edges'); };
+    // NARROW-NET-ZONE: the ✂ chip's sheet (narrowCardBody).
+    window.__narrowPeek = function (ticker) {
+      const overlay = document.getElementById('peek-overlay'), b = narrowCardBody(narrowData(), ticker);
+      if (!overlay || !b) return;
+      document.getElementById('peek-title').textContent = `${ticker}: narrow the net`;
+      document.getElementById('peek-body').innerHTML = `<div class="narrow-peek text-[0.7rem]">${b}</div>`;
+      overlay.classList.remove('hidden');
+      requestAnimationFrame(() => document.getElementById('peek-sheet').classList.remove('translate-y-full'));
+    };
     window.__stackPeek = function (ticker) {
       const overlay = document.getElementById('peek-overlay'), b = stackCardBody(stackRadar(), ticker);
       if (!overlay || !b) return;
