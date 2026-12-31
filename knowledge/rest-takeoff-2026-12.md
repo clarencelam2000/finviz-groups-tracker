@@ -1,8 +1,8 @@
-# Rested legs and industry take-offs on companies as they were, and the Nasdaq zone on fresh stocks (EDGES-DATED-REST, 2026-12-31)
+# Rested legs and industry take-offs on companies as they were, and the Nasdaq zone further down the RS list (EDGES-DATED-REST, 2026-12-31)
 
 **Short answer: quiet rested legs keep their edge, at a more honest size, and the Nasdaq zone passed the hardest test it has had.**
 
-- **The zone works on stocks no study here had traded.** Undercuts on RS ranks 51–100, 28,635 trades: with the Nasdaq 4–15% below its 52-week closing high they made **+0.26 / +0.42 / +0.61R**, on every other evening −0.01 / −0.02 / +0.01R. The limits were fixed beforehand. All of what this plain entry earned came in the zone.
+- **The zone also works where it had not been tried.** Undercuts on RS ranks 51–100, 28,635 trades: with the Nasdaq 4–15% below its 52-week closing high they made **+0.26 / +0.42 / +0.61R**, on every other evening −0.01 / −0.02 / +0.01R. The limits were fixed beforehand. All of what this plain entry earned came in the zone.
 - **A rested leg on quiet volume made +1.06R a trade** since 2018 with QQQ over its 200-day (194 trades), against +0.13R for the same entry on other top 20 stocks. On heavy volume it lost, −0.27R (277). The app said +6.47R and +0.78R.
 - **An industry take-off adds nothing to its leaders.** The top 3 made +0.18 / +0.33 / +0.35R; stocks of equal RS in industries that did not take off +0.19 / +0.47 / +0.12R.
 
@@ -45,9 +45,9 @@ RIOT in December 2020 and AXTI in November 2025 each made about +150R. Both were
 
 **The label's parts do not climb on their own.** On RS ranks 1–50, with enough trades to see steps, a bigger leg, a longer rest or lighter volume did not each pay more. The label is a pattern that works as a whole or by its few big runs; it is not a dial.
 
-## The Nasdaq zone on fresh stocks
+## The Nasdaq zone on RS ranks 51–100
 
-RS ranks 51–100 had never been traded in a study here. Same undercut and reclaim, stop that low, 50-day exit.
+The zone was found on leaders and had not been tried on RS ranks 51–100. (`spy-linked-study-2026-12.md` traded those ranks for another question.) Same undercut and reclaim, stop that low, 50-day exit.
 
 | RS ranks 51–100 | In the zone | Outside it |
 |---|---|---|
@@ -70,10 +70,10 @@ RS ranks 51–100 had never been traded in a study here. Same undercut and recla
 | | Zone undercut | Quiet rested leg |
 |---|---|---|
 | Market, the evening before | QQQ 4–15% below its 52-week closing high | QQQ over its 200-day |
-| Where to look | RS Top 30 first; down to rank 100 when the top gives few | Today → Rested legs, marked quiet |
+| Where to look | RS Top 30 first, then on to rank 100 (tested on its own, not as a fallback) | Today → Rested legs, marked quiet |
 | Entry | The close that dipped under a prior low or average and came back over it | Same |
 | Stop, exit | That day's low; a close under the 50-day | Same |
-| 10 trades | About 2 winners | About 1 winner, averaging +17.6R, 9 losers at 1R within days |
+| 10 trades | 1 or 2 winners (13–15% won) | About 1 winner, averaging +17.6R, 9 losers at 1R within days |
 | R a trade | +0.26 / +0.42 / +0.61 (ranks 51–100) | +1.06 since 2018 |
 
 ## Industry take-offs
@@ -92,7 +92,7 @@ On RS ranks 1–50 in the zone, stocks that move up to 3% a day made +0.97 / +0.
 
 ## The live record's yardstick
 
-`edge_board_replay.py --dated` rebuilds what every list's live record is compared with, on companies as they were (YARDSTICK-DATED). One trade at a time since 2018, new (old): Top 30 undercuts +0.26 (+0.82), Top 30 breaks +0.29 (+0.52), early leaders +0.60 (+0.74), 3+ green flags +0.52 (+0.81), health +3 +0.79 (+1.00), rested legs +0.18 (+1.90), ex-leaders +0.13 (+0.25), 50-day breaks +0.23 (+0.32), back over the 30-week +0.36 (+0.53), off-list +0.08 (+0.20), take-offs +0.18 (−0.12), gap trade +0.09 (unchanged). The old bar would have marked a normal live year as a failing one.
+`edge_board_replay.py --dated` rebuilds what every list's live record is compared with, on companies as they were (YARDSTICK-DATED). One trade at a time since 2018 (early leaders since 2020), new (old): Top 30 undercuts +0.26 (+0.82), Top 30 breaks +0.29 (+0.52), early leaders +0.60 (+0.74), 3+ green flags +0.52 (+0.81), health +3 +0.79 (+1.00), rested legs +0.18 (+1.90), ex-leaders +0.13 (+0.25), 50-day breaks +0.23 (+0.32), back over the 30-week +0.36 (+0.53), off-list +0.08 (+0.20), take-offs +0.18 (−0.12), gap trade +0.09 (unchanged). The old bar would have marked a normal live year as a failing one.
 
 ## Where each finding goes
 
@@ -111,7 +111,7 @@ On RS ranks 1–50 in the zone, stocks that move up to 3% a day made +0.97 / +0.
 | | |
 |---|---|
 | Evident? | Today's rested card and Live edges carry the new numbers; the zone sign is on the Billboard, first on Today |
-| Pitched? | Live edges now runs best result in the zone first; each list says what it made in tonight's market |
+| Pitched? | Live edges now runs best result in the zone first; each list says what it made in tonight's market, rested legs quiet and heavy apart |
 | Better or earlier? | The evening before. With the Nasdaq in the zone, stocks past the Top 30 are worth a look too |
 | Where the stock is? | Lookup, Picks and Positions show the rested leg's numbers for that stock's volume and tonight's market |
 | Lives on? | Every rested leg and take-off is logged in `edge_signals.csv` and now scored against a dated yardstick |
@@ -128,4 +128,4 @@ EL=/tmp/el python3 scripts/edge_board_replay.py --dated                         
 ```
 
 Check figure: quiet rested legs with QQQ over its 200-day, 2018–26 = 194 trades, +1.056R. The study's finder agreed with the nightly `rested_leg_item` on 700 of 700 stock-evenings, and `tests/test_rest_takeoff.py` keeps that check on made-up bars. It also compares every number in the app with `rest_takeoff/results.json`. No subagent made any number here.
-**Gaps.** Most companies delisted before mid-2024 are missing, so every level leans kind; the order between groups much less. Industries are today's, one per stock for all years. Entries on daily bars only. The live list also names a stock that entered the top 20 tonight; here the evening before decides. RS ranks 51–100 are fresh stocks, but the evenings are the same ones the zone was found on. Not run: other exits, the shared feature list (the reads were fixed beforehand).
+**Gaps.** Most companies delisted before mid-2024 are missing, so every level leans kind; the order between groups much less. Industries are today's, one per stock for all years. Entries on daily bars only. The live list also names a stock that entered the top 20 tonight; here the evening before decides. RS ranks 51–100 are other stocks, but the evenings are the same ones the zone was found on. Not run: other exits, the shared feature list (the reads were fixed beforehand).

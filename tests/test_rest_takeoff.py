@@ -38,7 +38,7 @@ def test_the_app_shows_the_studys_numbers():
     assert H["quiet"]["top"] == ", ".join(f"{s} +{round(r)}R" for s, _, r in q["best"][:3])
     assert same(B["on"], L["bo10"]["over 200"][0]) and same(B["off"], L["bo10"]["under 200"][0]) and abs(B["list"] - L["b20"]["over 200"][0][0]) < .00501
     near = lambda a, k, s: all(abs(x - c[0]) <= .00501 for x, c in zip(a, L[k][s], strict=True))  # noqa: E731
-    assert near(D["e"]["rl"]["all"], "rl", "all") and near(D["e"]["rl"]["on"], "rl", "zone") and near(D["e"]["rl"]["off"], "rl", "outside")
+    assert "rl" not in D["e"]      # quiet and heavy pooled, 4 to 22 trades a period: the row shows them apart instead
     assert near(D["gs"]["top"], "gs", "all") and near(D["gs"]["same"], "gs_i", "all")
     assert near(D["wide"]["on"], "u100", "zone") and near(D["wide"]["off"], "u100", "outside") and D["wide"]["n"] == sum(c[1] for c in L["u100"]["all"])
 

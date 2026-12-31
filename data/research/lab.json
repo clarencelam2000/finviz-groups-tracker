@@ -3120,7 +3120,7 @@
     "**Why it can work:** model-book winners start as violent rebounds in groups that are already working, and the RS rating (a 12-month average) notices last. Volatility is the fuel; far off the low but far under the RS-line high picks the turn, not the extension; peers at RS 90 say money is already flowing into the group. The payoff is a fatter right tail (winners +10.5R vs +4.9R) on a lower win rate (18% vs 23%).",
     "**How it was judged:** walk-forward by year against a 347-feature LightGBM: the six inputs rank 2× leaders as well (AUC 0.837 vs 0.830) and beat it through entries (+0.58R matched vs +0.20R). Every entry and stop is positive: prior-day-low stop +0.66R, the signal-day close +0.65R, U&R at the close +0.58R, the 21EMA reclaim +0.70R. Weak spot: behind the rest in 2021–23 (ahead in 4 of 7 years).",
     "**Ex-leader comebacks** (ours): a former RS 90 leader at a 52-week high that fell 35%+ and lost RS 50, on its first close back over the 200-day since the low. Ex-leaders bought on the next prior-day-high break with a prior-day-low stop made +0.25R a trade (1,077) vs −0.01R for never-leaders on the same signal, ahead in 7 of 9 years. RS crossing 80 (stage 2) made +1.24R vs +0.14R at the close, but 2025 alone was +8.54R a trade; without 2025, −0.16R a trade. Neither passed the noise test (p 0.18, 0.056); without the best 3 trades the 200-day line keeps +0.01R. Restated 2026-12-29: a day that touched both the entry and the stop now counts as stopped (it was +0.32R vs +0.04R).",
-    "**Group 200-day trend rank** (ours): the slope of each group's basket index 200-day average over 21 sessions, ranked within industries and within themes. Group level: IC +0.053 at 63 sessions for industries (t 4.6, 6 of 9 years), +0.215 for themes (today's lists: an upper bound). Member trades peak in decile 9 (RS 90+ breaks +1.03R) and fall at decile 10 (+0.34R); the top-20% gap failed the noise test (p 0.08). When an industry first enters the top 10%, its top 3 by RS stay leaders (RS 90 three months later 32% vs 9%) but entries in the first 20 sessions made −0.12R vs +0.29R for its other members (229 take-offs since 2018; a take-off needs 63 ranked sessions outside the top 10%)."
+    "**Newer:** on companies as they were, a take-off's top 3 made +0.18R since 2018, the same as equal RS elsewhere (finding \"Rested legs and take-offs on companies as they were\"). **Group 200-day trend rank** (ours): the slope of each group's basket index 200-day average over 21 sessions, ranked within industries and within themes. Group level: IC +0.053 at 63 sessions for industries (t 4.6, 6 of 9 years), +0.215 for themes (today's lists: an upper bound). Member trades peak in decile 9 (RS 90+ breaks +1.03R) and fall at decile 10 (+0.34R); the top-20% gap failed the noise test (p 0.08). When an industry first enters the top 10%, its top 3 by RS stay leaders (RS 90 three months later 32% vs 9%) but entries in the first 20 sessions made −0.12R vs +0.29R for its other members (229 take-offs since 2018; a take-off needs 63 ranked sessions outside the top 10%)."
    ],
    "table": {
     "cols": [
@@ -3680,10 +3680,10 @@
    "id": "rest-takeoff",
    "study": "rest-takeoff-2026-12",
    "topic": "entries",
-   "title": "Rested legs and take-offs on companies as they were, and the zone on fresh stocks",
+   "title": "Rested legs and take-offs on companies as they were, and the zone further down the list",
    "added": "2026-12-31",
    "batch": "Leader green flags",
-   "callout": "**The Nasdaq zone passed on stocks no study had traded:** undercuts on RS ranks 51–100 made **+0.26R / +0.42R / +0.61R** (2018–26 / 2008–17 / 2002–07) with the Nasdaq 4–15% below its high, and about 0R on every other evening. Quiet rested legs made **+1.06R** since 2018.",
+   "callout": "**The Nasdaq zone also works where it had not been tried:** undercuts on RS ranks 51–100 made **+0.26R / +0.42R / +0.61R** (2018–26 / 2008–17 / 2002–07) with the Nasdaq 4–15% below its high, and about 0R on every other evening. Quiet rested legs made **+1.06R** since 2018.",
    "kpis": [
     {
      "label": "Zone, RS 51–100",
@@ -3728,7 +3728,7 @@
     "unit": "R"
    },
    "paras": [
-    "**Fresh stocks, fixed limits.** The 4–15% zone was found on leaders. RS ranks 51–100 had never been traded in a study here, and the limits weren't moved. It led in all three periods with every other limit tried, without each side's best 10 stocks, and in 16 of 24 years. Luck: 0.28%.",
+    "**New ranks, fixed limits.** The 4–15% zone was found on leaders. It had not been tried on RS ranks 51–100, and the limits weren't moved. It led in all three periods with every other limit tried, without each side's best 10 stocks, and in 16 of 24 years. Luck: 0.28%.",
     "**Rested legs are rare and lumpy.** 7 in 8 lost, half of those within 2 days. 1 in 16 ran to 10R or more, held about 12 weeks: NIO +80R, AXTI +49R, TSLA +42R. They paid in 2020, 2025 and 2026 and lost in the other five years.",
     "**Why the old number was higher.** +6.47R counted overlapping trades on today's companies. RIOT and AXTI made about +150R each while worth under $1B, too small for the live list that evening.",
     "**Take-offs add nothing to their leaders.** The top 3 of an industry whose 200-day average took off made what stocks of equal RS elsewhere made, on the same evenings."

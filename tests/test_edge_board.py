@@ -235,7 +235,7 @@ def test_usual_range_is_read_from_past_records_of_the_same_length():
 def test_backtest_covers_every_edge_and_matches_the_studies():
     """The replay, on companies as they were, against the dated studies' own trades (YARDSTICK-DATED, 2026-12-31): one trade per stock and edge at a time."""
     E, L = (json.loads((ROOT / "knowledge" / d / "results.json").read_text()) for d in ("turn_edges", "rest_takeoff"))
-    want = {**{e: E["edges"][e]["pub"]["R"] for e in ("st_u", "st_b", "lhg", "lh3", "fl", "cc", "w30", "rc")}, "rl": L["lists"]["rl"]["all"][0][0], "gs": L["lists"]["gs"]["all"][0][0], "gp": 0.09}
+    want = {**{e: E["edges"][e]["pub"]["R"] for e in ("st_u", "st_b", "lhg", "lh3", "fl", "cc", "w30", "rc")}, "rl": L["lists"]["rl"]["all"][0][0], "gs": L["lists"]["gs"]["all"][0][0], "gp": 0.09, "em": 0.598}      # em counts from 2020, its study from 2018 (+0.56R)
     assert BACKTEST["companies"] == "as they were"
     assert set(BACKTEST["edges"]) == set(eb.EDGES) and BACKTEST["windows"] == list(eb.WINDOWS)
     for e, r in want.items():

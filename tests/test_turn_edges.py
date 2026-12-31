@@ -29,8 +29,8 @@ def _near(a, b):
 
 def test_the_app_shows_the_studys_numbers():
     D, Z, C = _app(), RES["split"]["zone"], RES["split"]["calm"]
-    assert set(D["e"]) == {*te.EDGES, "rl"}      # rl: tests/test_rest_takeoff.py
-    for e, v in ((e, D["e"][e]) for e in te.EDGES):
+    assert set(D["e"]) == set(te.EDGES)
+    for e, v in D["e"].items():
         _near(v["all"], [RES["edges"][e][w]["R"] for w in W])
         _near(v["on"], [x[0] for x in Z[e]])
         _near(v["off"], [x[1] for x in Z[e]])

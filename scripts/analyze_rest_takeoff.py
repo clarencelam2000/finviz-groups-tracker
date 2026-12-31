@@ -9,7 +9,7 @@ Rested legs     theme_radar's label at the prior close (40-session high / low >=
     bo / bo10   the card's breakout: the next session trades over the label day's high, stop that day's low (top 20 / top 10); b20 = the same break with no label
     near        the label's entry on RS ranks 21-50
     u50         the same entry on RS ranks 1-50 with each trade's leg, rest and volume reads: the label's parts one at a time, on enough trades to read the older periods; b50 the prior-day-high break on them
-    u100 / b100 the same two on RS ranks 51-100, which no study here had traded: the check on what u50 shows
+    u100 / b100 the same two on RS ranks 51-100, where the Nasdaq zone had not been tried: the check on what u50 shows
 Industry take-offs    leader_edges' rule with DATED members: an industry's median-member index, its 200-day average's 21-session slope, ranked among industries; the first time in the top 10% after 63 sessions out.
     gs / gs_r   top 3 by RS / the other members: the board's entry (next break of a prior high within 20 sessions)
     gs_i        the same break, the same evening, on up to 3 stocks of similar RS from industries that did not take off

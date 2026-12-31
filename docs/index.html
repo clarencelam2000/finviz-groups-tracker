@@ -3531,8 +3531,8 @@
     // EDGE_DATED (TURN-EDGES, 2026-12-30): the live engine's own trades on companies as they were, [2018–26, 2008–17, 2002–07]: every evening (all), the Nasdaq 4–15% below its high (on), and not (off).
     // lists = all nine lists' trades together; by200 = the same split by QQQ over or under its 200-day; any = $1B+ stocks over their 50-day that no list traded that day; calm = [ATR up to 4% of price], [more], RS Top 30 lists and off-list reclaims only.
     // From knowledge/turn_edges/results.json (knowledge/turn-edges-2026-12.md); tests/test_turn_edges.py compares every number.
-    // From knowledge/rest_takeoff/results.json (EDGES-DATED-REST, 2026-12-31; tests/test_rest_takeoff.py): e.rl = rested legs (not in `lists`); gs = the top 3 of an industry that took off, and stocks of
-    // the same RS elsewhere; wide = undercuts on RS ranks 51–100, the zone's check on trades no study had read.
+    // From knowledge/rest_takeoff/results.json (EDGES-DATED-REST, 2026-12-31; tests/test_rest_takeoff.py): gs = the top 3 of an industry that took off, and stocks of
+    // the same RS elsewhere; wide = undercuts on RS ranks 51–100, ranks the zone hadn't been tried on.
     const EDGE_DATED = { lists: { all: [0.38, 0.10, 0.29], on: [0.64, 0.21, 0.60], off: [0.25, 0.04, 0.04] },
       by200: { over: { on: [0.71, 0.11, 0.67], off: [0.36, 0.22, 0.33] }, under: { on: [0.38, 0.32, 0.51], off: [-0.17, -0.40, -0.28] } },
       any: [-0.13, -0.04, 0.06],
@@ -3545,7 +3545,6 @@
         fl: { all: [0.13, -0.22, 0.71], on: [0.55, -0.15, 1.26], off: [-0.11, -0.24, 0.36] },
         cc: { all: [0.23, -0.14, -0.01], on: [0.51, 0.01, 0.10], off: [0.06, -0.23, -0.09] },
         w30: { all: [0.36, -0.08, -0.25], on: [0.58, 0.05, 0.56], off: [0.25, -0.14, -0.65] },
-        rl: { all: [0.18, -0.03, -0.11], on: [0.05, 0.95, 4.55], off: [0.23, -0.30, -1.44] },
         rc: { all: [0.08, 0.10, 0.25], on: [0.18, 0.29, 0.48], off: [0.02, -0.01, 0.06] } },
       gs: { top: [0.18, 0.33, 0.35], same: [0.19, 0.47, 0.12] },
       wide: { on: [0.26, 0.42, 0.61], off: [-0.01, -0.02, 0.01], n: 28635 } };
@@ -3582,7 +3581,7 @@
           <div class="grid grid-cols-4 gap-y-1">${row('Climbing out', T.out)}${row('First dip', T.fresh)}</div>
           <div class="text-xs font-semibold text-slate-200 pt-1">Other entries, in the zone (outside it)</div>
           <div class="grid grid-cols-4 gap-y-1">${[['Prior-day-high breaks', T.brk], ['Undercut & rally', T.uar]].map(([l, x]) => `<span>${l}</span>${[0, 1, 2].map(i => `<span class="${c}">${_obR(x.on[i])} (${_obR(x.off[i])})</span>`).join('')}`).join('')}</div>
-          <div class="qqq-zone-wide">It held on stocks no study had looked at: undercuts on RS ranks 51–100 made <b>${EDGE_DATED.wide.on.map(_obR).join(', ')}</b> in the zone and ${EDGE_DATED.wide.off.map(_obR).join(', ')} outside it (${EDGE_DATED.wide.n.toLocaleString('en-US')} trades).</div>
+          <div class="qqq-zone-wide">It held on ranks it had not been tried on: undercuts on RS ranks 51–100 made <b>${EDGE_DATED.wide.on.map(_obR).join(', ')}</b> in the zone and ${EDGE_DATED.wide.off.map(_obR).join(', ')} outside it (${EDGE_DATED.wide.n.toLocaleString('en-US')} trades).</div>
           <div>Part of it is the index: QQQ gained ${T.f20.zone.map(v => v.toFixed(1) + '%').join(', ')} over the next 20 sessions from the zone, ${T.f20.high.map(v => v.toFixed(1) + '%').join(', ')} from within 4% of its high. ${T.runs} separate stretches. The exact limits are ours; over 25% below lost in all three periods.</div>
         </div>`;
     }
@@ -19204,7 +19203,7 @@
       if (it.vdu == null) return `<div class="rested-hist-unknown text-slate-300">This one's volume read is missing. Quiet rests made ${b(A.quiet)}, heavy ones ${b(A.heavy)}.</div>`;
       if (qqqOn === false) return `<div class="rested-hist-off text-slate-300">With QQQ under its 200-day, as now: ${b(H.off)}. Over it: ${b(H.on)}.</div>`;
       if (it.quiet && qqqOn === null) return `<div class="rested-hist-nomkt text-slate-300">Quiet rests in any market: ${b(A.quiet)}. Any rested leg with QQQ under its 200-day: ${b(H.off)}.</div>`;
-      if (!it.quiet) return `<div class="rested-hist-heavy text-slate-300">On heavy volume: ${b(H.heavy)}. On quiet volume ${b(q)}; top 20 stocks with no rested leg <b>${_rcR(H.list.r)}</b>.</div>`;
+      if (!it.quiet) return `<div class="rested-hist-heavy text-slate-300">On heavy volume${qqqOn === null ? ', any market' : ''}: ${b(qqqOn === null ? A.heavy : H.heavy)}. On quiet volume ${b(qqqOn === null ? A.quiet : q)}${qqqOn === null ? '' : `; top 20 stocks with no rested leg <b>${_rcR(H.list.r)}</b>`}.</div>`;
       return `<div class="rested-hist space-y-1 text-slate-300">
           <div>${restedDotsHtml()} <span class="ml-1"><b class="text-emerald-300">${_rcR(q.r)}</b> a trade over <b>${q.n}</b>; top 20 stocks with no rested leg <b>${_rcR(H.list.r)}</b></span></div>
           <div><b>${q.lostShare}</b> lost, mostly 1R within 2 days. <b>${q.big}</b> ran to 10R or more, held about ${q.holdWeeks} weeks: ${escapeHtml(q.top)}.</div>
@@ -20807,7 +20806,7 @@
     let _ebOpen = {}, _ebTrades = false;
     // Pure: per edge → {h: heading, how: the tested entry, stop and exit, res: its tested result and weak spot, card: selector
     // of its card in Lookup (null: it has none there), vs(tag): [its R, the baseline's R, the baseline, weak spot], won(tag): [share won, average winner in R] or null and stop (when the
-    // price isn't known the evening before), both for the line on a chart (edgeChart), mark(tag): what the row's own tag adds}. Order = the order on the card: R a trade with the Nasdaq 4–15% below its high (EDGE_DATED), best first.
+    // price isn't known the evening before), both for the line on a chart (edgeChart), mark(tag): what the row's own tag adds}. Order = the order on the card: R a trade with the Nasdaq 4–15% below its high (EDGE_DATED), best first, then rl and gp, which EDGE_DATED doesn't cover.
     function ebEdges() {
       const n = v => Number(v).toLocaleString('en-US'), pct = v => `${Math.round(v * 100)}%`, R = _rcR, R1 = v => `+${v.toFixed(1)}R`;
       const em = LEADER_EDGES.em, e = em.e.pdh, fl = LEADER_EDGES.fl, f = fl.t.ma200.pdh_pl, H = LEADER_HEALTH_HISTORY, S = LEADER_HEALTH_SCORE.pull, s3 = S.lv['3'].r;
@@ -20840,10 +20839,10 @@
           res: `${R(f.exl.r)} a trade (${n(f.exl.n)}), never-leaders ${R(f.never.r)}. ${pct(f.exl.win)} won; ${R(f.exl.t3)} without its best 3 trades, and it did not pass the noise test.`, mark: () => '', vs: () => [f.exl.r, f.never.r, 'never-leaders', 'did not pass the noise test'], won: () => [pct(f.exl.win), f.exl.aw] },
         cc: { h: '◈ Broke a 50-day that was resistance', card: '.char-card', how: `Over the prior day's high within 5 sessions, stop at that day's low, ${s50}.`,
           res: `${R(C.flag.r)} a trade (${n(C.flag.n)}), other 50-day breaks ${R(C.rest.r)}; at RS 90+ ${R(C.hot.r)} vs ${R(C.hotRest.r)}. ${pct(C.flag.win)} won, winners ${R1(C.flag.aw)}; ahead in ${C.years.filter(y => y[1] > y[2]).length} of ${C.years.length} years.`, mark: t => `held it down ${t}×`, vs: () => [C.flag.r, C.rest.r, 'other 50-day breaks'], won: () => [pct(C.flag.win), C.flag.aw] },
-        rl: { h: '◆ Rested leg', card: '.rested-card', how: `Bought at the close that undercut a line and came back over it, stop at that day's low, ${s50}.`,
-          res: `Quiet rest with QQQ over its 200-day ${R(q.r)} a trade (${n(q.n)}), heavy rest ${R(hv.r)} (${n(hv.n)}), the top 20 with no rested leg ${R(RESTED_HISTORY.list.r)}. ${q.lostShare} lost; winners averaged ${R1(q.aw)}.`, mark: t => `${t} rest: ${R((RESTED_HISTORY.any[t] || q).r)}` },
         rc: { h: '↩ Off the RS Top 30, coming back', card: null, how: "Bought at the close back over the 9 or 21EMA, stop at that day's low, the app's exits.",
           res: `${R(rc.r)} a trade (${n(rc.n)}), the same days' other stocks ${R(rc.base)}; since 2022 ${R(rc.r22)} vs ${R(rc.base22)}. ${rc.win}% won, winners ${R1(rc.avgWin)}.`, mark: t => RECLAIM_MA[t] || '' },
+        rl: { h: '◆ Rested leg', card: '.rested-card', how: `Bought at the close that undercut a line and came back over it, stop at that day's low, ${s50}.`,
+          res: `Quiet rest with QQQ over its 200-day ${R(q.r)} a trade (${n(q.n)}), heavy rest ${R(hv.r)} (${n(hv.n)}), the top 20 with no rested leg ${R(RESTED_HISTORY.list.r)}. ${q.lostShare} lost; winners averaged ${R1(q.aw)}.`, mark: t => `${t} rest: ${R((RESTED_HISTORY.any[t] || q).r)}, any market` },
         gp: { h: '⇈ RS Top 30, opened over the prior high', card: '.stack-card', how: `Bought at the open when a Top 30 stock opens over the prior day's high, stop at that day's low, ${s50}. Listed the evening after it opens over, unless an earlier one is still open; today's opens show on Watchlist → Picks live.`,
           res: `Within ${GAP_TESTED.atr} ATR of the 50-day the evening before: ${R(GAP_TESTED.near.r)} a trade (${n(GAP_TESTED.near.n)}), ${R(GAP_TESTED.near.x20)} without 2020, ${R(GAP_TESTED.near.r0)} in 2008–17. ${GAP_TESTED.atr} to ${GAP_TESTED.max} ATR above it: ${R(GAP_TESTED.far.r)} and ${R(GAP_TESTED.far.r0)}. ${GAP_TESTED.near.win}% won, winners ${R1(GAP_TESTED.near.aw)}. With all three checks from the evening before ${R(GAP_CHECKS_TESTED.cells.on[2].r)}, with none ${R(GAP_CHECKS_TESTED.cells.off[0].r)}; Picks live shows each stock's.`,
           mark: t => t === 'near' ? 'near the 50-day' : t === 'far' ? `over ${GAP_TESTED.atr} ATR above the 50-day` : '', vs: t => t === 'far' ? [GAP_TESTED.far.r, GAP_TESTED.near.r, 'opens near the 50-day'] : [GAP_TESTED.near.r, GAP_TESTED.far.r, 'opens further above the 50-day'], won: t => (g => [g.win + '%', g.aw])(t === 'far' ? GAP_TESTED.far : GAP_TESTED.near) },
@@ -20927,7 +20926,7 @@
       const T = b.trades || [];
       return `<details class="eb-score mt-1 border-t border-slate-700" ${_ebTrades ? 'open' : ''}>
           <summary class="text-[0.7rem] text-slate-200 min-h-[44px] flex items-center cursor-pointer">▸ Live record vs the backtest: ${sig} signal${sig === 1 ? '' : 's'}, ${tot} trade${tot === 1 ? '' : 's'}${b.from ? ` since ${_rlDay(b.from)}` : ''}</summary>
-          <div class="text-[0.65rem] text-slate-400 leading-snug pb-1.5">Each signal is logged the evening it's first seen and scored by its own tested rules. A stock counts once per edge until its trade ends, live and in the years shown, so those averages are lower than the ones above, which can count it again on later evenings. Under ${b.small_n} trades is too few to judge.</div>
+          <div class="text-[0.65rem] text-slate-400 leading-snug pb-1.5">Each signal is logged the evening it's first seen and scored by its own tested rules. A stock counts once per edge until its trade ends, live and in the years shown, on companies as they were, so those averages are lower than most above, which can count it again on later evenings. Under ${b.small_n} trades is too few to judge.</div>
           ${ids.map(line).join('')}
           <div class="text-[0.65rem] text-slate-500 leading-snug border-t border-slate-700/60 py-1.5">Industry take-offs are logged but not listed above: their top 3 made ${_rcR(EDGE_DATED.gs.top[0])} a trade since 2018, the same as stocks of equal RS in other industries (${_rcR(EDGE_DATED.gs.same[0])}).</div>
           ${T.length ? `<div class="text-[0.7rem] text-slate-200 mt-1.5">Newest trades</div>${T.slice(0, EB_TRADES_SHOWN).map(tr).join('')}` : ''}
