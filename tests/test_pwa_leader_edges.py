@@ -29,7 +29,8 @@ const [fn, args, ctx] = JSON.parse(process.argv[2]);
 const state = { radarWaves: ctx.waves || null, radarData: ctx.full || null, tab: 'x', marketState: ctx.ms || null };
 function guideInfoBtn(id) { return '<i data-guide="' + id + '"></i>'; }
 function loadRadarWaves() { return Promise.resolve(); }
-const api = eval(grabFn('escapeHtml') + grabFn('_rlPx') + grabFn('_rlDay') + grabFn('restedQqqOn') + s.slice(a, b) + ';({emergenceChipHtml, emergenceCardHtml, emergenceTodayHtml, emergenceDeck, emergenceMark, emergenceInputsHtml, emergenceHistoryHtml, fallenChipHtml, fallenCardHtml, fallenTodayHtml, fallenDeck, fallenMark, fallenHistoryHtml, groupSlopeFor, groupSlopeRowHtml, groupSlopePopHtml, groupTakeoffHtml, groupTakeoffFor, radarLeftOutHtml, LEADER_EDGES})');
+const cut = k => { const i = s.indexOf('    const ' + k); return s.slice(i, s.indexOf('};\n', i) + 3); };
+const api = eval(cut('EDGE_DATED = ') + grabFn('_rcR') + grabFn('escapeHtml') + grabFn('_rlPx') + grabFn('_rlDay') + grabFn('restedQqqOn') + s.slice(a, b) + ';({emergenceChipHtml, emergenceCardHtml, emergenceTodayHtml, emergenceDeck, emergenceMark, emergenceInputsHtml, emergenceHistoryHtml, fallenChipHtml, fallenCardHtml, fallenTodayHtml, fallenDeck, fallenMark, fallenHistoryHtml, groupSlopeFor, groupSlopeRowHtml, groupSlopePopHtml, groupTakeoffHtml, groupTakeoffFor, radarLeftOutHtml, LEADER_EDGES})');
 const v = api[fn];
 console.log(JSON.stringify(typeof v === 'function' ? v(...args) : v));
 """
@@ -256,8 +257,8 @@ def test_takeoff_block_lists_top3_with_facts():
     txt = _clean(h)
     to = FX["group_slope"]["takeoff"]
     assert h.count('class="gs-to-row"') == len(to) and all(e["top"][0][0] in txt for e in to)
-    assert "entries on the top 3 by RS in the first 20 sessions made −0.12R a trade vs +0.29R for the group's other members" in txt
-    assert "32.3% vs 9.4%" in txt and "12.8% vs 7.6%" in txt and "229 take-offs" in txt
+    assert "made +0.18R, +0.33R, +0.35R a trade" in txt and "didn't take off +0.19R, +0.47R, +0.12R" in txt
+    assert "32.3% vs 9.4%" in txt and "12.8% vs 7.6%" in txt
     assert h.index('class="gs-to-r') < h.index('class="gs-to-row"')                  # the R line before the names
     assert _js("groupTakeoffHtml", {**FULL, "group_slope": {**FX["group_slope"], "takeoff": []}}) == ""
 

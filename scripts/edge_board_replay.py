@@ -14,9 +14,11 @@ Inputs   the leader studies' folder (LG_ROOT, default /mnt/project-files/leader-
 Rerun    python3 scripts/edge_board_replay.py            # under a minute on 4 cores, needs polars (or pandas + pyarrow)
          python3 scripts/edge_board_replay.py --only cc,w30 DIR   # just these edges (cc, w30, fl, gp), from saved 10-year charts; keeps the rest
          EL=/tmp/el python3 scripts/edge_board_replay.py --dated-gaps    # the gap edge on companies as they were (panel: scripts/analyze_live_labels.py)
+         EL=/tmp/el python3 scripts/edge_board_replay.py --dated         # EVERY edge on companies as they were, about 70 seconds: this is the committed file since 2026-12-31 (YARDSTICK-DATED);
+                                                                         # any other mode puts today's companies back for the edges it touches
 Check    the last block printed: the same trades without the one-at-a-time rule against each study's own R
-Limits   today's member lists (stocks that died are missing); the early-leader cuts were fitted on 2018-25, so that edge's
-         replay is in-sample; rested legs come from the Lab's table (Top 20 by RS, stop within 1 ATR)
+Limits   without --dated, today's member lists; with it, most companies delisted before mid-2024 are still missing; the early-leader cuts were fitted on 2018-25, so that edge's
+         replay is in-sample; without --dated, rested legs come from the Lab's table (Top 20 by RS, stop within 1 ATR)
 Writes   knowledge/edge_board/backtest.json
 """
 from __future__ import annotations
@@ -319,6 +321,39 @@ def dated_gaps() -> tuple[dict, list]:
 CHARACTER = {"cc": broke_50, "w30": back_30w, "fl": fallen_200, "gp": gap_over}        # edges found from the bars alone (gp: and the saved Top 30 trades): --only can rerun them
 
 
+def dated() -> None:
+    """Every edge on companies as they were ($1B+ that evening, $EL), signals from 2018 (early leaders 2020): the live record's yardstick since 2026-12-31 (YARDSTICK-DATED).
+    Before, all but the gap edge were read on today's member lists, where a stock that later sank or was bought is missing."""
+    sys.path.insert(0, str(eb.ROOT / "scripts" / "dated_universe"))
+    import analyze_rest_takeoff as rt
+    P, gaps = dated_gaps()
+    import patch
+    P0 = patch.install("dated", "pub")
+    C, ind, spy = P["c"], P0["ind"], P0["ix"]["SPY"]["close"]
+    Cf = C.ffill(limit=5)
+    rs, score = tr.rs_rating(Cf).where(P0["uni"].to_numpy(bool)), tr.rs_score(Cf)
+    T = top_lists(P, rs, score, ind, spy)
+    sig = {"st_u": T["st"], "st_b": T["st"], "rc": T["rc"], "em": early(P, rs, ind, spy), **leader_pullbacks(P, rs, ind), "gp": gaps, **{e: CHARACTER[e](P, rs) for e in ("cc", "w30", "fl")}, "rl": [], "gs": []}
+    for lst, t, j, tag, *_ in rt.signals(P0, P, rs, FIRST)[0]:
+        if lst in ("rl", "gs"):
+            sig[lst].append((t, j, tag))
+    by: dict[int, dict] = {}
+    for e in eb.EDGES:
+        for t, j, tag in sig[e]:
+            by.setdefault(j, {}).setdefault(e, []).append((t, tag))
+    starts = np.arange(int(np.searchsorted(C.index.values, np.datetime64(FIRST))), len(C) - 1, STEP)
+    G.update(P={k: P[k].to_numpy(float) for k in "ohlc"}, end=len(C) - 1, starts=starts)
+    with Pool(4) as pool:
+        got = pool.map(run_symbol, sorted(by.items()), chunksize=16)
+    rows, yr = [r for x, _ in got for r in x], np.array([d.year for d in C.index])
+    res = {}
+    for e in eb.EDGES:
+        res[e] = summary(rows, e, tuple(sum(r[e][q] for _, r in got if e in r) for q in (0, 1)), starts, C, yr)
+        print(f"{e:5s}", {k: res[e]["one"][k] for k in ("n", "r", "win", "h1", "h2")}, res[e]["window"].get("21"), flush=True)
+    OUT.write_text(json.dumps({"made": time.strftime("%Y-%m-%d"), "companies": "as they were", "from": FIRST, "em_from": EM_FIRST, "to": C.index[-1].strftime("%Y-%m-%d"),
+                               "windows": list(eb.WINDOWS), "edges": res}, separators=(",", ":")) + "\n")
+
+
 def only(edges: list[str], folder: Path | None) -> None:
     """Replay these character edges alone and add them to the stored file; the other edges' numbers stay as they are. folder None = the gap edge on dated names."""
     P, gaps = dated_gaps() if folder is None else (panel_from_bars(folder), None)
@@ -346,12 +381,14 @@ def summary(rows: list, e: str, tot, starts, C, yr) -> dict:
     one = [r for r in done if r[3]]
     return {"all": stats(done, yr), "one": stats(one, yr), "signals": sigs, "filled": round(len(one) / max(1, sigs), 3),
             "years": f"{EM_FIRST[:4] if e == 'em' else FIRST[:4]}–{C.index[-1]:%y}", "window": windows(*tot, first_start(starts, C, e)),
-            "tags": {t: {k: stats([r for r in one if r[1] == t], yr)[k] for k in ("n", "r")} for t in sorted({r[1] for r in one} if e in ("w30", "gp") else ())}}
+            "tags": {t: {k: stats([r for r in one if r[1] == t], yr)[k] for k in ("n", "r")} for t in sorted({r[1] for r in one} if e not in ("lh3", "fl", "cc", "gs") else ())}}
 
 
 def main():
     if len(sys.argv) == 4 and sys.argv[1] == "--only":
         return only(sys.argv[2].split(","), Path(sys.argv[3]))
+    if sys.argv[1:] == ["--dated"]:
+        return dated()
     if sys.argv[1:] == ["--dated-gaps"]:
         return only(["gp"], None)
     t0 = time.time()

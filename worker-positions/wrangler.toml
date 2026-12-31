@@ -14,11 +14,7 @@
 #                                                        #   Distinct from the owner passphrase; least-
 #                                                        #   privilege (read held set + append bars only).
 #        wrangler secret put VAPID_PRIVATE_KEY           # WS5-4b: private half of the VAPID keypair.
-#                                                        #   The PUBLIC key + contact are plain # Keep the runs' one-line logs ({"job":"levels"...}, {"job":"gap_push"...}) readable in the dashboard after the fact. They hold counts only.
-[observability]
-enabled = true
-
-[vars]
+#                                                        #   The PUBLIC key + contact are plain [vars]
 #                                                        #   below (see that block's comment) — only
 #                                                        #   the private key is secret.
 #   Apply the schema (both migrations, in order):
@@ -55,3 +51,7 @@ crons = ["*/5 13-21 * * MON-FRI"]
 [[services]]
 binding = "LOOKUP"
 service = "finviz-ticker-lookup"
+
+# Keep the runs' one-line logs ({"job":"levels"...}, {"job":"gap_push"...}) readable in the dashboard after the fact. They hold counts only.
+[observability]
+enabled = true

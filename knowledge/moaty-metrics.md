@@ -934,8 +934,11 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   back above) and left undercut-and-hold days unmarked; it marked 2 of 1,370 entry days of the picks
   study's best setup (uar5_ema21). The owner's 0.25–1.0 ATR "unproven" trigger band no longer
   weights the marker: over 10 years it did not sort outcomes (knowledge/rmvp-tune-study-2026-12.md).
+- **Rejection ▾ (MA-REJECT, 2026-12-31):** the mirror for a line overhead: previous close < MA, High ≥ MA − 0.25 ATR, close < MA.
+  The first close under is a break, not a rejection. Chart mark only (`maRejectEvents`, no Python twin, no study), finished
+  daily bars; not on 1D / 5D / 1H or weekly. The Character read's "now resistance" is stricter (see its entry).
 - **Limits:** 21EMA and 50SMA only (the charted lines; the owner's 50EMA tag is not drawn).
-- **User one-liner:** "Small triangle = a day that reached the 21EMA (blue) or 50MA (amber), even trading under it, and closed above. Big = the same after 1+ closes below (undercut and rally)."
+- **User one-liner:** "▴ = reached the 21EMA (blue) or 50MA (amber) and closed above; big ▲ after closes below. ▾ on top = came from under, turned away."
 
 ## What an undercut did next (PAST-SIGNALS, 2026-12-23)
 - **Formula:** R = (exit − entry) ÷ (entry − stop). Entry = the undercut day's close; stop = its low, or for a U&R the
@@ -955,10 +958,12 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 
 ## Character change on the price chart (CHARACTER-CHANGE, 2026-12-28)
 - **Formula:** daily bars against the 9EMA, 21EMA and 50SMA (`charRead` in `docs/index.html`). A visit = the low (from above) or high
-  (from below) within 0.25 ATR of the average, after a close 0.5 ATR away; held = a later close (or that one) 0.5 ATR away on the same side.
+  (from below) within 0.25 ATR of the average, after a close 0.5 ATR away; held = a later close (or that one) 0.5 ATR away on the same side. The 9 and
+  21EMA use 0.3 ATR for both since 2026-12-31 (owner: CDNA capped four closes at its 21EMA and never got 0.5 under); the
+  50MA, weekly lines and the tested 50-day break keep 0.5.
   Respected = 3+ visits held in a row of days on one side. Broke = 2 closes in a row past it. Changed = the first visit held from the new
   side. Failed = back across within 20 sessions of the break (also after a first retest held); the old respect then goes on, and ends at the second failed break in a row.
-- **How often (156 stocks, 5 years):** a full change 1.2 times a year per stock in each direction on the 21EMA, 0.7 on the 50SMA.
+- **How often (156 stocks, 5 years, at 0.5 everywhere; at 0.3 the 21EMA changes about 1.8× as often, checked on 60 picks over 2 years):** a full change 1.2 times a year per stock in each direction on the 21EMA, 0.7 on the 50SMA.
 - **First look (`knowledge/character_change/after_a_change.js`; next 20 sessions in ATR, any day +0.29):** 21EMA bullish +0.48, bearish +0.25;
   9EMA +0.39 and +0.11; 50SMA +0.50 and +0.56. Tested as trades in `knowledge/character-change-study-2026-12.md`: a 50-day that had held a stock
   down 3+ times and is broken made +0.34R against +0.07R for other 50-day breaks; the bearish change didn't predict weakness.
@@ -1079,7 +1084,7 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 
 ## Everything on a stock (EVERY-SIGNAL, 2026-12-31)
 - **Source:** `SIGNALS` in `docs/index.html`, read client-side from the nightly files already loaded (radar, Live edges, gap checks, sales growers, participation) and the stock's daily bars. Nothing new is stored.
-- **On / close / not:** `read(x)` per signal. Close = one condition short and within `SIG_NEAR` (ours, a display cut-off, not tested).
+- **On / close / not:** `read(x)` per signal. Close = one condition short and within `SIG_NEAR` (ours). How often a stock that close turned on: `SIG_TURNED` (`close-names-2026-12.md`).
 - **Display:** Lookup card, the ◎ Everything button on every chart, an edge's own page (search it by name), Today "Your names tonight" and "Every edge".
 - **User one-liner:** "Everything the app knows about one stock in one place: the tested edges it's on tonight, the ones it's close to and what's missing, ranks, groups, scans and Lab rules."
 

@@ -348,6 +348,10 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 312 | the nine lists on Live edges (Top 30 boxes, early leaders, pullbacks, ex-leaders, 50-day and 30-week breaks, reclaims), companies as they were | each list's own | none | list's own | list's own | QQQ 4–15% below its high | 11,711 / 6,448 / 3,632 | +0.64 / +0.21 / +0.60 (other evenings +0.25 / +0.04 / +0.04) | 23 / 24 / 26 | 6.2 / 3.8 / 4.7 | | | 2018–26 / 2008–17 / 2002–07 | [te] |
 | 313 | same | same | none | same | same | same, QQQ under its 200-day | 2,768 / 3,009 / 1,545 | +0.38 / +0.32 / +0.51 (under it, outside the zone −0.17 / −0.40 / −0.28) | 24 / 26 / 25 | 4.9 / 3.9 / 4.7 | | | same | [te] |
 | 314 | RS Top 30: boxes undercut and break, off-list reclaims | same | ATR ≤ 4% of price | same | same | any | 2,014 / 5,664 / 3,756 | +0.35 / +0.24 / +0.45 (over 4%: +0.07 / −0.04 / +0.03) | | | | | same | [te] |
+| 315 | Rested legs on the top 20 by RS (90%+ in 40 sessions, 3+ sessions' rest, no one-day spike), volume ≤ 0.8×, companies as they were | U&R of a prior-session line, bought at that close | same as 111 | 1 ATR | close < 50SMA | QQQ > 200-day | 194 / 21 / 7 | +1.06 / +0.75 / −1.00 (same entry, no rested leg +0.13 / +0.17 / +0.76) | 12 | 17.6 | −1.0 | 6.2% | 2018–26 / 2008–17 / 2002–07 | [rt] |
+| 316 | same, volume > 0.8× | same | same | 1 ATR | same | same | 277 / 54 / 7 | −0.27 / 0.00 / +1.94 | | | | 2.2% | same | [rt] |
+| 317 | RS ranks 51–100, companies as they were | U&R of a prior-session line, bought at that close | none | 1 ATR | same | QQQ 4–15% below its high | 3,880 / 4,187 / 2,961 | +0.26 / +0.42 / +0.61 (other evenings −0.01 / −0.02 / +0.01) | | | | | same | [rt] |
+| 318 | Top 3 by RS of an industry that took off (200-day slope into the top 10% after 63 sessions out) | next break of a prior high within 20 sessions, stop 0.1 ATR under that day's low | none | none | same | any | 768 / 603 / 183 | +0.18 / +0.33 / +0.35 (equal RS elsewhere, same evening +0.19 / +0.47 / +0.12) | | | | | same | [rt] |
 | 295 | same as 293, and a 50-day that had held it down 3+ times broke in the 10 sessions before | same | none | none | close < 50SMA | any | 261 | +1.40 (without +0.39) | 27 | 7.9 | −1.0 | 7.7% | +1.53 / +1.33 | [cw] |
 | 296 | same as 288 | same | none | none | close < 50SMA | under 35% of stocks above their 200-day | 722 | +0.72 (other 50-day breaks +0.31) | 27 | 5.5 | −1.0 | 4.2% | +1.45 / +0.27 | [cw] |
 | 297 | same as 288 | same | none | none | close < 50SMA | 65%+ of stocks above their 200-day | 499 | +0.26 (−0.08) | 18 | 5.8 | −1.0 | 3.0% | −0.07 / +0.58 | [cw] |
@@ -357,6 +361,8 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 291 | Calm (volatility fifths 1–2) clean sales growers | undercut and rally of the prior low, bought at the close | none | 0.1 ATR under the day's low | close < 50SMA | any | 8,043 | +0.12 (other calm +0.01) | 27 | 3.09 | −0.97 | 2.0% | +0.45 / +0.05 | [cg] |
 | 292 | same | next session's prior-day-high break | none | prior-day-low stop | close < 50SMA | any | 19,617 | +0.02 (other calm −0.08) | 25 | 2.97 | −0.94 | 1.6% | +0.29 / −0.03 | [cg] |
 | 293 | Any stock $20M+/day | 21EMA crosses over the 50MA, bought at the close (any day +0.08) | none | that day's low | close < 50SMA once above it, 120 sessions | any | 25,172 | +0.21 | 14 | 9.47 | −1.24 | not run | last year +0.23 (any day −0.09) | [qt] |
+| 298 | any of seven Live edges, newly on after being close in the 10 evenings before, $1B+ names as they were | each edge's own entry | none | each edge's own stop | each edge's own | Nasdaq 4–15% below its high | 5,263 | +0.58 (otherwise +0.13; 2008–17 +0.32 vs −0.11, 2002–07 +0.44 vs −0.08) | 24 | 5.66 | −0.99 | 3.8% | not run | [cn] |
+| 299 | close to the best Top 30 boxes, not on them yet | over the prior day's high within 5 sessions | none | prior-day-low stop | close < 50SMA once above it | any | 1,963 | +0.09 (same trade on an evening it was on +0.28) | 19 | not run | not run | not run | not run | [cn] |
 | 294 | same | MACD crosses over its signal line, bought at the close; eight more triggers in the source | none | that day's low | same | any | 86,145 | +0.08 | 19 | 5.38 | −1.14 | not run | last year −0.06 | [qt] |
 
 Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-sources/tune.py`,
@@ -378,6 +384,7 @@ Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-s
 [cw] `knowledge/weekly-character-study-2026-12.md` (rows 293–297; `scripts/analyze_char_week.py back`, `early`). Halves are 2018–21 / 2022–26; a day touching entry and stop counts as stopped.
 [vb] `knowledge/vars-bigcap-account-2026-12.md` (rows 288–290; `scripts/vars_rs/bigcap_entries.py`). Halves are 2003–14 / 2015–26. Every night a name is on the list is a trade; accounts are in the doc.
 [cg] `knowledge/calm-growers-2026-12.md` (rows 291–292; `scripts/leader_greens/fundamentals/calm_growers.py`). 2011–26; halves are 2011–17 / 2018–26. Sales read 105 days after the quarter's end.
+[cn] `knowledge/close-names-2026-12.md` (rows 298–299; `scripts/analyze_close_names.py`, `knowledge/close_names/results.json`). 2018–26 unless the row says otherwise.
 [qt] `planning/quick-tests.md` (rows 293–294; `scripts/quick_tests.py`). Dec 2021–Dec 2026, every signal its own trade, today's stocks only.
 [gt] `gap-through-2026-12.md` (rows 295–296; `scripts/analyze_gap_through.py`). 2018–26, the saved Top 30 trades split by where the stock opened.
 [ll2] `live-labels-2026-12.md` (rows 302–303; `scripts/analyze_live_labels.py`). Halves: 2018–21 / 2022–26 and 2008–12 / 2013–17.
@@ -385,6 +392,7 @@ Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-s
 [gtw] `gap-trend-width-2026-12.md` (rows 307–311; `scripts/analyze_gap_trend_width.py`, all numbers in `gap_trend_width/results.json`).
 
 [te] `turn-edges-2026-12.md` (rows 312–314; `scripts/analyze_turn_edges.py`, all numbers in `turn_edges/results.json`).
+[rt] `rest-takeoff-2026-12.md` (rows 315–318; `scripts/analyze_rest_takeoff.py`, all numbers in `rest_takeoff/results.json`). Rows 111, 122–126 and 130–131 are the same setup on today's companies with overlapping trades.
 [fe] `knowledge/leader-fundamentals-2026-12.md` (rows 276–280; `scripts/leader_greens/fundamentals/`, tables `knowledge/leader_greens/fundamentals/`). 276–279 `dated.py`, 280 `early_list.py`. Sales known 105 days after the calendar quarter; 0.02 ATR slippage a side. Rows 269–275 are in open PRs.
 
 ## Definitions
