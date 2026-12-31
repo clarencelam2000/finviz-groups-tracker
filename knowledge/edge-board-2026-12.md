@@ -1,5 +1,8 @@
 # Live edges in one list, and their live record (EDGE-BOARD, 2026-12-25)
 
+> **2026-12-31:** the yardstick below was on today's companies. `backtest.json` is now rebuilt on companies as they were (`edge_board_replay.py --dated`): early leaders +0.60R, 3+ flags +0.52R, health +3 +0.79R, Top 30 boxes
+> +0.26R undercut / +0.29R break, rested legs +0.18R, ex-leaders +0.13R, off-list +0.08R, take-offs +0.18R. See `rest-takeoff-2026-12.md`.
+
 **In one line:** every tested edge the radar finds now sits in one list on Today with the price its tested entry hangs on,
 and every signal is logged the evening it fires and scored by the same rules that were run over ten years.
 

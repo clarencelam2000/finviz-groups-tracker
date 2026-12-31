@@ -1,5 +1,8 @@
 # Rested leg: entries that don't need a dip (2026-12-21)
 
+> **2026-12-31, companies as they were:** quiet rests with QQQ over its 200-day made **+1.06R** a trade since 2018 (194, one at a time), heavy ones −0.27R. The +6.47R / +5.93R / +3.27R below count overlapping trades on today's
+> companies, with RIOT and AXTI entering under $1B. The app quotes the dated numbers: `rest-takeoff-2026-12.md`.
+
 Research only. Script: `scripts/analyze_rested_leg_entries.py`; output `knowledge/rested_leg/entries_out.txt`
 (sections 0, A–J) and `entries.json`. Ledger rows 136–147 [m]. Charts: the examples artifact's new
 **Missed winners** page (setups that never dipped, and setups stopped first that then rose, with the
