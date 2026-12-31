@@ -15,6 +15,8 @@ import { etMinutes, prevSession, NYSE_HOLIDAYS } from "./levels.js";
 
 // Stocks spelled out in the push; the rest are counted.
 export const SIGNAL_NAMES_MAX = 4;
+// Bytes of text in one push at most: Web Push refuses payloads over about 4 KB, and phones show far less.
+export const SIGNAL_BODY_MAX = 1500;
 // Most new names accepted in one post (a normal evening has 5 to 30 in the whole market; the gap trade's zone opening adds up to 30).
 export const SIGNAL_MAX_ITEMS = 1000;
 // Minutes past midnight ET. From the open on, last evening's list is old news and nothing is sent.
@@ -62,13 +64,17 @@ export function buildSignalPushPayload(hits, qqq, stamp) {
   const zone = qqq ? ` Nasdaq ${qqq.below.toFixed(1)}% below its high, ${qqq.zone ? "inside" : "outside"} the 4–15% zone.` : "";
   const more = names.length - SIGNAL_NAMES_MAX;
   const one = names.length === 1 && hits.length === 1 ? hits[0] : null;
+  const fit = (s) => {
+    const b = new TextEncoder().encode(s);
+    return b.length <= SIGNAL_BODY_MAX ? s : `${new TextDecoder().decode(b.slice(0, SIGNAL_BODY_MAX)).replace(/\uFFFD+$/, "")}…`;
+  };
   const line = (t) => {
     const mine = hits.filter((h) => h.t === t);
     return `${t} (${mine[0].tag}) ${mine.map((h) => `${h.edge}: ${h.text}`).join("; also ")}`;
   };
   return JSON.stringify({
     title: one ? `${one.t} turned on: ${one.edge}` : names.length === 1 ? `${names[0]} turned on ${hits.length} edges` : `${names.length} of your names turned on tonight`,
-    body: (one ? `${cap(one.text)}. ${one.tag === "held" ? "You hold it." : `On your ${one.tag} list.`}${was(one)}` : `${names.slice(0, SIGNAL_NAMES_MAX).map(line).join(". ")}${more > 0 ? `. +${more} more` : ""}.`) + zone,
+    body: fit(one ? `${cap(one.text)}. ${one.tag === "held" ? "You hold it." : `On your ${one.tag} list.`}${was(one)}` : `${names.slice(0, SIGNAL_NAMES_MAX).map(line).join(". ")}${more > 0 ? `. +${more} more` : ""}.`) + zone,
     tag: `finviz-signals-${stamp}`,
     url: "#today",
   });
@@ -122,7 +128,7 @@ export async function signalRun(db, { date, qqq, items }, { vapid, now = new Dat
       const k = key(r.ticker), fresh = hits.filter((h) => key(h.t) === k).map((h) => h.edge);
       if (!fresh.length) continue;
       await db
-        .prepare(`UPDATE ${r.table} SET meta = json_set(COALESCE(meta, '{}'), '$.sig', json(?)) WHERE user_id = ? AND ${r.table === "positions" ? "trade_id" : "id"} = ?`)
+        .prepare(`UPDATE ${r.table} SET meta = json_set(CASE WHEN json_valid(meta) THEN meta ELSE '{}' END, '$.sig', json(?)) WHERE user_id = ? AND ${r.table === "positions" ? "trade_id" : "id"} = ?`)
         .bind(JSON.stringify({ date, sent: [...sentOf(k), ...fresh] }), user, r.id)
         .run();
     }

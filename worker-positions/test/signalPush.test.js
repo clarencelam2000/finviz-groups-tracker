@@ -26,6 +26,12 @@ describe("pure parts", () => {
     expect(two.title).toBe("A turned on 2 edges");
     expect(two.body).toBe("A (held) Early leader: over $10, stop $9; also Gap trade: over $10, stop $9.");
   });
+  it("stays under the Web Push limit with every edge on every name", () => {
+    const hits = ["A", "B", "C", "D"].flatMap((t) => Array.from({ length: 10 }, (_, i) => ({ t, tag: "held", edge: `E${i}`, text: "é".repeat(160), close: null })));
+    const s = buildSignalPushPayload(hits, { below: 5, zone: true }, "x");
+    expect(new TextEncoder().encode(s).length).toBeLessThan(2500);
+    expect(JSON.parse(s).body).toMatch(/é… Nasdaq 5\.0% below/);
+  });
   it("last evening's list counts until the next open", () => {
     const at = (t) => isCurrent(D, new Date(t));
     expect([at("2026-12-30T22:40:00Z"), at("2026-12-31T04:00:00Z"), at("2026-12-31T14:29:00Z")]).toEqual([true, true, true]);
@@ -68,6 +74,13 @@ describe("signalRun", () => {
     const w = (await listWatch(db, "owner")).find((x) => x.ticker === "NAVN");
     expect(w.meta).toMatchObject({ tier: "focus", note: "keep me", sig: { date: D } });
     expect(JSON.parse((await db.prepare("SELECT meta FROM positions WHERE ticker = 'AMC'").first()).meta)).toMatchObject({ source: "picks", sig: { date: D, sent: ["Early leader"] } });
+  });
+  it("a damaged or empty meta doesn't make the push repeat", async () => {
+    await db.prepare("UPDATE positions SET meta = '{broken' WHERE ticker = 'AMC'").run();
+    await db.prepare("UPDATE watchlist SET meta = NULL WHERE ticker = 'BRK.B'").run();
+    const items = [it1("AMC"), it1("BRK-B"), it1("NAVN")];
+    expect(await run(items)).toMatchObject({ hits: 3, pushed: 1 });
+    expect(await run(items)).toMatchObject({ hits: 0, pushed: 0 });
   });
   it("held and watched is one line", async () => {
     await addWatch(db, { user_id: "owner", ticker: "AMC", tier: "focus", now: EVENING });

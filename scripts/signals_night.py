@@ -7,7 +7,7 @@ an edge tonight, so there is no second copy of any rule. Compared with the eveni
                                   (worker-positions/src/signalPush.js). The whole market's list goes in; private names never come out.
 
 New = on tonight with its entry still to come or just in, and not on in the FRESH_SESSIONS sessions before. An edge's first evening on file is a
-baseline: nothing is new. An edge whose own file didn't build tonight is left out, so it can't look new when it comes back.
+baseline: nothing is new. An edge whose file, or the Live edges list, didn't build tonight is left out: nothing is lost, its new names come the next evening.
 
 Usage: python scripts/signals_night.py            build the file (theme_breadth.yml, after every list it reads)
        python scripts/signals_night.py --post     send it to the worker (after the commit). Env POSITIONS_API, POSITIONS_INGEST_TOKEN.
@@ -44,7 +44,7 @@ LOAD_TIMEOUT_MS = 60000
 REPLAY_PATHS = ["data/themes", "data/research", "data/picks", "data/market"]
 
 READ_JS = """() => {
-  const T = window.__sigTest(), d = T.state.radarData, ids = Object.keys(SIGNALS).filter(k => SIGNALS[k].role === 'entry');
+  const T = window.__sigTest(), d = T.state.radarData, ids = Object.keys(SIGNALS).filter(k => SIGNALS[k].role === 'entry'), board = (T.state.edgeBoard || {}).date === d.dates[d.dates.length - 1];
   const out = { date: d.dates[d.dates.length - 1], built: [], edges: {}, on: {}, past: {}, near: {}, qqq: null };
   ids.forEach(k => { out.edges[k] = SIGNALS[k].name; });
   const built = new Set();
@@ -54,6 +54,8 @@ READ_JS = """() => {
     if (!out.qqq && x.gc && x.gc.qqq) out.qqq = { below: x.gc.qqq.below, zone: !!x.gc.qqq.zone };
     sigAll(x).forEach(r => {
       if (!out.edges[r.id] || r.s === 'none') return;
+      // Without tonight's Live edges list (edge_board.py failed) the app can't tell a new name from one past its entry: leave those edges out.
+      if (!board && SIGNALS[r.id].edges.some(e => e !== 'gs')) return;
       built.add(r.id);
       if (r.role !== 'entry') return;
       if (r.s === 'on') { if (r.past) (out.past[r.id] = out.past[r.id] || []).push(t); else (out.on[r.id] = out.on[r.id] || {})[t] = r.go || (r.in ? `entry came: ${r.in}` : r.now); }

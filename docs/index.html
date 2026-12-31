@@ -29618,7 +29618,7 @@
       if (_sigLoading) return _sigLoading;
       return (_sigLoading = Promise.all([loadRadar(), loadGapChecks(), loadGrowthList(), loadEdgeBoard(), loadParticipation(), loadParticipationThemes(), loadLabNow(), loadSignalsNight()]).finally(() => { _sigLoading = null; }));
     }
-    function signalsReady() { return ['radarData', 'gapChecks', 'growthList', 'edgeBoard', 'participationData', 'participationThemeData', 'labLive'].every(k => state[k] !== null && state[k] !== undefined); }
+    function signalsReady() { return ['radarData', 'gapChecks', 'growthList', 'edgeBoard', 'participationData', 'participationThemeData', 'labLive', 'signalsNight'].every(k => state[k] !== null && state[k] !== undefined); }
     const _sigR = r => (r.dated ? `<b class="text-slate-100">${_rcR(r.dated[0])}</b> a trade since 2018${r.dated[2] ? ` with the Nasdaq ${r.dated[2] === 'on' ? '' : 'not '}${GAP_CHECKS_TESTED.zone.join('–')}% below its high, as now; ${_rcR(r.dated[1])} otherwise` : ''}` : r.res ? `<b class="text-slate-100">${_rcR(r.res[0])}</b> a trade in testing, ${escapeHtml(r.res[2])} ${_rcR(r.res[1])}` : '');
     const sigOddsHtml = r => (r.odds ? `<span class="sig-odds block text-slate-400 leading-snug">${r.odds.text}</span>` : '');
     const sigAway = r => (r.away != null ? `${Math.max(0, r.away).toFixed(1)} ATR away` : '');
@@ -30824,7 +30824,7 @@
       state.radarWaves = null;
       state.edgeBoard = null;
       state.growthList = null;
-      state.gapChecks = null;
+      state.signalsNight = null; state.gapChecks = null;
       state.breadth = null;
       state.breadthLive = null;
       state.basketEtfs = null;

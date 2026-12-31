@@ -19,6 +19,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from playwright.sync_api import sync_playwright  # noqa: E402
 
+import signals_night  # noqa: E402
+
 from tests.static_server import start_static_server  # noqa: E402
 from tests.test_pwa_watch_tiers_ui import FAKE_TOKEN, _entry, _mock_worker  # noqa: E402
 
@@ -318,3 +320,24 @@ def test_the_nightly_file_reads_every_edge_with_an_entry(app):
     f = json.loads((ROOT / "data/themes/signals_night.json").read_text())
     entry = {k for k, s in _signals(app).items() if s["role"] == "entry"}
     assert set(f["edges"]) == entry and set(f["read"]) <= entry
+
+
+def test_refresh_asks_for_the_new_names_again():
+    i = SRC.index("window.__refresh = ")
+    assert "state.signalsNight = null" in SRC[i:i + 6000]
+
+
+def test_without_tonights_live_edges_list_nothing_is_lost(tmp_path):
+    """edge_board.py can fail alone. Its edges must be left out that evening, not filed as past their entry (which hid them for 5 sessions)."""
+    (tmp_path / "data").mkdir()
+    for d in (ROOT / "data").iterdir():
+        if d.name != "themes":
+            (tmp_path / "data" / d.name).symlink_to(d)
+    (tmp_path / "data/themes").mkdir()
+    for f in (ROOT / "data/themes").iterdir():
+        if f.name != "edge_board.json":
+            (tmp_path / "data/themes" / f.name).symlink_to(f)
+    b = json.loads((ROOT / "data/themes/edge_board.json").read_text())
+    (tmp_path / "data/themes/edge_board.json").write_text(json.dumps({**b, "date": "2020-01-02"}))
+    out = signals_night.read_app(tmp_path)
+    assert set(out["built"]) <= {"sales"} and set(out["on"]) | set(out["past"]) <= {"sales"}
