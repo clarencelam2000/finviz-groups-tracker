@@ -2150,6 +2150,13 @@
         icon: '🎯',
       },
       {
+        id: 'every-signal',
+        title: 'One stock, everything we know',
+        body: "Type a ticker in Lookup, or tap ◎ on any chart. One card shows every tested edge the stock is on, with its price and stop, the ones it's close to and what's missing, and why the rest don't fit. It works the other way too: search an edge by name and get tonight's stocks. It covers the 2,300 or so stocks on the nightly lists, not ETFs.",
+        icon: '◎',
+        demo: 'everything',
+      },
+      {
         id: 'tabs-tour',
         title: 'Your tabs',
         body: 'Movers, Momentum, Strength and vs Mkt share the Legacy tab, last in the row.',
@@ -2157,7 +2164,7 @@
           { label: 'Today',    tab: 'today',    icon: '📊', desc: 'Every group ranked by current strength.' },
           { label: 'Themes',   tab: 'themes',   icon: '📡', desc: 'Inside each group: how many of its stocks are bursting, surging on volume or trending, and what share is above its averages.' },
           { label: 'AI',       tab: 'ai',       icon: '🤖', desc: 'A plain-English daily rotation briefing.' },
-          { label: 'Lookup',   tab: 'lookup',   icon: '🔍', desc: 'Type any ticker — see if its group is a tailwind or headwind.' },
+          { label: 'Lookup',   tab: 'lookup',   icon: '🔍', desc: 'Type any ticker for everything on it: tested edges, prices, ranks, industry and themes.' },
           { label: 'Picks',    tab: 'picks',    icon: '🎯', desc: "The Top 30 by RS plus the night's tested lists, with a Focus ranking." },
           { label: 'Watchlist', tab: 'morning', icon: '🌅', desc: "Your stocks, last night's tested entries and last night's picks, all at live prices." },
           { label: 'Positions', tab: 'positions', icon: '📒', desc: 'Your logged trades: stop, risk and P&L, updated each evening. Sign-in required.' },
@@ -29222,7 +29229,8 @@
         const rel = (RELEASES.releases && RELEASES.releases[0]) || {};
         const banner = document.getElementById('update-banner');
         const txt = document.getElementById('update-banner-text');
-        if (txt) txt.textContent = rel.title ? `What's new: ${rel.title}` : "What's new";
+        if (txt) txt.textContent = rel.title ? `${rel.big ? 'New' : "What's new"}: ${rel.title}` : "What's new";
+        document.getElementById('update-banner-see').textContent = rel.big ? '▶ Show me' : "See what's new";
         if (banner) banner.classList.remove('hidden');
       }
     }
@@ -29938,8 +29946,8 @@
     // Compact accordion: one row per topic (dot + title + date), tap to open; only the newest
     // starts open. Entries newer than the version seen before this page load are NEW, or "+N"
     // when only N of their bullets are. Optional entry fields (docs/CLAUDE.md § Writing What's
-    // New): why (one-line pitch), shots (pictures, fetched on tap), demo (WN_DEMOS id), go (hash
-    // of the exact screen). An older app shell ignores all four.
+    // New): big (the update banner starts Catch me up), why (one-line pitch), shots (pictures, fetched on tap), demo (WN_DEMOS id), go (hash
+    // of the exact screen). An older app shell ignores them all.
     const RELEASE_TAG_DOT = { feature: 'bg-sky-400', improvement: 'bg-emerald-400', fix: 'bg-amber-400', data: 'bg-slate-400' };
     const RELEASE_NOTE_TABS = { 'Today': 'today', 'Themes': 'themes', 'Movers': 'movers', 'Momentum': 'momentum', 'Strength': 'strength',
       'vs Mkt': 'vsmarket', 'AI': 'ai', 'Lookup': 'lookup', 'Picks': 'picks', 'Morning': 'morning', 'Watchlist': 'morning', 'Positions': 'positions', 'Lab': 'lab' };
@@ -30029,7 +30037,24 @@
 
     // ── Demos: the app's real component inside the entry, not a copy, so it can't go stale. ──
     // Add one: id → { label, mount(el) }. mount runs on tap and fills el.
+    // inline: safe inside Catch me up and the intro (taps only, nothing to drag).
+    const WN_TRY_STOCKS = ['HNGE', 'GKOS', 'PANW'];      // the three the owner asked about
+    const WN_TRY_EDGES = ['gap', 'sales', 'reclaim'];    // edges to start from in the everything demo
+    const WN_TRY_NAMES = 8;                              // stocks shown per edge there
     const WN_DEMOS = {
+      // The real Everything card and edge lists on last night's files: a stock → its edges, an edge → its stocks.
+      'everything': {
+        label: 'Try it on a stock',
+        inline: true,
+        async mount(el) {
+          el.innerHTML = '<p class="text-xs text-slate-400 py-3">Reading last night’s lists…</p>';
+          if (state.radarData === false) state.radarData = null;   // a failed load is only retried from null
+          await loadSignals();
+          if (!el.isConnected) return;
+          if (!state.radarData) { el.innerHTML = '<p class="text-xs text-slate-400 py-3">Couldn’t load the lists. Close this and try again.</p>'; return 'failed'; }
+          wnTryHtml(el, WN_TRY_STOCKS[0], null);
+        },
+      },
       'chart-tools': {
         label: 'Try it here',
         async mount(el) {
@@ -30057,6 +30082,45 @@
         },
       },
     };
+
+    // The everything demo: sym = the stock shown, edge = the edge whose names are listed.
+    function wnTryHtml(el, sym, edge) {
+      const chip = (attr, v, label, on) => `<button type="button" class="tap min-h-[36px] rounded-lg border px-2.5 text-xs font-semibold ${on ? 'border-sky-400 bg-sky-600 text-white' : 'border-slate-600 bg-slate-800 text-slate-200'}" aria-pressed="${on}" ${attr}="${escapeHtml(v)}">${label}</button>`;
+      const names = edge ? sigNames(edge) : null, list = names ? (names.on.length ? names.on : names.near).slice(0, WN_TRY_NAMES) : [];
+      el.innerHTML = `<div class="wn-try rounded-xl border border-slate-700 bg-slate-900/60 p-2.5 text-left">
+          <p class="text-[0.7rem] text-slate-400 mb-1.5">The real card, on last night’s lists. Tap a stock or type yours:</p>
+          <div class="flex flex-wrap gap-1.5 mb-1.5">${WN_TRY_STOCKS.map(t => chip('data-try', t, t, t === sym)).join('')}</div>
+          <form class="wn-try-form flex gap-1.5 mb-2">
+            <input class="wn-try-in flex-1 min-w-0 min-h-[36px] rounded-lg bg-slate-800 border border-slate-600 px-2 text-base text-slate-100 uppercase" placeholder="Your stock" aria-label="Ticker" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${WN_TRY_STOCKS.includes(sym) ? '' : escapeHtml(sym)}">
+            <button type="submit" class="tap min-h-[36px] rounded-lg bg-sky-600 text-white text-xs font-semibold px-2.5">Show</button></form>
+          <p class="text-[0.7rem] text-slate-400 mb-1.5">Or start from an edge:</p>
+          <div class="flex flex-wrap gap-1.5 mb-2">${WN_TRY_EDGES.map(id => chip('data-try-edge', id, `${SIGNALS[id].icon} ${escapeHtml(SIGNALS[id].name)} <span class="font-normal">${sigNames(id).on.length}</span>`, id === edge)).join('')}</div>
+          ${names ? `<div class="wn-try-names flex flex-wrap items-center gap-1.5 mb-2"><span class="text-[0.7rem] text-slate-400">${names.on.length ? 'On:' : list.length ? 'None on, close:' : 'None tonight.'}</span>${list.map(q => chip('data-try', q.t, escapeHtml(q.t), q.t === sym)).join('')}${names.on.length > list.length ? `<span class="text-[0.7rem] text-slate-400">and ${names.on.length - list.length} more</span>` : ''}</div>` : ''}
+          <div class="wn-try-card border-t border-slate-700 pt-2"><div class="text-sm font-semibold text-slate-100 mb-1">◎ Everything on ${escapeHtml(sym)}</div>${stockSignalsHtml(sym, true)}</div></div>`;
+      if (el.dataset.try) return;
+      el.dataset.try = '1';
+      const show = (t, e) => wnTryHtml(el, t, e), now = () => [el.dataset.trySym || WN_TRY_STOCKS[0], el.dataset.tryEdge || null];
+      // The panel is redrawn: keep keyboard focus on what was used, and redraw once the stock's prices are in (two edges read them).
+      const set = (t, e, focus) => {
+        el.dataset.trySym = t; el.dataset.tryEdge = e || ''; show(t, e);
+        const f = focus && el.querySelector(focus); if (f) f.focus({ preventScroll: true });
+        prices(t);
+      };
+      const prices = t => { if (_barsCache[t] && _barsCache[t].status !== 'loading') return; Promise.all([loadBars(t), loadBars('SPY')]).then(() => {
+        const c = el.querySelector('.wn-try-card .sig-card');
+        if (el.isConnected && c && c.dataset.sym === _leKey(t)) c.outerHTML = stockSignalsHtml(t, true);
+      }).catch(() => {}); };
+      prices(sym);
+      el.addEventListener('submit', ev => { ev.preventDefault(); const t = el.querySelector('.wn-try-in').value.trim().toUpperCase(); if (t) set(t, now()[1], '.wn-try-in'); });
+      // Capture: a button on the card opens its own page, which sits under What's New, so leave first.
+      el.addEventListener('click', ev => {
+        const b = ev.target.closest('button');
+        if (!b) return;
+        if (b.dataset.try) { ev.stopPropagation(); set(b.dataset.try, now()[1], `[data-try="${CSS.escape(b.dataset.try)}"]`); return; }
+        if (b.dataset.tryEdge) { ev.stopPropagation(); set(now()[0], b.dataset.tryEdge === now()[1] ? null : b.dataset.tryEdge, `[data-try-edge="${b.dataset.tryEdge}"]`); return; }
+        if (b.closest('.sig-card')) { const intro = document.getElementById('intro-overlay'); if (!intro.classList.contains('hidden')) hideIntroOverlay(); closeWnStory(); closeHub(); }
+      }, true);
+    }
 
     // pure: a made-up trade on these bars: 10 bought, 5 sold 8 sessions later, the rest 7 after that. The newest
     // stretch at least 25 sessions back whose stop was never touched and whose early sale was a gain.
@@ -30217,7 +30281,7 @@
     let _wnStory = null;   // { items: [{ r, notes }], i }
     function wnStoryItems() {
       const rels = (RELEASES && RELEASES.releases) || [];
-      const fresh = rels.map(r => ({ r, notes: releaseNews(r, hubSeenBefore, hubNotesBefore).fresh })).filter(x => x.notes.length);
+      const fresh = rels.map(r => ({ r, notes: releaseNews(r, hubSeenBefore, hubNotesBefore).fresh })).filter(x => x.notes.length).map(x => (x.r.big ? { r: x.r, notes: x.r.notes } : x));   // a big update is told whole
       return fresh.length ? fresh.slice(0, WN_STORY_MAX) : rels.slice(0, WN_STORY_REPLAY).map(r => ({ r, notes: r.notes || [] }));
     }
     function openWnStory() {
@@ -30235,7 +30299,7 @@
       el.tabIndex = -1;
       document.body.appendChild(el);
       let x0 = null, y0 = 0, swiped = false;
-      el.addEventListener('pointerdown', ev => { swiped = false; x0 = ev.target.closest('.wn-cmp') ? null : ev.clientX; y0 = ev.clientY; });
+      el.addEventListener('pointerdown', ev => { swiped = false; x0 = ev.target.closest('.wn-cmp, .wn-demo') ? null : ev.clientX; y0 = ev.clientY; });
       el.addEventListener('pointerup', ev => {
         if (x0 === null) return;
         const dx = ev.clientX - x0, dy = ev.clientY - y0;
@@ -30247,8 +30311,9 @@
         if (swiped) { swiped = false; return; }
         const b = ev.target.closest('[data-st],[data-wn-go]');
         if (b && b.dataset.wnGo) { wnGo(b.dataset.wnGo); return; }
+        if (b && b.dataset.st === 'try') { wnStoryTry(b); return; }
         if (b) { if (b.dataset.st === 'x') closeWnStory(); else wnStoryStep(+b.dataset.st); return; }
-        if (!ev.target.closest('.wn-cmp')) wnStoryStep(ev.clientX < innerWidth / 3 ? -1 : 1);
+        if (!ev.target.closest('.wn-cmp, .wn-demo') && ev.target.isConnected) wnStoryStep(ev.clientX < innerWidth / 3 ? -1 : 1);
       });
       document.addEventListener('keydown', wnStoryKey, true);
       renderWnStory();
@@ -30262,7 +30327,7 @@
     }
     function wnStoryKey(ev) {
       const step = { ArrowRight: 1, ArrowLeft: -1 }[ev.key];
-      if (ev.key !== 'Escape' && (!step || ev.target.closest('.wn-cmp'))) return;
+      if (ev.key !== 'Escape' && (!step || ev.target.closest('.wn-cmp, .wn-demo'))) return;
       ev.preventDefault();
       ev.stopPropagation();
       if (step) wnStoryStep(step); else closeWnStory();
@@ -30276,9 +30341,17 @@
       // The buttons were redrawn: keep keyboard focus on the one that advances.
       document.querySelector('#wn-story [data-st="1"]').focus({ preventScroll: true });
     }
+    // An entry's demo opened inside its slide: the picture makes room for it.
+    function wnStoryTry(b) {
+      const { r } = _wnStory.items[_wnStory.i], box = b.parentElement.querySelector('.wn-demo'), pic = document.querySelector('#wn-story .wn-story-pic');
+      b.classList.add('hidden');
+      if (pic) pic.classList.add('hidden');
+      box.classList.remove('hidden');
+      Promise.resolve(WN_DEMOS[r.demo].mount(box)).then(x => { if (x === 'failed') b.classList.remove('hidden'); });
+    }
     function renderWnStory() {
       const el = document.getElementById('wn-story'), { items, i, more } = _wnStory, { r, notes } = items[i];
-      const shot = wnShots(r)[0], link = releaseOpenLink(r), last = i === items.length - 1;
+      const shot = wnShots(r)[0], demo = Object.hasOwn(WN_DEMOS, r.demo || '') ? WN_DEMOS[r.demo] : null, tryIt = demo && demo.inline ? demo : null, link = releaseOpenLink(r), last = i === items.length - 1;
       el.innerHTML = `
         <div class="flex gap-1 px-4 pt-3" aria-hidden="true">${items.map((_, k) => `<span class="h-1 flex-1 rounded-full ${k <= i ? 'bg-sky-400' : 'bg-slate-700'}"></span>`).join('')}</div>
         <div class="flex items-center justify-between px-4 pt-2 text-xs text-slate-400"><span aria-live="polite">${i + 1} of ${items.length} · ${escapeHtml(wnDate(r.date, { month: 'short', day: 'numeric' }))}</span>
@@ -30286,7 +30359,8 @@
         <div class="flex-1 min-h-0 overflow-y-auto px-5 pb-4 w-full max-w-lg mx-auto">
           <h2 class="text-xl font-bold text-white leading-tight mb-2">${escapeHtml(r.title)}</h2>
           ${r.why ? `<p class="text-sm text-slate-200 leading-relaxed mb-4">${escapeHtml(r.why)}</p>` : ''}
-          ${shot ? `<div class="mb-4">${wnShotHtml(shot, 'block mx-auto w-auto h-auto max-w-full max-h-[44vh] rounded-lg border border-slate-700')}</div>` : ''}
+          ${tryIt ? `<div class="mb-4"><button type="button" data-st="try" class="w-full min-h-[44px] rounded-xl bg-sky-600 text-white text-sm font-semibold">👆 ${escapeHtml(tryIt.label)}</button><div class="wn-demo hidden"></div></div>` : ''}
+          ${shot ? `<div class="wn-story-pic mb-4">${wnShotHtml(shot, 'block mx-auto w-auto h-auto max-w-full max-h-[44vh] rounded-lg border border-slate-700')}</div>` : ''}
           <ul class="list-disc marker:text-slate-600 pl-4 space-y-2 text-sm text-slate-300">${notes.map(n => releaseNoteHtml(n, false)).join('')}</ul>
           ${last && more ? `<p class="wn-story-more text-xs text-slate-400 mt-4">${more} older update${more === 1 ? '' : 's'} since you last looked ${more === 1 ? 'is' : 'are'} in the list, marked NEW.</p>` : ''}
         </div>
@@ -30351,6 +30425,7 @@
           ).join('');
           inner += `<div class="mt-3 rounded-xl bg-slate-800/50 border border-slate-700/50 px-3 py-1">${rows}</div>`;
         }
+        if (slide.demo) inner += `<button type="button" class="w-full min-h-[44px] rounded-xl bg-sky-600 text-white text-sm font-semibold" onclick="__introTry(this,'${slide.demo}')">👆 ${escapeHtml(WN_DEMOS[slide.demo].label)}</button><div class="wn-demo hidden overflow-y-auto overscroll-contain" style="max-height:42vh"></div>`;
         if (isLast) {
           inner += `<button class="mt-4 w-full py-3 rounded-xl bg-sky-600 text-white font-semibold text-sm active:bg-sky-500"
             onclick="hideIntroOverlay()">Get started →</button>`;
@@ -30358,6 +30433,13 @@
         return inner;
       });
     }
+
+    window.__introTry = function (b, id) {
+      const box = b.nextElementSibling;
+      b.classList.add('hidden');
+      box.classList.remove('hidden');
+      Promise.resolve(WN_DEMOS[id].mount(box)).then(x => { if (x === 'failed') b.classList.remove('hidden'); });
+    };
 
     // ── First-run intro carousel ───────────────────────────────────────────────
 
@@ -30394,8 +30476,8 @@
       if (!container) return;
       const slideContents = renderWelcome('carousel');
       container.innerHTML = slideContents.map(inner =>
-        `<div class="flex-shrink-0 flex flex-col justify-center px-6 py-4"
-              style="width:100vw;min-height:0;scroll-snap-align:start;">
+        `<div class="flex-shrink-0 flex flex-col px-6 py-4"
+              style="justify-content:safe center;width:100vw;min-height:0;scroll-snap-align:start;">
           <div class="space-y-3">${inner}</div>
         </div>`
       ).join('');
@@ -30859,7 +30941,11 @@
     document.getElementById('hub-backdrop').addEventListener('click', closeHub);
     document.querySelectorAll('.hub-section-btn').forEach(btn =>
       btn.addEventListener('click', () => setHubSection(btn.dataset.section)));
-    document.getElementById('update-banner-see').addEventListener('click', () => openHub('whatsnew'));
+    document.getElementById('update-banner-see').addEventListener('click', () => {
+      const rel = RELEASES && RELEASES.releases && RELEASES.releases[0];
+      openHub('whatsnew');
+      if (rel && rel.big) openWnStory();   // a big update starts Catch me up right away, over the list
+    });
     document.getElementById('update-banner-x').addEventListener('click', clearUnseen);
     document.getElementById('ai-share-btn').addEventListener('click', shareAI);
     // TAPE-SCRUB (2026-12-20): the day strip is one target. Tap a day to open it (tap it again to

@@ -48,7 +48,7 @@ def app():
         page.goto(srv.url, wait_until="domcontentloaded")
         page.wait_for_function("() => window.__sigTest && window.SIGNALS")
         page.evaluate("() => window.__sigTest().loadSignals()")
-        page.errors = errors
+        page.errors, page.url_root = errors, srv.url
         yield page
         browser.close()
     srv.terminate()
@@ -197,3 +197,73 @@ def test_a_screen_says_what_a_stock_misses(app):
     assert got == [[], ["RS 50, needs 90"]]
     got = app.evaluate("() => screenMisses({ mc: 16200, dv: 1 }, { rr: { mc: { min: 50, max: null } }, ext: {}, lists: [], flags: [], tested: [] })")
     assert len(got) == 1 and "16.2" in got[0] and "needs 50" in got[0]
+
+
+# ── The live card inside What's New and the intro (WN_DEMOS.everything, 2026-12-31) ──
+BIG = {"current": "2030.01.02", "releases": [
+    {"version": "2030.01.02", "date": "2030-01-02", "title": "Big", "tag": "feature", "big": True, "why": "w", "demo": "everything", "notes": ["Lookup: a", "App: c"]},
+    {"version": "2030.01.01", "date": "2030-01-01", "title": "Two", "tag": "fix", "notes": ["Lookup: b"]}]}
+
+
+def _visit(app, seen, first_load=_data):
+    """A new visitor's page: their own storage, the real data files, and BIG as the release list."""
+    page = app.context.browser.new_context(viewport={"width": 390, "height": 844}, service_workers="block").new_page()
+    page.set_default_timeout(15000)
+    page.route(re.compile(r"^https?://(?!localhost|127)"), lambda r: r.abort())
+    page.route("**/raw.githubusercontent.com/clarencelam2000/**", _data)
+    page.route("**/radar_recent.json*", first_load)
+    page.route("**/releases.json", lambda r: r.fulfill(body=json.dumps(BIG), content_type="application/json"))
+    page.add_init_script(f"if (location.protocol !== 'about:') Object.entries({json.dumps(seen)}).forEach(([k, v]) => localStorage.setItem(k, v))")
+    page.goto(app.url_root, wait_until="domcontentloaded")
+    return page
+
+
+def test_a_big_update_opens_catch_me_up_with_the_live_card(app):
+    # They saw the entry when it held one bullet: the slide still tells all of it.
+    h = 5381
+    for ch in "Lookup: a":
+        h = (h * 33 ^ ord(ch)) & 0xFFFFFFFF
+    old = ""
+    while h:
+        h, d = divmod(h, 36)
+        old = "0123456789abcdefghijklmnopqrstuvwxyz"[d] + old
+    page = _visit(app, {"fvt_intro_seen_v3": "true", "fvt_seen_release_v1": "2029.01.01", "fvt_seen_notes_v1": json.dumps([old])})
+    page.locator("#update-banner-see", has_text="Show me").click()
+    story = page.locator("#wn-story")
+    assert story.locator("ul li").count() == 2
+    story.locator("[data-st=try]").click()
+    story.locator(".wn-try .sig-card").wait_for()
+    # An edge lists the stocks its own page does; tapping one shows that stock, and none of it turns the slide.
+    story.locator("[data-try-edge=gap]").click()
+    want = app.evaluate("() => { const n = sigNames('gap'); return (n.on.length ? n.on : n.near).slice(0, 8).map(q => q.t); }")
+    assert story.locator(".wn-try-names [data-try]").all_inner_texts() == want
+    if want:
+        story.locator(".wn-try-names [data-try]").first.click()
+        assert story.locator(".sig-card").get_attribute("data-sym") == want[0]
+    # Typed text is shown as text.
+    story.locator(".wn-try-in").fill("<b>x")
+    story.locator(".wn-try-in").press("Enter")
+    assert "<B>X" in story.locator(".wn-try-card").inner_text()
+    story.locator(".wn-try-in").press("ArrowRight")
+    assert "1 of 2" in story.inner_text()
+    # A row on the card opens its own page, with What's New out of the way.
+    story.locator(".wn-try-in").fill(next(iter(json.loads((ROOT / "data/themes/radar_recent.json").read_text())["names"])))
+    story.locator(".wn-try-in").press("Enter")
+    story.locator("[data-fold=off] summary").click()
+    story.locator("[data-fold=off] [data-sig]").first.click()
+    page.wait_for_selector("#peek-overlay:not(.hidden)")
+    assert story.count() == 0
+    page.wait_for_selector("#hub-overlay.hidden", state="attached")   # by class: the stylesheet is blocked here
+    page.context.close()
+
+
+def test_the_intro_has_the_live_card_and_a_failed_load_can_be_retried(app):
+    down = [True]
+    page = _visit(app, {}, lambda r: r.abort() if down[0] else _data(r))
+    btn = page.locator("#intro-slides button", has_text="Try it on a stock")
+    btn.click()
+    page.locator("#intro-slides .wn-demo", has_text="load the lists").wait_for()
+    down[0] = False
+    btn.click()
+    page.locator("#intro-slides .wn-try .sig-card").wait_for()
+    page.context.close()
