@@ -12055,7 +12055,7 @@
     function maRejectAt(prevClose, prevMa, high, close, ma, atr) {
       return prevClose < prevMa && close < ma && high >= ma - MA_TAG_BAND_ATR * atr;
     }
-    // → [{ i, ma, over (ATR the High went past the average, 0 if it stopped short), under (ATR the close ended below) }]
+    // → [{ i, ma, over (ATR the High went past the average, negative if it stopped short), under (ATR the close ended below) }]
     function maRejectEvents(bars) {
       const { h, l, c } = _barsHLC(bars);
       const atr = _wilderAtrSeries(h, l, c);
@@ -12066,13 +12066,13 @@
         for (let i = 1; i < c.length; i++) {
           const v = m[i], a = atr[i];
           if (v === null || m[i - 1] === null || !(a > 0) || !maRejectAt(c[i - 1], m[i - 1], h[i], c[i], v, a)) continue;
-          out.push({ i, ma, over: Math.max(0, h[i] - v) / a, under: (v - c[i]) / a });
+          out.push({ i, ma, over: (h[i] - v) / a, under: (v - c[i]) / a });
         }
       }
       return out.sort((a, b) => a.i - b.i || (a.ma < b.ma ? -1 : 1));
     }
     function maRejectText(t) {
-      return `${MA_TAG_LABEL[t.ma]} rejection · ${t.over > 0 ? `${maTagDepth(t.over)} ATR over` : 'reached it'}, closed ${maTagDepth(t.under)} ATR under`;
+      return `${MA_TAG_LABEL[t.ma]} rejection · ${t.over > 0 ? `${maTagDepth(t.over)} ATR over` : t.over < 0 ? `high ${maTagDepth(-t.over)} ATR short` : 'touched it'}, closed ${maTagDepth(t.under)} ATR under`;
     }
 
     // barsLastIsOpen(lastDate, now): pure. True when the last bar is today's (ET) and the regular
@@ -13489,7 +13489,7 @@
       const role = s => (s > 0 ? 'support' : 'resistance'), side = r.side > 0 ? 'above' : 'below', n = r.held.length, d = charDays(r.days, r.first && r.role === r.days, unit);
       const list = l => `${l.length}×: ${l.length > 6 ? '… ' : ''}${l.slice(-6).map(day).join(', ')}`;
       const held = n ? ` Held as ${role(r.side)} ${list(r.held)}.` : ` Not yet held as ${role(r.side)}.`
-        + (r.stage === 'broke' ? ` A hold: price gets ${PC_CC_AWAY} ATR ${side}, comes back to the line, then closes ${PC_CC_AWAY} ATR ${side} it again.` : '');
+        + (r.stage === 'broke' ? ` A hold: price closes ${PC_CC_AWAY} ATR ${side}, comes back to the line, then closes ${PC_CC_AWAY} ATR ${side} it again.` : '');
       if (r.stage === 'changed' || r.stage === 'broke') return `${name}: ${r.stage === 'changed' ? `now ${role(r.side)}` : `broke ${side}`}. ${d} ${side}, since ${day(r.cross)}, after ${charDays(r.was.days, r.was.first, unit)} as ${role(r.was.side)} (held ${list(r.was.held)}).${held}`;
       if (r.stage === 'failed') return `${name}: failed break ${r.side > 0 ? 'below' : 'above'}, back ${side} since ${day(r.cross)}.${held}`;
       if (r.stage === 'respected') return `${name}: ${role(r.side)} for ${charDays(r.role, r.first, unit)}${r.role > r.days ? `, with a failed break before ${day(r.from)}` : ''}.${held}`;

@@ -10,7 +10,7 @@
       "go": "#lookup",
       "why": "Charts marked a stock holding a line, never a line turning it away. Now both show.",
       "notes": [
-        "Lookup: on daily charts, ▾ above a bar = came from under the 21EMA or 50MA, reached it and closed under again. Slide to it to read how far",
+        "Lookup: on daily charts, ▾ above a bar = came from under, got up to the 21EMA or 50MA and closed under again. Slide to it to read how far",
         "Tap a broken average under the chart: it now says what it takes to count as support or resistance",
         "Lookup: in the chart read, a dot now separates the RS change from its 21EMA streak; RSI and MACD labels are easier to read"
       ]
