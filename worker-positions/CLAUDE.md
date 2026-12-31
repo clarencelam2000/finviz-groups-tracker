@@ -410,6 +410,14 @@ Same cron as the level alerts. `gapRun()` acts on two ticks only: 9:20 ET (names
 (must be the same evening). A close that doesn't match the quote's previous close (`LEVEL_BASIS_TOL`) drops the name. No state: one tick, one push; a failed tick isn't repeated but sends "check failed" (`buildGapFailPayload`: no list from last evening, no levels, no usable price), and a double fire replaces itself (same tag). A bell
 switched on today has no stored names until that evening's run. Reads and writes nothing in `positions`; writes nothing at all except pruning dead subscriptions.
 
+## One of yours turned on: `src/signalPush.js` (SIGNAL-NEAR-ALERT, 2026-12-31)
+
+`POST /signals/night` (service token) takes every stock in the market that is new on a tested edge tonight, worked out by the app's own code (`scripts/signals_night.py`, last steps of `theme_breadth.yml`).
+`signalRun()` matches it with `HELD_STATES` positions and active watches and sends one push per user: edge, entry, stop, the odds it had the evening before, the Nasdaq's distance from its high. Private names stay here: the answer
+carries no match count, because the caller's log is public. "Already sent" = `$.sig {date, sent}` in the row's `meta` (`json_set`, no migration), written after a push went out, so the job's second run the same evening sends only
+what the first didn't. Last evening's list is ignored from 9:30 ET (`SIGNAL_STALE_MIN`). The only thing it writes in `positions` is that `meta` key.
+How it differs: scans = the owner's saved scans over the whole market; levels = a price crossed during the day; gapPush = the gap trade at the open; push.js = exits, trims, earnings.
+
 ## Saved scans and scan alerts: `src/scans.js` (SCAN-ALERTS, 2026-12-17)
 
 Table `saved_scans` (migration 0009, owner yes 2026-12-17). The PWA keeps saved Leaders scans on the
