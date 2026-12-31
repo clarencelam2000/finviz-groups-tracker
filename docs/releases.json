@@ -1,8 +1,8 @@
 {
-  "current": "2026.12.31.1",
+  "current": "2026.12.31.2",
   "releases": [
     {
-      "version": "2026.12.31.1",
+      "version": "2026.12.31.2",
       "date": "2026-12-31",
       "title": "Picks: narrow the net, one mark per rule",
       "tag": "feature",
