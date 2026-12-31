@@ -491,6 +491,16 @@ def check_live_log(themes: Path, log: tuple[str, list], results: tuple[str, list
     return errors
 
 
+def check_signals_night(themes: Path) -> list[str]:
+    """SIGNAL-NEAR-ALERT: every new name is on its edge tonight, and none of them was on it in the evenings the file remembers."""
+    p = themes / "signals_night.json"
+    if not p.exists():
+        return []
+    f = json.loads(p.read_text())
+    out = [f"themes/signals_night.json: {e} {t} is new but not on tonight" for e, v in f["new"].items() for t in v if t not in f["on"].get(e, {})]
+    return out + [f"themes/signals_night.json: {e} {t} is new but was on {f['last'][e][t]}" for e, v in f["new"].items() for t in v if t in f["last"].get(e, {})]
+
+
 def check_edge_board(themes: Path) -> list[str]:
     """EDGE-BOARD's signal log and its results."""
     import edge_board as eb
@@ -594,6 +604,7 @@ def run(root: Path = ROOT, base: str | None = None) -> tuple[list[str], list[str
     if gc_p.exists():
         errors += check_unique("themes/gap_checks", _read(gc_p), APPEND_ONLY["data/themes/gap_checks.csv"])
     errors += check_edge_board(d / "themes")
+    errors += check_signals_night(d / "themes")
     errors += check_growth_list(d / "themes")
 
     # --- JSON files the PWA and agents parse ---

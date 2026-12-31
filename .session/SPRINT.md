@@ -23,11 +23,11 @@
 
 ### 🔴 Backlog
 - ✅ Done 2026-12-31 (owner ask) **EVERY-SIGNAL**: from any stock to every signal, edge, near miss, rank, group, scan and Lab rule, and from any edge's name to its stocks. `SIGNALS` in `docs/index.html`, guarded by `tests/test_signals.py`; working agreement rule 23.
+  - ✅ **SIGNAL-NEAR-ALERT** (2026-12-31, owner: "go ahead and build it"): a push the evening a stock he holds or watches turns on a tested edge; `scripts/signals_night.py` + `worker-positions/src/signalPush.js`; New marks on Today. After merge: check the first evening run's two steps and the worker's `signal_push` log line.
 - ✅ Done 2026-12-31 (owner ask) **MA-REJECT**: ▾ on daily charts where the 21EMA or 50MA turned a close away from under.
   - ⬜ **MA-REJECT-DAY** (backlog): no ▾ on 1D / 5D / 1H, weekly, or the "Last MA tag" card row; no study of what follows a rejection; the Character rule unchanged (needs 0.5 ATR away before a hold counts) unless the owner asks.
-  - ⬜ **SIGNAL-NEAR-ALERT** (waiting on the owner's yes): a push when a stock he holds or watches turns from close to on. CLOSE-NAMES: such signals pay like the rest, best with the Nasdaq 4–15% below its high. The nightly job would need the same reading as the app, and the private names stay in the worker.
   - ✅ **SIGNAL-NEAR-STUDY** (2026-12-31): `knowledge/close-names-2026-12.md`; odds in the app (`SIG_TURNED`). Not run: gap trade, sales growers, rested legs, checklist, half-won-back.
-  - ⬜ **SIGNAL-NEAR-LOG** (backlog): log each evening's close stocks and whether they turned on, so the odds get a live record beside the 2002–26 ones.
+  - ⬜ **SIGNAL-NEAR-LOG** (backlog): log each evening's close stocks and whether they turned on, so the odds get a live record beside the 2002–26 ones. `signals_night.json` now holds each evening's `near` with odds, and git keeps every evening, so it can be built backwards.
   - ⬜ **SIGNAL-NEAR-NIGHTLY** (backlog): close names for the resisting 50-day and the 30-week need each stock's bars, so they show on a stock's sheet but not in the edge's list. `char_read.py` could write them.
   - ⬜ **LAB-DATED-SAID** (backlog): the Lab's trade tables quote R on today's companies (6 of 6 +2.52R; +1.24R on companies as they were, CHECKS-DATED). The stock sheet says so; the Lab sections themselves should carry the dated number. **Partly done 2026-12-31:** the three checklist sections (headline, chase3r, checklist) now state the companies-as-they-were result; the other Lab sections still quote today's companies.
   - ✅ Done 2026-12-31 (owner ask) **WHATS-NEW-BIG**: `big` release entries open Catch me up from the banner; live Everything card in What's New, Catch me up and the intro; before/after slider.

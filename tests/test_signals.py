@@ -19,6 +19,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from playwright.sync_api import sync_playwright  # noqa: E402
 
+import signals_night  # noqa: E402
+
 from tests.static_server import start_static_server  # noqa: E402
 from tests.test_pwa_watch_tiers_ui import FAKE_TOKEN, _entry, _mock_worker  # noqa: E402
 
@@ -291,3 +293,51 @@ def test_today_says_what_a_stock_already_on_an_edge_is_also_close_to(app):
       return [[on], []].map(a => mySignalsHtml({ total: 1, rows: [{ k: 'AAA', tag: 'held', on: a, near: [near] }] }, '2026-12-30')); }""", odds)
     assert "Also close: RS Top 30, best boxes, 45 in 100" in html[0] and odds["text"] not in html[0]
     assert odds["text"] in html[1] and "Also close" not in html[1]
+
+
+# ── SIGNAL-NEAR-ALERT: what turned on tonight ──
+def test_new_names_come_first_and_are_marked_only_from_tonights_file(app):
+    got = app.evaluate("""([a, b]) => { const s = window.__sigTest().state, keep = s.signalsNight, day = s.radarData.dates.at(-1);
+      const on = sigNames('pullback').on.filter(x => !x.r.in).map(x => x.t), t = on.at(-1), run = () => { const m = mySignalRows(); return [m.rows.map(r => r.k), mySignalsHtml(m, day)]; };
+      s.watchlistData = [{ ...a, ticker: on[0] }, { ...b, ticker: t }];
+      s.signalsNight = { date: day, new: { pullback: { [t]: null } } }; const now = run(), page = sigNames('pullback').on[0].t, html = signalPageHtml('pullback');
+      s.signalsNight = { date: '2020-01-02', new: { pullback: { [t]: null } } }; const old = run();
+      s.signalsNight = false; const none = run();
+      s.signalsNight = keep; s.watchlistData = []; return { t, now, old, none, page, html }; }""", [_entry(1, "X", "focus"), _entry(2, "Y", "focus")])
+    assert got["now"][0][0] == got["t"] == got["page"]
+    assert got["now"][1].count('class="sig-new') == 1 and "1 new tonight" in got["now"][1] and got["html"].count('class="sig-new') == 1
+    assert "sig-new" not in got["old"][1] + got["none"][1]
+
+
+def test_the_bell_says_whether_this_phone_gets_the_push(app):
+    on, off, unknown = app.evaluate("() => [true, false, null].map(mySignalsBellHtml)")
+    assert "gets a push" in on and "<button" not in on
+    assert "Turn on" in off and "__watchAlertsOn" in off
+    assert "push" not in unknown and "min-h" in unknown
+
+
+def test_the_nightly_file_reads_every_edge_with_an_entry(app):
+    f = json.loads((ROOT / "data/themes/signals_night.json").read_text())
+    entry = {k for k, s in _signals(app).items() if s["role"] == "entry"}
+    assert set(f["edges"]) == entry and set(f["read"]) <= entry
+
+
+def test_refresh_asks_for_the_new_names_again():
+    i = SRC.index("window.__refresh = ")
+    assert "state.signalsNight = null" in SRC[i:i + 6000]
+
+
+def test_without_tonights_live_edges_list_nothing_is_lost(tmp_path):
+    """edge_board.py can fail alone. Its edges must be left out that evening, not filed as past their entry (which hid them for 5 sessions)."""
+    (tmp_path / "data").mkdir()
+    for d in (ROOT / "data").iterdir():
+        if d.name != "themes":
+            (tmp_path / "data" / d.name).symlink_to(d)
+    (tmp_path / "data/themes").mkdir()
+    for f in (ROOT / "data/themes").iterdir():
+        if f.name != "edge_board.json":
+            (tmp_path / "data/themes" / f.name).symlink_to(f)
+    b = json.loads((ROOT / "data/themes/edge_board.json").read_text())
+    (tmp_path / "data/themes/edge_board.json").write_text(json.dumps({**b, "date": "2020-01-02"}))
+    out = signals_night.read_app(tmp_path)
+    assert set(out["built"]) <= {"sales"} and set(out["on"]) | set(out["past"]) <= {"sales"}

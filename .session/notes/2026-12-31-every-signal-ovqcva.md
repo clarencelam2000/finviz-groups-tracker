@@ -26,3 +26,9 @@ slide, HNGE before/after slider, and the Lab's checklist callouts now carry the 
 - The dated panel rebuilds in about 5 minutes now: the Hugging Face files (490 MB) download in seconds.
 - Slips caught: "on before the fill" counted the fill day's own close (made buying reclaims early look like +0.3 to +0.6R). Review of #786: pullback odds counted stocks already on the list (18 → 25 in 100 at 1 point); odds rounded to tenths flattered them, so the app says "in 100"; still-on signals are slightly ahead inside the same edge, not a coin flip.
 - Waiting on him: SIGNAL-NEAR-ALERT (changes the live worker), and the merge.
+
+### Later the same day: the evening push (SIGNAL-NEAR-ALERT)
+- #786 merged by the owner. He asked how the push differs from the ones we have; if it adds value, "go ahead and build it". It does: scans = whole market, levels = a price crossed in the day, gap = the open, position pushes = exits/trims/earnings. None says that a stock he owns or watches has a tested entry waiting.
+- The nightly job runs twice some evenings (about 5:30pm and 11pm ET), so the worker remembers what it sent in each row's `meta.sig`. No migration.
+- The replay needs `git fetch --deepen` in a cloud checkout. Dec 28-30: 6, 18 and 7 new names in the whole market.
+- Next: watch the first live evening; then SIGNAL-NEAR-LOG.
