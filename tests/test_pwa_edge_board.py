@@ -75,7 +75,7 @@ def _text(h):
 def test_groups_names_and_prices():
     h, t = _html(), _text(_html())
     assert "Live edges for Mon, Dec 28" in t and "11 stocks with a tested entry still ahead, 1 whose entry came last session" in t
-    assert re.findall(r'eb-group[^>]*data-edge="(\w+)"', h) == ["rl", "st_u", "lh3", "em", "st_b", "fl", "rc"], "best-tested first; take-offs aren't listed"
+    assert re.findall(r'eb-group[^>]*data-edge="(\w+)"', h) == ["lh3", "em", "st_u", "st_b", "fl", "rc", "rl"], "best-tested first; take-offs aren't listed"
     assert "TOP" not in t.split("Live record")[0]
     em = h.split('eb-group mt-2 pt-2 border-t border-slate-700/60" data-edge="em">')[1].split("eb-more")[0]
     assert re.findall(r'data-sym="(\w+)"', em) == ["EM7", "EM6", "EM5", "EM4", "EM3", "EM2"], "nearest first, six shown"
@@ -159,9 +159,10 @@ def test_the_market_line_uses_the_zone_and_the_200_day():
     assert "below its high" not in _text(stale), "another evening's market read isn't tonight's"
 
 
-def test_lists_the_dated_run_does_not_cover_keep_their_tape_line():
-    E = _js("ebEdges")
-    assert {k for k in E if "tape" in E[k]} <= {"rl", "gs", "gp"} and set(_js("EDGE_DATED")["e"]).isdisjoint({"rl", "gs"})
+def test_lists_stand_in_the_order_of_their_dated_r_in_the_zone():
+    E, D = list(_js("ebEdges")), _js("EDGE_DATED")["e"]
+    on = [D[k]["on"][0] for k in E if k in D]
+    assert on == sorted(on, reverse=True) and set(D) == set(eb.EDGES) - {"gp", "gs", "rl"} and E[-3:] == ["rl", "gp", "gs"]
 
 
 def test_empty_or_unknown_board():
@@ -170,14 +171,15 @@ def test_empty_or_unknown_board():
 
 
 def test_the_section_says_which_numbers_read_high():
-    assert "On today's companies, which reads high" in _text(_html())
+    assert "On today's companies, which reads high" in _text(_html({"em": True})) and "reads high" not in _text(_html({"rl": True}))
+    assert "On companies as they were: Quiet rest with QQQ over its 200-day +1.06R" in _text(_html({"rl": True}))
     assert "reads high" not in _text(_html(board={**BOARD, "rows": []}))
 
 
 def test_deck_has_each_name_once_with_its_entry_line():
     d = _js("edgeDeck", BOARD)
-    assert [x["ticker"] for x in d][:2] == ["ONN", "BOX"] and len(d) == 12
-    assert d[1]["levels"] == [{"p": 9.9, "label": "Undercut", "cls": "text-slate-200"}]
+    assert [x["ticker"] for x in d][:2] == ["BOX", "EM7"] and len(d) == 12
+    assert next(x for x in d if x["ticker"] == "BOX")["levels"][0]["label"] in ("Undercut", "Dip under") and next(x for x in _js("edgeDeck", {**BOARD, "rows": [r for r in BOARD["rows"] if r["e"] == "st_u"]}) if x["ticker"] == "BOX")["levels"] == [{"p": 9.9, "label": "Undercut", "cls": "text-slate-200"}]
 
 
 def test_todays_real_board_renders():
