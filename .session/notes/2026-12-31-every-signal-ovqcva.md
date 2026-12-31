@@ -17,3 +17,7 @@
 - Browser tests here need `PLAYWRIGHT_BROWSERS_PATH` at a scratch folder with symlinks named for the pinned revision.
 
 **Next:** SIGNAL-NEAR-STUDY, SIGNAL-NEAR-ALERT, SIGNAL-NEAR-NIGHTLY, SIGNAL-UNCOVERED (SPRINT).
+
+**Follow-up PR (after #784 merged on the owner's word, live checks passed):** he asked to champion the change in What's New and the
+intro. Shipped: `big` entries (banner "▶ Show me" → Catch me up), the `everything` live demo in What's New, Catch me up and a new intro
+slide, HNGE before/after slider, and the Lab's checklist callouts now carry the companies-as-they-were result. `INTRO_KEY` not bumped.

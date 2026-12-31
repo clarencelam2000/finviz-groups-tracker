@@ -1003,6 +1003,11 @@ entry to 6 bullets before opening another caused "bad categorization". That rule
   (Positions, watchlist). Open the picture and check it shows the feature, not an empty state.
 - **`demo`** (optional): an id in `WN_DEMOS` that mounts the app's *real* component in the entry
   (`chart-tools` = the live SPY chart with Entry & stop open; `replay` = full-screen Replay on SPY). Don't build a look-alike; it goes stale.
+  `everything` = the real ◎ card and edge lists on last night's files (`WN_TRY_STOCKS`, `WN_TRY_EDGES`, `WN_TRY_NAMES` 8). A demo
+  with `inline: true` (taps only, nothing to drag) also opens inside Catch me up and on an intro slide (`WELCOME` `demo`).
+- **`big`** (optional, `true`; owner 2026-12-31: "champion it, pitch it … show like before and after … an interactive view"): the
+  update banner says "▶ Show me" and starts Catch me up at once. For a change that alters how he uses the app, not every feature.
+  Give it a `why`, a before/after picture of the same screen, and an inline demo. Drop the flag once a newer entry sits on top.
 - **`go`** (optional): the exact screen as a hash, `#themes/leaders`, `#lookup/NVDA`; beats `tab`.
 - **Catch me up** plays the unseen entries (up to `WN_STORY_MAX` 6; the latest `WN_STORY_REPLAY` 3 when
   nothing is new) from the same fields: `why` and the first picture are what the owner sees first.

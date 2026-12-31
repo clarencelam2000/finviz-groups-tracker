@@ -1,29 +1,48 @@
 {
-  "current": "2026.12.31",
+  "current": "2026.12.31.2",
   "releases": [
     {
-      "version": "2026.12.31",
+      "version": "2026.12.31.2",
       "date": "2026-12-31",
-      "title": "Everything on a stock, in one place",
+      "title": "Everything on your stocks",
       "tag": "feature",
       "tab": "lookup",
       "go": "#lookup",
-      "why": "Type a ticker, or an edge's name. See every tested edge the stock is on, the ones it's close to, and what's still missing.",
+      "why": "No more remembering where an edge lives. Type a ticker: every tested edge it's on, with price and stop, what it's close to, and why the rest don't fit.",
       "shots": [
         {
-          "src": "whatsnew/2026-12-31-everything.webp",
-          "w": 732,
-          "h": 940,
-          "cap": "Lookup: everything on GKOS, Dec 30 close"
+          "src": "whatsnew/2026-12-31-hnge-after.webp",
+          "before": "whatsnew/2026-12-31-hnge-before.webp",
+          "w": 780,
+          "h": 1070,
+          "cap": "HNGE on Lookup: a chart before, its edges and prices now"
+        },
+        {
+          "src": "whatsnew/2026-12-31-edge-page.webp",
+          "w": 780,
+          "h": 1434,
+          "cap": "Search an edge by name: tonight's stocks, prices and stops"
         }
       ],
       "notes": [
-        "Lookup: ◎ Everything on a stock: edges on tonight with price, stop and tested result; close ones with what's missing; the rest with why not",
-        "Charts: ◎ Everything opens that page from any stock's chart, without leaving the screen",
-        "Today: Your names tonight: which stocks you hold or watch are on a tested edge or close to one, nearest entry first",
+        "Lookup: ◎ Everything on a stock: tested edges with price, stop and result; close ones with what's missing; the rest with why not",
         "App: search \"gap\" or \"pullback\" for that edge's page: tonight's names, prices, the close ones, and links to every place it lives",
-        "Lookup: its industry and themes, plus which of your saved scans and the Lab's trade rules it meets, and what it misses on the rest",
+        "Charts: ◎ Everything opens the same page from any stock's chart, without leaving the screen",
+        "Today: Your names tonight: which stocks you hold or watch are on a tested edge or close to one, nearest entry first",
+        "Lookup: its industry, themes, your saved scans and the Lab's rules, met or missed. About 2,300 stocks so far; no ETFs",
         "Themes → Leaders: new switches: Best-tested boxes, 3+ green flags, sales growers (strong, quiet) and 10%+ new shares; in saved scans too"
+      ],
+      "big": true,
+      "demo": "everything"
+    },
+    {
+      "version": "2026.12.31.1",
+      "date": "2026-12-31",
+      "title": "Lab: the checklist on companies as they were",
+      "tag": "fix",
+      "tab": "lab",
+      "notes": [
+        "Lab: the six-point checklist now also shows its result on companies as they were: +1.24R at 6 of 6, +0.29R without 2020 (table: +2.52R)"
       ]
     },
     {
