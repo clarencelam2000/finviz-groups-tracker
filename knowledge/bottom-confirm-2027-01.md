@@ -20,7 +20,7 @@ Owner's words that started it (2027-01-01): market bottoms, "be creative and try
 
 A low is only a low in hindsight. The evening after it, what a trader knows is how far price has run from it and what else moved with it. The hope was that breadth, VIX term structure, credit or leadership would say "this one is real" before price did. What the test shows is that price says it first: every other sign that raised the odds did so because it came with a bigger bounce.
 
-**The catch: confirmation costs R** (by day, 1985–2022). The further off the low, the further away a stop under the low sits. In 1985–2022 buying within 1 ATR of the low made +0.67R a trade though only a third of those lows held; at 4+ ATR, +0.10R. In 2023–26 it reversed (+0.19R early, +0.41R late). So the odds are stable; a rule about entering early or late is not.
+**The catch: confirmation costs R** (by day, 1985–2022). The further off the low, the further away a stop under the low sits. In 1985–2022 buying within 1 ATR of the low made +0.67R a trade though only a third of those lows held; at 4+ ATR, +0.10R. Counted by day, 2023–26 reversed (+0.19R early, +0.41R late); counted once per low (round 2) the early entry stays ahead (+0.46R vs +0.29R at 2–3 ATR and +0.37R at 4+).
 
 ## What was run (plan fixed before any result: `knowledge/bottom_confirm/plan.md`, one addendum written before results)
 
@@ -74,7 +74,7 @@ Near the low is a 30% hit, high-payoff trade (tight stop); proof buys a ~60% hit
 | The bounce off a pullback low, in ATR, gives the odds the low holds | lows 2–3 ATR off 70%, 4+ 89% vs under 1 ATR 33% (1985–2022); locked 67% / 96% vs 28% | Passed: both eras, locked years, AUC 0.75–0.80 out of sample. Not run: managed R on the Top RS list | Task BOTTOM-ODDS (the line on Today's market card) | 2027-01-01, chat |
 | Advancers 65%+ over 5 days and 5+ sectors above their 20-day raise the odds | lifts 1.42 and 1.34, locked 1.34 and 1.28 | Passed the sign bar; failed to add beyond the bounce in checking years; locked ranges cross 1 | Task BOTTOM-ODDS, shown as agreeing with the bounce | 2027-01-01, chat |
 | Hill-climbed and sparse combinations of 214 signs | AUC 0.70–0.77 vs the price path's 0.72–0.79 | Beat all three nulls in-sample; failed out of sample | Nowhere | 2027-01-01, chat |
-| Confirmation costs R (near the low +0.67R vs 4+ ATR +0.10R) | 1985–2022; reversed 2023–26 | Failed in the locked years | Nowhere (a fact in this study) | 2027-01-01, chat |
+| Confirmation costs R (near the low +0.64R vs 4+ ATR +0.07R, each low once) | 1985–2022; locked +0.46R vs +0.37R | Passed on the per-low trade (round 2); the per-day read in round 1 reversed in the locked years | Task BOTTOM-ODDS (the trade line) | 2027-01-01, chat |
 | Buying near the low is a 30% hit, +0.64R trade; at 2–3 ATR a 58% hit, +0.22R | four US indexes 1985–2022, locked +0.46R vs +0.29R | Passed: both eras, locked, a second exit. Not run: sizing, overlap between indexes | Task BOTTOM-ODDS (the trade line beside the odds) | 2027-01-01, chat |
 | The ladder on 3–5% pullbacks, sector SPDRs and five more world indexes | 2–3 ATR 63–70% in every set | Passed the plan's bar in all three | Task BOTTOM-ODDS (same table) | 2027-01-01, chat |
 | Financials beating the S&P since the low add R | +0.55R, +0.52R, locked +1.33R vs matched lows | Passed a post-hoc bar and the locked read; best of 245, one market family | Task BOTTOM-ODDS (Lab lead, tracked) | 2027-01-01, chat |
