@@ -1,10 +1,10 @@
-## 2027-01-01 — Auto-merge check-in, OPS.md corrected
+## 2027-01-01 — Auto-merge dropped; deploy alert, merge command, no live data in browser tests
 
-**Status:** safe to close once this PR merges.
+**Status:** safe to close once the second PR merges.
 
-- OPS.md still told the owner to require checks and up-to-date branches. That rule blocked the data jobs on 2026-12-12 and was removed that day. § 2 and § 4 now match the live settings (read from the GitHub API).
-- Measured 232 tier-labelled merges: 12 could have merged themselves. Recommendation: drop CI-AUTOMERGE (owner hasn't answered yet).
-- New guard: every `tests.yml` job must be named in OPS.md (`pr-guards` was missing).
-- Method: GitHub API (PR labels and times, check runs on each head before its merge time, compare head to the merge's first parent, failed job logs).
+- #792 (merged): OPS.md still told the owner to require checks and up-to-date branches, the rule that blocked the data jobs on 2026-12-12. Now matches the live settings. 12 of 232 tier-labelled merges could have merged themselves; the owner dropped auto-merge.
+- Second PR: a failed worker deploy opens an issue and closes it on the next good deploy; `scripts/dev/merge_green.py`; browser tests get 404 instead of live repo data for files they don't stub.
+- Left alone: tests that read the checkout's data (`route_data_locally`, `test_signals.py`). Freezing single files there would drift against the live CSV dates.
+- Cloud only: `test_pwa_gap_bell.py::test_a_tap_saves...` fails on the pre-installed Chrome with or without these changes (notification prompt never answered, my reading); passes in CI.
 
-**Next:** DEPLOY-FAIL-ALERT, TEST-LIVE-DATA, MERGE-GREEN-CHECK (SPRINT). Default is red from #790; #791 carries the fix.
+**Next:** #791 (another session) fixes the red test on default from #790.

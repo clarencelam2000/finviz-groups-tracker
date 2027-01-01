@@ -54,10 +54,19 @@ because most work puts something new on screen or changes scoring.
 | `merge-tier` | Labels and comments the tier (§ 1). PRs only | Never fails on a tier; fails only on a script error |
 
 **Before merging, whoever merges checks that these are green:** `test`, `lint`, `pr-guards`, `playwright-test`,
-`worker-test`, `worker-cron-test`, `worker-positions-test`. GitHub does **not** enforce this: the branch rule
+`worker-test`, `worker-cron-test`, `worker-positions-test`. GitHub does **not** enforce this, so sessions
+merge with the command below, never with a bare API call, and only when the owner has said to. In GitHub's settings, the branch rule
 ("Dec 2026 CI") only blocks deleting or force-pushing the default branch. Don't add "Require status checks to
 pass" or "Require branches to be up to date": § 4 says why. An out-of-date branch is fine to merge unless it
 has conflicts (§ 3b), or another PR that touched the same files landed after its last check run; then sync first.
+
+```bash
+python3 scripts/dev/merge_green.py 792                       # would it merge? changes nothing
+python3 scripts/dev/merge_green.py 792 --merge               # waits for running checks, then merges
+python3 scripts/dev/merge_green.py 792 --merge --owner-yes   # owner tier, once the owner said yes
+```
+It refuses on a failed or missing check, a conflict, a draft, owner tier without the flag, or a code or data file that
+default has changed too since the branch last synced (MERGE-GREEN-CHECK).
 
 ### Failure emails: keep them for real breaks
 
@@ -100,14 +109,14 @@ call and is not set up (SPRINT **CI-REVIEW-BOT**).
 | `smoke_live.yml` | Push to the default branch (merges and human pushes; not notes-only) and after **Deploy Cloudflare Workers** | `scripts/smoke_live.py`: waits up to 10 min for Pages to serve the merged `docs/index.html` byte-for-byte, opens the live app in Chromium, requires Picks rows and no page errors, and checks `/health` on all three workers plus the cron worker's `/last` |
 | `validate_data.yml` | After every data job (Daily Snapshot, Daily Picks Scrape, Morning Status, Pre-close Status, Generate AI Analysis, Industry Breadth), plus weekday `schedule:` runs at ~12:00 and ~22:30 ET | Freshness (FRESHNESS): `scripts/check_freshness.py` flags any store one session (bar archive: one week) older than its `READY_BY` time allows; opens one **"Stale data YYYY-MM-DD"** issue per ET day and comments on it only when the set of stale stores changes (exit 1); if the check itself breaks (crash, unreadable `bars` ref, exit 2) it opens **"Freshness check failed YYYY-MM-DD"** instead. Never fails the run. Shape: `scripts/validate_data.py --base <commit the data job started from>` on the committed data (default-branch runs only): headers, unique keys, no weekend/holiday dates, rows per date, deltas present for each snapshot date, newest-date group names all in `data/finviz_sector_industry_map.json` (#265; fix by re-running `seed_taxonomy.py`), ranges, `picks_latest` = newest slice of history, JSON parses |
 | `pwa_smoke.yml` | `docs/` pushes to the default branch, weekday evenings, and `docs/` PRs (on the PR's own copy) | `scripts/dev/pwa_smoke.js`: opens every tab and reports page errors, NaN text, overflow and failed requests |
-| `deploy-workers.yml` | Push touching `worker*/` | Tests then `wrangler deploy`. **Known gap:** a failed deploy opens no issue, and the live check after it passes because the old worker still answers (Dec 31 2026). Check this run yourself after a worker merge (SPRINT **DEPLOY-FAIL-ALERT**) |
+| `deploy-workers.yml` | Push touching `worker*/` | Tests then `wrangler deploy`. A failed deploy opens **"Worker deploy failed YYYY-MM-DD"** naming the worker, and the next run where all three deploy closes it (DEPLOY-FAIL-ALERT). The live check can't see this: the old worker still answers |
 
 Data jobs push with the Actions token, which never triggers push workflows, so the data check
 runs as a `workflow_run` follow-up instead. It does not run inside `collect.yml`, because the
 picks gate in `worker-cron` waits for that workflow to succeed, and a data-check failure must
 never stop the day's picks.
 
-On failure `smoke_live.yml` and `validate_data.yml` open (or comment on) one issue per day; the other two only show a red run: **"Live check failed
+On failure `smoke_live.yml` and `validate_data.yml` open (or comment on) one issue per day (`pwa_smoke.yml` only shows a red run): **"Live check failed
 YYYY-MM-DD"** or **"Data check failed YYYY-MM-DD"**, with the error lines and the run link.
 
 ---
@@ -134,7 +143,7 @@ does not use the drivers. Why and the numbers: `knowledge/investigations/merge-c
 
 ## 4. Auto-merge: off, and why (checked 2027-01-01)
 
-Off: **Allow auto-merge** is unticked and no workflow merges anything. Tier labels are information only.
+Off by the owner's decision (2027-01-01): **Allow auto-merge** is unticked and no workflow merges anything. Tier labels are information only.
 
 **Don't turn on required status checks or "up to date" on the default branch.** The data jobs push straight to
 it. Required checks blocked those pushes on 2026-12-12 (GH013) and the owner removed the rule the same day; on
@@ -154,7 +163,7 @@ What 232 merged PRs with a tier label showed (Dec 11 2026 to Jan 1 2027):
 Revisit if the auto + watched share passes about a third. It would then need data jobs that push with an
 identity the rule lets through, and a merge that still triggers `deploy-workers.yml` and `smoke_live.yml`
 (a merge made with the Actions token triggers neither),
-and the `merge-tier` job on `pull_request_target` so a PR can't label itself auto. SPRINT **CI-AUTOMERGE**.
+and the `merge-tier` job on `pull_request_target` so a PR can't label itself auto. 
 
 ---
 
@@ -169,23 +178,25 @@ and the `merge-tier` job on `pull_request_target` so a PR can't label itself aut
      change and the fix isn't obvious, revert that merge with a PR (owner merges it).
    - A worker `/health` failing: check its last deploy run; `npx wrangler rollback` in that
      worker's folder restores the previous version (production action: tell the owner).
-3. **Data check failed**
+3. **Worker deploy failed**: the old version keeps running, so nothing is down, but the merged code isn't live. Read
+   the run log, fix it in a PR; that merge deploys again and closes the issue.
+4. **Data check failed**
    - Find the job that wrote the bad rows (issue run link → triggering workflow). Fix the
      writer first, then repair the data in a separate PR. Repairs to ground-truth CSVs are
      owner tier and follow `.claude/rules/data-pipeline.md`.
    - Known holes are listed in `KNOWN_DELTA_GAPS` in `scripts/validate_data.py` (12 November
      dates, SPRINT **BENCH-QUOTE-FIX-4**). Remove an entry once that date is backfilled. Never
      add an entry just to make a check pass without a SPRINT item explaining the hole.
-4. **PR check failed**: fix on the branch. Never skip, delete or loosen a test to go green; the
+5. **PR check failed**: fix on the branch. Never skip, delete or loosen a test to go green; the
    tier script turns that into owner tier anyway.
-5. **Stale data** (FRESHNESS): the issue names each store and how many sessions behind it is.
+6. **Stale data** (FRESHNESS): the issue names each store and how many sessions behind it is.
    Find the job that writes it (`STORES` in `scripts/check_freshness.py` names the file) and
    check its last run and the cron worker's `/last`. Usually a failed or never-dispatched
    job: rerun it (manual `workflow_dispatch`). If a store is behind on purpose (a job paused,
    a store retired), change its entry in `STORES` in a PR instead of leaving the alert open.
    **"Freshness check failed"** means the checker broke, not the data: read the traceback or
    `CHECK FAILED` line in the run log and fix `scripts/check_freshness.py` (or the `bars` fetch).
-6. Close the alert issue with one line on the cause and the fix.
+7. Close the alert issue with one line on the cause and the fix.
 
 ---
 
