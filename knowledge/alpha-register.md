@@ -68,6 +68,7 @@ and that every dated study is listed. R = a trade under the study's exits, next 
 
 | Finding | R | Beside | Study | Script | What the app has now | Task |
 |---|---|---|---|---|---|---|
+| A pullback low's odds of holding from the bounce off it, in ATR (four US indexes) | 2–3 ATR off 74%, 4+ 87% held 20 sessions (1985–2022); locked 2023–26 59% / 99% | under 1 ATR 34% / 24% | `bottom-confirm-2027-01.md` | `bottom_confirm` | Breadth card and washout facts, no odds by bounce | BOTTOM-ODDS |
 | A breakout with an earnings report due within 15 days loses 1.5R+ on an open below the stop | 5.37% of entries (53,253), 2.6R average loss when it happens; within 5 days 7.5% | no report due 0.96% (243,017) | `entry-risk-2027-01.md` | `entry_risk` | The report date ("E next") on charts, no gap risk | EARN-LANDMINE |
 | The tested lists beat the nightly industry buckets as places to buy (one same trade, 2018–26) | against the same night's stocks: Top 30 by RS +0.17R, resisting 50-day +0.27R, 30-week +0.42R | industry buckets −0.02R | `picks-buckets-2026-12.md` | `analyze_picks_buckets.py` | Picks is built from these lists (a section each, with the result); also Today and Tested entries. Old buckets: Legacy → Old picks | PICKS-LISTS-LIVE |
 | Low near a gap zone without testing it | −0.01R | +0.54R | `gap-zones-study-2026-12.md` | `analyze_gap_zones.py` | The ▭ chip, no result | GAP-NEAR-CARD |
