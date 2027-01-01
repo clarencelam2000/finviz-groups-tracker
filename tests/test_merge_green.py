@@ -1,5 +1,6 @@
 """MERGE-GREEN-CHECK: scripts/dev/merge_green.py refuses a PR that isn't fully green."""
 import re
+import sys
 from pathlib import Path
 
 import pytest
@@ -141,3 +142,34 @@ def test_a_merged_pr_can_be_checked_again(monkeypatch):
     monkeypatch.setattr(mg, "fetch", lambda n: (p, [], set(), []))
     monkeypatch.setattr(mg, "after_runs", lambda sha: seen.append(sha) or [_run("Tests")])
     assert mg.main(["5"]) == 0 and seen == ["m1"]
+
+
+def test_a_worker_merge_waits_for_the_live_check_that_follows_the_deploy(monkeypatch):
+    # The deploy starts a second live check (workflow_run) that cancels the one the push started.
+    deploy = {**_run(mg.DEPLOY, i=2), "created_at": "2027-01-01T00:00:00Z"}
+    push = [_run("Tests"), deploy, _run(mg.LIVE_CHECK, conclusion="cancelled", i=3)]
+    follow = []
+    monkeypatch.setattr(mg, "api", lambda path: {"workflow_runs": follow if "smoke_live.yml" in path else list(push)})
+    assert mg.after_verdict(mg.after_runs("m1")) is None                      # not registered yet: keep waiting
+    follow.append({**_run(mg.LIVE_CHECK, conclusion="failure", i=4), "created_at": "2027-01-01T00:05:10Z"})
+    assert mg.after_verdict(mg.after_runs("m1")) == 3
+
+
+def test_a_github_error_after_the_merge_is_not_reported_as_not_merged(monkeypatch, capsys):
+    p = {**pr(), "head": {"sha": "abc"}}
+    polls = iter([None, [_run("Tests")]])
+
+    def after(sha):
+        got = next(polls, None)
+        if got is None:
+            sys.exit("GitHub call failed: 502")
+        return got
+
+    monkeypatch.setattr(mg, "fetch", lambda n: (p, runs(), set(), []))
+    monkeypatch.setattr(mg, "api", lambda *a: {"sha": "0123456789"})
+    monkeypatch.setattr(mg, "after_runs", after)
+    monkeypatch.setattr(mg.time, "sleep", lambda s: None)
+    assert mg.main(["5", "--merge"]) == 0                                     # one blip: try again
+    monkeypatch.setattr(mg, "WAIT_MINUTES", -1)
+    assert mg.main(["5", "--merge"]) == 2                                     # never answers: merged, not checked
+    assert "merged" in capsys.readouterr().out

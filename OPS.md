@@ -112,7 +112,7 @@ call and is not set up (SPRINT **CI-REVIEW-BOT**).
 | `deploy-workers.yml` | Push touching `worker*/` | Tests then `wrangler deploy`. A failed deploy opens **"Worker deploy failed YYYY-MM-DD"** naming the worker, and the next run where all three deploy closes it (DEPLOY-FAIL-ALERT). The live check can't see this: the old worker still answers |
 
 **`merge_green.py --merge` waits for the runs on the merge commit** (MERGE-AFTER-RUNS): **Tests**, plus
-`smoke_live.yml` and the worker deploy when the merge starts them. Run it in the background. Exit 3 means the
+whatever else the merge starts (`smoke_live.yml`, `pwa_smoke.yml`, the worker deploy and its live check). Run it in the background. Exit 3 means the
 PR is merged and a run failed: fix it now (§ 5), and say so. Exit 2 means not everything was checked; run the
 same command again. The live check passing says nothing about the tests: on 2027-01-01 the Tests run after a
 merge went red on that night's data and was found only by the next PR.

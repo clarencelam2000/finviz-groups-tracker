@@ -12,7 +12,7 @@ Refuses when a check failed or is missing, the PR has conflicts or is a draft, i
 changed a file this PR also changes since the branch last synced (run scripts/dev/merge_drivers.py sync, push, try again).
 
 After merging it waits for Tests (and any other run the merge started: Live Smoke Check, worker deploy) on the merge commit,
-because a green PR can still go red there (18 of 199 default-branch test runs, Dec 15 2026 to Jan 1 2027). Typically 5 to 7
+plus the live check after a deploy, because a green PR can still go red there (18 of 199 default-branch test runs, Dec 15 2026 to Jan 1 2027). Typically 5 to 7
 minutes, so run it in the background. Exit 0 all green, 3 MERGED but a run failed, 2 merged but not all checked. On a PR that
 is already merged it reports those runs (with --merge, waits for them).
 """
@@ -32,6 +32,7 @@ PASSED = ("success", "skipped", "neutral")
 WAIT_MINUTES = 20   # how long --merge waits for running checks; a full browser run takes about 5
 POLL_SECONDS = 30
 AFTER_REQUIRED = "Tests"   # the workflow every merge starts; the others depend on the paths changed (.github/workflows/)
+DEPLOY, LIVE_CHECK = "Deploy Cloudflare Workers", "Live Smoke Check"   # workflow names; a deploy starts a second live check
 # Both sides editing these can't break the app (GitHub still reports a real conflict), so they don't ask for a sync.
 NOTES = (".session/", "planning/", "knowledge/")
 COMPARE_FILE_CAP = 300   # GitHub lists at most this many files in a comparison
@@ -102,7 +103,16 @@ def after_verdict(runs: list[dict]) -> int | None:
 
 
 def after_runs(sha: str) -> list[dict]:
-    return api(f"actions/runs?head_sha={sha}&event=push&per_page=100")["workflow_runs"]
+    """The runs the merge started. A worker deploy also starts a live check of its own (workflow_run), which cancels the push's one;
+    it is found by time, not by commit, because it is filed under whatever the default branch's tip is by then."""
+    runs = api(f"actions/runs?head_sha={sha}&event=push&per_page=100")["workflow_runs"]
+    deploy = next((r for r in runs if r["name"] == DEPLOY), None)
+    if not deploy or deploy["status"] != "completed":
+        return runs
+    later = api(f"actions/workflows/smoke_live.yml/runs?event=workflow_run&created=%3E%3D{deploy['created_at']}&per_page=100")
+    follow = sorted(later["workflow_runs"], key=lambda r: r["created_at"])[:1]
+    runs = [r for r in runs if not (r["name"] == LIVE_CHECK and r["conclusion"] == "cancelled")]
+    return runs + (follow or [{"name": LIVE_CHECK, "status": "queued", "conclusion": None, "html_url": "(after the deploy)"}])
 
 
 def minutes(run: dict) -> float:
@@ -115,7 +125,11 @@ def watch_after(number: int, sha: str, wait: bool) -> int:
     if wait:
         print(f"#{number} merged; waiting up to {WAIT_MINUTES} min for the runs on {sha[:8]}", flush=True)
     while True:
-        runs = after_runs(sha)
+        try:
+            runs = after_runs(sha)
+        except SystemExit as e:   # api() exits on an error, and exit 1 would read as "not merged"
+            print(e, flush=True)
+            runs = []
         code = after_verdict(runs)
         if code is not None or not wait or time.time() > start + WAIT_MINUTES * 60:
             break
