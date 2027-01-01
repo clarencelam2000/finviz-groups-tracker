@@ -1076,6 +1076,7 @@ Opens the app on a phone viewport (live by default, or a URL you pass such as a 
 | `LOOKUP_QUERIES` | `NVDA`, `Semiconductors`, `Energy` | Lookup searches run after the tabs (one stock, one industry, one sector); a search that renders nothing is a problem |
 | `LOOKUP_SETTLE_MS` | `3000` | Wait after each Lookup search (the stock card fetches daily bars from the worker) |
 | `TAP_MIN_PX` | `24` | Tap targets smaller than this are listed as warnings (WCAG 2.2 AA minimum); never fails |
+| `NARROW` | `320×568` | Every tab, sub-view and Lookup search is reopened at this size and fails if text runs off the screen |
 | `SMOKE_DEEP` (env) | `1` | `0` = top-level tabs only (the pre-2026-12-16 behaviour) |
 | `SMOKE_REQUESTS_FAIL` (env) | `1` | `0` = failed/4xx requests are printed but don't fail the run (CI uses `0` so a missing data file or CDN blip doesn't block a code PR) |
 

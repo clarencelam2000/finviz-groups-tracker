@@ -139,13 +139,26 @@ const fs = require('fs');
     const wanted = e => { for (let a = e; a && a !== document.body; a = a.parentElement) {
       const c = getComputedStyle(a); if (/(auto|scroll)/.test(c.overflowX) || c.textOverflow === 'ellipsis') return true; } return false; };
     for (const e of document.querySelectorAll('body *')) {
-      const text = [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim();
-      if (!text || !e.getClientRects().length || getComputedStyle(e).visibility === 'hidden') continue;
-      const b = e.getBoundingClientRect(), past = Math.round(Math.max(b.right - innerWidth, -b.left));
-      if (b.width > 1 && past > 2 && !wanted(e)) out.push(`"${text.slice(0, 20)}" ${past}px`);
+      const nodes = [...e.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim());
+      const text = nodes.map(n => n.textContent).join('').trim();
+      if (!text || !e.getClientRects().length || getComputedStyle(e).visibility === 'hidden' || e.getBoundingClientRect().width <= 1) continue;
+      // The text itself, not its box: a narrow box can hold a long unwrapped line.
+      const past = Math.round(Math.max(...nodes.map(n => { const r = document.createRange(); r.selectNodeContents(n);
+        const b = r.getBoundingClientRect(); return b.width ? Math.max(b.right - innerWidth, -b.left) : 0; })));
+      if (past > 2 && !wanted(e)) out.push(`"${text.slice(0, 20)}" ${past}px`);
     }
     return out;
   });
+  const narrowCheck = async (label) => {
+    await p.waitForTimeout(TAB_SETTLE_MS);
+    const cut = await cutOff();
+    if (!cut.length) return;
+    const name = `${label}@${NARROW.width}`, file = name.replace(/[^a-z0-9]+/gi, '_') + '.png';
+    const flag = `off the screen: ${cut.length} (${cut.slice(0, 4).join(', ')})`;
+    problems++; console.log(`${name.padEnd(24)} ${flag}`);
+    await p.screenshot({ path: `${OUT_DIR}/${file}` });
+    sheet.push({ name, file, flags: [flag], small: [], unnamed: [] });
+  };
   await p.setViewportSize(NARROW);
   for (const t of await p.$$eval('.tab-btn', bs => bs.map(x => x.dataset.tab))) {
     if (await p.$(`.legacy-btn[data-tab="${t}"]`)) await p.click('#legacy-tab');
@@ -153,15 +166,24 @@ const fs = require('fs');
     const views = SMOKE_DEEP ? await p.$$eval(`#tab-${t} ${VIEW_SELECTOR}`, bs => bs.filter(x => x.getBoundingClientRect().width > 0)
       .map(x => { const a = ['data-view', 'data-mview', 'data-tview'].find(k => x.hasAttribute(k)); return `button[${a}="${x.getAttribute(a)}"]`; })) : [];
     for (const view of views.length ? views : [null]) {
-      if (view) await p.click(`#tab-${t} ${view}`, { timeout: 5000 }).catch(() => {});
-      await p.waitForTimeout(TAB_SETTLE_MS);
-      const cut = await cutOff();
-      if (!cut.length) continue;
-      const name = `${t}${view ? '/' + view.split('"')[1] : ''}@${NARROW.width}`;
-      problems++; console.log(`${name.padEnd(24)} off the screen: ${cut.length} (${cut.slice(0, 4).join(', ')})`);
-      await p.screenshot({ path: `${OUT_DIR}/${name.replace(/[^a-z0-9]+/gi, '_')}.png` });
+      const label = `${t}${view ? '/' + view.split('"')[1] : ''}`;
+      if (view) {
+        try { await p.click(`#tab-${t} ${view}`, { timeout: 5000 }); }
+        catch (e) { console.log(`${label}@${NARROW.width} could not open: ${e.message.split('\n')[0]}`); problems++; continue; }
+      }
+      await narrowCheck(label);
     }
     if (views.length > 1) await p.click(`#tab-${t} ${views[0]}`).catch(() => {});
+  }
+
+  if (SMOKE_DEEP) {
+    await p.click('.tab-btn[data-tab="lookup"]').catch(() => {});
+    for (const q of LOOKUP_QUERIES) {
+      try { await p.fill('#ticker-input', q, { timeout: 5000 }); await p.click('#ticker-submit', { timeout: 5000 }); }
+      catch (e) { console.log(`lookup "${q}"@${NARROW.width} could not search: ${e.message.split('\n')[0]}`); problems++; continue; }
+      await p.waitForTimeout(LOOKUP_SETTLE_MS);
+      await narrowCheck(`lookup:${q}`);
+    }
   }
 
   errs.forEach(e => console.log('console: ' + e));
