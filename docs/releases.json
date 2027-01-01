@@ -1,6 +1,18 @@
 {
-  "current": "2026.12.31.8",
+  "current": "2027.01.01",
   "releases": [
+    {
+      "version": "2027.01.01",
+      "date": "2027-01-01",
+      "title": "Less cut off, on every phone size",
+      "tag": "fix",
+      "notes": [
+        "Themes → Radar and Ranks: group names, their 1M return and their facts wrap instead of ending in …",
+        "Picks: on small or zoomed phones the Mo column no longer runs off the edge",
+        "Themes → Radar: the sub-tab names no longer spill out of their buttons; its sort buttons fit one row",
+        "Lookup: a chart's day high and low stay on one line. Lab: finding titles are no longer spaced out"
+      ]
+    },
     {
       "version": "2026.12.31.8",
       "date": "2026-12-31",

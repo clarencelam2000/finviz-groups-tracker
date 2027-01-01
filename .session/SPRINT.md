@@ -898,6 +898,7 @@ Full plan: `planning/PLAN_sector_industry_hierarchy.md` — 22 features across 5
 ---
 
 ### ✅ Done
+- **SPACING-PASS** (2027-01-01): every tab and panel reviewed at 320 / 390 / landscape: group names and facts wrap, Picks rows fit 320px, sub-tab pills size to their words, header title one line, chart H/L and Lab titles tidy.
 - **LAYER-ORDER** (2026-12-31): panels (Everything, Guide, group sheet) open on top of charts; last opened wins (`docs/CLAUDE.md` § Layers); ◎ on full-screen charts; drag inside a panel no longer refreshes the app.
 - **LAB-NOTES-STR** (2026-12-21, issue #643): Lab tab blanked by `sec.notes.map is not a function` (Market breadth `notes` was a string). `labList()` accepts string or list for paras/notes; lab.json fixed; `check_lab_shape` now requires lists of strings.
 - **CHART-IND** (2026-12-21): price charts get opt-in ▸ RSI (14) / ▸ MACD (12,26,9) panels, a 9EMA toggle, "±N ATR from 50MA" in the tap read, and yellow dots over bars closing ≥ 7 ATR above the 50SMA (live bar included). Lab smoke error found on default → #643.

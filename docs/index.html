@@ -58,6 +58,15 @@
        (Morning's bucket jump links) shrinks them until the labels overlap. */
     .tap, button.pc-range, button.chart-flip-btn, button.market-strip-open, button.ai-brief-label { flex-shrink: 0; }
     .pc-avf-sel polyline { stroke-width: 2.4; }
+    /* Below 360px (older small phones, zoomed display) a Picks row lost its month column off the edge. */
+    @media (max-width: 359px) {
+      .pick-row.flex { gap: 0.2rem; padding-left: 0.5rem; padding-right: 0.25rem; }   /* .flex: outrank gap-2 / px-3, whose styles load later */
+      .pick-row > .w-16 { width: 3.5rem; }
+      .pick-row > .w-12 { width: 2.5rem; }
+      .pick-row .gap-2 { gap: 0.2rem; }
+      .pick-row > svg { display: none; }       /* the open arrow: the row itself is the button */
+      .theme-rank-row svg { display: none; }   /* the 40-day spark: the name needs the room */
+    }
     /* Chart tools sit under a sliding thumb, so they get the ruler handles' height. */
     button.pc-tool, button.pc-rl-chip, button.pc-rl-use { min-height: 32px; }
     button.pc-nudge { min-width: 36px; font-size: 1rem; }
@@ -118,7 +127,7 @@
           style="padding-top: calc(env(safe-area-inset-top) + 0.6rem); padding-left: max(1rem, env(safe-area-inset-left)); padding-right: max(1rem, env(safe-area-inset-right))">
     <div class="flex items-center justify-between">
       <div>
-        <h1 class="text-lg font-bold text-white leading-tight cursor-pointer" id="title-scroll-top">Finviz Tracker</h1>
+        <h1 class="text-lg font-bold text-white leading-tight whitespace-nowrap cursor-pointer" id="title-scroll-top">Finviz Tracker</h1>
         <p id="last-updated" class="text-[0.65rem] leading-4 tracking-tight text-slate-400">Loading…</p>
       </div>
       <div class="flex items-center gap-1 shrink-0">
@@ -211,12 +220,12 @@
     <!-- LEGACY-TAB (owner 2026-12-22): the pre-October tabs share one "Legacy" slot after Lab. They
          keep their own tab ids, sections and links (#movers, …); this row switches between them. -->
     <div id="legacy-bar" class="hidden px-3 pt-3">
-      <div class="flex bg-slate-800 rounded-lg p-1">
-        <button class="tab-btn legacy-btn flex-1 py-2 rounded-md text-sm font-medium whitespace-nowrap text-slate-400" data-tab="movers">Movers</button>
-        <button class="tab-btn legacy-btn flex-1 py-2 rounded-md text-sm font-medium whitespace-nowrap text-slate-400" data-tab="momentum">Momentum</button>
-        <button class="tab-btn legacy-btn flex-1 py-2 rounded-md text-sm font-medium whitespace-nowrap text-slate-400" data-tab="strength">Strength</button>
-        <button class="tab-btn legacy-btn flex-1 py-2 rounded-md text-sm font-medium whitespace-nowrap text-slate-400" data-tab="vsmarket">vs Mkt</button>
-        <button class="tab-btn legacy-btn flex-1 py-2 rounded-md text-sm font-medium whitespace-nowrap text-slate-400" data-tab="oldpicks">Old picks</button>
+      <div class="flex overflow-x-auto scrollbar-none bg-slate-800 rounded-lg p-1">
+        <button class="tab-btn legacy-btn flex-auto px-1 py-2 rounded-md text-sm font-medium whitespace-nowrap text-slate-400" data-tab="movers">Movers</button>
+        <button class="tab-btn legacy-btn flex-auto px-1 py-2 rounded-md text-sm font-medium whitespace-nowrap text-slate-400" data-tab="momentum">Momentum</button>
+        <button class="tab-btn legacy-btn flex-auto px-1 py-2 rounded-md text-sm font-medium whitespace-nowrap text-slate-400" data-tab="strength">Strength</button>
+        <button class="tab-btn legacy-btn flex-auto px-1 py-2 rounded-md text-sm font-medium whitespace-nowrap text-slate-400" data-tab="vsmarket">vs Mkt</button>
+        <button class="tab-btn legacy-btn flex-auto px-1 py-2 rounded-md text-sm font-medium whitespace-nowrap text-slate-400" data-tab="oldpicks">Old picks</button>
       </div>
     </div>
 
@@ -327,11 +336,11 @@
     <!-- TAB: Themes (THEME-RADAR-TAB, 2026-12-14): Radar + Participation, moved out of Strength -->
     <section id="tab-themes" class="px-3 pt-3 pb-24 hidden">
       <div class="flex bg-slate-800 rounded-lg p-1 mb-3">
-        <button class="themes-view-btn flex-1 py-2 rounded-md text-sm font-medium bg-slate-600 text-white transition-colors" data-tview="radar">Radar</button>
-        <button class="themes-view-btn flex-1 py-2 rounded-md text-sm font-medium text-slate-400 transition-colors" data-tview="participation">Participation</button>
-        <button class="themes-view-btn flex-1 py-2 rounded-md text-sm font-medium text-slate-400 transition-colors" data-tview="ranks">Ranks</button>
-        <button class="themes-view-btn flex-1 py-2 rounded-md text-sm font-medium text-slate-400 transition-colors" data-tview="leaders">Leaders</button>
-        <button class="themes-view-btn flex-1 py-2 rounded-md text-sm font-medium text-slate-400 transition-colors" data-tview="etfs">ETFs</button>
+        <button class="themes-view-btn flex-auto px-1 py-2 rounded-md text-sm font-medium bg-slate-600 text-white transition-colors" data-tview="radar">Radar</button>
+        <button class="themes-view-btn flex-auto px-1 py-2 rounded-md text-sm font-medium text-slate-400 transition-colors" data-tview="participation">Participation</button>
+        <button class="themes-view-btn flex-auto px-1 py-2 rounded-md text-sm font-medium text-slate-400 transition-colors" data-tview="ranks">Ranks</button>
+        <button class="themes-view-btn flex-auto px-1 py-2 rounded-md text-sm font-medium text-slate-400 transition-colors" data-tview="leaders">Leaders</button>
+        <button class="themes-view-btn flex-auto px-1 py-2 rounded-md text-sm font-medium text-slate-400 transition-colors" data-tview="etfs">ETFs</button>
       </div>
       <div id="themes-intro"></div>
       <div id="themes-list" class="space-y-2"></div>
@@ -2360,7 +2369,7 @@
             hour: 'numeric', minute: '2-digit', hour12: true,
           });
           if (ptDateISO === dateStr) {
-            timeStr = ' · ' + ptTime + ' PT';
+            timeStr = ' · ' + `${ptTime} PT`.replace(/\s/g, '\u00a0');
           } else {
             // PT date differs from trading date (e.g. 06:00 UTC = 11pm PT the night before)
             const ptDateFmt = d.toLocaleDateString('en-US', {
@@ -5144,7 +5153,7 @@
             <div class="p-3 flex items-center gap-3">
               ${rankBadge}
               <div class="flex-1 min-w-0">
-                <div class="font-medium text-sm text-white truncate">${row.name}${trendArrow}${slopeHtml}</div>
+                <div class="font-medium text-sm text-white">${row.name}${trendArrow}${slopeHtml}</div>
                 <div class="flex gap-3 mt-0.5 text-xs flex-wrap">
                   ${subLine}
                   ${momStr}
@@ -5317,7 +5326,7 @@
           <div class="rounded-xl p-3 bg-slate-800 border border-slate-700 border-l-4 ${border} flex items-center gap-3 cursor-pointer active:opacity-75 select-none"
                data-mover-name="${escapeHtml(row.name)}">
             <div class="flex-1 min-w-0">
-              <div class="text-sm font-medium text-white truncate">${row.name}${rsBadges ? ' ' + rsBadges : ''}</div>
+              <div class="text-sm font-medium text-white">${row.name}${rsBadges ? ' ' + rsBadges : ''}</div>
               <div class="text-xs text-slate-400 mt-0.5">${subline}</div>
             </div>
             ${cardRankSpark(row.name, state.group, `rank_${rankDim}`, (parseInt(win, 10) || 5) + 1, delta.length)}
@@ -5396,7 +5405,7 @@
             <span class="text-sm font-bold text-slate-500 w-5 text-right flex-shrink-0">${i+1}</span>
             <div class="flex-1 min-w-0">
               <div class="flex items-center justify-between gap-1">
-                <div class="text-sm font-medium text-white truncate">${row.name}</div>
+                <div class="text-sm font-medium text-white">${row.name}</div>
                 ${badge}
               </div>
               ${subParts ? `<div class="text-xs text-slate-400 mt-0.5">${subParts}</div>` : ''}
@@ -6793,8 +6802,8 @@
           <div class="radar-row border-b border-slate-700/50 last:border-0" data-name="${escapeHtml(r.name)}" data-weak="${r.weak ? 1 : 0}">
             <button class="radar-row-btn w-full flex items-center gap-2 py-1.5 text-left" data-name="${escapeHtml(r.name)}" aria-expanded="${isOpen}">
               <div class="flex-1 min-w-0">
-                <div class="text-xs ${r.weak ? 'text-slate-400' : 'text-slate-200'} truncate">${escapeHtml(r.name)}${r.ret !== null ? ` <span class="radar-ret text-[10px] ${retCls(r.ret)}" title="basket return, last ${RADAR_RET_SESSIONS} sessions">${retTxt(r.ret)} 1M</span>` : ''}${r.weak && lagTxt ? ` <span class="text-[10px] text-slate-500">· ${lagTxt}</span>` : ''}</div>
-                <div class="text-[10px] ${f.waveOpen ? 'text-amber-300/80' : 'text-slate-500'} truncate">${f.n} names · ${waveLine(f)}</div>
+                <div class="text-xs ${r.weak ? 'text-slate-400' : 'text-slate-200'}">${escapeHtml(r.name)}${r.ret !== null ? ` <span class="radar-ret whitespace-nowrap text-[10px] ${retCls(r.ret)}" title="basket return, last ${RADAR_RET_SESSIONS} sessions">${retTxt(r.ret)} 1M</span>` : ''}${r.weak && lagTxt ? ` <span class="text-[10px] text-slate-500">· ${lagTxt}</span>` : ''}</div>
+                <div class="text-[10px] ${f.waveOpen ? 'text-amber-300/80' : 'text-slate-500'} leading-snug line-clamp-2">${f.n} names · ${waveLine(f)}</div>
               </div>
               ${cols.has('burst') ? `<span class="w-7 text-right text-xs font-medium ${numCls(f.burst, 'text-amber-400')}">${fmtN(f.burst)}</span>` : ''}
               ${cols.has('surge') ? `<span class="w-7 text-right text-xs font-medium ${numCls(f.surge, 'text-sky-400')}">${fmtN(f.surge)}</span>` : ''}
@@ -6804,7 +6813,7 @@
             ${detail}
           </div>`;
       }).join('');
-      const sortBtn = (k, label) => `<button class="radar-sort-btn px-2 py-0.5 rounded text-[10px] font-medium ${sortKey === k ? 'bg-slate-600 text-white' : 'text-slate-400'}" data-sort="${k}">${label}</button>`;
+      const sortBtn = (k, label) => `<button class="radar-sort-btn px-1.5 py-0.5 rounded text-[10px] font-medium ${sortKey === k ? 'bg-slate-600 text-white' : 'text-slate-400'}" data-sort="${k}">${label}</button>`;
       const rules = data.rules || {};
       const legend = [
         cols.has('burst') ? `<span class="text-amber-400">⚡ Burst</span>: $${rules.liquid_dollar_vol_m ?? 100}M+/day, +${rules.burst_pct ?? 4}% in ${rules.burst_sessions ?? 3} sessions, above the 21EMA` : '',
@@ -7005,8 +7014,8 @@
         const pCls = p21 === null ? '' : p21 >= PART_THRUST_HI ? 'text-emerald-400' : p21 <= PART_THRUST_LO ? 'text-red-400' : 'text-slate-400';
         return `<div class="theme-rank-item border-b border-slate-700/50 last:border-0 ${open ? 'bg-slate-700/20' : ''}"><button class="theme-rank-row w-full flex items-center gap-2 py-1.5 text-left" data-name="${escapeHtml(r.name)}" aria-expanded="${open}">
             <span class="w-7 text-right text-xs font-semibold text-slate-300">#${r.rank}</span>
-            <span class="flex-1 min-w-0"><span class="block text-xs text-slate-200 truncate">${escapeHtml(r.name)}${waves.has(r.name) ? ' <span class="text-amber-400" title="new burst wave">⚡</span>' : ''} <span class="text-slate-500 text-[10px]">${open ? '▾' : '▸'}</span></span>
-              <span class="block text-[10px] text-slate-500 truncate">${pairMarkHtml(pairs[r.name])}${r.prev === null ? '' : `#${r.prev} ${st.back}d ago · `}${(data.baskets[st.kind][r.name].n || [])[L]} stocks${p21 === null ? '' : ` · <span class="${pCls}">${Math.round(p21)}% &gt;21EMA</span>`}${(() => { const f = state.basketEtfs ? basketEtfFit(state.basketEtfs, st.kind, r.name) : null; return f ? ` · <span class="text-slate-400">ETF ${escapeHtml(f.etfs[0].t)}</span>` : ''; })()}${groupSlopeRowHtml(gsOf(r.name), groupTakeoffFor(data, st.kind, r.name))}</span></span>
+            <span class="flex-1 min-w-0"><span class="block text-xs text-slate-200">${escapeHtml(r.name)}${waves.has(r.name) ? ' <span class="text-amber-400" title="new burst wave">⚡</span>' : ''} <span class="text-slate-500 text-[10px]">${open ? '▾' : '▸'}</span></span>
+              <span class="text-[10px] text-slate-500 leading-snug line-clamp-2">${pairMarkHtml(pairs[r.name])}${r.prev === null ? '' : `#${r.prev} ${st.back}d ago · `}${(data.baskets[st.kind][r.name].n || [])[L]} stocks${p21 === null ? '' : ` · <span class="${pCls}">${Math.round(p21)}% &gt;21EMA</span>`}${(() => { const f = state.basketEtfs ? basketEtfFit(state.basketEtfs, st.kind, r.name) : null; return f ? ` · <span class="text-slate-400">ETF ${escapeHtml(f.etfs[0].t)}</span>` : ''; })()}${groupSlopeRowHtml(gsOf(r.name), groupTakeoffFor(data, st.kind, r.name))}</span></span>
             ${rankSparkSvg(series.ranks[r.name], series.n, THEME_RANK_SPARK_SESSIONS)}
             <span class="w-12 text-right text-xs ${r.ret > 0 ? 'text-emerald-400' : r.ret < 0 ? 'text-red-400' : 'text-slate-400'}">${ret}</span>
             <span class="w-9 text-right text-xs font-medium">${dHtml}</span>
@@ -8857,7 +8866,7 @@
             <span class="text-sm font-bold text-slate-500 w-5 text-right flex-shrink-0">${i+1}</span>
             <div class="flex-1 min-w-0">
               <div class="flex items-center justify-between gap-1">
-                <div class="text-sm font-medium text-white truncate">${row.name}${slopeHtml}</div>
+                <div class="text-sm font-medium text-white">${row.name}${slopeHtml}</div>
                 <div class="flex items-center gap-1 flex-shrink-0">${discreteBadges}${badge}</div>
               </div>
               ${subParts ? `<div class="text-xs text-slate-400 mt-0.5">${subParts}</div>` : ''}
@@ -12660,7 +12669,7 @@
         + (m.m5 && m.rel[i] !== null ? ` <span class="pc-rel-read text-slate-400">· <span class="${perfColor(+m.rel[i].toFixed(1))}">${pcSigned(m.rel[i], 1)} pts</span> vs SPY</span>` : '')
         + (m.m5 && m.vwap[i] !== null ? ` <span class="pc-vwap-read text-orange-300">· VWAP ${f(m.vwap[i])}</span>` : '')
         + (m.or && m.or.done && i > m.or.from + 5 ? ` <span class="pc-or-read text-sky-300">· ${pcOrWhere(m.c[i], m.or)} the opening range</span>` : '')
-        + ` <span class="text-slate-500">H ${f(m.h[i])} L ${f(m.l[i])}${pcRangeAtrHtml(m, i)}${m.v[i] ? ` · Vol ${fmtVol(m.v[i])}${pcVolReadHtml(m, i)}` : ''}</span>`
+        + ` <span class="text-slate-500"><span class="whitespace-nowrap">H ${f(m.h[i])} L ${f(m.l[i])}</span>${pcRangeAtrHtml(m, i)}${m.v[i] ? ` · Vol ${fmtVol(m.v[i])}${pcVolReadHtml(m, i)}` : ''}</span>`
         + (m.ext50 && m.ext50[i] !== null && m.ext50[i] !== undefined ? ` <span class="pc-ext-read ${m.ext50[i] >= EXT50_DOT_ATR ? 'text-yellow-300' : 'text-slate-400'}">· ${m.ext50[i] > 0 ? '+' : ''}${m.ext50[i].toFixed(1)} ATR from 50MA</span>` : '')
         + (m.showRsi && m.rsi[i] !== null ? ` <span class="pc-rsi-read text-fuchsia-300">· RSI ${m.rsi[i].toFixed(0)}</span>` : '')
         + (m.showMacd && m.macd[i] !== null ? ` <span class="pc-macd-read text-slate-400">· MACD ${m.macd[i].toFixed(2)}${m.macdSig[i] !== null ? ` / sig ${m.macdSig[i].toFixed(2)}` : ''}</span>` : '')
@@ -18811,7 +18820,7 @@
         </div>` : '';
 
       return `<div>
-        <div class="flex items-center gap-2 px-3 py-2 ${(opts.showGroupSubtitle && r.group) || rowChipsHtml ? 'pb-0.5' : rowBorderCls}" ${rowClick}>
+        <div class="pick-row flex items-center gap-2 px-3 py-2 ${(opts.showGroupSubtitle && r.group) || rowChipsHtml ? 'pb-0.5' : rowBorderCls}" ${rowClick}>
           <div class="w-16 flex-shrink-0">
             <div class="text-xs font-bold text-white leading-tight whitespace-nowrap">${ticker}${scoreBadge}${earningsRowBadge}</div>
             <div class="text-xs text-slate-400 truncate leading-tight">${company}</div>
@@ -28436,7 +28445,7 @@
       const intro = (data.intro || []).map(p => `<p class="text-sm text-slate-300 mt-2">${labInline(p)}</p>`).join('');
       const tabs = labHasTabs(data), pane = (k, html) => `<div class="lab-pane${state.labTab === k ? '' : ' hidden'}" data-pane="${k}">${html}</div>`;
       const secs = tabs ? '' : labSectionsHtml(data.sections);
-      const newest = !tabs ? '' : `<div class="lab-newest mt-3"><div class="text-xs font-semibold text-slate-200 mb-1">Newest findings</div>${labNewestFirst(data.sections).slice(0, LAB_NEWEST).map(x => `<button type="button" class="tap touch-manipulation block w-full text-left rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 mb-1.5 min-h-[44px]" onclick="openLab('${escapeHtml(x.id)}')"><span class="text-xs font-semibold text-slate-100">${escapeHtml(x.title)}</span>${x.callout ? `<span class="block text-[0.7rem] text-slate-400 leading-snug mt-0.5">${labInline(x.callout)}</span>` : ''}</button>`).join('')}</div>`;
+      const newest = !tabs ? '' : `<div class="lab-newest mt-3"><div class="text-xs font-semibold text-slate-200 mb-1">Newest findings</div>${labNewestFirst(data.sections).slice(0, LAB_NEWEST).map(x => `<button type="button" class="tap touch-manipulation block w-full text-left rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 mb-1.5 min-h-[44px]" onclick="openLab('${escapeHtml(x.id)}')"><span class="block text-xs font-semibold text-slate-100 leading-snug">${escapeHtml(x.title)}</span>${x.callout ? `<span class="block text-[0.7rem] text-slate-400 leading-snug mt-0.5">${labInline(x.callout)}</span>` : ''}</button>`).join('')}</div>`;
       const now = data.sections.some(x => x && x.trades) ? `<div id="lab-now-card" class="mt-3 rounded-lg border border-slate-600 bg-slate-800 px-3 py-2.5">${labNowCardHtml()}</div>${intro ? `<details class="lab-how mt-2 text-sm"><summary class="cursor-pointer text-xs text-slate-400">How these were tested</summary>${intro}</details>` : ''}` : intro;
       const head = `<div class="flex items-baseline justify-between gap-2"><h2 class="text-base font-bold text-slate-100">${escapeHtml(data.title || 'Backtest lab')}</h2>`
         + `${data.updated ? `<span class="text-xs text-slate-500 whitespace-nowrap">Updated ${escapeHtml(data.updated)}</span>` : ''}</div>`
