@@ -1,0 +1,338 @@
+cut,list,hold,cagr,worst_fall,names_held,cagr_2003_17,cagr_2018_26
+all,6 of 6,126,-6.18,-96.51,7.0,-11.74,3.92
+all,6 of 6,252,-0.1,-88.9,13.0,-3.93,6.64
+all,6 of 6,378,6.59,-75.35,21.0,5.73,8.04
+all,5 or 6,126,10.26,-65.06,32.0,13.49,5.07
+all,5 or 6,252,10.22,-63.13,56.0,10.44,9.84
+all,5 or 6,378,11.27,-59.13,82.0,11.88,10.26
+all,exactly 4,126,9.28,-63.85,80.0,10.36,7.5
+all,exactly 4,252,10.19,-63.42,154.0,10.6,9.52
+all,exactly 4,378,11.05,-60.44,206.0,12.04,9.41
+all,top 5 a night (5+ by tiebreak),126,8.96,-64.09,30.0,13.13,2.33
+all,top 5 a night (5+ by tiebreak),252,9.52,-61.74,53.0,10.53,7.86
+all,top 5 a night (5+ by tiebreak),378,10.45,-58.17,75.0,11.89,8.1
+all,"top 5 a night by RS, no checklist",126,11.25,-53.2,141.0,12.0,10.01
+all,"top 5 a night by RS, no checklist",252,11.74,-52.39,262.0,12.35,10.73
+all,"top 5 a night by RS, no checklist",378,11.55,-53.47,365.0,12.53,9.92
+all,"RS 70-89, no checklist",126,10.15,-56.35,346.0,11.1,8.6
+all,"RS 70-89, no checklist",252,11.45,-55.53,573.0,12.37,9.94
+all,"RS 70-89, no checklist",378,11.47,-55.78,720.0,12.55,9.7
+all,every qualifying stock,126,9.77,-59.5,351.0,10.99,7.76
+all,every qualifying stock,252,11.16,-58.03,598.0,11.87,9.98
+all,every qualifying stock,378,11.49,-57.31,756.0,12.37,10.03
+cap floor $2B,6 of 6,126,-1.64,-94.22,5.0,-8.83,11.67
+cap floor $2B,6 of 6,252,0.8,-86.31,10.0,-2.68,6.9
+cap floor $2B,6 of 6,378,7.51,-76.1,13.0,7.11,8.17
+cap floor $2B,5 or 6,126,9.91,-66.12,25.0,12.09,6.36
+cap floor $2B,5 or 6,252,9.43,-62.78,45.0,9.41,9.45
+cap floor $2B,5 or 6,378,10.98,-59.75,64.0,11.48,10.14
+cap floor $2B,exactly 4,126,9.52,-65.35,68.5,10.54,7.83
+cap floor $2B,exactly 4,252,9.71,-63.66,130.0,9.95,9.32
+cap floor $2B,exactly 4,378,10.85,-61.54,174.0,11.81,9.26
+cap floor $2B,top 5 a night (5+ by tiebreak),126,8.16,-66.83,24.0,11.42,2.91
+cap floor $2B,top 5 a night (5+ by tiebreak),252,8.93,-62.52,44.0,9.34,8.26
+cap floor $2B,top 5 a night (5+ by tiebreak),378,10.46,-60.41,62.0,11.49,8.77
+cap floor $2B,"top 5 a night by RS, no checklist",126,11.13,-52.69,135.0,12.06,9.58
+cap floor $2B,"top 5 a night by RS, no checklist",252,11.82,-52.41,248.0,12.43,10.82
+cap floor $2B,"top 5 a night by RS, no checklist",378,11.64,-54.15,348.0,12.63,9.99
+cap floor $2B,"RS 70-89, no checklist",126,9.96,-57.14,320.0,10.68,8.78
+cap floor $2B,"RS 70-89, no checklist",252,11.28,-55.22,538.0,12.2,9.75
+cap floor $2B,"RS 70-89, no checklist",378,11.34,-55.56,682.0,12.43,9.55
+cap floor $2B,every qualifying stock,126,9.69,-59.49,318.5,10.81,7.84
+cap floor $2B,every qualifying stock,252,11.04,-57.54,559.0,11.83,9.73
+cap floor $2B,every qualifying stock,378,11.35,-57.28,711.0,12.28,9.81
+cap floor $5B,6 of 6,126,6.76,-78.11,3.0,2.14,14.96
+cap floor $5B,6 of 6,252,6.31,-81.19,5.0,1.57,14.74
+cap floor $5B,6 of 6,378,4.49,-79.89,9.0,-0.04,12.53
+cap floor $5B,5 or 6,126,4.56,-88.68,13.0,0.58,11.58
+cap floor $5B,5 or 6,252,9.6,-66.23,23.0,6.97,14.14
+cap floor $5B,5 or 6,378,11.86,-65.17,33.0,11.8,11.96
+cap floor $5B,exactly 4,126,10.08,-69.57,37.0,10.11,10.02
+cap floor $5B,exactly 4,252,9.79,-66.31,71.0,9.42,10.42
+cap floor $5B,exactly 4,378,10.72,-63.38,97.0,11.28,9.77
+cap floor $5B,top 5 a night (5+ by tiebreak),126,4.99,-89.04,13.0,0.41,13.11
+cap floor $5B,top 5 a night (5+ by tiebreak),252,10.06,-66.23,23.0,7.0,15.37
+cap floor $5B,top 5 a night (5+ by tiebreak),378,11.72,-65.17,32.0,11.67,11.82
+cap floor $5B,"top 5 a night by RS, no checklist",126,10.55,-54.78,103.0,11.03,9.74
+cap floor $5B,"top 5 a night by RS, no checklist",252,11.77,-52.17,187.0,12.25,10.97
+cap floor $5B,"top 5 a night by RS, no checklist",378,11.3,-53.2,255.0,11.88,10.32
+cap floor $5B,"RS 70-89, no checklist",126,9.46,-58.92,237.0,9.81,8.87
+cap floor $5B,"RS 70-89, no checklist",252,11.2,-54.9,407.0,11.8,10.2
+cap floor $5B,"RS 70-89, no checklist",378,10.97,-55.43,520.0,11.61,9.9
+cap floor $5B,every qualifying stock,126,8.82,-60.58,229.0,9.57,7.57
+cap floor $5B,every qualifying stock,252,10.61,-57.91,408.0,11.12,9.77
+cap floor $5B,every qualifying stock,378,10.84,-57.77,519.0,11.44,9.85
+cap floor $8B,6 of 6,126,2.73,-83.56,1.0,-1.02,9.32
+cap floor $8B,6 of 6,252,7.52,-85.88,4.0,4.94,11.96
+cap floor $8B,6 of 6,378,6.47,-85.67,4.0,4.85,9.24
+cap floor $8B,5 or 6,126,6.47,-80.57,9.0,4.26,10.26
+cap floor $8B,5 or 6,252,9.77,-73.07,15.0,8.28,12.31
+cap floor $8B,5 or 6,378,12.15,-72.71,20.0,12.82,11.04
+cap floor $8B,exactly 4,126,8.15,-67.64,27.0,8.0,8.4
+cap floor $8B,exactly 4,252,9.28,-65.21,48.0,8.93,9.86
+cap floor $8B,exactly 4,378,10.33,-63.34,67.0,10.94,9.33
+cap floor $8B,top 5 a night (5+ by tiebreak),126,6.45,-80.98,9.0,4.11,10.49
+cap floor $8B,top 5 a night (5+ by tiebreak),252,9.85,-73.07,15.0,8.2,12.66
+cap floor $8B,top 5 a night (5+ by tiebreak),378,11.75,-72.71,20.0,12.56,10.4
+cap floor $8B,"top 5 a night by RS, no checklist",126,10.07,-54.59,84.0,10.64,9.13
+cap floor $8B,"top 5 a night by RS, no checklist",252,11.09,-52.8,154.0,11.53,10.37
+cap floor $8B,"top 5 a night by RS, no checklist",378,10.87,-54.34,209.0,11.14,10.43
+cap floor $8B,"RS 70-89, no checklist",126,9.29,-57.9,185.0,9.51,8.91
+cap floor $8B,"RS 70-89, no checklist",252,11.05,-54.4,309.0,11.55,10.23
+cap floor $8B,"RS 70-89, no checklist",378,11.04,-55.06,402.5,11.52,10.24
+cap floor $8B,every qualifying stock,126,8.32,-60.3,177.0,8.84,7.45
+cap floor $8B,every qualifying stock,252,10.39,-57.49,312.0,10.77,9.74
+cap floor $8B,every qualifying stock,378,10.79,-57.29,400.0,11.22,10.08
+cap floor $10B,6 of 6,126,0.66,-91.07,1.0,-3.32,7.7
+cap floor $10B,6 of 6,252,5.34,-90.66,3.0,1.83,11.48
+cap floor $10B,6 of 6,378,5.3,-90.6,3.0,3.13,9.03
+cap floor $10B,5 or 6,126,5.59,-86.93,7.0,3.65,8.9
+cap floor $10B,5 or 6,252,8.97,-76.55,11.0,7.56,11.37
+cap floor $10B,5 or 6,378,10.88,-73.45,16.0,11.2,10.35
+cap floor $10B,exactly 4,126,6.41,-67.68,20.0,6.03,7.04
+cap floor $10B,exactly 4,252,7.57,-65.32,38.0,6.82,8.85
+cap floor $10B,exactly 4,378,8.92,-63.85,55.0,8.92,8.91
+cap floor $10B,top 5 a night (5+ by tiebreak),126,5.3,-86.96,7.0,3.64,8.14
+cap floor $10B,top 5 a night (5+ by tiebreak),252,8.96,-76.55,11.0,7.44,11.54
+cap floor $10B,top 5 a night (5+ by tiebreak),378,10.52,-73.45,16.0,10.97,9.78
+cap floor $10B,"top 5 a night by RS, no checklist",126,9.71,-54.43,75.0,10.21,8.87
+cap floor $10B,"top 5 a night by RS, no checklist",252,10.84,-52.73,137.0,11.13,10.36
+cap floor $10B,"top 5 a night by RS, no checklist",378,10.52,-55.38,187.0,10.5,10.55
+cap floor $10B,"RS 70-89, no checklist",126,8.93,-58.64,158.0,8.87,9.03
+cap floor $10B,"RS 70-89, no checklist",252,10.57,-54.74,270.0,10.84,10.13
+cap floor $10B,"RS 70-89, no checklist",378,10.58,-55.45,350.0,10.84,10.14
+cap floor $10B,every qualifying stock,126,8.1,-59.85,161.0,8.49,7.44
+cap floor $10B,every qualifying stock,252,10.13,-56.67,279.0,10.4,9.68
+cap floor $10B,every qualifying stock,378,10.44,-57.47,351.0,10.72,9.98
+cap floor $20B,6 of 6,126,-6.37,-96.14,0.0,-8.0,-3.56
+cap floor $20B,6 of 6,252,-3.73,-96.47,1.0,-6.25,0.62
+cap floor $20B,6 of 6,378,-6.01,-96.74,1.0,-6.33,-5.45
+cap floor $20B,5 or 6,126,0.39,-87.95,3.0,-3.49,7.22
+cap floor $20B,5 or 6,252,1.65,-86.17,6.0,-1.62,7.34
+cap floor $20B,5 or 6,378,2.26,-84.18,8.0,2.02,2.66
+cap floor $20B,exactly 4,126,4.96,-68.27,12.0,3.72,7.07
+cap floor $20B,exactly 4,252,7.51,-66.24,22.0,6.27,9.62
+cap floor $20B,exactly 4,378,8.45,-65.69,30.0,8.3,8.69
+cap floor $20B,top 5 a night (5+ by tiebreak),126,0.34,-88.04,3.0,-3.54,7.18
+cap floor $20B,top 5 a night (5+ by tiebreak),252,1.63,-86.17,6.0,-1.75,7.54
+cap floor $20B,top 5 a night (5+ by tiebreak),378,2.13,-84.78,8.0,1.76,2.76
+cap floor $20B,"top 5 a night by RS, no checklist",126,7.65,-54.94,54.0,7.48,7.93
+cap floor $20B,"top 5 a night by RS, no checklist",252,9.99,-51.94,98.0,9.91,10.12
+cap floor $20B,"top 5 a night by RS, no checklist",378,9.61,-54.7,134.0,9.4,9.95
+cap floor $20B,"RS 70-89, no checklist",126,8.5,-57.49,98.5,8.12,9.15
+cap floor $20B,"RS 70-89, no checklist",252,10.08,-52.84,172.5,10.01,10.22
+cap floor $20B,"RS 70-89, no checklist",378,9.99,-54.31,222.0,9.82,10.27
+cap floor $20B,every qualifying stock,126,8.07,-57.13,100.5,8.1,8.02
+cap floor $20B,every qualifying stock,252,9.68,-54.68,180.0,9.45,10.07
+cap floor $20B,every qualifying stock,378,9.93,-56.39,226.0,9.78,10.19
+dvol floor $50M,6 of 6,126,8.96,-73.37,4.0,6.54,13.13
+dvol floor $50M,6 of 6,252,11.45,-70.27,7.0,11.8,10.87
+dvol floor $50M,6 of 6,378,15.3,-71.13,10.0,18.67,9.88
+dvol floor $50M,5 or 6,126,11.28,-65.66,18.0,11.82,10.39
+dvol floor $50M,5 or 6,252,12.09,-63.57,32.0,11.31,13.42
+dvol floor $50M,5 or 6,378,13.12,-61.08,45.0,13.58,12.36
+dvol floor $50M,exactly 4,126,12.22,-65.16,48.0,13.84,9.56
+dvol floor $50M,exactly 4,252,11.79,-62.62,90.0,12.41,10.78
+dvol floor $50M,exactly 4,378,11.84,-61.92,122.0,12.92,10.06
+dvol floor $50M,top 5 a night (5+ by tiebreak),126,11.26,-65.55,17.0,11.36,11.09
+dvol floor $50M,top 5 a night (5+ by tiebreak),252,12.14,-63.46,32.0,11.33,13.5
+dvol floor $50M,top 5 a night (5+ by tiebreak),378,12.96,-60.93,44.0,13.61,11.89
+dvol floor $50M,"top 5 a night by RS, no checklist",126,10.76,-53.69,100.0,11.66,9.28
+dvol floor $50M,"top 5 a night by RS, no checklist",252,11.57,-52.04,184.0,12.18,10.55
+dvol floor $50M,"top 5 a night by RS, no checklist",378,11.24,-54.63,256.0,11.94,10.07
+dvol floor $50M,"RS 70-89, no checklist",126,10.29,-57.86,224.0,11.01,9.1
+dvol floor $50M,"RS 70-89, no checklist",252,11.73,-55.33,373.0,12.43,10.58
+dvol floor $50M,"RS 70-89, no checklist",378,11.58,-56.14,472.0,12.43,10.16
+dvol floor $50M,every qualifying stock,126,9.42,-61.31,231.0,10.14,8.22
+dvol floor $50M,every qualifying stock,252,11.24,-58.83,392.0,11.75,10.37
+dvol floor $50M,every qualifying stock,378,11.34,-59.28,500.0,12.0,10.24
+dvol floor $100M,6 of 6,126,2.91,-82.44,1.0,-0.4,8.7
+dvol floor $100M,6 of 6,252,7.01,-82.32,4.0,5.04,10.4
+dvol floor $100M,6 of 6,378,3.55,-87.13,5.0,1.45,7.15
+dvol floor $100M,5 or 6,126,11.42,-76.68,9.0,10.75,12.56
+dvol floor $100M,5 or 6,252,11.66,-67.33,16.0,10.92,12.89
+dvol floor $100M,5 or 6,378,13.77,-69.69,21.0,15.37,11.14
+dvol floor $100M,exactly 4,126,9.83,-69.56,27.0,9.19,10.9
+dvol floor $100M,exactly 4,252,9.45,-67.61,51.0,8.79,10.57
+dvol floor $100M,exactly 4,378,10.97,-65.14,70.0,11.21,10.58
+dvol floor $100M,top 5 a night (5+ by tiebreak),126,11.1,-76.68,9.0,10.62,11.92
+dvol floor $100M,top 5 a night (5+ by tiebreak),252,11.5,-67.33,16.0,10.8,12.68
+dvol floor $100M,top 5 a night (5+ by tiebreak),378,13.47,-69.69,21.0,15.35,10.39
+dvol floor $100M,"top 5 a night by RS, no checklist",126,10.99,-55.48,69.0,11.67,9.85
+dvol floor $100M,"top 5 a night by RS, no checklist",252,11.74,-53.62,130.0,12.33,10.77
+dvol floor $100M,"top 5 a night by RS, no checklist",378,10.94,-55.99,175.0,11.4,10.17
+dvol floor $100M,"RS 70-89, no checklist",126,10.0,-60.24,142.0,9.96,10.07
+dvol floor $100M,"RS 70-89, no checklist",252,11.44,-56.37,238.0,11.92,10.64
+dvol floor $100M,"RS 70-89, no checklist",378,11.22,-56.88,292.0,11.64,10.52
+dvol floor $100M,every qualifying stock,126,8.93,-60.14,151.0,9.01,8.8
+dvol floor $100M,every qualifying stock,252,10.98,-57.64,262.0,11.12,10.76
+dvol floor $100M,every qualifying stock,378,11.16,-57.63,320.0,11.41,10.74
+dvol floor $500M,6 of 6,126,-5.91,-95.42,0.0,-10.98,3.23
+dvol floor $500M,6 of 6,252,-5.61,-95.42,0.0,-10.54,3.23
+dvol floor $500M,6 of 6,378,-5.25,-95.42,0.0,-11.24,5.69
+dvol floor $500M,5 or 6,126,2.53,-85.68,1.0,-2.96,12.4
+dvol floor $500M,5 or 6,252,4.91,-89.86,2.0,-1.68,16.93
+dvol floor $500M,5 or 6,378,7.12,-80.37,2.0,1.01,18.16
+dvol floor $500M,exactly 4,126,9.08,-73.14,3.0,5.29,15.72
+dvol floor $500M,exactly 4,252,12.02,-69.99,5.0,11.84,12.33
+dvol floor $500M,exactly 4,378,12.08,-72.95,8.0,11.39,13.24
+dvol floor $500M,top 5 a night (5+ by tiebreak),126,1.78,-85.68,1.0,-2.96,10.22
+dvol floor $500M,top 5 a night (5+ by tiebreak),252,4.55,-89.86,2.0,-1.68,15.87
+dvol floor $500M,top 5 a night (5+ by tiebreak),378,6.85,-80.37,2.0,1.01,17.36
+dvol floor $500M,"top 5 a night by RS, no checklist",126,7.63,-58.87,19.0,6.69,9.23
+dvol floor $500M,"top 5 a night by RS, no checklist",252,9.68,-57.63,33.0,8.56,11.57
+dvol floor $500M,"top 5 a night by RS, no checklist",378,10.43,-56.57,43.0,9.75,11.58
+dvol floor $500M,"RS 70-89, no checklist",126,8.69,-62.21,21.0,7.93,9.97
+dvol floor $500M,"RS 70-89, no checklist",252,9.32,-60.42,36.0,8.26,11.1
+dvol floor $500M,"RS 70-89, no checklist",378,10.72,-59.04,46.0,10.03,11.89
+dvol floor $500M,every qualifying stock,126,8.7,-64.06,24.0,7.09,11.44
+dvol floor $500M,every qualifying stock,252,10.62,-59.85,40.0,10.24,11.26
+dvol floor $500M,every qualifying stock,378,10.82,-57.73,52.0,10.42,11.5
+dvol floor $1B,6 of 6,126,-3.22,-95.42,0.0,-12.23,13.97
+dvol floor $1B,6 of 6,252,0.78,-95.42,0.0,-10.65,23.27
+dvol floor $1B,6 of 6,378,-0.71,-95.42,0.0,-13.11,24.12
+dvol floor $1B,5 or 6,126,-4.44,-92.59,0.0,-7.31,0.56
+dvol floor $1B,5 or 6,252,2.33,-93.31,0.0,-6.72,19.46
+dvol floor $1B,5 or 6,378,3.15,-94.56,1.0,-5.61,19.65
+dvol floor $1B,exactly 4,126,7.75,-82.28,2.0,3.8,14.7
+dvol floor $1B,exactly 4,252,12.61,-78.0,3.0,9.68,17.7
+dvol floor $1B,exactly 4,378,11.41,-78.0,3.0,8.1,17.16
+dvol floor $1B,top 5 a night (5+ by tiebreak),126,-4.46,-92.59,0.0,-7.31,0.51
+dvol floor $1B,top 5 a night (5+ by tiebreak),252,2.31,-93.31,0.0,-6.72,19.42
+dvol floor $1B,top 5 a night (5+ by tiebreak),378,3.12,-94.56,1.0,-5.61,19.58
+dvol floor $1B,"top 5 a night by RS, no checklist",126,10.75,-63.53,9.0,8.75,14.17
+dvol floor $1B,"top 5 a night by RS, no checklist",252,10.79,-58.9,16.0,9.24,13.42
+dvol floor $1B,"top 5 a night by RS, no checklist",378,11.97,-59.56,20.0,10.52,14.44
+dvol floor $1B,"RS 70-89, no checklist",126,10.75,-64.71,8.0,8.92,13.88
+dvol floor $1B,"RS 70-89, no checklist",252,11.73,-58.49,13.0,10.14,14.42
+dvol floor $1B,"RS 70-89, no checklist",378,11.51,-57.52,17.0,9.59,14.81
+dvol floor $1B,every qualifying stock,126,10.41,-66.2,10.0,8.9,12.99
+dvol floor $1B,every qualifying stock,252,11.01,-59.28,17.0,9.26,13.99
+dvol floor $1B,every qualifying stock,378,11.56,-60.05,21.0,10.34,13.64
+ADR floor 3%,6 of 6,126,-6.27,-96.6,7.0,-11.85,3.85
+ADR floor 3%,6 of 6,252,-0.3,-89.36,13.0,-4.25,6.67
+ADR floor 3%,6 of 6,378,6.58,-75.35,21.0,5.56,8.29
+ADR floor 3%,5 or 6,126,9.69,-68.65,28.0,13.08,4.23
+ADR floor 3%,5 or 6,252,10.26,-63.65,48.0,10.65,9.61
+ADR floor 3%,5 or 6,378,11.47,-58.56,71.0,12.14,10.35
+ADR floor 3%,exactly 4,126,9.65,-63.83,66.0,12.05,5.75
+ADR floor 3%,exactly 4,252,10.07,-63.59,118.0,10.96,8.58
+ADR floor 3%,exactly 4,378,10.81,-61.76,160.0,11.85,9.1
+ADR floor 3%,top 5 a night (5+ by tiebreak),126,8.69,-67.77,27.0,13.24,1.48
+ADR floor 3%,top 5 a night (5+ by tiebreak),252,9.72,-62.33,47.0,10.96,7.68
+ADR floor 3%,top 5 a night (5+ by tiebreak),378,10.75,-57.46,69.0,12.21,8.35
+ADR floor 3%,"top 5 a night by RS, no checklist",126,9.64,-54.25,91.0,11.69,6.29
+ADR floor 3%,"top 5 a night by RS, no checklist",252,10.55,-55.59,161.5,11.82,8.45
+ADR floor 3%,"top 5 a night by RS, no checklist",378,10.91,-55.5,220.0,12.59,8.17
+ADR floor 3%,"RS 70-89, no checklist",126,10.03,-57.02,152.0,13.12,5.05
+ADR floor 3%,"RS 70-89, no checklist",252,10.48,-57.08,291.0,12.65,6.94
+ADR floor 3%,"RS 70-89, no checklist",378,10.72,-56.04,371.0,12.73,7.44
+ADR floor 3%,every qualifying stock,126,9.54,-57.86,239.5,11.9,5.69
+ADR floor 3%,every qualifying stock,252,10.56,-57.7,480.0,12.52,7.34
+ADR floor 3%,every qualifying stock,378,10.79,-57.3,605.0,12.5,8.0
+ADR floor 3.5%,6 of 6,126,-4.18,-96.77,6.0,-8.59,3.67
+ADR floor 3.5%,6 of 6,252,-0.66,-93.08,13.0,-4.19,5.54
+ADR floor 3.5%,6 of 6,378,5.3,-82.1,19.0,4.01,7.5
+ADR floor 3.5%,5 or 6,126,7.56,-75.59,25.0,10.38,3.01
+ADR floor 3.5%,5 or 6,252,9.46,-66.21,44.0,9.44,9.49
+ADR floor 3.5%,5 or 6,378,10.93,-61.89,63.0,11.41,10.12
+ADR floor 3.5%,exactly 4,126,7.21,-63.1,54.0,9.06,4.18
+ADR floor 3.5%,exactly 4,252,8.99,-61.95,97.0,9.22,8.61
+ADR floor 3.5%,exactly 4,378,10.06,-59.96,130.0,10.76,8.9
+ADR floor 3.5%,top 5 a night (5+ by tiebreak),126,6.53,-74.91,25.0,10.25,0.59
+ADR floor 3.5%,top 5 a night (5+ by tiebreak),252,9.02,-64.82,44.0,9.87,7.61
+ADR floor 3.5%,top 5 a night (5+ by tiebreak),378,10.22,-60.49,61.0,11.4,8.27
+ADR floor 3.5%,"top 5 a night by RS, no checklist",126,9.13,-56.52,75.0,10.7,6.54
+ADR floor 3.5%,"top 5 a night by RS, no checklist",252,9.16,-57.42,135.5,10.1,7.62
+ADR floor 3.5%,"top 5 a night by RS, no checklist",378,9.61,-56.17,179.0,10.9,7.48
+ADR floor 3.5%,"RS 70-89, no checklist",126,8.54,-57.65,106.0,12.1,2.85
+ADR floor 3.5%,"RS 70-89, no checklist",252,9.44,-58.4,194.0,11.61,5.91
+ADR floor 3.5%,"RS 70-89, no checklist",378,10.28,-56.61,254.0,12.52,6.65
+ADR floor 3.5%,every qualifying stock,126,8.73,-59.13,157.0,11.74,3.88
+ADR floor 3.5%,every qualifying stock,252,9.58,-58.98,347.5,11.6,6.29
+ADR floor 3.5%,every qualifying stock,378,10.31,-57.65,459.0,12.06,7.43
+ADR floor 4%,6 of 6,126,-9.1,-99.12,5.0,-14.67,1.03
+ADR floor 4%,6 of 6,252,-3.0,-96.16,11.0,-6.62,3.38
+ADR floor 4%,6 of 6,378,3.43,-81.4,16.0,2.14,5.64
+ADR floor 4%,5 or 6,126,10.99,-75.34,20.0,17.91,0.31
+ADR floor 4%,5 or 6,252,11.53,-66.37,36.0,13.94,7.61
+ADR floor 4%,5 or 6,378,11.58,-58.49,51.0,13.35,8.69
+ADR floor 4%,exactly 4,126,6.53,-66.9,38.0,8.77,2.9
+ADR floor 4%,exactly 4,252,8.79,-63.16,71.0,9.56,7.52
+ADR floor 4%,exactly 4,378,9.33,-60.03,95.0,9.59,8.89
+ADR floor 4%,top 5 a night (5+ by tiebreak),126,10.54,-74.56,20.0,17.78,-0.58
+ADR floor 4%,top 5 a night (5+ by tiebreak),252,11.41,-64.89,34.0,14.31,6.72
+ADR floor 4%,top 5 a night (5+ by tiebreak),378,11.03,-56.77,50.0,13.67,6.75
+ADR floor 4%,"top 5 a night by RS, no checklist",126,7.64,-56.95,58.0,9.9,3.95
+ADR floor 4%,"top 5 a night by RS, no checklist",252,8.87,-59.45,108.0,10.0,7.01
+ADR floor 4%,"top 5 a night by RS, no checklist",378,9.84,-57.55,146.0,11.32,7.42
+ADR floor 4%,"RS 70-89, no checklist",126,8.33,-58.26,59.0,13.3,0.5
+ADR floor 4%,"RS 70-89, no checklist",252,8.96,-60.36,123.0,11.71,4.5
+ADR floor 4%,"RS 70-89, no checklist",378,9.91,-58.36,162.0,12.12,6.32
+ADR floor 4%,every qualifying stock,126,6.45,-59.25,91.0,8.83,2.59
+ADR floor 4%,every qualifying stock,252,8.64,-60.7,231.0,10.4,5.76
+ADR floor 4%,every qualifying stock,378,9.67,-59.17,310.5,11.04,7.42
+ADR ceiling 7%,6 of 6,126,3.64,-75.2,6.0,3.13,4.51
+ADR ceiling 7%,6 of 6,252,5.48,-75.05,12.0,3.77,8.4
+ADR ceiling 7%,6 of 6,378,11.92,-57.46,18.0,13.28,9.68
+ADR ceiling 7%,5 or 6,126,10.5,-63.87,30.0,13.17,6.16
+ADR ceiling 7%,5 or 6,252,9.85,-63.99,54.0,9.7,10.12
+ADR ceiling 7%,5 or 6,378,11.03,-61.37,77.0,11.49,10.26
+ADR ceiling 7%,exactly 4,126,8.86,-63.09,78.0,9.56,7.71
+ADR ceiling 7%,exactly 4,252,9.9,-63.04,149.0,10.1,9.58
+ADR ceiling 7%,exactly 4,378,10.93,-60.73,203.0,11.87,9.38
+ADR ceiling 7%,top 5 a night (5+ by tiebreak),126,9.37,-63.87,29.0,12.71,3.99
+ADR ceiling 7%,top 5 a night (5+ by tiebreak),252,9.01,-63.99,51.0,9.51,8.18
+ADR ceiling 7%,top 5 a night (5+ by tiebreak),378,10.13,-61.37,74.0,11.27,8.26
+ADR ceiling 7%,"top 5 a night by RS, no checklist",126,11.31,-52.37,139.0,11.64,10.76
+ADR ceiling 7%,"top 5 a night by RS, no checklist",252,11.79,-52.32,256.0,12.13,11.21
+ADR ceiling 7%,"top 5 a night by RS, no checklist",378,11.64,-53.61,358.0,12.45,10.29
+ADR ceiling 7%,"RS 70-89, no checklist",126,10.18,-55.21,331.0,10.87,9.04
+ADR ceiling 7%,"RS 70-89, no checklist",252,11.37,-54.97,566.0,12.15,10.09
+ADR ceiling 7%,"RS 70-89, no checklist",378,11.45,-55.22,718.0,12.43,9.82
+ADR ceiling 7%,every qualifying stock,126,9.75,-57.7,347.5,10.83,7.98
+ADR ceiling 7%,every qualifying stock,252,11.01,-57.44,597.0,11.62,10.01
+ADR ceiling 7%,every qualifying stock,378,11.39,-56.8,755.0,12.17,10.09
+ADR ceiling 8.5%,6 of 6,126,-2.07,-90.93,6.0,-5.89,4.67
+ADR ceiling 8.5%,6 of 6,252,1.58,-84.9,13.0,-2.02,7.9
+ADR ceiling 8.5%,6 of 6,378,8.29,-59.17,19.0,7.8,9.11
+ADR ceiling 8.5%,5 or 6,126,10.11,-65.01,30.0,12.77,5.8
+ADR ceiling 8.5%,5 or 6,252,9.87,-63.21,55.0,9.76,10.05
+ADR ceiling 8.5%,5 or 6,378,10.97,-59.13,80.0,11.46,10.14
+ADR ceiling 8.5%,exactly 4,126,8.94,-63.81,80.0,9.81,7.49
+ADR ceiling 8.5%,exactly 4,252,9.92,-62.74,150.0,10.24,9.4
+ADR ceiling 8.5%,exactly 4,378,10.88,-60.37,205.0,11.87,9.26
+ADR ceiling 8.5%,top 5 a night (5+ by tiebreak),126,9.15,-65.79,29.0,12.02,4.51
+ADR ceiling 8.5%,top 5 a night (5+ by tiebreak),252,9.39,-63.7,52.0,9.51,9.18
+ADR ceiling 8.5%,top 5 a night (5+ by tiebreak),378,10.1,-59.13,75.0,11.17,8.35
+ADR ceiling 8.5%,"top 5 a night by RS, no checklist",126,11.22,-52.62,140.5,11.83,10.21
+ADR ceiling 8.5%,"top 5 a night by RS, no checklist",252,11.73,-52.35,260.0,12.21,10.93
+ADR ceiling 8.5%,"top 5 a night by RS, no checklist",378,11.55,-53.57,362.0,12.46,10.04
+ADR ceiling 8.5%,"RS 70-89, no checklist",126,10.24,-55.01,337.0,11.02,8.94
+ADR ceiling 8.5%,"RS 70-89, no checklist",252,11.41,-54.74,568.0,12.21,10.09
+ADR ceiling 8.5%,"RS 70-89, no checklist",378,11.44,-55.09,719.5,12.44,9.77
+ADR ceiling 8.5%,every qualifying stock,126,9.73,-58.8,349.0,10.77,8.03
+ADR ceiling 8.5%,every qualifying stock,252,11.05,-57.85,598.0,11.66,10.03
+ADR ceiling 8.5%,every qualifying stock,378,11.42,-57.01,756.0,12.25,10.05
+ADR ceiling 10%,6 of 6,126,-6.17,-96.7,6.0,-12.08,4.61
+ADR ceiling 10%,6 of 6,252,-0.06,-89.38,13.0,-4.21,7.29
+ADR ceiling 10%,6 of 6,378,6.62,-77.1,20.0,5.39,8.7
+ADR ceiling 10%,5 or 6,126,10.46,-64.65,30.5,13.33,5.83
+ADR ceiling 10%,5 or 6,252,10.14,-63.13,55.0,10.07,10.26
+ADR ceiling 10%,5 or 6,378,11.15,-58.57,81.0,11.61,10.37
+ADR ceiling 10%,exactly 4,126,9.15,-63.36,80.0,10.13,7.54
+ADR ceiling 10%,exactly 4,252,10.08,-62.62,152.0,10.43,9.5
+ADR ceiling 10%,exactly 4,378,10.99,-59.99,205.0,11.97,9.37
+ADR ceiling 10%,top 5 a night (5+ by tiebreak),126,9.71,-65.37,29.0,12.67,4.95
+ADR ceiling 10%,top 5 a night (5+ by tiebreak),252,9.72,-63.58,53.0,9.85,9.5
+ADR ceiling 10%,top 5 a night (5+ by tiebreak),378,10.41,-59.04,75.0,11.33,8.88
+ADR ceiling 10%,"top 5 a night by RS, no checklist",126,11.25,-53.29,141.0,11.89,10.19
+ADR ceiling 10%,"top 5 a night by RS, no checklist",252,11.75,-52.49,261.0,12.26,10.89
+ADR ceiling 10%,"top 5 a night by RS, no checklist",378,11.57,-53.63,365.0,12.49,10.04
+ADR ceiling 10%,"RS 70-89, no checklist",126,10.21,-56.1,342.0,11.01,8.89
+ADR ceiling 10%,"RS 70-89, no checklist",252,11.45,-55.34,568.0,12.26,10.13
+ADR ceiling 10%,"RS 70-89, no checklist",378,11.48,-55.5,720.0,12.49,9.81
+ADR ceiling 10%,every qualifying stock,126,9.83,-59.14,349.5,10.89,8.07
+ADR ceiling 10%,every qualifying stock,252,11.15,-57.98,598.0,11.74,10.17
+ADR ceiling 10%,every qualifying stock,378,11.49,-57.21,756.0,12.29,10.15
+QQQ,QQQ,0,15.76,-53.4,1.0,14.06,18.65
