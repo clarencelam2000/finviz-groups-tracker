@@ -108,8 +108,13 @@ call and is not set up (SPRINT **CI-REVIEW-BOT**).
 |----------|------|--------------|
 | `smoke_live.yml` | Push to the default branch (merges and human pushes; not notes-only) and after **Deploy Cloudflare Workers** | `scripts/smoke_live.py`: waits up to 10 min for Pages to serve the merged `docs/index.html` byte-for-byte, opens the live app in Chromium, requires Picks rows and no page errors, and checks `/health` on all three workers plus the cron worker's `/last` |
 | `validate_data.yml` | After every data job (Daily Snapshot, Daily Picks Scrape, Morning Status, Pre-close Status, Generate AI Analysis, Industry Breadth), plus weekday `schedule:` runs at ~12:00 and ~22:30 ET | Freshness (FRESHNESS): `scripts/check_freshness.py` flags any store one session (bar archive: one week) older than its `READY_BY` time allows; opens one **"Stale data YYYY-MM-DD"** issue per ET day and comments on it only when the set of stale stores changes (exit 1); if the check itself breaks (crash, unreadable `bars` ref, exit 2) it opens **"Freshness check failed YYYY-MM-DD"** instead. Never fails the run. Shape: `scripts/validate_data.py --base <commit the data job started from>` on the committed data (default-branch runs only): headers, unique keys, no weekend/holiday dates, rows per date, deltas present for each snapshot date, newest-date group names all in `data/finviz_sector_industry_map.json` (#265; fix by re-running `seed_taxonomy.py`), ranges, `picks_latest` = newest slice of history, JSON parses |
-| `pwa_smoke.yml` | `docs/` pushes to the default branch, weekday evenings, and `docs/` PRs (on the PR's own copy) | `scripts/dev/pwa_smoke.js`: opens every tab and reports page errors, NaN text, overflow and failed requests |
+| `pwa_smoke.yml` | `docs/` pushes to the default branch, weekday evenings, and `docs/` PRs (on the PR's own copy) | `scripts/dev/pwa_smoke.js`: opens every tab and reports page errors, NaN text, overflow, failed requests and (at a 320px width, SMOKE-NARROW) text cut off the screen |
 | `deploy-workers.yml` | Push touching `worker*/` | Tests then `wrangler deploy`. A failed deploy opens **"Worker deploy failed YYYY-MM-DD"** naming the worker, and the next run where all three deploy closes it (DEPLOY-FAIL-ALERT). The live check can't see this: the old worker still answers |
+
+**The session that merged checks two runs on the merge commit, not one:** `smoke_live.yml` (the app is
+up) and **Tests** on the default branch (the code is still right). The live check passing says nothing
+about the tests: on 2027-01-01 the Tests run after a merge went red on that night's data and was found
+only by the next PR.
 
 Data jobs push with the Actions token, which never triggers push workflows, so the data check
 runs as a `workflow_run` follow-up instead. It does not run inside `collect.yml`, because the
