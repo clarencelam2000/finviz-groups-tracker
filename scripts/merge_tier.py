@@ -3,9 +3,9 @@ merge_tier.py — classify a PR into a merge tier from what it changes (CI-GATES
 
 Tiers (see OPS.md § Merge tiers for the owner-facing version):
 
-  auto     — can merge itself once every required check is green.
+  auto     — low risk: can't change what the owner sees or trades on.
              Notes, plans, research docs, analysis-only scripts, the local dashboard, new tests.
-  watched  — can merge itself, then the post-merge live smoke check (smoke_live.yml) watches
+  watched  — ships to production, but the post-merge live smoke check (smoke_live.yml) watches
              it and the owner is told if it fails. Display fixes in the PWA, the ticker-lookup
              worker.
   owner    — the owner decides. Anything that changes what he trades on (selection, Focus
@@ -22,9 +22,7 @@ Design rules (from the 2026-12-07 advisor review, task "Make app PRs safe to mer
     top-level UPPER_CASE constant is `owner`; so is a release-notes entry tagged anything but
     `fix` (a new feature/improvement puts something new on the owner's screen).
 
-Phase 1 only labels and comments. Nothing auto-merges until the owner turns auto-merge on in
-the repo settings and the merge-tier workflow is switched to enable it (OPS.md § Turning on
-auto-merge).
+Only labels and comments. Nothing auto-merges, and why: OPS.md § 4.
 
 Usage:
   python scripts/merge_tier.py --base origin/<default> [--head HEAD] [--json out.json] [--md out.md]
@@ -426,8 +424,7 @@ def to_markdown(res: Result) -> str:
         if len(unique) > 12:
             lines.append(f"- … and {len(unique) - 12} more")
         lines.append("")
-    lines.append("_Phase 1: this label is informational. Nothing merges by itself until auto-merge "
-                 "is turned on (OPS.md § Turning on auto-merge)._")
+    lines.append("_This label is informational: nothing merges by itself (OPS.md § 4)._")
     return "\n".join(lines)
 
 

@@ -107,7 +107,7 @@ runs as a `workflow_run` follow-up instead. It does not run inside `collect.yml`
 picks gate in `worker-cron` waits for that workflow to succeed, and a data-check failure must
 never stop the day's picks.
 
-On failure each workflow opens (or comments on) one issue per day: **"Live check failed
+On failure `smoke_live.yml` and `validate_data.yml` open (or comment on) one issue per day; the other two only show a red run: **"Live check failed
 YYYY-MM-DD"** or **"Data check failed YYYY-MM-DD"**, with the error lines and the run link.
 
 ---
@@ -153,7 +153,8 @@ What 232 merged PRs with a tier label showed (Dec 11 2026 to Jan 1 2027):
 
 Revisit if the auto + watched share passes about a third. It would then need data jobs that push with an
 identity the rule lets through, and a merge that still triggers `deploy-workers.yml` and `smoke_live.yml`
-(a merge made with the Actions token triggers neither). SPRINT **CI-AUTOMERGE**.
+(a merge made with the Actions token triggers neither),
+and the `merge-tier` job on `pull_request_target` so a PR can't label itself auto. SPRINT **CI-AUTOMERGE**.
 
 ---
 
