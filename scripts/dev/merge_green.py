@@ -29,6 +29,21 @@ NOTES = (".session/", "planning/", "knowledge/")
 COMPARE_FILE_CAP = 300   # GitHub lists at most this many files in a comparison
 
 
+def pr_checks(runs: list[dict], workflows: list[dict]) -> list[dict]:
+    """The PR's own check runs: the newest run of each workflow, not runs started by hand on the branch (those skip or test the live app,
+    and share job names such as `smoke`). A workflow still going counts as running, even before its jobs show up."""
+    own = {w["check_suite_id"]: w for w in workflows if w["event"] == "pull_request"}
+    other = {w["check_suite_id"] for w in workflows} - set(own)
+    newest: dict[int, dict] = {}
+    for w in sorted(own.values(), key=lambda w: w["id"]):
+        newest[w["workflow_id"]] = w
+    suites = {w["check_suite_id"] for w in newest.values()}
+    out = [r for r in runs
+           if r["check_suite"]["id"] not in other and (r["check_suite"]["id"] not in own or r["check_suite"]["id"] in suites)]
+    out += [{"id": w["id"], "name": f"workflow {w['name']}", "status": w["status"], "conclusion": w["conclusion"]} for w in newest.values()]
+    return out
+
+
 def latest_checks(runs: list[dict]) -> dict[str, dict]:
     """The newest run of each check name (a re-run replaces the one before)."""
     out: dict[str, dict] = {}
@@ -92,8 +107,10 @@ def fetch(number: int) -> tuple[dict, list[dict], set[str], list[str]]:
     files = pages(f"pulls/{number}/files")
     mine = {f["filename"] for f in files} | {f["previous_filename"] for f in files if f.get("previous_filename")}
     base = api(f"git/ref/heads/{pr['base']['ref']}")["object"]["sha"]
-    theirs = [f["filename"] for f in api(f"compare/{head}...{base}").get("files", [])]
-    return pr, pages(f"commits/{head}/check-runs", "check_runs"), mine, theirs
+    changed = api(f"compare/{head}...{base}").get("files", [])
+    theirs = [f["filename"] for f in changed] + [f["previous_filename"] for f in changed if f.get("previous_filename")]
+    workflows = api(f"actions/runs?head_sha={head}&per_page=100")["workflow_runs"]
+    return pr, pr_checks(pages(f"commits/{head}/check-runs", "check_runs"), workflows), mine, theirs
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -12,6 +12,11 @@ on:
       - '.github/workflows/deploy-workers.yml'
   workflow_dispatch:
 
+# One deploy at a time, in merge order: an older run finishing late could otherwise put old code back, or close a newer run's alert.
+concurrency:
+  group: deploy-workers
+  cancel-in-progress: false
+
 jobs:
   deploy-ticker-lookup:
     name: Deploy finviz-ticker-lookup

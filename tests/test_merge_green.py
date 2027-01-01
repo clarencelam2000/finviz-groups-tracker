@@ -62,6 +62,31 @@ def test_a_rerun_replaces_the_failed_run():
     assert mg.read(pr(), runs() + [old], set(), [], False) == ([], [])
 
 
+def _wf(i, suite, event="pull_request", status="completed", conclusion="success", wid=1):
+    return {"id": i, "workflow_id": wid, "name": "Smoke", "check_suite_id": suite, "event": event, "status": status, "conclusion": conclusion}
+
+
+def _smoke(i, suite, conclusion):
+    return {"id": i, "name": "smoke", "status": "completed", "conclusion": conclusion, "check_suite": {"id": suite}}
+
+
+def test_a_run_started_by_hand_cannot_hide_a_failure():
+    got = mg.pr_checks([_smoke(1, 10, "failure"), _smoke(2, 20, "success")],
+                       [_wf(1, 10, conclusion="failure"), _wf(2, 20, event="workflow_dispatch")])
+    assert mg.latest_checks(got)["smoke"]["conclusion"] == "failure"
+    assert any("smoke" in r for r in mg.read(pr(), runs() + got, set(), [], False)[0])
+
+
+def test_a_newer_run_of_the_same_workflow_replaces_the_old_one():
+    got = mg.pr_checks([_smoke(1, 10, "failure"), _smoke(2, 20, "success")], [_wf(1, 10, conclusion="failure"), _wf(2, 20)])
+    assert mg.read(pr(), runs() + got, set(), [], False) == ([], [])
+
+
+def test_a_workflow_with_no_jobs_yet_is_waited_for():
+    got = mg.pr_checks([], [_wf(1, 10, status="queued", conclusion=None)])
+    assert mg.read(pr(), runs() + got, set(), [], False) == ([], ["workflow Smoke"])
+
+
 def test_the_merge_call_pins_the_checked_commit(monkeypatch):
     p = {**pr(), "head": {"sha": "abc"}}
     calls = []
