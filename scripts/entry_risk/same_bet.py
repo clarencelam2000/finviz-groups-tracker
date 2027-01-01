@@ -42,11 +42,13 @@ def boot(df,n=2000,seed=0):
     return np.percentile(L,[2.5,97.5])
 out={}
 dates=sorted(hist.date.unique())
-for cut in (0.5,):
+for cut in (0.4, 0.5, 0.6):
     rows=[]
     for d in dates:
         x=one_date(pd.Timestamp(d),hist[hist.date==d].ticker.astype(str).unique(),cut)
-        if x: x["period"]=period(vmap.get(pd.Timestamp(d),"")); rows.append(x)
+        if x: v=vmap.get(pd.Timestamp(d))
+        if x and v is None: continue
+        if x: x["period"]=period(v); rows.append(x)
     df=pd.DataFrame(rows)
     # rule-free list on the same dates
     rf=[]

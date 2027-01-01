@@ -23,7 +23,8 @@ def ece(p,y,b=10):
     q=pd.qcut(p.rank(method="first"),b,labels=False); d=pd.DataFrame(dict(p=p,y=y,q=q)).groupby("q").agg(p=("p","mean"),y=("y","mean"),n=("y","size"))
     return float((d.n*(d.p-d.y).abs()).sum()/d.n.sum())
 def top_ratio(p,y):
-    c=p.quantile(0.8); t=y[p>=c].mean(); b=y[p<c].mean(); return float(t/b) if b>0 else np.nan
+    # top fifth by count: rank first, since isotonic output has many ties (review of PR 796)
+    r=p.rank(method="first"); top=r>len(r)*0.8; t=y[top].mean(); b=y[~top].mean(); return float(t/b) if b>0 else None
 res={"label":{}, "notes":["SPY above 50-day replaced by universe breadth (share above 50-day) because SPY is not in the panel"]}
 for lab,data in [("y_landmine",ent),("y_gap",df.assign(year=df.date.dt.year))]:
     out=[]
@@ -41,6 +42,7 @@ for lab,data in [("y_landmine",ent),("y_gap",df.assign(year=df.date.dt.year))]:
         row=dict(year=yr,n=len(te),rate=round(y.mean(),4),ratio_M=round(top_ratio(pm,y),2),ratio_B1=round(top_ratio(pb,y),2),
                  bss_M_vs_B1=round(1-bs(pm)/bs(pb),4),ece_M=round(ece(pm,y),4),
                  ex_earn_ratio_M=round(top_ratio(pm[ex],y[ex]),2) if ex.sum()>1000 else None,
+                 ex_earn_ratio_B1=round(top_ratio(pb[ex],y[ex]),2) if ex.sum()>1000 else None,
                  ex_earn_bss=round(1-((pm[ex]-y[ex])**2).mean()/((pb[ex]-y[ex])**2).mean(),4) if ex.sum()>1000 else None,
                  rate_earn_soon=round(y[te.earnings_soon==1].mean(),4), rate_no_earn=round(y[ex].mean(),4))
         if lab=="y_landmine":
@@ -53,4 +55,8 @@ for lab,data in [("y_landmine",ent),("y_gap",df.assign(year=df.date.dt.year))]:
     res["label"][lab]=dict(years=out,years_ratio_M_ge2=int((o.ratio_M>=2).sum()),halves=[round(o[o.year<=2020].ratio_M.mean(),2),round(o[o.year>=2021].ratio_M.mean(),2)],
         B1_share_of_M_lift=round(float(((o.ratio_B1-1)/(o.ratio_M-1)).median()),2), mean_ece=round(o.ece_M.mean(),4), mean_bss=round(o.bss_M_vs_B1.mean(),4))
     imp=dict(zip(F,m.feature_importances_.tolist())); res["label"][lab]["importance_last_year"]=imp
-json.dump(res,open("results.json","w"),indent=1,default=str); print("DONE")
+def _clean(x):
+    if isinstance(x,dict): return {k:_clean(v) for k,v in x.items()}
+    if isinstance(x,list): return [_clean(v) for v in x]
+    return None if isinstance(x,float) and x!=x else x
+json.dump(_clean(res),open("results.json","w"),indent=1,default=str,allow_nan=False); print("DONE")
