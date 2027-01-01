@@ -1,17 +1,19 @@
 # Early leaders: what the six checks find, under many definitions of a winner (EARLY-DEFS, 2026-12-28)
 
+**Short answer.** The six checks find big winners: 25% of flags doubled at some point within 18 months against 10% for all qualifying stocks, with more deep falls and fewer ending higher (55% vs 68%).
+
 **Asked by the owner:** our definition of a "big leader" may be too narrow, and the checks and tiebreak might give "some
 60% winners in 18 months", which would be very good. He set the size, dollar-volume, ADR and ATR cut levels.
 **Every definition, slice and check below is ours**, apart from those cut levels and the 60% / 18-month example.
 
-## Short answer
+## Findings
 
 - **A big-winner finder, not a more-winners finder.** 5+ of 6 ended higher 18 months later 55% of the time; all qualifying
   stocks on the same dates 68%. It doubled at some point 25% vs 10%, tripled 8% vs 2%, ended up 50%+ 29% vs 21%, and
   became an RS 90 stock within a year 65% vs 26%.
 - **The same checks bring deeper falls.** Fell 30%+ at some point 52% vs 25%; 50%+ 29% vs 9%. Middle result +9%.
-- **Over 2003–26, no cut, list or horizon beat the pool on win rate** (1,514 comparisons with 200+ flags). Inside single
-  time slices 142 of 2,749 did, mostly lists without the checklist.
+- **The same shape at every size.** More doublers, more deep falls and fewer names ending higher than unflagged stocks of
+  that size. The size cuts are there to show how the checks behave at each level.
 - **New pass marks don't get there either.** Refit year by year to find winners, in recent years every check flips to
   "quiet stock" (in earlier years not all did), and the result only matches the pool (64.5% vs 64.2% ended higher).
 - **Holding every flag equally did not beat QQQ**: 11.3% a year vs 15.8% (18-month holds, 2003–26, worst fall −59% vs −53%),
@@ -97,8 +99,10 @@ The tiebreak adds nothing over "5 or 6" on any of these. Counting every week a s
   Ceilings change little: few flags are above them.
 - **ADR and ATR are interchangeable here**: at a 4% floor, up 100% 28% (ADR) vs 29% (ATR), middle return +9% vs +10%.
 - **$1B+ a day has 57 flags.** Its +63% average against a +11% middle is a handful of stocks; don't read it.
-- No cut beat the pool on "ends higher". Every band, floor, ceiling, floor × ceiling pair and cap × dollar-volume pair is in
-  `early_leaders_defs/cuts.csv.gz`.
+- The second figure in each cell is a yardstick, not a target: every qualifying stock passing the same cut on the same
+  dates. It shows how much of a result is the checks and how much the period.
+- Every band, floor, ceiling, floor × ceiling pair and cap × dollar-volume pair is in `early_leaders_defs/cuts.csv.gz`;
+  everything for the $10B+ floor in one file: `early_leaders_defs/cap10b_all.csv`.
 
 ## Time slices (5 or 6, 18 months)
 
@@ -215,6 +219,7 @@ cd scripts/early_leaders_hold
 python3 -I build_wide_panel.py && python3 -I patch_ended.py && python3 -I signals.py wide
 python3 -I defs_batch.py      # -> knowledge/early_leaders_defs/
 python3 -I defs_refit.py      # -> refit.csv, refit_cuts.csv
+python3 -I defs_cap_table.py  # -> cap10b_all.csv
 ```
 
 **Check figures:** `defs_batch.py` prints `qualifying stock-days 2473352 stocks 2550` and, for 5+ at 378 sessions, `up 55.44

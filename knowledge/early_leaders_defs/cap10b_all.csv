@@ -1,4 +1,4 @@
-list,period,metric,no_horizon (flag / all $10B+),6m (flag / all $10B+),12m (flag / all $10B+),18m (flag / all $10B+),24m (flag / all $10B+),n 0,n 126,n 252,n 378,n 504
+list,period,metric,no_horizon (flag / all in the cut),6m (flag / all in the cut),12m (flag / all in the cut),18m (flag / all in the cut),24m (flag / all in the cut),n no_horizon,n 6m,n 12m,n 18m,n 24m
 5 or 6,2003-07,above200,,85 / 80,77 / 75,68 / 70,67 / 69,,29.0,29.0,29.0,29.0
 5 or 6,2003-07,beat_qqq,,66 / 43,52 / 46,59 / 51,55 / 52,,29.0,29.0,29.0,29.0
 5 or 6,2003-07,beat_qqq20,,34 / 10,38 / 17,41 / 23,45 / 27,,29.0,29.0,29.0,29.0
