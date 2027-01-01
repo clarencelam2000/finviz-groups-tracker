@@ -7,4 +7,6 @@
 - Left alone: tests that read the checkout's data (`route_data_locally`, `test_signals.py`). Freezing single files there would drift against the live CSV dates.
 - Cloud only: `test_pwa_gap_bell.py::test_a_tap_saves...` fails on the pre-installed Chrome with or without these changes (notification prompt never answered, my reading); passes in CI.
 
-**Next:** #791 (another session) fixes the red test on default from #790.
+- Took the `test_pwa_list_marks.py` fix from #791 word for word (default was red from #790).
+
+**Next:** nothing. #791 is another session's, still open.
