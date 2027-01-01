@@ -49,6 +49,24 @@ A low is only a low in hindsight. The evening after it, what a trader knows is h
 
 **Not proven:** the locked years hold 7 S&P pullbacks and 31 across the four indexes; breadth is survivor-biased; the study judges whether a low holds, not how far the rally runs; no split by market tape; no win rate or average loss; entries on the owner's list in managed R were not run.
 
+## Round 2 (2027-01-01, plan in the Claude Doc written before results): the trade, more pullbacks, 45 new signs
+
+**The trade at each bounce level** (four US indexes, each low once at its first day in the bucket; buy that close, stop 0.1 ATR under the low, out at the stop or 20 sessions; `trades.json`):
+
+| Off the low | Trades 1985–2022 | Win | Avg win | Avg loss | R a trade | 3R+ | Locked 2023–26 |
+|---|---|---|---|---|---|---|---|
+| Under 1 ATR | 741 | 30% | +4.4R | −1.0R | +0.64R | 17% | +0.46R (87) |
+| 1–2 ATR | 580 | 44% | +1.7R | −1.0R | +0.20R | 5% | +0.49R (61) |
+| 2–3 ATR | 411 | 58% | +1.0R | −0.85R | +0.22R | 1% | +0.29R (49) |
+| 3–4 ATR | 281 | 61% | +0.7R | −0.7R | +0.17R | 1% | +0.18R (35) |
+| 4+ ATR | 172 | 60% | +0.5R | −0.6R | +0.07R | 0% | +0.37R (24) |
+
+Near the low is a 30% hit, high-payoff trade (tight stop); proof buys a ~60% hit rate with small winners. Both eras agree (+0.60R / +0.72R under 1 ATR) and the locked years keep the early entry ahead. A second exit (first close under the 21-day EMA after a close above it, 60 sessions at most) gives the same order (+0.52R / +0.50R, locked +0.41R). A plain "close under the 21-day" exit closed trades the next day (the index starts under it near the low) and was replaced after seeing that. Early entry by VIX at the low (1985–2022): +0.89R under 25, +0.57R 25–35, −0.12R above 35; by depth +0.83R on 5–10% pullbacks vs +0.27R on 20%+. The locked years disagree on the panic split (7 early trades above 35, April 2025: +1.9R): a lean, not a rule.
+
+**More pullbacks, the same ladder** (each low once; before 2023 and locked; `ladder_more.csv`): 3–5% pullbacks on the 8 indexes 31 / 48 / 64 / 81 / 94% (locked 27 / 50 / 65 / 67 / 100%); the 9 sector SPDRs 32 / 49 / 70 / 86 / 91% (29 / 56 / 68 / 78 / 92%); Euro Stoxx, Canada, Australia, Korea, Brazil 30 / 50 / 63 / 79 / 89% (26 / 50 / 67 / 76 / 100%). Rising in every bucket, 2–3 ATR within 7 points of round 1's 70%: passes the plan's bar. About 3,400 more lows.
+
+**45 new signs, and round 1's 200 non-bounce signs again, matched on the bounce bucket as well** (`signs2_table.csv`): none passed on held odds (best q 0.77). On R, 32 added +0.10R in both the finding and checking years, but 11% of random signs through the same matching did too (`signs2_null.csv`), against 13% of real ones: noise. A stricter bar set after seeing that, beating the random 95th percentile (+0.49R) in both periods, left two: VIX making a lower high (flipped to −2.6R in the locked years, dropped) and **financials (XLF) beating the S&P since the low: +0.55R, +0.52R, locked +1.33R (range +0.28 to +2.45R, 60 trades), +1.13R a trade locked** (`signs2_locked.json`). Banks are where credit stress shows first, so it fits. It is the best of 245 with a post-hoc bar and a locked read on 31 pullbacks across four indexes that fall together: a lead. The shape of the bounce (gap share, close location, the dip inside it, down days, speed, volume trend, narrow-range days, retracements), the other markets (world indexes or sectors bounced or bottomed first, credit's own bounce, small caps, semis, equal-weight) and group behaviour (capitulation lows, new lows drying up, leaders near highs, dispersion, early bottoms) added nothing.
+
 ## Where each finding goes
 
 | Finding (plain words) | Result vs its baseline | Floors and checks: passed / failed / not run | Where it goes | Told the owner |
@@ -57,6 +75,10 @@ A low is only a low in hindsight. The evening after it, what a trader knows is h
 | Advancers 65%+ over 5 days and 5+ sectors above their 20-day raise the odds | lifts 1.42 and 1.34, locked 1.34 and 1.28 | Passed the sign bar; failed to add beyond the bounce in checking years; locked ranges cross 1 | Task BOTTOM-ODDS, shown as agreeing with the bounce | 2027-01-01, chat |
 | Hill-climbed and sparse combinations of 214 signs | AUC 0.70–0.77 vs the price path's 0.72–0.79 | Beat all three nulls in-sample; failed out of sample | Nowhere | 2027-01-01, chat |
 | Confirmation costs R (near the low +0.67R vs 4+ ATR +0.10R) | 1985–2022; reversed 2023–26 | Failed in the locked years | Nowhere (a fact in this study) | 2027-01-01, chat |
+| Buying near the low is a 30% hit, +0.64R trade; at 2–3 ATR a 58% hit, +0.22R | four US indexes 1985–2022, locked +0.46R vs +0.29R | Passed: both eras, locked, a second exit. Not run: sizing, overlap between indexes | Task BOTTOM-ODDS (the trade line beside the odds) | 2027-01-01, chat |
+| The ladder on 3–5% pullbacks, sector SPDRs and five more world indexes | 2–3 ATR 63–70% in every set | Passed the plan's bar in all three | Task BOTTOM-ODDS (same table) | 2027-01-01, chat |
+| Financials beating the S&P since the low add R | +0.55R, +0.52R, locked +1.33R vs matched lows | Passed a post-hoc bar and the locked read; best of 245, one market family | Task BOTTOM-ODDS (Lab lead, tracked) | 2027-01-01, chat |
+| 45 new signs (bounce shape, cross-market, group behaviour) matched on the bounce | no held-odds pass; R passes at the random rate | Failed | Nowhere | 2027-01-01, chat |
 
 ## Surface check
 
@@ -77,6 +99,6 @@ git -C <repo> fetch origin research-data:refs/remotes/origin/research-data
 git -C <repo> archive origin/research-data bottom_timer/data | tar x --strip-components=2 -C data     # yahoo_adj.pkl etc.
 cp <repo>/knowledge/bottom_confirm/breadth_panel_2009_2026.parquet data/breadth.parquet              # or rebuild: breadth.py on a daily panel
 # raw/extra_yahoo.pkl: yfinance download (auto_adjust) of the symbols listed at the top of build.py's extra fetch (indexes, QQQ, SMH, SPHB, SPLV, MTUM, IWF, IWD, ...)
-cp <repo>/scripts/bottom_confirm/*.py . && python3 build.py && python3 price_odds.py && python3 signs.py && python3 climb.py && python3 check.py && python3 holdout.py
+cp <repo>/scripts/bottom_confirm/*.py . && python3 build.py && python3 price_odds.py && python3 signs.py && python3 climb.py && python3 check.py && python3 holdout.py && python3 trades.py && python3 panel_daily.py && python3 signs2.py && PYTHONPATH=. python3 eval2.py && PYTHONPATH=. python3 eval2_null.py && PYTHONPATH=. python3 eval2_locked.py   # round 2; build_more.py with THR/DMIN/MARKETS/OUT for the extra pullback sets
 ```
 Check figures: `signs_table.csv` 11 rows with pass true; `climb.json` long gain 0.0255; `holdout.json` price-only AUC 0.778 (four indexes).
