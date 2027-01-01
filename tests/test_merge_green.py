@@ -95,6 +95,7 @@ def test_the_merge_call_pins_the_checked_commit(monkeypatch):
     monkeypatch.setattr(mg, "api", lambda *a: calls.append(a) or {"sha": "0123456789"})
     monkeypatch.setattr(mg, "after_runs", lambda sha: [_run("Tests")])
     assert mg.main(["5"]) == 0 and calls == []
+    monkeypatch.setattr(mg, "after_runs", lambda sha: pytest.fail("a merge must not wait"))
     assert mg.main(["5", "--merge"]) == 0
     assert calls[0][0] == "pulls/5/merge" and "sha=abc" in calls[0]
 
@@ -124,14 +125,14 @@ def test_after_merge_verdict(got, code):
     assert mg.after_verdict(got) == code
 
 
-def test_merging_waits_for_the_runs_on_the_merge_commit(monkeypatch, capsys):
+def test_watching_waits_for_the_runs_on_the_merge_commit(monkeypatch, capsys):
     p = {**pr(), "head": {"sha": "abc"}}
     polls = [[], [_run("Tests", "in_progress", None)], [_run("Tests", conclusion="failure")]]
     monkeypatch.setattr(mg, "fetch", lambda n: (p, runs(), set(), []))
     monkeypatch.setattr(mg, "api", lambda *a: {"sha": "0123456789"})
     monkeypatch.setattr(mg, "after_runs", lambda sha: polls.pop(0))
     monkeypatch.setattr(mg.time, "sleep", lambda s: None)
-    assert mg.main(["5", "--merge"]) == 3
+    assert mg.main(["5", "--merge", "--watch"]) == 3
     out = capsys.readouterr().out
     assert "Tests: failure" in out and "u/1" in out and "5.0 min" in out
 
@@ -169,7 +170,7 @@ def test_a_github_error_after_the_merge_is_not_reported_as_not_merged(monkeypatc
     monkeypatch.setattr(mg, "api", lambda *a: {"sha": "0123456789"})
     monkeypatch.setattr(mg, "after_runs", after)
     monkeypatch.setattr(mg.time, "sleep", lambda s: None)
-    assert mg.main(["5", "--merge"]) == 0                                     # one blip: try again
+    assert mg.main(["5", "--merge", "--watch"]) == 0                          # one blip: try again
     monkeypatch.setattr(mg, "WAIT_MINUTES", -1)
-    assert mg.main(["5", "--merge"]) == 2                                     # never answers: merged, not checked
+    assert mg.main(["5", "--merge", "--watch"]) == 2                          # never answers: merged, not checked
     assert "merged" in capsys.readouterr().out

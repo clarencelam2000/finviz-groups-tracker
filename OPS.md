@@ -62,7 +62,7 @@ has conflicts (§ 3b), or another PR that touched the same files landed after it
 
 ```bash
 python3 scripts/dev/merge_green.py 792                       # would it merge? changes nothing
-python3 scripts/dev/merge_green.py 792 --merge               # waits for checks, merges, waits for the runs after it
+python3 scripts/dev/merge_green.py 792 --merge               # waits for running checks, then merges
 python3 scripts/dev/merge_green.py 792 --merge --owner-yes   # owner tier, once the owner said yes
 ```
 It refuses on a failed or missing check, a conflict, a draft, owner tier without the flag, or a code or data file that
@@ -111,8 +111,8 @@ call and is not set up (SPRINT **CI-REVIEW-BOT**).
 | `pwa_smoke.yml` | `docs/` pushes to the default branch, weekday evenings, and `docs/` PRs (on the PR's own copy) | `scripts/dev/pwa_smoke.js`: opens every tab and reports page errors, NaN text, overflow, failed requests and (at a 320px width, SMOKE-NARROW) text cut off the screen |
 | `deploy-workers.yml` | Push touching `worker*/` | Tests then `wrangler deploy`. A failed deploy opens **"Worker deploy failed YYYY-MM-DD"** naming the worker, and the next run where all three deploy closes it (DEPLOY-FAIL-ALERT). The live check can't see this: the old worker still answers |
 
-**`merge_green.py --merge` waits for the runs on the merge commit** (MERGE-AFTER-RUNS): **Tests**, plus
-whatever else the merge starts (`smoke_live.yml`, `pwa_smoke.yml`, the worker deploy and its live check). Run it in the background. Exit 3 means the
+**After a merge, say it's merged at once, then run `merge_green.py <number> --watch` in the background** (MERGE-AFTER-RUNS). It waits for the runs on the merge commit: **Tests**, plus
+whatever else the merge starts (`smoke_live.yml`, `pwa_smoke.yml`, the worker deploy and its live check). Nobody waits on it: speak up only if it fails. Exit 3 means the
 PR is merged and a run failed: fix it now (§ 5), and say so. Exit 2 means not everything was checked; run the
 same command again. The live check passing says nothing about the tests: on 2027-01-01 the Tests run after a
 merge went red on that night's data and was found only by the next PR.

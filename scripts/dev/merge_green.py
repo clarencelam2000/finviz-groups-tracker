@@ -1,20 +1,21 @@
-"""Merge a PR only if every check passed, then wait for the runs on the merge commit (MERGE-GREEN-CHECK, MERGE-AFTER-RUNS,
+"""Merge a PR only if every check passed, and check the runs on the merge commit (MERGE-GREEN-CHECK, MERGE-AFTER-RUNS,
 2027-01-01). Runbook: OPS.md § 2 and § 3.
 
 GitHub can't enforce this here: required checks on the default branch block the data jobs' pushes (OPS.md § 4), and 8 of 232 PRs
 merged with a check red or unfinished.
 
     python3 scripts/dev/merge_green.py 792            # says whether it would merge, changes nothing
-    python3 scripts/dev/merge_green.py 792 --merge    # waits for running checks, merges, waits for the runs after the merge
+    python3 scripts/dev/merge_green.py 792 --merge    # waits for running checks, then merges
+    python3 scripts/dev/merge_green.py 792 --watch    # merged PR: waits for the runs on the merge commit (in the background)
     python3 scripts/dev/merge_green.py 792 --merge --owner-yes   # owner-tier PR, only once the owner said yes
 
 Refuses when a check failed or is missing, the PR has conflicts or is a draft, it is owner tier without --owner-yes, or default has
 changed a file this PR also changes since the branch last synced (run scripts/dev/merge_drivers.py sync, push, try again).
 
-After merging it waits for Tests (and any other run the merge started: Live Smoke Check, worker deploy) on the merge commit,
+--watch waits for Tests (and any other run the merge started: Live Smoke Check, worker deploy) on the merge commit,
 plus the live check after a deploy, because a green PR can still go red there (18 of 199 default-branch test runs, Dec 15 2026 to Jan 1 2027). Typically 5 to 7
-minutes, so run it in the background. Exit 0 all green, 3 MERGED but a run failed, 2 merged but not all checked. On a PR that
-is already merged it reports those runs (with --merge, waits for them).
+minutes: it never delays the merge or the report of it, so run it in the background and speak up only if it isn't 0. Exit 0 all green, 3 MERGED but a run failed, 2 merged but not all checked. Without --watch
+a merged PR gets the runs as they stand now.
 """
 from __future__ import annotations
 
@@ -175,16 +176,17 @@ def fetch(number: int) -> tuple[dict, list[dict], set[str], list[str]]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Merge a PR only if every check passed, then wait for the runs after it.")
+    ap = argparse.ArgumentParser(description="Merge a PR only if every check passed, and check the runs after it.")
     ap.add_argument("number", type=int)
     ap.add_argument("--merge", action="store_true", help="merge it (default: only say whether it would)")
+    ap.add_argument("--watch", action="store_true", help="after the merge, wait for the runs on the merge commit")
     ap.add_argument("--owner-yes", action="store_true", help="the owner approved this owner-tier PR")
     a = ap.parse_args(argv)
     end = time.time() + WAIT_MINUTES * 60
     while True:
         pr, runs, mine, theirs = fetch(a.number)
         if pr.get("merged"):
-            return watch_after(a.number, pr["merge_commit_sha"], a.merge)
+            return watch_after(a.number, pr["merge_commit_sha"], a.watch)
         no, waiting = read(pr, runs, mine, theirs, a.owner_yes)
         if pr["state"] == "open" and pr["mergeable"] is None:
             waiting.append("GitHub's conflict check")
@@ -204,7 +206,10 @@ def main(argv: list[str] | None = None) -> int:
     # sha: GitHub refuses if someone pushed after the checks were read.
     got = api(f"pulls/{a.number}/merge", "-X", "PUT", "-f", "merge_method=merge", "-f", f"sha={pr['head']['sha']}")
     print(f"#{a.number} merged as {got['sha'][:8]}", flush=True)
-    return watch_after(a.number, got["sha"], True)
+    if a.watch:
+        return watch_after(a.number, got["sha"], True)
+    print(f"now, in the background: python3 scripts/dev/merge_green.py {a.number} --watch")
+    return 0
 
 
 if __name__ == "__main__":
