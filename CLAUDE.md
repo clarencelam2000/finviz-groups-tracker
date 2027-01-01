@@ -103,6 +103,7 @@ python scripts/export_db.py
 | `scripts/check_static.py` | `node --check` on the PWA's inline script and `docs/sw.js`, JSON parse of `releases.json`/`manifest.json` (`lint` job). | ~60 |
 | `scripts/dev/merge_drivers.py` | Git merge drivers (MERGE-DRIVERS, 2026-12-16; `.gitattributes`): `docs/releases.json` entries, `docs/sw.js` CACHE (both bumped → max+1), markdown added lines/rows (table rows matched by first cell, merged word by word). `sync` = merge default + fix an identical CACHE/`current` bump + release checks. `install` runs from the SessionStart hook. OPS.md § 3b. | ~300 |
 | `scripts/dev/whatsnew.py` / `scripts/dev/whatsnew_shot.js` | What's New helpers (WHATS-NEW-2, 2026-12-22): the tidy check (bullets moved / reworded / gone vs default, last week's entries; `RECENT_DAYS` 7) and the picture maker (phone viewport → `docs/whatsnew/*.webp`, `MAX_KB` 90). Rules: `docs/CLAUDE.md` § Writing What's New. | ~110 |
+| `scripts/dev/merge_green.py` | Merges a PR only if every check passed (MERGE-GREEN-CHECK, 2027-01-01); dry run unless `--merge`, owner tier needs `--owner-yes`. Constants `REQUIRED` (= OPS.md § 2, tested), `WAIT_MINUTES` 20, `POLL_SECONDS` 30, `COMPARE_FILE_CAP` 300. OPS.md § 2. | ~150 |
 | `scripts/smoke_live.py` | After a merge or worker deploy: Pages serves the merged `index.html` (`PAGES_WAIT_SECONDS`), the live app renders Picks with no page errors, all three workers' `/health`. `smoke_live.yml` opens an issue on failure. | ~120 |
 | `scripts/seed_taxonomy.py` | Seeds `data/finviz_sector_industry_map.{json,csv}` by parsing fasiha/finviz-git-scraper's `map-sec_all.json` (plain HTTP — no Playwright, no Cloudflare). Run once; re-run only after Finviz restructures taxonomy. Validates against snapshot CSVs automatically. | ~80 |
 | `dashboard/app.py` | Streamlit dashboard: Snapshot, Top Movers, Time Series, Momentum tabs | ~100 |
@@ -478,7 +479,7 @@ owner, computed by `scripts/merge_tier.py` and labelled on every PR), the CI che
 (`test`, `lint`, `playwright-test`, worker tests, `merge-tier`), the **reviewer-subagent comment every
 PR gets before it is called ready**, the after-merge live check (`smoke_live.yml`), the data
 check after every data job (`validate_data.yml`), and what to do when one fails. Read it
-before opening a PR. Auto-merge is not on yet; turning it on waits for the owner (OPS.md § 4).
+before opening a PR. Auto-merge is off by the owner's decision (2027-01-01, OPS.md § 4). Merge only when he says to, with `scripts/dev/merge_green.py`.
 
 ### PR activity monitoring policy (token cost critical)
 

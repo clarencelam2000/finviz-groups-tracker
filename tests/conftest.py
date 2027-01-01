@@ -1,3 +1,5 @@
+import os
+
 import pandas as pd
 import pytest
 
@@ -109,3 +111,38 @@ def _no_real_live_quotes():
     yield
     for cls, orig in saved:
         cls.new_page = orig
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _no_live_repo_data():
+    """TEST-LIVE-DATA: the app reads its data from raw.githubusercontent.com, so a file a test didn't stub used to come from the live
+    repo, and a green PR turned red once the nightly files changed (#731, #772, #790). Here such a file answers 404, as if not written
+    yet. Routes sit on the context and are added first, so any route a test registers wins."""
+    try:
+        from playwright.sync_api import Browser
+    except ImportError:
+        yield
+        return
+    saved_context, saved_page = Browser.new_context, Browser.new_page
+
+    def block(ctx):
+        ctx.route(lambda u: u.startswith("https://raw.githubusercontent.com/"), _not_stubbed)
+        return ctx
+
+    def new_page(self, *a, **kw):
+        page = saved_page(self, *a, **kw)
+        block(page.context)
+        return page
+
+    Browser.new_context = lambda self, *a, **kw: block(saved_context(self, *a, **kw))
+    Browser.new_page = new_page
+    yield
+    Browser.new_context, Browser.new_page = saved_context, saved_page
+
+
+def _not_stubbed(route):
+    log = os.environ.get("PW_LOG_UNSTUBBED")   # a file path: lists each test and the data file it didn't stub
+    if log:
+        with open(log, "a", encoding="utf-8") as f:
+            f.write(f"{os.environ.get('PYTEST_CURRENT_TEST', '?')}\t{route.request.url}\n")
+    route.fulfill(status=404, body="not stubbed", headers={"Access-Control-Allow-Origin": "*"})
