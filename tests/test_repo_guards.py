@@ -210,3 +210,13 @@ def test_studies_are_in_the_findings_index():
                and ("study" in p.name or "alpha" in p.name or _is_study(p.read_text()))
                and p.stem not in index]
     assert not missing, f"add a row for each finding of these studies to knowledge/findings-index.md: {missing}"
+
+
+def test_every_ci_job_is_in_the_ops_runbook():
+    """OPS.md § 6: a job added to tests.yml is described in OPS.md § 2 (pr-guards was missing until 2027-01-01)."""
+    jobs = re.findall(r"^  ([a-z][\w-]*):$", WORKFLOW.read_text().split("\njobs:\n", 1)[1], re.M)
+    assert "test" in jobs and "lint" in jobs
+    ops = (ROOT / "OPS.md").read_text()
+    section = ops[ops.index("## 2. Checks every PR runs"):ops.index("## 3. After a merge")]
+    missing = [j for j in jobs if f"`{j}`" not in section]
+    assert not missing, f"add these tests.yml jobs to OPS.md § 2: {missing}"

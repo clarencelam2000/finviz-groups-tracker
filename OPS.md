@@ -18,8 +18,8 @@ and keeps one sticky comment (marker `<!-- merge-tier -->`) listing each file's 
 
 | Tier | Meaning | Examples |
 |------|---------|----------|
-| **auto** | Can't change what the owner sees or trades on. Merges itself once checks pass (after phase 2, § 4). | Session notes, SPRINT, planning, knowledge notes, offline analysis scripts, tests that add coverage, fix-tagged release notes, display-only PWA edits outside the Focus/status code |
-| **watched** | Ships to the live app or the ticker-lookup worker, where the after-merge live check (§ 3) can see it break. Merges itself, then is watched. | Most `docs/` PWA changes, `worker/` |
+| **auto** | Can't change what the owner sees or trades on. Nothing merges by itself today (§ 4). | Session notes, SPRINT, planning, knowledge notes, offline analysis scripts, tests that add coverage, fix-tagged release notes, display-only PWA edits outside the Focus/status code |
+| **watched** | Ships to the live app or the ticker-lookup worker, where the after-merge live check (§ 3) can see it break. | Most `docs/` PWA changes, `worker/` |
 | **owner** | Changes what gets picked, ranked, flagged, scheduled, stored or spent, or the rules and checks the AI itself works under. Waits for the owner's merge. | Selection, Focus scoring, 10:05/3:30 status rules, any constant in `docs/CLAUDE.md`'s threshold table, a new feature or improvement release, `data/` and CSV schema, `worker-positions/` (D1), `worker-cron/`, scrapers, `generate_ai.py` (spends money), `CLAUDE.md`, `AGENTS.md`, this file, `.claude/`, `.github/`, requirements, the merge-check scripts themselves |
 
 Line-level rules inside a file (see `merge_tier.py` for the exact logic):
@@ -37,9 +37,8 @@ Line-level rules inside a file (see `merge_tier.py` for the exact logic):
 To change what a tier covers, edit `PATH_RULES` / `SENSITIVE_JS_FUNCS` in `scripts/merge_tier.py`
 and its tests. That edit is itself owner tier.
 
-Backtest on the last 50 merged PRs: 14 auto, 2 watched, 33 owner (one couldn't be read), so
-about a third would merge themselves. Most feature work stays owner because it puts something
-new on screen or changes scoring.
+In practice nearly everything is owner tier: 220 of 232 merged PRs from Dec 11 2026 to Jan 1 2027 (§ 4),
+because most work puts something new on screen or changes scoring.
 
 ---
 
@@ -51,11 +50,14 @@ new on screen or changes scoring.
 | `lint` | `ruff` (`ruff.toml`: syntax errors and undefined names only, for now) and `scripts/check_static.py` (`node --check` on the PWA's inline script and `docs/sw.js`, JSON parse of `releases.json` and `manifest.json`) | A broken JS edit in `docs/index.html` is caught here before Pages serves it |
 | `playwright-changes` → `playwright-shard` (4 machines) → `playwright-test` | Every Playwright test, on ubuntu-22.04 (playwright 1.44 can't install deps on newer images), split over 4 shards (~3 min; files dealt by measured time from `tests/browser_test_times.json`). The whole run shares one Chromium (`tests/pw_shared.py`, each test still gets its own browser context; `PW_SHARED_BROWSER=0` turns it off) (CI-FAST, 2026-12-12). Runs on every merge to the default branch and on PRs touching `docs/`, `dashboard/`, a browser test, `tests/fixtures/`, `tests/conftest.py`, `scripts/delta_config.py`, `requirements*.txt` or `tests.yml`; otherwise skipped and `playwright-test` passes in seconds. Includes `tests/test_pwa_focus_parity.py`: the app's Focus list for the fixture day in `tests/fixtures/focus_parity/` (2026-12-10) must match `scripts/replay_picks.py` | Parity failure: the JS and Python Focus rules drifted. Fix whichever side changed, never loosen the test |
 | `worker-test`, `worker-cron-test`, `worker-positions-test` | Each worker's own test suite, then `wrangler deploy --dry-run` (a broken `wrangler.toml` fails here, not after the merge: WORKER-DRY-RUN) | |
+| `pr-guards` | `scripts/check_pr_guards.py`: an app change also updates `docs/releases.json` and `docs/sw.js`; no ground-truth CSV header change without the `schema-approved` label | Add the missing release files, or the `no-release` label when nothing is user-facing |
 | `merge-tier` | Labels and comments the tier (§ 1). PRs only | Never fails on a tier; fails only on a script error |
 
-**Required before merge** (set by the owner, § 4): `test`, `lint`, `playwright-test`, `worker-test`,
-`worker-cron-test`, `worker-positions-test`, with "branches must be up to date". The up-to-date
-rule matters: two PRs that each pass alone can break each other once both land.
+**Before merging, whoever merges checks that these are green:** `test`, `lint`, `pr-guards`, `playwright-test`,
+`worker-test`, `worker-cron-test`, `worker-positions-test`. GitHub does **not** enforce this: the branch rule
+("Dec 2026 CI") only blocks deleting or force-pushing the default branch. Don't add "Require status checks to
+pass" or "Require branches to be up to date": § 4 says why. An out-of-date branch is fine to merge unless it
+has conflicts (§ 3b), or another PR that touched the same files landed after its last check run; then sync first.
 
 ### Failure emails: keep them for real breaks
 
@@ -97,7 +99,8 @@ call and is not set up (SPRINT **CI-REVIEW-BOT**).
 |----------|------|--------------|
 | `smoke_live.yml` | Push to the default branch (merges and human pushes; not notes-only) and after **Deploy Cloudflare Workers** | `scripts/smoke_live.py`: waits up to 10 min for Pages to serve the merged `docs/index.html` byte-for-byte, opens the live app in Chromium, requires Picks rows and no page errors, and checks `/health` on all three workers plus the cron worker's `/last` |
 | `validate_data.yml` | After every data job (Daily Snapshot, Daily Picks Scrape, Morning Status, Pre-close Status, Generate AI Analysis, Industry Breadth), plus weekday `schedule:` runs at ~12:00 and ~22:30 ET | Freshness (FRESHNESS): `scripts/check_freshness.py` flags any store one session (bar archive: one week) older than its `READY_BY` time allows; opens one **"Stale data YYYY-MM-DD"** issue per ET day and comments on it only when the set of stale stores changes (exit 1); if the check itself breaks (crash, unreadable `bars` ref, exit 2) it opens **"Freshness check failed YYYY-MM-DD"** instead. Never fails the run. Shape: `scripts/validate_data.py --base <commit the data job started from>` on the committed data (default-branch runs only): headers, unique keys, no weekend/holiday dates, rows per date, deltas present for each snapshot date, newest-date group names all in `data/finviz_sector_industry_map.json` (#265; fix by re-running `seed_taxonomy.py`), ranges, `picks_latest` = newest slice of history, JSON parses |
-| `deploy-workers.yml` | Push touching `worker*/` | Unchanged: tests then `wrangler deploy` |
+| `pwa_smoke.yml` | `docs/` pushes to the default branch, weekday evenings, and `docs/` PRs (on the PR's own copy) | `scripts/dev/pwa_smoke.js`: opens every tab and reports page errors, NaN text, overflow and failed requests |
+| `deploy-workers.yml` | Push touching `worker*/` | Tests then `wrangler deploy`. **Known gap:** a failed deploy opens no issue, and the live check after it passes because the old worker still answers (Dec 31 2026). Check this run yourself after a worker merge (SPRINT **DEPLOY-FAIL-ALERT**) |
 
 Data jobs push with the Actions token, which never triggers push workflows, so the data check
 runs as a `workflow_run` follow-up instead. It does not run inside `collect.yml`, because the
@@ -129,28 +132,28 @@ does not use the drivers. Why and the numbers: `knowledge/investigations/merge-c
 
 ---
 
-## 4. Turning on auto-merge (phase 2, needs the owner's yes)
+## 4. Auto-merge: off, and why (checked 2027-01-01)
 
-Phase 1 (this setup) only labels. Nothing merges by itself yet.
+Off: **Allow auto-merge** is unticked and no workflow merges anything. Tier labels are information only.
 
-**Owner's settings steps** (GitHub, repo Settings):
-1. **General → Pull Requests → Allow auto-merge**: on.
-2. **Rules → Rulesets → New branch ruleset** on the default branch: require status checks
-   `test`, `lint`, `playwright-test`, `worker-test`, `worker-cron-test`, `worker-positions-test`
-   (`playwright-test`, never a `playwright-shard (N)` name: the shards are skipped on most PRs);
-   tick **Require branches to be up to date before merging**. Leave bypass for the owner.
+**Don't turn on required status checks or "up to date" on the default branch.** The data jobs push straight to
+it. Required checks blocked those pushes on 2026-12-12 (GH013) and the owner removed the rule the same day; on
+this personal repo GitHub Actions can't be given a bypass. Separately, those jobs commit 11 to 13 times on a
+weekday, so an "up to date" rule would mark open PRs stale all day and rerun their checks.
 
-**Then phase 2 code** (SPRINT **CI-AUTOMERGE**), an owner-tier PR of its own:
-- Move the `merge-tier` job to `pull_request_target` (checkout of the base), so a PR can't edit
-  the workflow or the script to label itself auto.
-- `merge-tier` job enables auto-merge (squash) for `tier:auto` and `tier:watched` PRs and
-  disables it if a later push raises the tier.
-- A merge made with the Actions token does not trigger push workflows, so `deploy-workers.yml`
-  and `smoke_live.yml` must be dispatched explicitly after an auto-merge (or the merge done with
-  a GitHub App token).
-- Auto-revert on a failed live check: `wrangler rollback` for a worker deploy; `git revert` PR
-  only when the merge touched `docs/` alone; anything touching data or D1 opens an issue only,
-  because reverting code doesn't undo data already written.
+What 232 merged PRs with a tier label showed (Dec 11 2026 to Jan 1 2027):
+
+| Question | Answer |
+|---|---|
+| How many could have merged themselves? | 12 (11 auto, 1 watched). The other 220 were owner tier |
+| How long did the 11 auto ones wait? | Median 5 minutes; one waited over 8 hours |
+| Merged with a check red or unfinished | 8 (4 red: #533, #535, #595, #600; 4 unfinished: #526, #529, #628, #762) |
+| Merged while another PR had landed since their last sync | 20. None of the 19 red runs on default traced to two PRs colliding |
+| What the red runs were | 17 browser-test failures, 6 of them one flaky test (`test_confirm_exit_edited_fill_sent_as_exit_price`), and 2 lint failures merged red |
+
+Revisit if the auto + watched share passes about a third. It would then need data jobs that push with an
+identity the rule lets through, and a merge that still triggers `deploy-workers.yml` and `smoke_live.yml`
+(a merge made with the Actions token triggers neither). SPRINT **CI-AUTOMERGE**.
 
 ---
 
@@ -187,7 +190,9 @@ Phase 1 (this setup) only labels. Nothing merges by itself yet.
 
 ## 6. Keeping this current
 
-- Add a CI job → add it to § 2 and to the required list in § 4.
+- Add a CI job to `tests.yml` → add it to § 2 (`tests/test_repo_guards.py` fails if it's missing).
+- Change a GitHub setting or branch rule → update § 2 and § 4 in the same session. Read the live rule with
+  `gh api repos/{owner}/{repo}/rulesets/{id}`, not from notes.
 - Add a data store → add it to `validate_data.run()` and its test, and to `STORES` in
   `scripts/check_freshness.py` with a `READY_BY` time.
 - Add a worker → add it to `WORKERS` in `scripts/smoke_live.py`.
