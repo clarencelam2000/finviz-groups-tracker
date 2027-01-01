@@ -1,14 +1,20 @@
-"""Merge a PR only if every check passed (MERGE-GREEN-CHECK, 2027-01-01). Runbook: OPS.md § 2.
+"""Merge a PR only if every check passed, then wait for the runs on the merge commit (MERGE-GREEN-CHECK, MERGE-AFTER-RUNS,
+2027-01-01). Runbook: OPS.md § 2 and § 3.
 
 GitHub can't enforce this here: required checks on the default branch block the data jobs' pushes (OPS.md § 4), and 8 of 232 PRs
 merged with a check red or unfinished.
 
     python3 scripts/dev/merge_green.py 792            # says whether it would merge, changes nothing
-    python3 scripts/dev/merge_green.py 792 --merge    # waits for running checks, then merges
+    python3 scripts/dev/merge_green.py 792 --merge    # waits for running checks, merges, waits for the runs after the merge
     python3 scripts/dev/merge_green.py 792 --merge --owner-yes   # owner-tier PR, only once the owner said yes
 
 Refuses when a check failed or is missing, the PR has conflicts or is a draft, it is owner tier without --owner-yes, or default has
 changed a file this PR also changes since the branch last synced (run scripts/dev/merge_drivers.py sync, push, try again).
+
+After merging it waits for Tests (and any other run the merge started: Live Smoke Check, worker deploy) on the merge commit,
+because a green PR can still go red there (18 of 199 default-branch test runs, Dec 15 2026 to Jan 1 2027). Typically 5 to 7
+minutes, so run it in the background. Exit 0 all green, 3 MERGED but a run failed, 2 merged but not all checked. On a PR that
+is already merged it reports those runs (with --merge, waits for them).
 """
 from __future__ import annotations
 
@@ -17,6 +23,7 @@ import json
 import subprocess
 import sys
 import time
+from datetime import datetime
 
 REPO = "clarencelam2000/finviz-groups-tracker"
 # Checks that must exist and pass on every PR. Same list as OPS.md § 2 "Before merging" (tests/test_merge_green.py compares them).
@@ -24,6 +31,7 @@ REQUIRED = ("test", "lint", "pr-guards", "playwright-test", "worker-test", "work
 PASSED = ("success", "skipped", "neutral")
 WAIT_MINUTES = 20   # how long --merge waits for running checks; a full browser run takes about 5
 POLL_SECONDS = 30
+AFTER_REQUIRED = "Tests"   # the workflow every merge starts; the others depend on the paths changed (.github/workflows/)
 # Both sides editing these can't break the app (GitHub still reports a real conflict), so they don't ask for a sync.
 NOTES = (".session/", "planning/", "knowledge/")
 COMPARE_FILE_CAP = 300   # GitHub lists at most this many files in a comparison
@@ -83,6 +91,45 @@ def read(pr: dict, runs: list[dict], pr_files: set[str], base_files: list[str], 
     return no, sorted(waiting)
 
 
+def after_verdict(runs: list[dict]) -> int | None:
+    """None = still waiting. Else the exit code: 0 all green, 3 something failed, 2 something was not checked (cancelled)."""
+    if not any(r["name"] == AFTER_REQUIRED for r in runs) or any(r["status"] != "completed" for r in runs):
+        return None
+    ended = {r["conclusion"] for r in runs}
+    if ended - set(PASSED) - {"cancelled"}:
+        return 3
+    return 2 if "cancelled" in ended else 0
+
+
+def after_runs(sha: str) -> list[dict]:
+    return api(f"actions/runs?head_sha={sha}&event=push&per_page=100")["workflow_runs"]
+
+
+def minutes(run: dict) -> float:
+    at = [datetime.fromisoformat(run[k].replace("Z", "+00:00")) for k in ("run_started_at", "updated_at")]
+    return (at[1] - at[0]).total_seconds() / 60
+
+
+def watch_after(number: int, sha: str, wait: bool) -> int:
+    start = time.time()
+    if wait:
+        print(f"#{number} merged; waiting up to {WAIT_MINUTES} min for the runs on {sha[:8]}", flush=True)
+    while True:
+        runs = after_runs(sha)
+        code = after_verdict(runs)
+        if code is not None or not wait or time.time() > start + WAIT_MINUTES * 60:
+            break
+        time.sleep(POLL_SECONDS)
+    for r in runs:
+        done = r["status"] == "completed"
+        print(f"- {r['name']}: {r['conclusion'] if done else r['status']}{f' ({minutes(r):.1f} min)' if done else ''} {r['html_url']}")
+    said = {0: "every run after the merge passed", 3: "MERGED, BUT A RUN FAILED on the default branch: read its log (OPS.md § 5)",
+            2: "a run was cancelled (a later merge replaced it): check the newer merge's runs",
+            None: f"not all runs have finished: run scripts/dev/merge_green.py {number} again"}[code]
+    print(f"#{number}: {said} (waited {(time.time() - start) / 60:.1f} min)")
+    return 2 if code is None else code
+
+
 def api(path: str, *args: str):
     r = subprocess.run(["gh", "api", f"repos/{REPO}/{path}", *args], capture_output=True, text=True)
     if r.returncode:
@@ -114,7 +161,7 @@ def fetch(number: int) -> tuple[dict, list[dict], set[str], list[str]]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Merge a PR only if every check passed.")
+    ap = argparse.ArgumentParser(description="Merge a PR only if every check passed, then wait for the runs after it.")
     ap.add_argument("number", type=int)
     ap.add_argument("--merge", action="store_true", help="merge it (default: only say whether it would)")
     ap.add_argument("--owner-yes", action="store_true", help="the owner approved this owner-tier PR")
@@ -122,6 +169,8 @@ def main(argv: list[str] | None = None) -> int:
     end = time.time() + WAIT_MINUTES * 60
     while True:
         pr, runs, mine, theirs = fetch(a.number)
+        if pr.get("merged"):
+            return watch_after(a.number, pr["merge_commit_sha"], a.merge)
         no, waiting = read(pr, runs, mine, theirs, a.owner_yes)
         if pr["state"] == "open" and pr["mergeable"] is None:
             waiting.append("GitHub's conflict check")
@@ -140,8 +189,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     # sha: GitHub refuses if someone pushed after the checks were read.
     got = api(f"pulls/{a.number}/merge", "-X", "PUT", "-f", "merge_method=merge", "-f", f"sha={pr['head']['sha']}")
-    print(f"#{a.number} merged as {got['sha'][:8]}")
-    return 0
+    print(f"#{a.number} merged as {got['sha'][:8]}", flush=True)
+    return watch_after(a.number, got["sha"], True)
 
 
 if __name__ == "__main__":

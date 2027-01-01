@@ -9,3 +9,5 @@
 
 **Follow-up (#791 merged as ba9398b4):** process lessons. Smoke check gains a 320px cut-off pass (fails on the pre-#791 app with 54 hits on Picks, clean after). `docs/CLAUDE.md`: page `<style>` loses to Tailwind classes. OPS.md § 3: after a merge, check the Tests run too.
 **Proposed, not built (owner's call):** `merge_green.py --merge` also waits for the Tests run on the merge commit; smoke opens the sheets and chart views at 320px too.
+
+**MERGE-AFTER-RUNS** (owner asked, #794 merged): `merge_green.py --merge` now waits for the runs on the merge commit. Measured on 199 default-branch Tests runs: 18 red, median 4.5 min, p90 6.2; real run on #794's merge: 6.1 min, all green. Replaces the "proposed, not built" first item above.

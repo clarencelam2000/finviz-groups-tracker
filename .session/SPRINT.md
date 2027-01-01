@@ -898,6 +898,7 @@ Full plan: `planning/PLAN_sector_industry_hierarchy.md` — 22 features across 5
 ---
 
 ### ✅ Done
+- **MERGE-AFTER-RUNS** (2027-01-01): `merge_green.py --merge` waits for Tests, the live check and any deploy on the merge commit; exit 3 = merged but red.
 - **SMOKE-NARROW** (2027-01-01): the PWA smoke check reopens every tab at 320px and fails on text cut off the screen; CSS-cascade and check-Tests-after-merge lessons written into `docs/CLAUDE.md` and OPS.md.
 - **SPACING-PASS** (2027-01-01): every tab and panel reviewed at 320 / 390 / landscape: group names and facts wrap, Picks rows fit 320px, sub-tab pills size to their words, header title one line, chart H/L and Lab titles tidy.
 - **LAYER-ORDER** (2026-12-31): panels (Everything, Guide, group sheet) open on top of charts; last opened wins (`docs/CLAUDE.md` § Layers); ◎ on full-screen charts; drag inside a panel no longer refreshes the app.

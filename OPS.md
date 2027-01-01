@@ -62,7 +62,7 @@ has conflicts (§ 3b), or another PR that touched the same files landed after it
 
 ```bash
 python3 scripts/dev/merge_green.py 792                       # would it merge? changes nothing
-python3 scripts/dev/merge_green.py 792 --merge               # waits for running checks, then merges
+python3 scripts/dev/merge_green.py 792 --merge               # waits for checks, merges, waits for the runs after it
 python3 scripts/dev/merge_green.py 792 --merge --owner-yes   # owner tier, once the owner said yes
 ```
 It refuses on a failed or missing check, a conflict, a draft, owner tier without the flag, or a code or data file that
@@ -111,10 +111,11 @@ call and is not set up (SPRINT **CI-REVIEW-BOT**).
 | `pwa_smoke.yml` | `docs/` pushes to the default branch, weekday evenings, and `docs/` PRs (on the PR's own copy) | `scripts/dev/pwa_smoke.js`: opens every tab and reports page errors, NaN text, overflow, failed requests and (at a 320px width, SMOKE-NARROW) text cut off the screen |
 | `deploy-workers.yml` | Push touching `worker*/` | Tests then `wrangler deploy`. A failed deploy opens **"Worker deploy failed YYYY-MM-DD"** naming the worker, and the next run where all three deploy closes it (DEPLOY-FAIL-ALERT). The live check can't see this: the old worker still answers |
 
-**The session that merged checks two runs on the merge commit, not one:** `smoke_live.yml` (the app is
-up) and **Tests** on the default branch (the code is still right). The live check passing says nothing
-about the tests: on 2027-01-01 the Tests run after a merge went red on that night's data and was found
-only by the next PR.
+**`merge_green.py --merge` waits for the runs on the merge commit** (MERGE-AFTER-RUNS): **Tests**, plus
+`smoke_live.yml` and the worker deploy when the merge starts them. Run it in the background. Exit 3 means the
+PR is merged and a run failed: fix it now (§ 5), and say so. Exit 2 means not everything was checked; run the
+same command again. The live check passing says nothing about the tests: on 2027-01-01 the Tests run after a
+merge went red on that night's data and was found only by the next PR.
 
 Data jobs push with the Actions token, which never triggers push workflows, so the data check
 runs as a `workflow_run` follow-up instead. It does not run inside `collect.yml`, because the
