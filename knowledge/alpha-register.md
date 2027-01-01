@@ -116,6 +116,7 @@ and that every dated study is listed. R = a trade under the study's exits, next 
 | QQQ stretched above its 21EMA (most stretched fifth), Top 30 reclaims | −0.35R | least stretched fifth +0.82R; failed luck over all features | `winners-losers-2026-12.md` | `analyze_feature_split.py` | The QQQ overbought sign, a related read | QQQ-STRETCH-21 |
 | The VARS fast record falling to 0 after +10 as a top finder | 5 finished events: QQQ −1.0% over the next 126 sessions, lower in 3 of 5, 2 of 5 fell 10%+ | all weeks +8.4%, 26% fell 10%+ | `vars-switch-2026-12.md` | `vars_rs/switch_state.py` | The switch line shows the fast record, not the fade as a top read | VARS-FADE-WATCH |
 | The 12-name VARS sleeve with ATR stops, risk scaled by the switch, or trims | untested | 12 × 2.5% with a 20% stop: 17.6% a year vs QQQ 15.6% | `vars-switch-2026-12.md` | `vars_rs/sizing.py` | Lab card with the fixed rules | VARS-SLEEVE-RULES |
+| 5+ early-leader points over 18 months: far more big winners, fewer winners | up 100% at some point 25%; ends higher 55%; fell 50%+ 29% | same-date pool 10%, 68%, 9% | `early-leaders-definitions-2026-12.md` | `early_leaders_hold/defs_batch.py` | The card shows the 2× leader rate only | EARLY-CARD-ODDS |
 
 ## Tested, nothing here to act on
 
