@@ -223,13 +223,15 @@ STORES: list[Store] = [
           "data/benchmark/snapshots.csv"),
     Store("agent_feed", "public agent feed (manifest)", READY_EOD,
           lambda r: newest_json_date(r / "data/api/manifest.json", "as_of"), "data/api/manifest.json"),
-    Store("picks", "daily picks", READY_PICKS,
+    Store("picks_legacy", "old industry-bucket picks", READY_PICKS,
+          lambda r: newest_csv_date(r / "data/picks/picks_legacy_latest.csv"), "data/picks/picks_legacy_latest.csv"),
+    Store("picks", "daily picks", READY_THEMES,
           lambda r: newest_csv_date(r / "data/picks/picks_latest.csv"), "data/picks/picks_latest.csv"),
-    Store("atrp", "ATRP facts for picks", READY_PICKS,
+    Store("atrp", "ATRP facts for picks", READY_THEMES,
           lambda r: newest_json_date(r / "data/picks/atrp_latest.json", "date"), "data/picks/atrp_latest.json"),
-    Store("rmvp", "RMVP pivots for picks", READY_PICKS,
+    Store("rmvp", "RMVP pivots for picks", READY_THEMES,
           lambda r: newest_json_date(r / "data/picks/rmvp_latest.json", "date"), "data/picks/rmvp_latest.json"),
-    Store("trend", "trend / U&R facts for picks", READY_PICKS,
+    Store("trend", "trend / U&R facts for picks", READY_THEMES,
           lambda r: newest_json_date(r / "data/picks/trend_latest.json", "date"), "data/picks/trend_latest.json"),
     Store("market_state", "market state (SPY/QQQ trend + follow-through)", READY_PICKS,
           lambda r: newest_json_date(r / "data/picks/market_state.json", "date"), "data/picks/market_state.json"),
@@ -255,9 +257,16 @@ STORES: list[Store] = [
     Store("growth_list", "sales growers (Today) and their live record", READY_THEMES,
           lambda r: newest_json_date(r / "data/themes/growth_list.json", "date"),
           "data/themes/growth_list.json"),
+    Store("quick_tests", "quick tests' all-stocks numbers (charts)", READY_THEMES,
+          lambda r: date.fromisoformat(json.loads((r / "data/themes/quick_tests.json").read_text())["years"]["1"]["to"]),
+          "data/themes/quick_tests.json"),
     Store("basket_etfs", "closest ETFs per basket", READY_THEMES,
           lambda r: newest_json_date(r / "data/themes/basket_etfs.json", "as_of"),
           "data/themes/basket_etfs.json"),
+    Store("gap_checks", "gap trade checks on the Top 30", READY_THEMES,
+          lambda r: newest_json_date(r / "data/themes/gap_checks.json", "date"), "data/themes/gap_checks.json"),
+    Store("signals_night", "what turned on tonight (Today, evening push)", READY_THEMES,
+          lambda r: newest_json_date(r / "data/themes/signals_night.json", "date"), "data/themes/signals_night.json"),
     Store("market_breadth", "Nasdaq-100 / S&P 500 breadth (Today card)", READY_THEMES,
           lambda r: newest_json_date(r / "data/market/breadth.json", "date"), "data/market/breadth.json"),
     Store("lab_live", "Lab tab: tonight's list and newest trades", READY_THEMES,
@@ -293,6 +302,8 @@ def check_stores(root: Path, now_et: datetime, stores: list[Store] = STORES,
             continue
         try:
             newest = s.read(root)
+            if newest is not None and not isinstance(newest, date):   # one bad reader used to crash the whole check (FRESH-READER)
+                raise TypeError(f"its reader gave {type(newest).__name__}, not a date")
         except Exception as e:  # unreadable file: report, don't crash the other checks
             out.append(Result(s.name, s.what, None, exp, None, f"couldn't read {s.path}: {e}"))
             continue

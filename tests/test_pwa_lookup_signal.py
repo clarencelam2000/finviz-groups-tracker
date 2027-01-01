@@ -85,15 +85,15 @@ def _finviz_earnings_str(days_from_today: int, session: str = "b") -> str:
     return f"{dt.strftime('%b')} {dt.day}/{session}"
 
 
-def _picks_csv(ticker: str, list_category: str = "leaders", earnings_days: int = 5):
+def _picks_csv(ticker: str, list_category: str = "leaders", earnings_days: int = 5, cap: str = "50.00B"):
     """Minimal one-row picks_latest.csv — only the columns findTickerPickInfo()/
     isFocusEligible()/computeFocusScores() actually read (single-candidate pool,
     so no grp_* normalization columns are needed)."""
-    cols = ["date", "list_category", "ticker", "Ticker", "atr_ext_50", "Avg Volume", "Price", "Earnings"]
+    cols = ["date", "list_category", "ticker", "Ticker", "atr_ext_50", "Avg Volume", "Price", "Earnings", "Market Cap", "SMA50"]
     row = {
         "date": DATE, "list_category": list_category, "ticker": ticker, "Ticker": ticker,
         "atr_ext_50": "1.5", "Avg Volume": "1M", "Price": "100",
-        "Earnings": _finviz_earnings_str(earnings_days),
+        "Earnings": _finviz_earnings_str(earnings_days), "Market Cap": cap, "SMA50": "5.00%",
     }
     buf = io.StringIO()
     w = csv.DictWriter(buf, fieldnames=cols)
@@ -272,6 +272,21 @@ class TestLookupSignalCard:
             sectors_rows=[("Technology", 1, STRONG), ("Energy", 2, WEAK)],
             lookup_body=_lookup_response("ANET", "Semiconductors", "Technology"),
             picks_body=_picks_csv("ANET"),
+        )
+
+    def test_a_small_stock_on_a_list_shows_the_list_and_no_focus_score(self):
+        """PICKS-FROM-LISTS: Picks keeps list names under $5B; Focus still leaves them out, here as on Picks."""
+        def check(page):
+            self._do_ticker_lookup(page, "ANET")
+            text = page.locator(".lookup-ticker-context").inner_text()
+            assert "Top RS" in text
+            assert "Focus" not in text
+        self._run(
+            check,
+            industries_rows=[("Semiconductors", 1, STRONG), ("Coal", 2, WEAK)],
+            sectors_rows=[("Technology", 1, STRONG), ("Energy", 2, WEAK)],
+            lookup_body=_lookup_response("ANET", "Semiconductors", "Technology"),
+            picks_body=_picks_csv("ANET", "top_rs", cap="2.10B"),
         )
 
     def test_this_stock_block_absent_when_ticker_not_in_todays_picks(self):

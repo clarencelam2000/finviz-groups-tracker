@@ -31,6 +31,7 @@ import probe_picks  # noqa: E402  (reuse _parse_table, PAGE_SIZE, SCREENER_READY
 import replay_picks  # noqa: E402  (reuse the server-side Focus reconstruction — issue #293)
 import session_config  # noqa: E402
 import picks_store  # noqa: E402  (monthly picks history — PICKS-CSV-SIZE, #455)
+from picks_config import is_unhooked_row  # noqa: E402
 from collect import NYSE_HOLIDAYS, _is_trading_day  # noqa: E402  (reuse holiday table only — NOT trading_date's rollback)
 import price_history  # noqa: E402  (21EMA reclaim reference — BARS-P1)
 from pick_status import (  # noqa: E402
@@ -163,6 +164,9 @@ MORNING_BATCH_SIZE = 50
 # (in-code here + README § Configurable parameters + scripts/CLAUDE.md § WS3 morning status).
 MORNING_FOCUS_TOP_N = 100
 MORNING_FOCUS_SCORE_FLOOR = 0.3
+# MORNING_LIST_MAX (PICKS-FROM-LISTS, 2026-12-29): the read covers the whole Picks list (~100 names since the industry buckets
+# left it), Focus names first; this caps it on a very wide night.
+MORNING_LIST_MAX = 150
 
 # How stale picks_latest.csv is allowed to be (in trading sessions) before the
 # morning run refuses to tag setups against it (ADR-013 Decision 4 stale-input guard).
@@ -184,6 +188,13 @@ WATCHLIST_TICK_PATH = "/watchlist/tick"
 # stocks (checked 2026-12-16: `t=NVDA,SPY` returns NVDA only; `t=SPY,QQQ` returns both).
 # Never fatal: a failed bench scrape writes no file and the PWA shows no "vs SPY" row.
 MORNING_BENCH_TICKERS = ("SPY", "QQQ")
+
+# MORNING-TESTED (2026-12-29): every stock on last night's Live edges list (data/themes/edge_board.json,
+# ~50 names, most of them not in Picks) is quoted on the same runs, into the DERIVED
+# data/picks/sessions/<session>_edges.json (overwritten each run, never the session store). The app's
+# Morning -> Tested pane reads each stock's tested entry price against it. Never fatal.
+EDGE_BOARD_PATH = DATA_DIR / "themes" / "edge_board.json"
+EDGE_MAX_TICKERS = 120   # safety cap on the extra scrape; the list was 46 rows on 2026-12-28
 
 
 # ---------------------------------------------------------------------------
@@ -219,6 +230,37 @@ def build_ticker_url(config: dict, tickers: list, offset: int = 1, block: str = 
 def bench_store_path(session: str) -> Path:
     """`data/picks/sessions/<session>_bench.json` (RS-TODAY)."""
     return SESSIONS_DIR / f"{session}_bench.json"
+
+
+def edges_store_path(session: str) -> Path:
+    """`data/picks/sessions/<session>_edges.json` (MORNING-TESTED)."""
+    return SESSIONS_DIR / f"{session}_edges.json"
+
+
+def edge_tickers(board: "dict | None", today) -> list:
+    """PURE. Tickers on the Live edges list, in its order, or [] unless it is from the session right
+    before `today`: its entry prices are for the next session. Industry take-offs ("gs") have no price."""
+    try:
+        d = datetime.strptime(board["date"], "%Y-%m-%d").date()
+        rows = board["rows"]
+    except (TypeError, KeyError, ValueError):
+        return []
+    if d >= today or _trading_sessions_between(d, today) != 1:
+        return []
+    return list(dict.fromkeys(r["t"] for r in rows if r.get("t") and r.get("e") != "gs"))[:EDGE_MAX_TICKERS]
+
+
+def build_edges_payload(tickers: list, quotes: list, board_date: str, date: str, session: str,
+                        collected_at: str) -> "dict | None":
+    """PURE. {date, session, collected_at, board, quotes: {ticker: [price, open, high, low, change]}} for the
+    tickers with a usable price, or None without one. A missing field is null, never guessed."""
+    want, out = set(tickers), {}
+    for q in quotes or []:
+        t = str(q.get("Ticker") or "").strip().upper()
+        v = [_to_float(q.get(k)) for k in ("Price", "Open", "High", "Low", "Change")]
+        if t in want and t not in out and v[0] is not None:
+            out[t] = v
+    return {"date": date, "session": session, "collected_at": collected_at, "board": board_date, "quotes": out} if out else None
 
 
 def build_bench_payload(quotes: list, date: str, session: str, collected_at: str) -> "dict | None":
@@ -479,6 +521,15 @@ def post_watchlist_tick(worker_url: str, token: str, date: str) -> "dict | None"
         return None
 
 
+def order_pick_levels(focus_tickers, pick_levels, cap=MORNING_LIST_MAX):
+    """Focus names first, then the rest of the Picks list (under $5B, under the 50-day, extended), one level per stock, up
+    to `cap` (PICKS-FROM-LISTS). A stock on several lists keeps its first one: rows come Top 30 by RS first."""
+    by_ticker = {}
+    for lvl in pick_levels:
+        by_ticker.setdefault(lvl["ticker"], lvl)
+    return [by_ticker[t] for t in dict.fromkeys(list(focus_tickers) + list(by_ticker)) if t in by_ticker][:cap]
+
+
 def select_focus_universe(focus_df, top_n=MORNING_FOCUS_TOP_N,
                           floor=MORNING_FOCUS_SCORE_FLOOR) -> list:
     """Return the ordered ticker list to scrape from a replay Focus view (issue #293).
@@ -534,7 +585,7 @@ def select_reference_picks(latest_rows: list, history_path, today_str: str) -> t
     best_date, best_rows = None, []
     for r in _iter(history_path):
         d = r.get("date")
-        if not d or d >= today_str:
+        if not d or d >= today_str or is_unhooked_row(r.get("list_category"), r.get("selector_version")):
             continue
         if best_date is None or d > best_date:
             best_date, best_rows = d, [r]
@@ -918,8 +969,7 @@ def main() -> None:
         sys.exit(1)
 
     focus_tickers = select_focus_universe(focus_df)
-    levels_by_ticker = {lvl["ticker"]: lvl for lvl in pick_levels}
-    pick_levels = [levels_by_ticker[t] for t in focus_tickers if t in levels_by_ticker]
+    pick_levels = order_pick_levels(focus_tickers, pick_levels)
 
     # P2 watchlist union (WS5 §8b build brief §4d) — done BEFORE the emptiness guard
     # below on purpose: a watch item rides the morning scrape independently of whether
@@ -985,10 +1035,26 @@ def main() -> None:
         except Exception as exc:
             print(f"  WARNING: index scrape failed ({exc}); no vs SPY read this run.", file=sys.stderr)
             bench_quotes = []
+        # MORNING-TESTED: last night's Live edges names this run hasn't quoted yet (never fatal).
+        edge_board, edge_names, edge_quotes = None, [], []
+        try:
+            edge_board = json.loads(EDGE_BOARD_PATH.read_text(encoding="utf-8"))
+            edge_names = edge_tickers(edge_board, today)
+            have = set(tickers)
+            extra = [t for t in edge_names if t not in have]
+            if not edge_names:
+                print(f"  WARNING: Live edges list is from {edge_board.get('date')}, not the session before "
+                      f"{today_str}; no tested read this run.", file=sys.stderr)
+            edge_quotes = fetch_ticker_quotes(page, extra, config, block=WIDE_SCRAPE_BLOCK) if extra else []
+        except Exception as exc:
+            print(f"  WARNING: Live edges scrape failed ({exc}); only names already quoted are read.", file=sys.stderr)
         browser.close()
 
     collected_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     bench = build_bench_payload(bench_quotes, today_str, session, collected_at)
+    edges = build_edges_payload(edge_names, list(quotes) + list(edge_quotes), (edge_board or {}).get("date"),
+                                today_str, session, collected_at)
+    print(f"Live edges: {len((edges or {}).get('quotes', {}))} of {len(edge_names)} names quoted.")
 
     # OR-FLAG (issue #453): today's first 30-minute candle (09:30–10:00 ET) from Yahoo,
     # fetched after the scrape so the bar has closed. Never fatal — a missing candle just
@@ -1022,6 +1088,11 @@ def main() -> None:
             print(f"  WARNING: no index quotes; removed stale {bench_path}.", file=sys.stderr)
     except OSError as exc:
         print(f"  WARNING: index read not written ({exc}).", file=sys.stderr)
+    try:  # same: never fatal. Without a read the file says so (no quotes): the app asks for it on every load
+        empty = {"date": today_str, "session": session, "collected_at": collected_at, "board": None, "quotes": {}}
+        edges_store_path(session).write_text(json.dumps(edges or empty, separators=(",", ":")) + "\n", encoding="utf-8")
+    except OSError as exc:
+        print(f"  WARNING: tested read not written ({exc}).", file=sys.stderr)
 
     # P2: tick the watchlist TTL once the store write has succeeded. Reached only on
     # a real (non-dry-run) trading-day run past the emptiness guard, so `rows` is

@@ -462,7 +462,7 @@ describe("WS5 §8b P1 — personal watchlist routes (issue #319)", () => {
     expect(add.status).toBe(201);
     const { watch } = await add.json();
     expect(watch.ticker).toBe("NVDA");
-    expect(watch.sessions_remaining).toBe(10);
+    expect(watch.sessions_remaining).toBe(20);
 
     const list = await handleRequest(req("/watchlist", { token }), env);
     expect(list.status).toBe(200);
@@ -516,13 +516,13 @@ describe("WS5 §8b P1 — personal watchlist routes (issue #319)", () => {
     );
     expect(add.status).toBe(201);
     const { watch } = await add.json();
-    expect(watch.sessions_remaining).toBe(21);
+    expect(watch.sessions_remaining).toBe(42);
     const patch = await handleRequest(req(`/watchlist/${watch.id}`, { method: "PATCH", token, body: { tier: "focus" } }), env);
     expect(patch.status).toBe(200);
     const list = await handleRequest(req("/watchlist", { token }), env);
     const row = (await list.json()).watchlist.find((w) => w.ticker === "AMD");
     expect(row.meta).toMatchObject({ tier: "focus", note: "extended" });
-    expect(row.sessions_remaining).toBe(10);
+    expect(row.sessions_remaining).toBe(20);
     const bad = await handleRequest(req(`/watchlist/${watch.id}`, { method: "PATCH", token, body: { tier: "today" } }), env);
     expect(bad.status).toBe(400);
   });

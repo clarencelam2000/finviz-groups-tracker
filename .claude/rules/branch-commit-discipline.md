@@ -45,6 +45,10 @@ Mark every PR as ready for review immediately after opening it. Only leave it as
 
 You should mark PRs as ready for review more often than not.
 
+**The description is a pitch, not a changelog (owner, 2026-12-29: "a bit thin for all the work you did here").** The first section leads with the best thing: the alpha found, or the decision the
+owner can now make better or earlier, and why it matters. Findings carry a recipe he can trade. Length follows the size of the change. Before calling it ready, reread the chat and the commits:
+anything told, found or fixed there belongs in the body. If later commits change the story, update the body. Full rule: `knowledge/alpha-study-working-agreement.md` rule 19.
+
 ---
 
 ## Amendment policy
@@ -257,7 +261,8 @@ Rules for a new browser test so it passes in CI and stays deterministic:
 - Serve `docs/` with `tests/static_server.py` (`start_static_server(dir)` or the
   `static_server` fixture in `conftest.py`): it binds an OS-chosen free port, so files never
   collide. Don't start `python3 -m http.server <fixed port>`.
-- Stub every data file the tab reads (e.g. `pre_close_latest.csv` and `atrp_latest.json`, not
+- A data file you don't stub answers 404, never the live repo (TEST-LIVE-DATA, `tests/conftest.py`;
+  `PW_LOG_UNSTUBBED=<file>` lists them). Stub every data file the tab reads (e.g. `pre_close_latest.csv` and `atrp_latest.json`, not
   just `morning_latest.csv`), set `fvt_intro_seen_v3`, and register broad route globs **before**
   specific ones — Playwright runs the last-registered match first.
 - Glob patterns: `"**/picks_latest.csv"` works on the pinned 1.44; `"**/host/**picks_latest.csv"`

@@ -3,8 +3,8 @@ name: Live Smoke Check
 # Pages serves the merged index.html, the app loads with no page errors and renders Picks,
 # and each Cloudflare Worker's /health answers. Also runs after a worker deploy.
 #
-# On failure it opens an alert issue (OPS.md § When a check fails). Phase 1 does not revert
-# anything automatically; auto-revert arrives with auto-merge (OPS.md § Turning on auto-merge).
+# On failure it opens an alert issue (OPS.md § When a check fails). It does not
+# revert anything (auto-merge and auto-revert are parked: OPS.md § 4).
 on:
   push:
     branches:

@@ -113,9 +113,12 @@ def fl():
                     r2(dd.loc[(trig, b), ("pdh_R_st_prior_low_x_s50", "mean")])]
                    for b in dd.loc[trig].index] for trig in ("ma200", "rs80")}
     nz = res["live_noise"]
+    # EDGE-STRICT-STOP (2026-12-29): the 200-day trigger's tested entry, with a day that touched entry and stop counted as stopped
+    X = json.loads((K / "fallen_strict.json").read_text())
+    T["ma200"]["pdh_pl"], tape["ma200"], years["ma200"], dose["ma200"] = X["row"], X["tape"], X["years"], X["dose"]
     ov = res["overlap_with_study"]
     return {"first": "2018", "last": "2026", "t": T, "tape": tape, "years": years, "dose": dose,
-            "noise": {"ma200": r2(nz["ma200_all_pdh_priorlow"]["p"], 2), "ma200_close": r2(nz["ma200_all_close"]["p"], 2),
+            "noise": {"ma200": X["noise"], "ma200_close": r2(nz["ma200_all_close"]["p"], 2),
                       "rs80": r2(nz["rs80_all_close"]["p"], 3), "rs80_pl": r2(nz["rs80_all_pdh_priorlow"]["p"], 3)},
             "per_week": res["live_per_week"]["mean"],
             "caught": {"ma200": ov["T200"]["caught"], "rs80": ov["Trs80"]["caught"]},
@@ -169,7 +172,7 @@ def gs():
 
 
 def build():
-    return {"version": "2026-12-24", "em": em(), "fl": fl(), "gs": gs()}
+    return {"version": "2026-12-29", "em": em(), "fl": fl(), "gs": gs()}
 
 
 if __name__ == "__main__":

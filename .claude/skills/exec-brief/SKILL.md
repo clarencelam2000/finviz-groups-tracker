@@ -155,6 +155,16 @@ Rules:
   sees the difference rather than taking your word for it.
 - A two-row table with the numbers usually beats a paragraph.
 
+## Pitch it (owner directive 2026-12-29)
+
+*"Pitch me, convince me … Write more if it's a big or cool change! Be excited, optimistic! And Don’t bury the lede"*. When handing over work (chat or PR body):
+
+- **Open with the best thing he gets**: the edge, or the decision he can now make better or earlier. Mechanics, tests and process come last.
+- **Say why it matters in his day**: "at 1:45 you'd have seen MCK go over 1102.94", not "added a live state function".
+- **A finding comes with its recipe**: where to look, entry, stop, exit, what 10 trades looked like, where the app shows it.
+- **A big or cool change earns more words.** Three bullets is the rule for a brief, not a cap on a pitch.
+- Excitement is about the true size: the baseline stays beside the number, and what isn't proven is said once.
+
 ## Making money is the standard, not statistical rigour
 
 This project exists to trade, not to publish. The owner is a swing trader. Every

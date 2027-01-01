@@ -19,7 +19,7 @@ Constants (documented in README § Configurable parameters and CLAUDE.md as well
   PEAK_MIN            60
   MS_SMA50_LEN        50    SMA length of the "above the 50SMA" fact and of the Webster pre-correction test
   MS_SMA200_LEN       200   SMA length of the "above the 200SMA" fact (RESTED-LEG, 2026-12-20: the rested-leg
-                            setup made +0.04R a trade with QQQ below its 200-day vs +3.57R above; null under 200 closes)
+                            setup made −0.61R a trade with QQQ below its 200-day vs +0.28R above, companies as they were; null under 200 closes)
   WB_MIN_DAY          4     Webster: earliest day of the rally attempt a qualifying day can confirm (FTD)
   WB_UP_PCT           1.0   Webster: % close-to-close gain a qualifying day needs (and volume above the prior day's)
   WB_PEAK_WINDOW      252   Webster: closing-high window for "a new high ends the cycle" (min WB_PEAK_MIN)

@@ -139,7 +139,7 @@ def test_market_series_sums_industries_and_member_index():
     assert idx["EEE"] == {"industry": ["Software"], "theme": []}
 
 
-def _page(p, static_server, radar, prefs="{view:'leaders'}"):
+def _page(p, static_server, radar, prefs="{view:'leaders'}", gap=None, now=None):
     b = p.chromium.launch()
     page = b.new_page(viewport={"width": 390, "height": 844})
     route_data_locally(page)
@@ -148,6 +148,11 @@ def _page(p, static_server, radar, prefs="{view:'leaders'}"):
     page.add_init_script("localStorage.setItem('fvt_intro_seen_v3','true');"
                          f"localStorage.setItem('fvt_radar_prefs_v1', JSON.stringify({prefs}));")
     page.route("**/radar_recent.json", lambda r: r.fulfill(body=json.dumps(radar), content_type="application/json"))
+    page.route("**/radar_waves.json", lambda r: r.fulfill(status=404, body=""))   # else tonight's real file wins over the fixture
+    if now is not None:     # the page's clock starts here
+        page.add_init_script(f"{{ const D = Date, off = D.parse('{now}') - D.now(); window.Date = class extends D {{ constructor(...a) {{ if (a.length) super(...a); else super(D.now() + off); }} static now() {{ return D.now() + off; }} }}; }}")
+    if gap is not None:
+        page.route("**/gap_checks.json", lambda r: r.fulfill(body=json.dumps(gap), content_type="application/json"))
     page.goto(static_server(ROOT / "docs").url, wait_until="domcontentloaded")
     page.click('.tab-btn[data-tab="themes"]')
     return b, page, errors

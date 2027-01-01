@@ -1,4 +1,6 @@
 name: Daily Picks Scrape
+# PICKS-FROM-LISTS (2026-12-29): this run collects the OLD industry buckets only (history + picks_legacy_latest.csv, Legacy tab).
+# The Picks list itself is built after the radar: theme_breadth.yml, step "Picks list".
 # Stage-2 stock-picks scraper (Phase 2 of planning/stock-picks-from-leading-groups.md).
 # Selects leading groups from data/industries/deltas.csv and logs individual stock
 # rows into data/picks/history/picks_YYYY-MM.csv (monthly, PICKS-CSV-SIZE #455). Runs on Azure IPs (GitHub Actions) — Cloudflare
@@ -116,14 +118,3 @@ jobs:
           git diff --cached --quiet || git commit -m "data: picks $(TZ=America/New_York date +%Y-%m-%d)"
           git pull --rebase
           git push
-      - name: Ping healthcheck
-        if: steps.picks.outcome == 'success'
-        env:
-          PICKS_HEALTHCHECK_URL: ${{ secrets.PICKS_HEALTHCHECK_URL }}
-        run: |
-          # Dead-man's-switch: with no GitHub cron backstop, a silently-failing
-          # Cloudflare dispatch would otherwise go unnoticed until the picks
-          # list is already lost. Silently skip if the secret isn't configured.
-          # Setup: healthchecks.io → New Check → period 24h, grace 2h → copy URL
-          # → repo Settings → Secrets → PICKS_HEALTHCHECK_URL
-          [ -z "$PICKS_HEALTHCHECK_URL" ] || curl -fsS --retry 3 "$PICKS_HEALTHCHECK_URL" > /dev/null

@@ -139,6 +139,8 @@ by construction (the engine runs exactly when fresh bars exist) and keeps us cle
 | `GET` | `/scans/defs` | Service token | SCAN-ALERTS: alerting live scans for the nightly evaluator (`scripts/scan_alerts.js`): `{user_id, id, scr, scr_key, last_syms}`. |
 | `POST` | `/scans/results` | Service token | SCAN-ALERTS: `{radar_date, coverage, results:[{user_id, id, scr_key, syms, carry}]}`. Under `SCAN_ALERT_MIN_COVERAGE` → stores and sends nothing. Per scan: skipped unless alert on, live, same `scr_key` and `radar_date` newer than `last_date`; stores `syms ∪ carry` by compare-and-set on `last_date` (two runs on one date can't both push); first night = baseline. One combined push per user (tag `finviz-scans`, opens `#themes/leaders`) listing new names per scan. Returns counts only. |
 | `POST` | `/push/subscribe` | Bearer | WS5-4b: register/renew a Web Push subscription. Body `{endpoint, keys:{p256dh, auth}}` (the shape `PushSubscription.toJSON()` produces) — UPSERT on `(user_id, endpoint)`. `{ok:true}`. |
+| `GET` | `/push/status` | Bearer | ALERTS-PAGE: `{devices, last: {positions, levels, signals, scans, gap, market}}`, the trading date each kind of push last went out (null = never). |
+| `POST` | `/push/test` | Bearer | ALERTS-PAGE: a test push to the asking device only. Body `{endpoint}`; `{ok}` or `{ok:false, reason: unknown / off / gone / refused}`. |
 | `POST` | `/push/unsubscribe` | Bearer | WS5-4b: remove a subscription. Body `{endpoint}`. `{ok:true}`. |
 
 **Two auth paths, one seam.** The interactive `Bearer` rows above are the owner's HMAC login token
@@ -250,6 +252,9 @@ token is minted server-side from a login passphrase and lives only in the owner'
 | secret | `POSITIONS_INGEST_TOKEN` | — | WS5 phase 2 machine token for the GH-Actions held feed (`/held-tickers`, `/ingest/quotes`); also a GitHub Actions secret. Least-privilege, distinct from the owner passphrase. |
 | `wrangler.toml` `[vars]` | `VAPID_PUBLIC_KEY` | (public keypair half) | WS5-4b: the `applicationServerKey` shipped to the PWA for `pushManager.subscribe()`; safe to expose — it's public by design. |
 | `wrangler.toml` `[vars]` | `VAPID_SUBJECT` | `mailto:...` | WS5-4b: the RFC 8292 contact address in the VAPID JWT's `sub` claim; a push service may use it to contact the sender if something's wrong. |
+| `src/levels.js` | `LEVEL_TIER` / `LEVEL_FROM_MIN` / `LEVEL_TO_MIN` / `LEVEL_MAX_STOCKS` / `LEVEL_CHUNK` / `LEVEL_BASIS_TOL` / `LEVEL_NAMES_MAX` | `focus` / 9:35 / 16:00 ET / `72` / `12` / `0.005` / `5` | Level alerts (LIVE-CROSS-PUSH): the list that alerts on the prior high and low, the hours, most stocks priced a run and per call (= `EXT_MAX_SYMBOLS`), how closely the stored close must match the quote's previous close, crossings spelled out in one push. |
+| `src/gapPush.js` | `GAP_PRE_MIN` / `GAP_OPEN_MIN` / `GAP_SCAN_KEYS` / `GAP_NAMES_MAX` / `GAP_LEVELS_URL` | 9:20 / 9:35 ET / `gapcalm`, `gapbig` / `6` / `radar_waves.json` | The gap trade's two pushes (GAP-NEAR-PUSH): when (each must be a cron tick), which saved scans count, names spelled out, where the prior highs and lows come from. |
+| `wrangler.toml` | `[triggers] crons`, `[[services]] LOOKUP` | every 5 min, 13–21 UTC, Mon–Fri | the level alerts' schedule and price source |
 | secret | `VAPID_PRIVATE_KEY` | — | WS5-4b: private half of the VAPID keypair; signs the push auth JWT (`buildVapidJwt`). Never in `wrangler.toml`. Rotate all three together — see the comment above the `[vars]` block. |
 
 ### Watchlist constants (`src/watchlist.js`, WS5 §8b)
@@ -260,11 +265,11 @@ a trade ticket). These two constants govern its TTL lifecycle.
 
 | Name | Default | Controls |
 |---|---|---|
-| `WATCHLIST_TTL_SESSIONS` | `10` | Trading mornings a watch entry survives before expiring; `sessions_remaining`'s starting/renew value. Decremented once per ET trading date on which the ticker has a real read — i.e. at least one `ticker_quotes` bar exists — by `tickWatchlist()`. The TTL clock counts mornings with a real read, not calendar mornings since add: an "awaiting_first_read" ticker (no bar yet) is skipped, so a weekend/holiday gap before its first EOD read never burns TTL (`WS-POSITIONS-TTL-BURN`). |
+| `WATCHLIST_TTL_SESSIONS` | `20` (10 before 2026-12-29) | Trading mornings a watch entry survives before expiring; `sessions_remaining`'s starting/renew value. Decremented once per ET trading date on which the ticker has a real read — i.e. at least one `ticker_quotes` bar exists — by `tickWatchlist()`. The TTL clock counts mornings with a real read, not calendar mornings since add: an "awaiting_first_read" ticker (no bar yet) is skipped, so a weekend/holiday gap before its first EOD read never burns TTL (`WS-POSITIONS-TTL-BURN`). |
 | `WATCHLIST_PURGE_DAYS` | `14` | Calendar days an `expired` OR `removed` entry lingers (collapsed bin) before `tickWatchlist()` purges it (keyed off `expired_at`/`removed_at` respectively, not trading sessions). |
 | `SALES_MAX` | `30` | TRADE-FILLS (2026-12-23): most early sales per position in `POST /positions/:id/sales` (`src/sales.js`). |
 | `WATCH_TIERS` | `["focus","ready","later"]` | WATCH-TIERS (2026-12-20): the lists a watch entry can be on, stored in `watchlist.meta.tier` (no migration). `null` = not sorted. Mirrored by the PWA's `WATCH_TIERS` ids. |
-| `WATCH_TIER_TTL` | `{focus: 10, ready: 10, later: 21}` | Trading mornings a new, renewed, restored or re-listed entry gets, by list (`ttlForTier`; not sorted → `WATCHLIST_TTL_SESSIONS`). Changing a list restarts the count; a same-list PATCH or a note edit doesn't. |
+| `WATCH_TIER_TTL` | `{focus: 20, ready: 20, later: 42}` | Trading mornings a new, renewed, restored or re-listed entry gets, by list (`ttlForTier`; not sorted → `WATCHLIST_TTL_SESSIONS`). Changing a list restarts the count; a same-list PATCH or a note edit doesn't. |
 | `WATCH_NOTE_MAX` | `140` | Max characters of `meta.note` (trimmed; empty clears it). Longer → 400. |
 
 ### Scan alert constants (`src/scans.js`, SCAN-ALERTS)

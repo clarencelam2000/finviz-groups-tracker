@@ -444,6 +444,119 @@ his earlier words on "by the book" and how to judge a finding.
   these). Optimism is about how hard we look for the edge and how we present it, not about the numbers.
 
 
+**The PR and the hand-over are the pitch (owner, 2026-12-29, after PR #772):**
+
+> *"I feel the PR description is a bit thin for all the work you did here that I've seen you update on this chat. A lot didn't make it into the PR description."*
+
+> *"Pitch me, convince me, tell me about any alpha found or value added into app, why and how it matters, how it lets me make better or earlier decisions or how it's a cool change or delightful change or fixes something that
+> was not as good before. Write more if it's a big or cool change! Be excited, optimistic! And Don’t bury the lede"*
+
+> *"If there's findings that Sounds strong, we should not let alpha be hidden. Champion it, track it, tell me how it matters, why it matters, how I can replicate these in my trading"*
+
+**In practice (ours):**
+- **Lead with the best thing**, in the PR's first section and in the chat message: the edge found or the decision he can now make sooner, before any mechanics.
+- **Every finding carries its recipe**: where to look, entry, stop, exit, what 10 such trades looked like (how many win, average win and loss), where the app shows it, and a real example. This goes in the PR, the study doc and the chat.
+  App copy still states what was tested, never sizing or "buy this" (root `CLAUDE.md` § facts, not advice).
+- **Champion and track**: a strong finding leaves the session with a place in the app or a sprint task that will put it there, a row in `knowledge/alpha-register.md`, and a live record or the task that starts one.
+- **Length follows the work.** A big change gets a full story: what was bad before, what it does now, what else was fixed on the way, what review caught. A typo fix gets one line.
+- **Excited about the true size.** The baseline sits beside every number, and what isn't proven is said once, plainly.
+
+
+### 20. Test on dated history, and say what the missing names would do (owner, 2026-12-29)
+
+**His words (TimesFM dated-retest doc comment, 2026-12-29):**
+
+> *"How easy is this to run for all of previous studies? Is it doable by a junior / Claude Sonnet? So let's say we "did the
+> right thing" here for TFM - is this being tracked for other studies as well? PLASTERED in our code and rules so future
+> Claude know what to do and why and the data behind company failures at various mcap floors?"*
+
+Earlier (quant-3 thread, 2026-12-28) he also said bigger caps "will reduce this survivorship bias thing a lot more", that big
+names that leave "usually get bought out which is bullish", and he worried that we'd read survivorship results too
+pessimistically and as ground truth when the data isn't perfect (paraphrased). The quotes are his; everything below is ours.
+
+**How (ours, he hasn't ruled on these):**
+- **Two biases, not one.** A list picked by who is big today (the radar's members, PR 738's 2,192 names) leans toward future
+  winners: on the same dated 2018–26 trades, names on PR 738's list made +0.59R vs +0.32R for the rest on 15% prior-day-high
+  leader breaks (`knowledge/timesfm-dated-2026-12.md`). A cap floor at the entry date doesn't undo that. Missing dead names are the
+  second bias, and at $5B+ they are mostly buyouts.
+- **The panel.** `scripts/early_leaders_hold/build_wide_panel.py` builds the dated $1B+ panel (defeatbeta Yahoo bars, 2001–26,
+  each name counted only on dates it was $1B+). It lacks most names delisted before about mid-2024; how many, by size and year,
+  is in `knowledge/investigations/delisted-coverage-2026-12-28.md` and `knowledge/delisted/coverage.csv`.
+- **How the missing names ended.** `knowledge/delisted/gone.csv` (Form 25 and SEC filings, `scripts/delisted/`): about 80% bought
+  out; in no year did more than 0.7% of $1B+ names fail within two years; at $5B+ failure is close to nil. So at $5B+ the
+  panel errs, if anything, toward missing buyout premiums (results a little low); at $1–2B failures matter more.
+- **Every study reports**: the dated result at cap floors $1B / $5B / $10B, the same years as the survivor run, and one line on
+  which way the missing names would move it. Neither list is ground truth; where they differ, the matched years say why.
+- **Effort.** A study whose script reads a price panel by symbol can switch to `wide_*.npz` plus the date gate in an hour or two;
+  a junior session can do it with this rule and `scripts/timesfm_dated/build_events.py` as the worked example. The backlog is
+  sprint DATED-PANEL-ALL.
+
+### 21. Read every input before the fill (ours, 2026-12-29, after a second-reader review of TFM-DATED)
+
+Entries that fill during the day (prior-day-high breaks, early-leader buys over a high, any buy-stop) must be judged only on
+inputs known before the order: the prior session's close and earlier, plus the fill price and a stop that is already known
+(the prior-day low). The entry day's close, low and volume come after the fill. TFM-DATED broke this first time round: its pick
+score, "above the 50SMA at entry", the day-3 TimesFM add-on and the +5R "fast bounce" card all used a close that came after the
+decision, and each lost most or all of its edge when read at the prior close or at the decision close
+(`knowledge/timesfm-dated-2026-12.md`, "Timing check"). Rules (ours):
+- A study saves prior-close versions of its features for intraday-fill entries and says, per feature, which close it uses.
+- A read used for a decision made at a close (keep, add, take profit at day 3 or at +5R) measures the rest of the trade from that
+  close, not from the entry or the touch level.
+- A tight stop taken from the entry day's low is the owner's stop rule and fine as the outcome, but not as an input to choose
+  the trade before the fill.
+- Watch inputs hidden inside other inputs: in TFM-DATED the prior-day-low stop width was divided by the entry day's ATR (rank
+  0.99 with the prior-day ATR, so minor, but still the wrong day).
+- A close-filled entry (U&R, breakout, 21EMA tag, all "buy the close") may use that day's close.
+Sprint ENTRY-DAY-AUDIT checks the earlier studies for the same slip.
+
+### 22. The surface check: evident, pitched in the app, and written up to read (owner, 2026-12-30)
+
+**His words, after PR #777 (the three gap checks):**
+
+> *"keep going autonomously, maybe with high value changes, delightful additions, helping me make better or earlier decisions, cool surprises, etc - Write this thoughts from me into rules and code and guidance"*
+
+> *"is there any "hidden alpha is no alpha" instances or issues? Do we surface everything? Champion and pitch to me the user in the app? Is it evident? Does it help my decisions? Anything else that can delight me? Cool surprises? Etc? Write this into rules and code and guidance"*
+
+> *"I wonder if Lab tab can have a separate sub tab or section for docs and stuff or dossiers and write ups like this? For some learning and reading for myself if I want to know more about what's behind certain things in the app and the work we've put in so far too - and also track my request too so other sessions and agents know about this from me"*
+
+**What the first check found.** #777 passed every test and review, yet Today, the first screen he opens, named none of the stocks that met all three checks. They sat one tab away, and Lookup and Picks didn't mark them at all. A finding can be "in the app" and still be hidden.
+
+**In practice (ours).** Before a study's PR is called ready, its doc gets a `## Surface check` table, one row per question, each answered with a place in the app or a sprint task:
+1. **Evident?** Would he meet it on Today without knowing where to look? Name the screen and what it says.
+2. **Pitched in the app?** Tonight's stocks by name, the price that triggers, the tested stop, and the result beside its baseline, together in one place.
+3. **Better or earlier?** Which decision changes, and when: the evening before, premarket, at the open. If it can be known the evening before, show it then.
+4. **Everywhere the stock is?** Looking at one of these stocks on Lookup, Picks, Watchlist or Positions, does he see it? Not a chip on everything: one line where it changes what he'd think.
+5. **Does it live on?** The live record or log that keeps scoring it.
+6. **What would delight?** One thing he didn't ask for that makes it easier or more fun to use, built or on the board. A cool surprise is part of the job.
+
+A study dated 2026-12-31 or later without the table fails `tests/test_repo_guards.py`. The template has the same questions, and the reviewer (OPS.md § 2) answers them from the live screens, not from the PR text.
+
+**Write it up to read.** Lab → Reading opens every study in the app. A big finding, or a run of rounds on one question, also gets a **dossier** in `knowledge/dossiers/`: a five-minute story in plain words, for him, not for the next session. What we asked, what each round found, how the answer changed, what we got wrong,
+what isn't settled, what it changed on screen. Charts and small tables welcome; no code names. Then `python3 scripts/build_reading.py`. `tests/test_reading.py` fails when a study or dossier isn't in the list. Update an old dossier when a later round changes its answer.
+
+### 23. From any stock to everything, and from any edge to its stocks (owner, 2026-12-30)
+
+**His words:**
+
+> *"do we package or are able to connect / join tables or rows every single signal, edge, everything we know to a certain stock? As in we are able to go from HNGE or GKOS or PANW to all of its attributes, firing edges, edges that are close or forming, signals, rankings everywhere, lists, filters and scans it matches, studies and how it matches or doesn't match or how far away it is from matching, etc"*
+
+> *"currently we're just operating on best intentions in, in terms of where we are building these filters or scans or these tested edges"* *"I'm not fully confident that we are attaching them to names and stocks and that we are actually showing them on the surfaces that matter"*
+
+> *"I have to hold mental load to remember - "gap trade? Hmm ok to find it I need to go to... Picks? My list? What's my list? Hmm can I find it on scanner?""*
+
+> *"make high value changes, delightful additions, helping me make better or earlier decisions, cool surprises, reduce mental load, etc - Write this thoughts from me into rules and code and guidance"* *"This all goes along with the "hidden alpha is no alpha" motto? Do we surface everything? Champion and pitch to me the user in the app? Is it evident? Does it help my decisions? Anything else that can delight me? Cool surprises? Reduce mental load?"*
+
+**What the check found.** Each screen joined the pieces by hand and nothing looked for misses: sales growers, new shares, 3+ green flags and the best Top 30 boxes had a tested result but no scanner switch, and no screen said how close a stock was to an edge.
+
+**In practice (ours).**
+1. **One list, `SIGNALS` in `docs/index.html`.** A new edge, nightly list or stock-level finding gets a row there in the same PR: name, other words for search, its edge ids, scanner switches, Today card, study, Guide entry, and `read()`: on, close (with what's missing and by how much) or not (with why). Its sheet, edge page, search and Today's "Your names" follow from the row.
+2. **A scanner switch, or the written reason it has none** (`noSwitch`).
+3. **Guarded, not remembered.** `tests/test_signals.py` fails when an edge, switch or nightly list has no signal, and when a stock on tonight's real lists doesn't show it on its own sheet. Fix the row, never the test.
+4. **Nobody should need to know where a thing lives.** If finding it takes knowing the tab, it isn't surfaced. It must be reachable from the stock and by its name in search.
+5. **Say how far, not only yes or no.** The nearest miss is the earlier decision: "correlation 0.496, needs 0.5" tonight is tomorrow's name.
+6. **Take a result from `alpha-register.md`, never from the card or Lab table that happens to be open.** The checklist's Lab table says +2.52R (today's companies); the register's later row says +1.24R, +0.29R without 2020. The old number nearly shipped on the new sheet.
+7. **Walk it as the user before calling it ready.** Pick three real tickers and one edge name and read every line on a phone-sized screen. That walk is what caught "Not in the Top 30" on a stock ranked #20.
+
 ### Where findings go: the setup ledger
 
 Every tested entry/exit/market combination goes into **`knowledge/setup-ledger.md`**: one row,

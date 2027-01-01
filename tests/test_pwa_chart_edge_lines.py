@@ -11,17 +11,18 @@ INDEX = Path(__file__).resolve().parent.parent / "docs" / "index.html"
 _HARNESS = r"""
 const fs = require('fs'), s = fs.readFileSync(process.argv[1], 'utf8');
 const a = s.indexOf('    // ── RESTED-LEG (owner ask 2026-12-20)'), b = s.indexOf('    // ── RS-TODAY (2026-12-16)');
+const gct = s.slice(s.indexOf('    const GAP_CHECKS_TESTED = {'), s.indexOf('    // Pure: gap_checks.json'));   // the gap trade's checks, defined with the Billboard signs
 const grabFn = f => { const i = s.indexOf('\n    function ' + f + '('); if (i < 0) throw new Error(f); return s.slice(i, s.indexOf('\n    }\n', i) + 7); };
 const window = {}, state = {}, NYSE_HOLIDAYS = new Set(['2026-12-25']);
 function guideInfoBtn(id) { return ''; }
 function barsLastIsOpen(d, now) { return new Date(now).getUTCHours() < 21; }
 const [fn, args] = JSON.parse(process.argv[2]);
 if (fn === 'edgeChart' && args[3]) args[3] = new Date(args[3]);
-const api = eval(['escapeHtml', 'nyseNextSession', 'nyseSessionOver', 'pcDaySoFar'].map(grabFn).join('') + s.slice(a, b) + ';({ edgeChart, edgeLevels, pcDaySoFar, pcEdgeHtml, edges: () => Object.fromEntries(Object.entries(ebEdges()).map(([k, v]) => [k, v.vs ? v.vs("lead10|with") : null])), ids: () => EC_EDGES })');
+const api = eval(['escapeHtml', 'nyseNextSession', 'nyseSessionOver', 'pcDaySoFar'].map(grabFn).join('') + gct + s.slice(a, b) + ';({ edgeChart, edgeLevels, pcDaySoFar, pcEdgeHtml, edges: () => Object.fromEntries(Object.entries(ebEdges()).map(([k, v]) => [k, v.vs ? v.vs("lead10|with") : null])), ids: () => EC_EDGES })');
 console.log(JSON.stringify(api[fn](...args)));
 """
 NOON, EVENING = "2026-12-28T17:00:00Z", "2026-12-28T22:00:00Z"
-EDGES = {"st_u": "undercut", "st_b": "over", "lh3": "dip", "lhg": "dip", "em": "over", "fl": "over", "rc": "close", "rl": "close", "gs": "over"}
+EDGES = {"st_u": "undercut", "st_b": "over", "lh3": "dip", "lhg": "dip", "em": "over", "fl": "over", "rc": "close", "rl": "close", "gs": "over", "gp": "gap"}
 
 
 def _js(fn, *args):
@@ -91,7 +92,7 @@ def test_draws_nothing(board, ticker, bars, now):
 def test_every_edge_on_the_board_is_drawn_or_left_out_on_purpose():
     """A new edge needs a baseline to stand beside its R, and a place on the chart."""
     ids, edges = _js("ids"), _js("edges")
-    assert set(edges) - set(ids) == {"rl", "rc", "gs"}
+    assert set(edges) - set(ids) == {"rl", "rc", "gs", "gp"}
     for k in ids:
         r, base, who = edges[k][:3]
         assert r > base and who, k
@@ -114,11 +115,12 @@ def test_words_carry_the_reads_high_note_and_no_advice():
     assert not re.search(r"\b(skip|avoid|buy|size|wait for)\b", text, re.I)
 
 
-def test_the_tape_line_follows_qqq_and_is_left_out_when_unknown():
+def test_the_row_shows_its_dated_result_for_this_market():
     b = _board(_row("lh3", 103.0))
-    up, down, none = (_js("edgeChart", b, "ABC", _bars(), NOON, None, q)["rows"][0]["vs"] for q in (True, False, None))
-    assert "QQQ over its 200-day, as now" in up and "QQQ under its 200-day, as now" in down and "QQQ" not in none
-    assert all("% won, winners +" in x for x in (up, down, none))
+    q = lambda z: {"date": b["date"], "below": 9.0, "zone": z}  # noqa: E731
+    on, off, none = (_js("edgeChart", b, "ABC", _bars(), NOON, None, x)["rows"][0] for x in (q(True), q(False), None))
+    assert "in its zone, as now" in on["dated"] and "outside its zone, as now" in off["dated"] and "zone" not in none["dated"] and "in 2008–17" in none["dated"]
+    assert all("% won, winners +" in x["vs"] for x in (on, off, none))
 
 
 def test_lines_join_the_ones_the_chart_already_has():

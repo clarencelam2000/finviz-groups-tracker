@@ -126,7 +126,7 @@ def test_groups_combine_with_and():
 def test_normalize_drops_bad_values_and_unknown_chips():
     n = _run({}, {})["__norm"]
     assert n == {"minDolVolM": None, "adrMin": None, "adrMax": 8, "earnDays": None, "ext": {}, "rr": {},
-                 "lists": [], "minFocus": None, "priceMin": None, "priceMax": None,
+                 "lists": [], "tested": [], "minFocus": None, "priceMin": None, "priceMax": None,
                  "maxOffHigh": None, "sectors": [], "group": None, "buckets": [], "chips": ["At 20MA"],
                  "rsl": [], "minVsSpy": None, "vsSpyTf": "month", "rmvpMaxAtr": None, "rmvpSide": "any", "rmvpEma21": False, "flags": []}
 
@@ -417,3 +417,13 @@ def test_rmvp_filter_on_21ema_only():
     assert not out["e06"]["pass"], "the 0.5-ATR pivot isn't on the 21EMA; the 21EMA one is 0.8 away"
     assert out["e1"]["pass"] and out["plain06"]["pass"]
     assert out["e_only"] == {"pass": True, "active": 0}, "the checkbox alone filters nothing"
+
+
+def test_tested_lists_must_all_hold():
+    radar = {"APP": {"on": {"early": 1, "health3": 1}}, "NVDA": {"on": {"health3": 1}}}
+    f = {"one": {"tested": ["health3"]}, "both": {"tested": ["early", "health3"]}, "bad": {"tested": ["nope"]}}
+    row = lambda t: dict(ROW, Ticker=t)
+    out = _run({"a": {"row": row("APP"), "f": "both"}, "b": {"row": row("NVDA"), "f": "both"}, "c": {"row": row("NVDA"), "f": "one"},
+                "off_radar": {"row": row("ZZZ"), "f": "one"}, "unknown": {"row": row("ZZZ"), "f": "bad"}}, f, radar=radar)
+    assert [out[k]["pass"] for k in ("a", "b", "c", "off_radar", "unknown")] == [True, False, True, False, True]
+    assert out["a"]["active"] == 1 and out["unknown"]["active"] == 0

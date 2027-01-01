@@ -56,8 +56,7 @@ TAPE_MAX_SPAN_DAYS = 20
 BRIEF_INDEX_TICKERS = ("SPY", "QQQ")
 # Participation change lookback, sessions. Mirrors the PWA's TAPE_PART_CHANGE_SESSIONS.
 BRIEF_PART_CHANGE_SESSIONS = 5
-# How many Rotation groups to list. Mirrors collect_picks ROTATION_SLOTS (14) so the list
-# is the same set the Rotation picks bucket takes.
+# How many Rotation groups to list. Same number as collect_picks ROTATION_SLOTS (14).
 BRIEF_ROTATION_N = 14
 # How many sustained leaders (best rank_month+rank_quarter+rank_half) to list.
 BRIEF_LEADERS_N = 6
@@ -333,7 +332,7 @@ def serialize_leadership(snap_df: pd.DataFrame, delta_df: pd.DataFrame,
     if reg.notna().any():
         top = d.assign(_r=reg).dropna(subset=["_r"]).sort_values("_r", ascending=False)
         lines.append(f"  Rotation (top {BRIEF_ROTATION_N} by recent strength vs their own "
-                     f"longer record; the Rotation picks bucket):")
+                     f"longer record):")
         for k, (_, r) in enumerate(top.head(BRIEF_ROTATION_N).iterrows(), 1):
             lines.append(f"    {k}. " + _group_line(r, snap_perf, n, sector_map, pick_counts))
     mid = _col("rank_month") + _col("rank_quarter") + _col("rank_half")

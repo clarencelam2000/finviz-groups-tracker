@@ -36,7 +36,7 @@ describe("buildPreClosePushPayload", () => {
     expect(payload.title).toBe("🚨 NVT — act now before the close");
     expect(payload.body).toBe("Stop hit at 42.1. Place your broker order before the bell.");
     expect(payload.ticker).toBe("NVT");
-    expect(payload.tag).toBe("finviz-preclose");
+    expect(payload.tag).toBe(`finviz-preclose-${payload.ticker}`);
     expect(payload.url).toBe("#positions");
   });
 

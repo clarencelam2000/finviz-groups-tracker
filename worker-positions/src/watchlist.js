@@ -19,11 +19,11 @@ export const LEVEL_TYPES = ["above", "below", "reclaim_20ma", "reclaim_50ma"];
 
 // TTL (in TRADING MORNINGS, not calendar days) a watch entry starts/renews at. Decremented once per
 // ET trading date on which the ticker HAS A BAR (skips "awaiting first read" mornings — see
-// WS-POSITIONS-TTL-BURN in tickWatchlist()'s step 3 below). Owner-set (build brief § 6): 10 mornings
-// is enough runway to see a setup develop without the list accumulating stale entries forever.
+// WS-POSITIONS-TTL-BURN in tickWatchlist()'s step 3 below). Owner-set (build brief § 6), raised 10 → 20 by
+// the owner 2026-12-29. Entries already counting keep their count until renewed or moved.
 // Renewing (PATCH {renew:true}, or re-POSTing the same ticker via addWatch's upsert) resets the
 // counter to this value.
-export const WATCHLIST_TTL_SESSIONS = 10;
+export const WATCHLIST_TTL_SESSIONS = 20;
 
 // Calendar days an `expired` entry lingers (collapsed bin in the UI) before tickWatchlist() purges
 // it. Purge is keyed off expired_at (wall-clock ISO), NOT trading sessions — a short window keeps
@@ -37,11 +37,11 @@ export const WATCHLIST_PURGE_DAYS = 14;
 // not sorted yet. The PWA mirrors these ids and labels (WATCH_TIERS in docs/index.html).
 export const WATCH_TIERS = ["focus", "ready", "later"];
 
-// Mornings a watch entry starts/renews at, per tier. Focus and Ready keep the owner-set 10
+// Mornings a watch entry starts/renews at, per tier. Focus and Ready keep the owner-set 20
 // (WATCHLIST_TTL_SESSIONS); Later is a month-scale list ("maybe this coming month"), so it gets
-// ~one trading month. Setting or changing a tier restarts the clock at that tier's value (a tier
+// ~two trading months (42, owner 2026-12-29; was 21). Setting or changing a tier restarts the clock at that tier's value (a tier
 // move is a deliberate look at the name, same as Renew). Untiered entries use WATCHLIST_TTL_SESSIONS.
-export const WATCH_TIER_TTL = { focus: WATCHLIST_TTL_SESSIONS, ready: WATCHLIST_TTL_SESSIONS, later: 21 };
+export const WATCH_TIER_TTL = { focus: WATCHLIST_TTL_SESSIONS, ready: WATCHLIST_TTL_SESSIONS, later: 42 };
 
 // Longest "why I'm watching" note kept (characters, after trimming). Longer notes are rejected,
 // not cut, so the owner never loses text silently.

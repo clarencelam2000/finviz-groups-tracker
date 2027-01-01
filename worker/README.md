@@ -263,7 +263,8 @@ Up to `EXT_MAX_SYMBOLS` (12) symbols per call (deduped, sorted; more → `too_ma
 from Yahoo `range=1d&interval=5m&includePrePost=true` (`EXT_TIMEOUT_MS` 5 s each). Returns
 `{ quotes: { SYM: { date, session: pre|regular|post|closed, prevClose, regClose, pre, reg, post } | { error } }, fetched_at }`;
 `pre`/`reg`/`post` = `{ last, high, low, vol, time, chg }` (chg vs `prevClose` / `prevClose` / `regClose`, `vol` null since Yahoo
-reports 0 on extended bars). `regClose` = `regularMarketPrice` once the session has settled, else the
+reports 0 on extended bars). `reg` also has `open` and `or: [high, low]` of the first 30 minutes (`OR_SECONDS`), and with `&path=1` (PICKS-LIVE)
+`path: { start, h[], l[], c[] }`, the day in 5-minute steps (`PATH_STEP`; null = no trade in that step). `regClose` = `regularMarketPrice` once the session has settled, else the
 last regular bar. `prevClose` = `regularMarketPrice` when that quote predates today's open (EXT-PREV:
 Yahoo's `chartPreviousClose` is then two sessions back), else `chartPreviousClose`. Overnight (from
 midnight ET Yahoo reports the next day's periods while the bars are the last session's) the periods

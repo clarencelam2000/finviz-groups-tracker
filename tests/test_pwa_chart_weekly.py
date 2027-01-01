@@ -51,12 +51,21 @@ def test_w_swaps_to_weeks_reads_weeks_and_back():
         _search(page, "AVGO", "vs 50MA")
         assert asked == []                                  # nothing extra is loaded until W
         daily = _loc(page, ".pc-read").inner_text()
+        _loc(page, ".pc-cc-btn[data-k=ema9]").dispatch_event("click")
+        assert _loc(page, ".pc-ema9").count() == 1
         _loc(page, ".pc-week").dispatch_event("click")
         page.wait_for_selector("#pc-setup .pc-svg[aria-label='Weekly price chart']", state="attached")
         page.wait_for_function("document.querySelector('#pc-setup .pc-rs')")
         assert sorted(u.split("t=")[1] for u in asked) == ["AVGO&tf=w", "SPY&tf=w"]
         text = _loc(page, "", "pc-setup").inner_text()
-        assert "10-week MA" in text and "40-week MA" in text and "104 weeks" in text
+        assert "10-week MA" in text and "30-week MA" in text and "40-week MA" in text and "104 weeks" in text
+        assert _loc(page, ".pc-w30").count() == 1 and _loc(page, ".pc-cc-btn").count() == 4
+        assert _loc(page, ".pc-ema9").count() == 0                                    # picked on daily, not carried over
+        page.evaluate("__chartOverlay('pc-setup','w30')")
+        assert _loc(page, ".pc-w30").count() == 0
+        _loc(page, ".pc-cc-btn[data-k=w30]").dispatch_event("click")
+        assert _loc(page, ".pc-w30").count() == 1 and "week" in _loc(page, ".pc-cc-more").inner_text()     # drawn while it's picked
+        _loc(page, ".pc-cc-btn[data-k=w30]").dispatch_event("click")
         assert "RMVP" not in text and "MA tags" not in text and "NaN" not in text
         assert "Week to 10/30/26" in _loc(page, ".pc-read").inner_text()
         _loc(page, ".pc-nudge").nth(0).dispatch_event("click")
@@ -122,8 +131,12 @@ def test_full_screen_carries_the_measurement_in_and_out_and_closes_first():
         _loc(page, ".pc-full-btn").dispatch_event("click")
         page.evaluate("__chartOverlay('pc-full','open')")     # the ⓘs sit behind Lines
         _loc(page, ".guide-info", "pc-full").first.dispatch_event("click")
-        assert page.locator("#chart-full").count() == 0
         assert page.evaluate("!document.getElementById('hub-overlay').classList.contains('hidden')")
+        # LAYER-ORDER: the chart stays underneath, and Esc closes the Guide first.
+        assert page.evaluate("+document.getElementById('hub-overlay').style.zIndex > +document.getElementById('chart-full').style.zIndex")
+        page.keyboard.press("Escape")
+        page.wait_for_selector("#hub-overlay", state="hidden")
+        assert page.locator("#chart-full").count() == 1
     _run(check, _lookup_any)
 
 

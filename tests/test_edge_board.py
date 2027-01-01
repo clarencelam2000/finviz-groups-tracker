@@ -201,10 +201,11 @@ def test_every_edge_block_becomes_a_signal():
               rested={"date": d, "items": {"TRG": {"st": "triggered", "quiet": True}, "FRM": {"st": "forming"}}},
               fallen={"date": d, "items": {"BCK": {"ma200": "2026-12-22"}, "R80": {"ma200": None}}},
               group_slope={"date": d, "takeoff": [{"g": "Ind", "d": "2026-12-22", "top": [["TOP", 90, 91]]}]},
-              reclaims={"date": d, "items": {"OFF": {"ma": "e9"}}})
+              reclaims={"date": d, "items": {"OFF": {"ma": "e9"}}}, character={"date": d, "broke": {"BRK": {"d": "2026-12-22", "held": 4, "days": 2}}, "turn": {}, "w30": {"WK": {"d": "2026-12-24", "under": 5, "rs": 93, "both": 0}, "WB": {"d": "2026-12-24", "under": 2, "rs": 80, "both": 1}}})
     since = eb.log_since(r, "2026-12-23")
     got = {(e, t) for e, t, day, _ in eb.candidates(r)}
-    assert got == {("em", "EM5"), ("st_u", "BOX"), ("st_b", "BOX"), ("lhg", "GRN"), ("lhg", "OLD"), ("lh3", "OLD"), ("rl", "TRG"), ("fl", "BCK"), ("gs", "TOP"), ("rc", "OFF")}
+    assert got == {("em", "EM5"), ("st_u", "BOX"), ("st_b", "BOX"), ("lhg", "GRN"), ("lhg", "OLD"), ("lh3", "OLD"), ("rl", "TRG"), ("fl", "BCK"), ("gs", "TOP"), ("rc", "OFF"), ("cc", "BRK"), ("w30", "WK"), ("w30", "WB"), ("gp", "NOT"), ("gp", "BOX")}
+    assert {t: tag for e, t, _, tag in eb.candidates(r) if e == "w30"} == {"WK": "90", "WB": "75|50"}
     assert {e for e, _ in got} == set(eb.EDGES) and since == eb.LIVE_FROM
     stale = {**r, "stack": {**r["stack"], "date": "2026-12-23"}}
     assert not any(e.startswith("st") for e, *_ in eb.candidates(stale)), "a block from an earlier night is left out"
@@ -232,11 +233,13 @@ def test_usual_range_is_read_from_past_records_of_the_same_length():
 
 
 def test_backtest_covers_every_edge_and_matches_the_studies():
-    """Every-signal R of the replay against each study's own number (knowledge/edge-board-2026-12.md)."""
-    want = {"st_u": 1.28, "st_b": 0.62, "em": 0.99, "lhg": 0.80, "lh3": 1.09, "gs": -0.12, "fl": 0.32, "rc": 0.25}
+    """The replay, on companies as they were, against the dated studies' own trades (YARDSTICK-DATED, 2026-12-31): one trade per stock and edge at a time."""
+    E, L = (json.loads((ROOT / "knowledge" / d / "results.json").read_text()) for d in ("turn_edges", "rest_takeoff"))
+    want = {**{e: E["edges"][e]["pub"]["R"] for e in ("st_u", "st_b", "lhg", "lh3", "fl", "cc", "w30", "rc")}, "rl": L["lists"]["rl"]["all"][0][0], "gs": L["lists"]["gs"]["all"][0][0], "gp": 0.09, "em": 0.598}      # em counts from 2020, its study from 2018 (+0.56R)
+    assert BACKTEST["companies"] == "as they were"
     assert set(BACKTEST["edges"]) == set(eb.EDGES) and BACKTEST["windows"] == list(eb.WINDOWS)
     for e, r in want.items():
-        assert BACKTEST["edges"][e]["all"]["r"] == pytest.approx(r, abs=0.05), e
+        assert BACKTEST["edges"][e]["one"]["r"] == pytest.approx(r, abs=0.01), e
 
 
 def test_map_boxes_and_gate_follow_the_radar():
@@ -260,3 +263,43 @@ def test_validator_reads_the_log(tmp_path):
 def test_the_nightly_job_runs_it_after_the_radar():
     y = (ROOT / ".github" / "workflows" / "theme_breadth.yml").read_text()
     assert y.index("scripts/theme_radar.py --bars-cache") < y.index("scripts/edge_board.py --bars-cache") < y.index("git add data/themes/")
+
+
+def test_a_strict_rule_counts_an_entry_day_that_also_touched_the_stop():
+    o, h, l, c = ([10, 10, 10, 10.6], [10.5, 10.5, 10.5, 11], [9.5, 9.5, 9.5, 9.4], [10, 10, 10, 10.9])
+    S = {**{k: np.array(v, float) for k, v in zip("ohlc", (o, h, l, c))}, "aw": np.ones(4), "am": np.ones(4), "s50": np.full(4, 9.0)}
+    loose = {"entry": "over", "stop": "prior", "exit": "s50", "look": 1}
+    assert eb.EDGES["cc"]["strict"] and eb.find_fill(S, loose, 2, 3)[-1] == False  # noqa: E712
+    f = eb.find_fill(S, {**loose, "strict": True}, 2, 3)
+    assert f[-1] and eb.walk(S, loose, *f, 3)[2] == "stop"
+
+
+def test_a_gap_is_bought_at_the_open_and_listed_only_once_in(monkeypatch):
+    """`gp`: only an open over the prior high fills it; a day that breaks the high later is no entry."""
+    def S(o3, l3=10.4, c3=11.2):
+        o, h, l, c = [10, 10, 10, o3], [10.5, 10.5, 10.5, 11.5], [9.5, 9.5, 9.5, l3], [10, 10, 10, c3]
+        return {**{k: np.array(v, float) for k, v in zip("ohlc", (o, h, l, c))}, "aw": np.ones(4), "am": np.ones(4), "s50": np.full(4, 9.0)}
+    rule = eb.EDGES["gp"]
+    assert eb.find_fill(S(10.8), rule, 2, 3)[:3] == (3, 10.8, 9.5) and eb.find_fill(S(10.8), rule, 2, 3)[-1] == False  # noqa: E712
+    assert eb.find_fill(S(10.5), rule, 2, 3) is None and eb.trade(S(10.5), "gp", 2, 3)["st"] == "none"
+    assert eb.trade(S(10.8, l3=9.4), "gp", 2, 3)["why"] == "stop"      # bought at the open, so the low came after
+    assert eb.trade(S(10.8), "gp", 2, 2)["st"] == "wait"
+
+
+def test_gap_signals_are_every_top_30_name_not_too_far_over_its_50_day():
+    radar = {"dates": ["2026-12-28", "2026-12-29"], "stack": {"date": "2026-12-29", "names": {
+        "A": {"p": "rest", "l": "own", "ext": 1.0}, "B": {"p": "rest", "l": "own", "ext": 4.1}, "C": {"p": "rest", "l": "own", "ext": None}}}}
+    assert eb.candidates(radar) == [("gp", "A", "2026-12-29", "near")]
+    radar["stack"]["names"]["A"]["ext"] = 2.01
+    assert eb.candidates(radar) == [("gp", "A", "2026-12-29", "far")]
+    app = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+    assert f"GAP_TESTED = {{ atr: {eb.GAP_NEAR_ATR:.0f}," in app
+
+
+def test_replay_finds_gaps_from_the_open_alone():
+    import edge_board_replay as er
+    t = pd.read_csv(eb.ROOT / "knowledge/entries_exits/top30_trades.csv.gz", usecols=["date", "sym", "kind"])
+    r = t[t.kind == "pdh"].iloc[0]
+    d = pd.to_datetime([pd.Timestamp(r.date) - pd.Timedelta(days=1), r.date])
+    P = lambda o: {k: pd.DataFrame({r.sym: v}, index=d) for k, v in (("o", [10, o]), ("h", [10.5, 12]), ("c", [10, 11]))}  # noqa: E731
+    assert er.gap_over(P(10.6), None) == [(0, 0, "")] and er.gap_over(P(10.5), None) == []

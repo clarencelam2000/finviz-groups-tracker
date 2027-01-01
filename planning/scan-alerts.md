@@ -79,3 +79,8 @@ D1 (worker-positions, already owner-authenticated, already sends Web Push) is th
 
 - ~~Yes to apply the saved-scans migration (schema above) to production D1.~~ Yes given 2026-12-17; applied to production D1
   2026-12-19 16:14 UTC (same DDL as `migrations/0009_saved_scans.sql`), schema checked against the file.
+
+## Update 2026-12-31 (ALERTS-PAGE)
+
+The owner couldn't tell how to turn the bell on ("I see the bell crossed out"), and asked for alerts to be on by default. A saved scan's alert now starts on, a scan the
+server never saw is sent with its alert on, one he turned off stays off, and the bell reads On / Off. `PUT /scans/:id` may carry `seen {date, syms}` as the baseline, so the first evening can already push.

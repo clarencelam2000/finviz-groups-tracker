@@ -9,12 +9,16 @@ the past, scored W sessions later, for every fifth evening and each length in ed
 is the scoreboard's usual range, so trades that cluster in the same weeks widen it as they widen the live one.
 
 Inputs   the leader studies' folder (LG_ROOT, default /mnt/project-files/leader-greens): panel/{o,h,l,c,v}.parquet (daily Yahoo
-         bars, today's radar members, 2016-12-19 to 2026-12-18), next/edges/edge2_live_events.parquet (ex-leader triggers),
+         bars, today's radar members, 2016-12-19 to 2026-12-18), (ex-leader triggers come from the bars since 2026-12-29),
          next/edges/edge3_takeoff_members.parquet (industry take-offs); data/research/lab_trades.json (rested legs)
 Rerun    python3 scripts/edge_board_replay.py            # under a minute on 4 cores, needs polars (or pandas + pyarrow)
+         python3 scripts/edge_board_replay.py --only cc,w30 DIR   # just these edges (cc, w30, fl, gp), from saved 10-year charts; keeps the rest
+         EL=/tmp/el python3 scripts/edge_board_replay.py --dated-gaps    # the gap edge on companies as they were (panel: scripts/analyze_live_labels.py)
+         EL=/tmp/el python3 scripts/edge_board_replay.py --dated         # EVERY edge on companies as they were, about 70 seconds: this is the committed file since 2026-12-31 (YARDSTICK-DATED);
+                                                                         # any other mode puts today's companies back for the edges it touches
 Check    the last block printed: the same trades without the one-at-a-time rule against each study's own R
-Limits   today's member lists (stocks that died are missing); the early-leader cuts were fitted on 2018-25, so that edge's
-         replay is in-sample; rested legs come from the Lab's table (Top 20 by RS, stop within 1 ATR)
+Limits   without --dated, today's member lists; with it, most companies delisted before mid-2024 are still missing; the early-leader cuts were fitted on 2018-25, so that edge's
+         replay is in-sample; without --dated, rested legs come from the Lab's table (Top 20 by RS, stop within 1 ATR)
 Writes   knowledge/edge_board/backtest.json
 """
 from __future__ import annotations
@@ -30,7 +34,9 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import char_read as cr  # noqa: E402
 import edge_board as eb  # noqa: E402
+from analyze_fallen_strict import events  # noqa: E402
 import leader_edges as le  # noqa: E402
 import leader_health as lh  # noqa: E402
 import theme_radar as tr  # noqa: E402
@@ -225,7 +231,166 @@ def run_symbol(a) -> tuple[list, dict]:
     return out, recs
 
 
+def _bars(f: Path) -> pd.DataFrame | None:
+    return tr.bars_from_chart(json.loads(f.read_text()))
+
+
+def panel_from_bars(folder: Path) -> dict:
+    """The o/h/l/c/v frames from a folder of saved Yahoo charts (theme_radar.py --bars-cache, 10y), for --only."""
+    files = sorted(folder.glob("*.json"))
+    with Pool(3) as pool:
+        D = {f.stem: d for f, d in zip(files, pool.map(_bars, files, chunksize=40)) if d is not None}
+    F = {k[0]: pd.DataFrame({s: d[k] for s, d in D.items()}).astype(float) for k in ("open", "high", "low", "close", "volume")}
+    return {k: v.loc[F["c"].notna().sum(axis=1) > len(D) * 0.5] for k, v in F.items()}
+
+
+def broke_50(P, rs) -> list:
+    """Every session a stock broke a 50-day that had been resistance, as char_read.block() lists it that evening (the edge board's `cc`)."""
+    out, pos = [], {d: i for i, d in enumerate(P["c"].index)}
+    dv = (P["c"] * P["v"]).rolling(20, min_periods=20).mean() / 1e6
+    for j, t in enumerate(P["c"].columns):
+        c = P["c"][t].dropna()
+        if len(c) < cr.EMA_MIN_BARS + 20:
+            continue
+        h, l = (P[k][t].reindex(c.index).fillna(c).to_numpy(float) for k in "hl")  # noqa: E741
+        L, vis = cr.lines(h, l, c.to_numpy(float)), []
+        cr.read(h, l, c.to_numpy(float), L["s50"], L["atr"], vis)
+        for v in vis:
+            d = c.index[v["at"]]
+            if (v["side"] > 0 and v["kind"] == "cross" and v["was"] >= cr.MIN_HELD and d >= pd.Timestamp(FIRST) and c.iloc[v["at"]] >= cr.MIN_PX
+                    and dv[t][d] >= cr.MIN_DV_M and rs[t][d] >= cr.BROKE_RS):
+                out.append((pos[d], j, str(v["was"])))
+    return out
+
+
+def back_30w(P, rs) -> list:
+    """Every session a stock settled back over its 30-week average, as char_read.block() lists it that evening (the edge board's `w30`)."""
+    out, pos = [], {d: i for i, d in enumerate(P["c"].index)}
+    dv = (P["c"] * P["v"]).rolling(20, min_periods=20).mean() / 1e6
+    for j, t in enumerate(P["c"].columns):
+        c = P["c"][t].dropna()
+        if len(c) < cr.WEEK_MIN * 5:
+            continue
+        h, l = (P[k][t].reindex(c.index).fillna(c) for k in "hl")  # noqa: E741
+        crosses = cr.back_over_30w(pd.DataFrame({"high": h, "low": l, "close": c}))[0]
+        L = cr.lines(h, l, c) if crosses else {}
+        breaks = cr.resist_breaks(h, l, c, L["s50"], L["atr"]) if crosses else []
+        for x in crosses:
+            d = c.index[x["t"]]
+            if d >= pd.Timestamp(FIRST) and c.iloc[x["t"]] >= cr.MIN_PX and dv[t][d] >= cr.MIN_DV_M and rs[t][d] >= cr.WEEK_RS:
+                out.append((pos[d], j, eb.week_tag(rs[t][d], cr.both(x["t"], breaks))))
+    return out
+
+
+def fallen_200(P, rs) -> list:
+    """Every ex-leader's first close back over its 200-day (analyze_fallen_strict.events, the edge board's `fl`)."""
+    out, pos = [], {d: i for i, d in enumerate(P["c"].index)}
+    for j, t in enumerate(P["c"].columns):
+        c = P["c"][t].dropna()
+        if t != "SPY" and len(c) > 260:
+            r = rs[t].reindex(c.index).to_numpy(float)
+            out += [(pos[c.index[i]], j, "ma200") for i, kind, _ in events(c, P["v"][t].reindex(c.index), r, int(c.index.searchsorted(pd.Timestamp(FIRST)))) if kind == "exl"]
+    return out
+
+
+def gap_over(P, rs) -> list:
+    """The evening before every Top 30 stock opened over the prior day's high (the edge board's `gp`): the gap study's own trades
+    (knowledge/entries_exits/top30_trades.csv.gz holds every prior-day-high break of that list, and a gap over the high is one). Evenings with no gap
+    aren't in it, so this edge's `signals` / `filled` count entries only. The study's list drops names over 4 ATR above the 50-day before taking 30."""
+    d = pd.read_csv(eb.ROOT / "knowledge/entries_exits/top30_trades.csv.gz", usecols=["date", "sym", "kind"])
+    pos = {x.strftime("%Y-%m-%d"): i for i, x in enumerate(P["c"].index)}
+    ci = {t: j for j, t in enumerate(P["c"].columns)}
+    o, h = P["o"].to_numpy(float), P["h"].to_numpy(float)
+    d = d[(d.kind == "pdh") & d.sym.isin(ci) & d.date.isin(pos)]
+    return [(pos[x] - 1, ci[s], "") for x, s in zip(d.date, d.sym) if o[pos[x], ci[s]] > h[pos[x] - 1, ci[s]]]
+
+
+def dated_gaps() -> tuple[dict, list]:
+    """The gap edge on companies as they were (GAP-DATED): the panel of `scripts/analyze_live_labels.py` ($EL) and its Top 30 days that opened over the prior high,
+    tagged near / far by the evening before's distance over the 50-day."""
+    sys.path.insert(0, str(eb.ROOT / "scripts" / "dated_universe"))
+    import patch
+    F = patch.panel("dated", "pub")["F"]
+    P = {k[0]: F[k] for k in ("open", "high", "low", "close", "volume")}
+    d = pd.read_csv(eb.ROOT / "knowledge/live_labels/days_dated.csv.gz", usecols=["date", "sym", "gap_r", "ext"], keep_default_na=False, na_values=[""]).dropna(subset=["gap_r"])
+    pos = {x.strftime("%Y-%m-%d"): i for i, x in enumerate(P["c"].index)}
+    ci = {t: j for j, t in enumerate(P["c"].columns)}
+    return P, [(pos[x] - 1, ci[s], "near" if e <= eb.GAP_NEAR_ATR else "far") for x, s, e in zip(d.date, d.sym, d.ext)]
+
+
+CHARACTER = {"cc": broke_50, "w30": back_30w, "fl": fallen_200, "gp": gap_over}        # edges found from the bars alone (gp: and the saved Top 30 trades): --only can rerun them
+
+
+def dated() -> None:
+    """Every edge on companies as they were ($1B+ that evening, $EL), signals from 2018 (early leaders 2020): the live record's yardstick since 2026-12-31 (YARDSTICK-DATED).
+    Before, all but the gap edge were read on today's member lists, where a stock that later sank or was bought is missing."""
+    sys.path.insert(0, str(eb.ROOT / "scripts" / "dated_universe"))
+    import analyze_rest_takeoff as rt
+    P, gaps = dated_gaps()
+    import patch
+    P0 = patch.install("dated", "pub")
+    C, ind, spy = P["c"], P0["ind"], P0["ix"]["SPY"]["close"]
+    Cf = C.ffill(limit=5)
+    rs, score = tr.rs_rating(Cf).where(P0["uni"].to_numpy(bool)), tr.rs_score(Cf)
+    T = top_lists(P, rs, score, ind, spy)
+    sig = {"st_u": T["st"], "st_b": T["st"], "rc": T["rc"], "em": early(P, rs, ind, spy), **leader_pullbacks(P, rs, ind), "gp": gaps, **{e: CHARACTER[e](P, rs) for e in ("cc", "w30", "fl")}, "rl": [], "gs": []}
+    for lst, t, j, tag, *_ in rt.signals(P0, P, rs, FIRST)[0]:
+        if lst in ("rl", "gs"):
+            sig[lst].append((t, j, tag))
+    by: dict[int, dict] = {}
+    for e in eb.EDGES:
+        for t, j, tag in sig[e]:
+            by.setdefault(j, {}).setdefault(e, []).append((t, tag))
+    starts = np.arange(int(np.searchsorted(C.index.values, np.datetime64(FIRST))), len(C) - 1, STEP)
+    G.update(P={k: P[k].to_numpy(float) for k in "ohlc"}, end=len(C) - 1, starts=starts)
+    with Pool(4) as pool:
+        got = pool.map(run_symbol, sorted(by.items()), chunksize=16)
+    rows, yr = [r for x, _ in got for r in x], np.array([d.year for d in C.index])
+    res = {}
+    for e in eb.EDGES:
+        res[e] = summary(rows, e, tuple(sum(r[e][q] for _, r in got if e in r) for q in (0, 1)), starts, C, yr)
+        print(f"{e:5s}", {k: res[e]["one"][k] for k in ("n", "r", "win", "h1", "h2")}, res[e]["window"].get("21"), flush=True)
+    OUT.write_text(json.dumps({"made": time.strftime("%Y-%m-%d"), "companies": "as they were", "from": FIRST, "em_from": EM_FIRST, "to": C.index[-1].strftime("%Y-%m-%d"),
+                               "windows": list(eb.WINDOWS), "edges": res}, separators=(",", ":")) + "\n")
+
+
+def only(edges: list[str], folder: Path | None) -> None:
+    """Replay these character edges alone and add them to the stored file; the other edges' numbers stay as they are. folder None = the gap edge on dated names."""
+    P, gaps = dated_gaps() if folder is None else (panel_from_bars(folder), None)
+    by: dict[int, dict] = {}
+    rs = tr.rs_rating(P["c"].ffill(limit=5))
+    for e in edges:
+        for t, j, tag in gaps if gaps is not None else CHARACTER[e](P, rs):
+            by.setdefault(j, {}).setdefault(e, []).append((t, tag))
+    C = P["c"]
+    starts = np.arange(int(np.searchsorted(C.index.values, np.datetime64(FIRST))), len(C) - 1, STEP)
+    G.update(P={k: P[k].to_numpy(float) for k in "ohlc"}, end=len(C) - 1, starts=starts)
+    with Pool(3) as pool:
+        got = pool.map(run_symbol, sorted(by.items()), chunksize=16)
+    rows = [r for x, _ in got for r in x]
+    b = json.loads(OUT.read_text())
+    for e in edges:
+        b["edges"][e] = summary(rows, e, tuple(sum(r[e][q] for _, r in got if e in r) for q in (0, 1)), starts, C, np.array([d.year for d in C.index]))
+        print(e, {k: v for k, v in b["edges"][e].items() if k != "window"})
+    OUT.write_text(json.dumps(b, separators=(",", ":")) + "\n")
+
+
+def summary(rows: list, e: str, tot, starts, C, yr) -> dict:
+    X = [r for r in rows if r[0] == e]
+    sigs, done = sum(r[3] for r in X), [r for r in X if r[4] is not None]
+    one = [r for r in done if r[3]]
+    return {"all": stats(done, yr), "one": stats(one, yr), "signals": sigs, "filled": round(len(one) / max(1, sigs), 3),
+            "years": f"{EM_FIRST[:4] if e == 'em' else FIRST[:4]}–{C.index[-1]:%y}", "window": windows(*tot, first_start(starts, C, e)),
+            "tags": {t: {k: stats([r for r in one if r[1] == t], yr)[k] for k in ("n", "r")} for t in sorted({r[1] for r in one} if e not in ("lh3", "fl", "cc", "gs") else ())}}
+
+
 def main():
+    if len(sys.argv) == 4 and sys.argv[1] == "--only":
+        return only(sys.argv[2].split(","), Path(sys.argv[3]))
+    if sys.argv[1:] == ["--dated"]:
+        return dated()
+    if sys.argv[1:] == ["--dated-gaps"]:
+        return only(["gp"], None)
     t0 = time.time()
     P = load_panel()
     C = P["c"]
@@ -245,9 +410,6 @@ def main():
     sig.update(leader_pullbacks(P, rs, ind_of))
     pos = {d.strftime("%Y-%m-%d"): i for i, d in enumerate(C.index)}
     ci = {t: j for j, t in enumerate(cols)}
-    E = pq(LG / "next/edges/edge2_live_events.parquet")
-    E = E[(E.trig == "ma200") & E.exl]
-    sig["fl"] = [(pos[pd.Timestamp(d).strftime("%Y-%m-%d")], ci[t], "ma200") for d, t in zip(E.date, E.ticker)]
     M = pq(LG / "next/edges/edge3_takeoff_members.parquet")
     M = M[(M.kind == "takeoff") & M.top3 & M.group.str.startswith("I:")]
     sig["gs"] = [(pos[pd.Timestamp(d).strftime("%Y-%m-%d")], int(j), g[2:]) for d, j, g in zip(M.date, M.j, M.group)]
@@ -264,6 +426,11 @@ def main():
     for e, v in sig.items():
         for t, j, tag in v:
             by.setdefault(j, {}).setdefault(e, []).append((t, tag))
+    for e, find in CHARACTER.items():
+        if e == "gp":       # kept as stored: its yardstick is on companies as they were (--dated-gaps)
+            continue
+        for t, j, tag in find(P, rs):
+            by.setdefault(j, {}).setdefault(e, []).append((t, tag))
     first = int(np.searchsorted(C.index.values, np.datetime64(FIRST)))
     starts = np.arange(first, len(C) - 1, STEP)
     G.update(P={k: P[k].to_numpy(float) for k in "ohlc"}, end=len(C) - 1, starts=starts)
@@ -276,6 +443,9 @@ def main():
     yr = np.array([d.year for d in C.index])
     res = {}
     for e in eb.EDGES:
+        if e == "gp":
+            res[e] = json.loads(OUT.read_text())["edges"][e]
+            continue
         X = [r for r in rows if r[0] == e]
         sigs = sum(r[3] for r in X)
         tr_all = [r for r in X if r[4] is not None]
@@ -284,7 +454,7 @@ def main():
                   "years": f"{EM_FIRST[:4] if e == 'em' else FIRST[:4]}–{C.index[-1]:%y}", "window": windows(*tot[e], first_start(starts, C, e))}
         a, o = res[e]["all"], res[e]["one"]
         print(f"{e:5s} every signal n {a['n']:6d} R {a['r']:+.2f} | one at a time n {o['n']:6d} R {o['r']:+.2f} win {o['win']:.2f} halves {o['h1']} / {o['h2']}")
-        tags = sorted({r[1] for r in one}) if e in ("st_u", "st_b", "em", "lhg", "rl") else []
+        tags = sorted({r[1] for r in one}) if e in ("st_u", "st_b", "em", "lhg", "rl", "w30") else []
         res[e]["tags"] = {t: {k: stats([r for r in one if r[1] == t], yr)[k] for k in ("n", "r")} for t in tags}
     OUT.write_text(json.dumps({"made": time.strftime("%Y-%m-%d"), "from": FIRST, "em_from": EM_FIRST, "to": C.index[-1].strftime("%Y-%m-%d"),
                                "windows": list(eb.WINDOWS), "edges": res}, separators=(",", ":")) + "\n")

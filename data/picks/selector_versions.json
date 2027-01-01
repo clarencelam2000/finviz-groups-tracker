@@ -1,6 +1,52 @@
 {
-  "current": "v9",
+  "current": "v10",
   "versions": [
+    {
+      "version": "v10",
+      "effective_date": "2026-12-29",
+      "description": "PICKS-FROM-LISTS (owner yes 2026-12-29): the Picks list is the Top 30 by RS plus that night's tested lists, read from the same evening's radar and scraped by ticker with no size or trend filter. The industry-group buckets are still collected with v9's rules (minus top_rs) into the history and picks_legacy_latest.csv, and nothing downstream reads them. Study: knowledge/picks-buckets-2026-12.md.",
+      "params": {
+        "daily_group_cap": 27,
+        "leader_ss_slots": 6,
+        "leader_mc_slots": 1,
+        "emerging_slots": 1,
+        "accel_slots": 1,
+        "rs_nh_slots": 0,
+        "all_green_slots": 4,
+        "antiflash_pctile": 0.4,
+        "emerging_regime_floor": 0.15,
+        "accel_threshold": 0.08,
+        "emerging_rs_floor": 0.5,
+        "accel_rs_floor": 0.5,
+        "rs_nh_rs_floor": 0.6,
+        "leaders_ss_metric": "sum(rank_month+rank_quarter+rank_half) asc",
+        "leaders_mc_metric": "momentum_confirmed desc",
+        "emerging_rank_metric": "regime_short_long desc",
+        "accel_rank_metric": "momentum_accel desc",
+        "rs_nh_rank_metric": "rs_slope desc",
+        "all_green_gate": "perf_week>0 AND perf_month>0 AND perf_quarter>0 AND perf_half>0 AND perf_ytd>0",
+        "all_green_rank_metric": "momentum_score desc",
+        "all_green_priority": "6 (lowest — fills last)",
+        "dedup_policy": "tag-in-place + backfill-past-N for rotation/emerging/accel/rs_new_high/all_green",
+        "rotation_slots": 14,
+        "rotation_rank_metric": "regime_short_long desc (no floor)",
+        "rotation_priority": "1 (highest — fills first)",
+        "lists": {
+          "top_rs": "radar stack.names (Top 30 by RS)",
+          "w30": "character.w30",
+          "back200": "fallen.items with ma200",
+          "broke50": "character.broke",
+          "early": "emergence.items with p >= 5",
+          "won": "leader_health.items won >= 0.5, rs >= 70, ses 20-119",
+          "health3": "leader_health.items sc >= 3",
+          "rested": "rested.items not running",
+          "reclaim": "reclaims.items"
+        },
+        "lists_page_cap": 15,
+        "lists_min_share": 0.8,
+        "lists_source": "data/themes/radar_recent.json, last session = the picks date"
+      }
+    },
     {
       "version": "v9",
       "effective_date": "2026-12-17",

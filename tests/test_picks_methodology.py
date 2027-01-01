@@ -55,12 +55,21 @@ class TestDisplayMethodologyStructure:
         dates = [v["effective_date"] for v in self.meth["versions"]]
         assert dates == sorted(dates, reverse=True)
 
-    def test_current_is_v10_effective_2026_12_17(self):
-        assert self.meth["versions"][0]["version"] == "v10"
-        assert self.meth["versions"][0]["effective_date"] == "2026-12-17"
+    def test_current_is_v11_effective_2026_12_29(self):
+        assert self.meth["versions"][0]["version"] == "v11"
+        assert self.meth["versions"][0]["effective_date"] == "2026-12-29"
+
+    def test_v11_lists_in_order_and_focus_numbers_unchanged(self):
+        import sys
+        sys.path.insert(0, str(Path(__file__).parent.parent / "scripts"))
+        import picks_config as pc
+        cur, v10 = self.meth["versions"][0]["params"], self.meth["versions"][1]["params"]
+        assert cur["all_view_sort"]["category_order"] == list(pc.PICK_LISTS)
+        assert cur["focus_score"]["weights"] == v10["focus_score"]["weights"] and cur["focus_dq"] == v10["focus_dq"]
+        assert cur["focus_score"]["components"]["group"]["rotation_groups_top_n"] == pc.ROTATION_SLOTS
 
     def test_v10_adds_top_rs_last_and_keeps_v9_scoring(self):
-        cur, v9 = self.meth["versions"][0], self.meth["versions"][1]
+        cur, v9 = self.meth["versions"][1], self.meth["versions"][2]
         assert v9["version"] == "v9"
         assert cur["params"]["all_view_sort"]["category_order"] == \
             v9["params"]["all_view_sort"]["category_order"] + ["top_rs"]
@@ -86,7 +95,7 @@ class TestDisplayMethodologyStructure:
         assert "burst_penalty" not in v7["params"]["focus_score"]
 
     def test_v7_puts_rotation_first_in_category_order(self):
-        order = self.meth["versions"][0]["params"]["all_view_sort"]["category_order"]
+        order = next(v for v in self.meth["versions"] if v["version"] == "v7")["params"]["all_view_sort"]["category_order"]
         assert order[0] == "rotation"
 
     def test_v6_still_present_with_original_effective_date(self):

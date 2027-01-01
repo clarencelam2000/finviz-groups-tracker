@@ -52,6 +52,8 @@ class TestTapeChips:
         page.route("**/picks/picks_latest.csv",
                    lambda r: r.fulfill(path=str(ROOT / "data" / "picks" / "picks_latest.csv"),
                                        content_type="text/plain"))
+        # GAP-TODAY: the card above the tape is drawn when these land, which would move the strip mid-drag.
+        page.route("**/themes/gap_checks.json*", lambda r: r.fulfill(status=404))
         # TAPE-5: the tape lazy-loads participation and re-renders once it lands; serve it locally
         # and wait for it, so later innerHTML swaps in a test aren't overwritten by that re-render.
         page.route("**/themes/breadth_recent.json",

@@ -7,6 +7,11 @@ import { authenticate, authenticateService, login, mintToken } from "./auth.js";
 import { validateCreatePayload, buildPositionRow, insertPosition, listPositions, ALL_STATES } from "./positions.js";
 import { validateIngestBatch, ingestQuotes, heldTickers } from "./quotes.js";
 import { sweep } from "./sweep.js";
+import { gapRun } from "./gapPush.js";
+import { levelRun } from "./levels.js";
+import { validateSignals, signalRun } from "./signalPush.js";
+import { marketRun } from "./marketPush.js";
+import { alertStatus, sendTest } from "./alerts.js";
 import { subscribePush, unsubscribePush, readVapidConfig, dispatchPreClosePushes } from "./push.js";
 import { computePreCloseAdvisory, readPreCloseAdvisory } from "./preclose.js";
 import { etDateStr } from "./time.js";
@@ -70,6 +75,21 @@ function json(body, status, request, env) {
 export default {
   async fetch(request, env, ctx) {
     return handleRequest(request, env, ctx);
+  },
+  // LIVE-CROSS-PUSH: every 5 minutes in market hours (wrangler.toml [triggers]); levelRun() itself checks the New York clock.
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(
+      levelRun(env.POSITIONS_DB, { lookup: env.LOOKUP, vapid: readVapidConfig(env), now: new Date(event.scheduledTime) }).then(
+        (r) => console.log(JSON.stringify({ job: "levels", ...r })),
+        (e) => console.error(JSON.stringify({ job: "levels", error: String((e && e.message) || e) }))
+      )
+    );
+    ctx.waitUntil(
+      gapRun(env.POSITIONS_DB, { lookup: env.LOOKUP, vapid: readVapidConfig(env), now: new Date(event.scheduledTime) }).then(
+        (r) => r.idle || console.log(JSON.stringify({ job: "gap_push", ...r })),
+        (e) => console.error(JSON.stringify({ job: "gap_push", error: String((e && e.message) || e) }))
+      )
+    );
   },
 };
 
@@ -259,6 +279,35 @@ export async function handleRequest(request, env, ctx) {
     return json(result, 200, request, env);
   }
 
+  // SIGNAL-NEAR-ALERT: every stock new on a tested edge tonight (scripts/signals_night.py). The answer says only that it was read: the caller's
+  // log is public, and how many of the names are the owner's is not.
+  if (pathname === "/signals/night" && method === "POST") {
+    if (!authenticateService(request, env)) return json({ error: "unauthorized" }, 401, request, env);
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return json({ error: "invalid JSON" }, 400, request, env);
+    }
+    const v = validateSignals(body);
+    if (!v.ok) return json({ error: v.error }, 400, request, env);
+    // MARKET-PUSH first and on its own: neither push may stop the other.
+    let bad = false;
+    try {
+      console.log(JSON.stringify({ job: "market_push", ...(await marketRun(env.POSITIONS_DB, v.value, { vapid: readVapidConfig(env) })) }));
+    } catch (e) {
+      bad = true;
+    }
+    try {
+      const r = await signalRun(env.POSITIONS_DB, v.value, { vapid: readVapidConfig(env) });
+      console.log(JSON.stringify({ job: "signal_push", ...r }));
+    } catch (e) {
+      return json({ error: "signals failed" }, 500, request, env);
+    }
+    if (bad) return json({ error: "market push failed" }, 500, request, env);
+    return json({ ok: true, items: v.value.items.length }, 200, request, env);
+  }
+
   // ── /advance — WS5 phase 3b daily-engine sweep (SPRINT WS5-3b) ─────────────────────────────────
   // Dual auth, ONE route: either the service token (the GitHub-Actions cron caller, once the daily
   // trigger lands) or the owner bearer (so the owner can also fire a sweep manually / for a live
@@ -395,6 +444,29 @@ export async function handleRequest(request, env, ctx) {
       return json({ error: "write failed" }, 500, request, env);
     }
     return json({ ok: true }, 200, request, env);
+  }
+
+  // ALERTS-PAGE: when each kind last fired, and a test push to the phone that asks.
+  if (pathname === "/push/status" && method === "GET") {
+    try {
+      return json(await alertStatus(env.POSITIONS_DB, auth.user_id), 200, request, env);
+    } catch (e) {
+      return json({ error: "read failed" }, 500, request, env);
+    }
+  }
+  if (pathname === "/push/test" && method === "POST") {
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return json({ error: "invalid JSON" }, 400, request, env);
+    }
+    if (!body || typeof body.endpoint !== "string" || !body.endpoint) return json({ error: "endpoint is required" }, 400, request, env);
+    try {
+      return json(await sendTest(env.POSITIONS_DB, auth.user_id, body.endpoint, { vapid: readVapidConfig(env) }), 200, request, env);
+    } catch (e) {
+      return json({ error: "test failed" }, 500, request, env);
+    }
   }
 
   // ── Owner watchlist routes — WS5 §8b P1 (issue #319) ────────────────────────────────────────────

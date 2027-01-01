@@ -29,7 +29,8 @@ const [fn, args, ctx] = JSON.parse(process.argv[2]);
 const state = { radarWaves: ctx.waves || null, radarData: ctx.full || null, tab: 'x', marketState: ctx.ms || null };
 function guideInfoBtn(id) { return '<i data-guide="' + id + '"></i>'; }
 function loadRadarWaves() { return Promise.resolve(); }
-const api = eval(grabFn('escapeHtml') + grabFn('_rlPx') + grabFn('_rlDay') + grabFn('restedQqqOn') + s.slice(a, b) + ';({emergenceChipHtml, emergenceCardHtml, emergenceTodayHtml, emergenceDeck, emergenceMark, emergenceInputsHtml, emergenceHistoryHtml, fallenChipHtml, fallenCardHtml, fallenTodayHtml, fallenDeck, fallenMark, fallenHistoryHtml, groupSlopeFor, groupSlopeRowHtml, groupSlopePopHtml, groupTakeoffHtml, groupTakeoffFor, radarLeftOutHtml, LEADER_EDGES})');
+const cut = k => { const i = s.indexOf('    const ' + k); return s.slice(i, s.indexOf('};\n', i) + 3); };
+const api = eval(cut('EDGE_DATED = ') + grabFn('_rcR') + grabFn('escapeHtml') + grabFn('_rlPx') + grabFn('_rlDay') + grabFn('restedQqqOn') + s.slice(a, b) + ';({emergenceChipHtml, emergenceCardHtml, emergenceTodayHtml, emergenceDeck, emergenceMark, emergenceInputsHtml, emergenceHistoryHtml, fallenChipHtml, fallenCardHtml, fallenTodayHtml, fallenDeck, fallenMark, fallenHistoryHtml, groupSlopeFor, groupSlopeRowHtml, groupSlopePopHtml, groupTakeoffHtml, groupTakeoffFor, radarLeftOutHtml, LEADER_EDGES})');
 const v = api[fn];
 console.log(JSON.stringify(typeof v === 'function' ? v(...args) : v));
 """
@@ -69,7 +70,7 @@ def test_constant_equals_the_study_numbers():
     import edge_card_numbers
     assert _js("LEADER_EDGES") == NUMBERS == json.loads(json.dumps(edge_card_numbers.build()))
     assert NUMBERS["em"]["e"]["pdh"]["flag"]["r"] == 0.99 and NUMBERS["em"]["e"]["pdh"]["flag"]["n"] == 7352
-    assert NUMBERS["fl"]["t"]["ma200"]["pdh_pl"]["exl"]["r"] == 0.32 and NUMBERS["fl"]["noise"]["ma200"] == 0.11
+    assert NUMBERS["fl"]["t"]["ma200"]["pdh_pl"]["exl"]["r"] == 0.25 and NUMBERS["fl"]["noise"]["ma200"] == 0.18
     # take-offs since the 2026-12-25 rule fix (every one of the 63 sessions before ranked): 229 events, was 248
     assert NUMBERS["gs"]["to"]["top3"]["pdh"] == -0.12 and NUMBERS["gs"]["to"]["rest"]["pdh"] == 0.29
     assert NUMBERS["gs"]["to"]["top3"]["ev"] == 229
@@ -136,7 +137,7 @@ def test_fallen_chip_and_card_fired_and_armed():
     h = _js("fallenCardHtml", t, waves=WAVES)
     txt = _clean(h)
     assert f"fell {it['dep']}%" in txt and "RS dropped under 50" in txt
-    for s in ("+0.32R a trade", "1,071", "+0.04R", "7 of 9 years", "did not pass the noise test", "p 0.11", "p 0.056",
+    for s in ("+0.25R a trade", "1,077", "−0.01R", "7 of 9 years", "did not pass the noise test", "p 0.18", "p 0.056",
               "2025 alone made +8.54R a trade (94 trades)", "positive in 3 of 9 years",
               "leaving out 2025, −0.16R a trade (493 trades", "Not tested: slower comebacks"):
         assert s.lower() in txt.lower(), s
@@ -207,7 +208,7 @@ def test_left_out_line_only_for_a_new_enough_file_without_the_block():
 
 def test_fallen_depth_bin_is_marked():
     h = _js("fallenHistoryHtml", 50)
-    assert "<b>45–55% +0.67R (326)</b>" in h and "<b>35–45%" not in h
+    assert "<b>45–55% +0.52R (327)</b>" in h and "<b>35–45%" not in h
 
 
 def test_fallen_today_card():
@@ -220,7 +221,7 @@ def test_fallen_today_card():
     assert "None in the last 7 sessions." in none
     assert h.count('class="today-fl-name') == len(FIRED) + min(len(ARMED), 8)
     assert f"{FX['fallen']['n_armed']} (the {len(ARMED)} nearest shown)" in txt
-    assert "Did not pass the noise test (p 0.11)" in txt
+    assert "Did not pass the noise test (p 0.18)" in txt
     assert _js("fallenTodayHtml", FX["fallen"], True, None).count('class="today-fl-name') == len(FIRED) + len(ARMED)
     assert len(_js("fallenDeck", FX["fallen"])) == len(FIRED)
 
@@ -256,8 +257,8 @@ def test_takeoff_block_lists_top3_with_facts():
     txt = _clean(h)
     to = FX["group_slope"]["takeoff"]
     assert h.count('class="gs-to-row"') == len(to) and all(e["top"][0][0] in txt for e in to)
-    assert "entries on the top 3 by RS in the first 20 sessions made −0.12R a trade vs +0.29R for the group's other members" in txt
-    assert "32.3% vs 9.4%" in txt and "12.8% vs 7.6%" in txt and "229 take-offs" in txt
+    assert "made +0.18R, +0.33R, +0.35R a trade" in txt and "didn't take off +0.19R, +0.47R, +0.12R" in txt
+    assert "32.3% vs 9.4%" in txt and "12.8% vs 7.6%" in txt
     assert h.index('class="gs-to-r') < h.index('class="gs-to-row"')                  # the R line before the names
     assert _js("groupTakeoffHtml", {**FULL, "group_slope": {**FX["group_slope"], "takeoff": []}}) == ""
 

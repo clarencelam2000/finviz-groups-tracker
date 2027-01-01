@@ -11,6 +11,7 @@
  * GET /bars?t=AAPL&tf=w → 5y of weekly bars (CHART-WEEKLY)
  * GET /bars?t=AAPL → 1y of daily OHLCV from Yahoo (edge-cached 15 min) for Lookup's setup card,
  *   splits Yahoo left unadjusted applied (`splits` lists them; SPLIT-ADJ).
+ * GET /ext?t=A,B,...[&path=1] → premarket / live / after-hours reads, with the day's 5-minute path on request (EXT-HOURS, PICKS-LIVE)
  * GET /health → liveness + KV ping.
  * OPTIONS    → CORS preflight.
  *
@@ -666,7 +667,7 @@ async function handleBars(url, request) {
 }
 
 // ── Extended hours + live (EXT-HOURS, 2026-12-16; EXT-GUARD / EXT-LIVE, 2026-12-17) ─────────
-// GET /ext?t=A,B,C → premarket / regular / after-hours read per ticker from Yahoo's 1-day
+// GET /ext?t=A,B,C[&path=1] → premarket / regular / after-hours read per ticker from Yahoo's 1-day
 // 5-minute chart with includePrePost (04:00–20:00 ET).
 // EXT_MAX_SYMBOLS — tickers per call (the PWA sends chunks of this size, EXT_CHUNK). Cache API
 //   calls may count as subrequests (free plan: 50): 1 cooldown read + per symbol 1 cache read +
@@ -749,19 +750,20 @@ export function extFromChart(payload, nowSec) {
   const prevClose = (m.regularMarketPrice > 0 && m.regularMarketTime > 0 && m.regularMarketTime < reg.start) ? m.regularMarketPrice
     : m.chartPreviousClose > 0 ? m.chartPreviousClose : (m.previousClose > 0 ? m.previousClose : null);
   const pick = (start, end, skip) => {
-    let last = null, time = null, high = null, low = null, vol = 0;
+    let last = null, time = null, high = null, low = null, vol = 0, open = null;
     res.timestamp.forEach((ts, i) => {
       if (ts < start || ts >= end) return;
       const c = q.close ? q.close[i] : null;
       if (!(c > 0) || (skip && skip(ts, c))) return;
       last = c; time = ts;
+      if (open === null) open = q.open && q.open[i] > 0 ? q.open[i] : c;
       const h = q.high && q.high[i] > 0 ? q.high[i] : c, l = q.low && q.low[i] > 0 ? q.low[i] : c;
       high = high === null ? h : Math.max(high, h);
       low = low === null ? l : Math.min(low, l);
       vol += q.volume && q.volume[i] > 0 ? q.volume[i] : 0;
     });
     // Yahoo reports 0 volume on extended-hours bars (checked 2026-12-15), so 0 → null, not a fact.
-    return last === null ? null : { last, high, low, vol: vol > 0 ? vol : null, time };
+    return last === null ? null : { last, open, high, low, vol: vol > 0 ? vol : null, time };
   };
   const p = pick(pre.start, pre.end), r = pick(reg.start, reg.end);
   // The day's regular close: Yahoo's quote once the regular session has ended, else the last
@@ -774,11 +776,33 @@ export function extFromChart(payload, nowSec) {
   if (p) p.chg = pct(p.last, prevClose);
   if (r) r.chg = pct(r.last, prevClose);
   if (a) a.chg = pct(a.last, regClose);
+  if (r) Object.assign(r, dayPath(res.timestamp, q, reg, nowSec));
   let session = 'closed';
   if (nowSec >= pre.start && nowSec < pre.end) session = 'pre';
   else if (nowSec >= reg.start && nowSec < reg.end) session = 'regular';
   else if (nowSec >= post.start && nowSec < post.end) session = 'post';
   return { date: day(reg.start), session, prevClose, regClose, pre: p, reg: r, post: a };
+}
+
+// DAY-PATH (2026-12-29): the regular session as 5-minute highs, lows and closes, one slot per bar from the open (null = no trade),
+// for the Watchlist tab's live read: when a stock crossed the prior high or low, and its small day line. Sent only for `&path=1`.
+// or = [high, low] of the first OR_SECONDS, once they are over (the same 30-minute opening range the 10:05 read stores).
+const PATH_STEP = 300, OR_SECONDS = 1800;
+const px5 = v => (v > 0 ? Number(v.toPrecision(6)) : null);
+export function dayPath(ts, q, reg, nowSec) {
+  const n = Math.round((reg.end - reg.start) / PATH_STEP);
+  const h = [], l = [], c = [];
+  ts.forEach((t, i) => {
+    const k = Math.floor((t - reg.start) / PATH_STEP), close = q.close ? q.close[i] : null;
+    if (t < reg.start || t >= reg.end || k >= n || !(close > 0)) return;
+    while (c.length <= k) { h.push(null); l.push(null); c.push(null); }
+    // Yahoo's newest print can share a slot with the bar it belongs to: keep the slot's extremes and the newer close.
+    const hi = q.high && q.high[i] > 0 ? q.high[i] : close, lo = q.low && q.low[i] > 0 ? q.low[i] : close;
+    h[k] = px5(h[k] === null ? hi : Math.max(h[k], hi)); l[k] = px5(l[k] === null ? lo : Math.min(l[k], lo)); c[k] = px5(close);
+  });
+  const m = OR_SECONDS / PATH_STEP, seen = f => f.slice(0, m).filter(v => v !== null);
+  const or = nowSec >= reg.start + OR_SECONDS && seen(h).length ? [Math.max(...seen(h)), Math.min(...seen(l))] : null;
+  return { or, path: { start: reg.start, h, l, c } };
 }
 
 async function fetchExtOne(symbol, nowSec) {
@@ -834,7 +858,9 @@ async function handleExt(url, deps = {}) {
     }
     return v;
   });
-  const quotes = Object.fromEntries(symbols.map((sym, i) => [sym, vals[i]]));
+  const full = url.searchParams.get('path') === '1';   // DAY-PATH: only the Watchlist tab asks for the bars
+  const slim = v => { if (full || !v || !v.reg || !v.reg.path) return v; const { path, ...reg } = v.reg; return { ...v, reg }; };
+  const quotes = Object.fromEntries(symbols.map((sym, i) => [sym, slim(vals[i])]));
   log({ route: '/ext', symbols: symbols.length, cache_hits: hits, yahoo_calls: yahoo, cooling });
   return new Response(JSON.stringify({ quotes, fetched_at: new Date(nowSec * 1000).toISOString() }), {
     status: 200,

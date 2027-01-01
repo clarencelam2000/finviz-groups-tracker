@@ -281,6 +281,8 @@ def library_table(res: pd.DataFrame, meta: pd.DataFrame) -> str:
         out += ["", f"### {fam.capitalize()} ({len(g)})", "", "| Feature | What it is | Sets tested | Best showing: gap in R (own luck) | Same sign on every set |", "|---|---|---|---|---|"]
         for t in g.itertuples():
             q = m[(m.feature == t.name) & (m.n > 0)].sort_values("luck_own")
+            if q.empty:         # only run on trades with another exit (e.g. the gap trade's 50-day close)
+                q = res[(res.feature == t.name) & (res.n > 0)].sort_values("luck_own")
             if q.empty:
                 out.append(f"| `{t.name}` | {t.text} | 0 | not tested | |")
                 continue

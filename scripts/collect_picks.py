@@ -29,6 +29,7 @@ import csv
 import math
 import sys
 import time
+from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 
@@ -58,13 +59,6 @@ from picks_config import (
     PAGE_CAP,
     GLOBAL_FETCH_CAP,
     PAGE_DELAY_S,
-    TOP_RS_SLOTS,
-    TOP_RS_REQUEST,
-    TOP_RS_MIN_DOLLAR_VOL_M,
-    TOP_RS_NEAR_HIGH_PCT,
-    TOP_RS_SMA50_BIT,
-    TOP_RS_MAX_LAG_SESSIONS,
-    TOP_RS_PAGE_CAP,
     TOP_RS_CATEGORY,
 )
 from picks_metrics import METRICS_COLS, compute_metrics_row, compute_trailing_setup
@@ -327,116 +321,62 @@ def selection_summary(selections: list) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# Stock-level bucket: top_rs (selector v7, PICKS-SOURCES; constants in picks_config)
+# The Picks list (selector v10, PICKS-FROM-LISTS; lists and cuts in picks_config)
 # ---------------------------------------------------------------------------
 
-def sessions_between(earlier: str, later: str) -> int:
-    """PURE. Trading sessions after `earlier` up to and including `later` (NYSE calendar;
-    0 when equal, negative when `earlier` is after `later`)."""
-    from market_calendar import NYSE_HOLIDAYS
-    a, b = pd.Timestamp(earlier), pd.Timestamp(later)
-    sign = 1
-    if a > b:
-        a, b, sign = b, a, -1
-    days = pd.bdate_range(a + pd.Timedelta(days=1), b)
-    return sign * sum(1 for d in days if d.strftime("%Y-%m-%d") not in NYSE_HOLIDAYS)
+def select_lists(radar: dict) -> dict:
+    """PURE. {list_category: [tickers]} for every PICK_LISTS list with a name tonight, from the radar file. A block dated before
+    the radar's last session is a list that didn't build: left out. Order inside a list = the radar's (Top 30: by RS)."""
+    last = (radar.get("dates") or [None])[-1]
+
+    def block(k):
+        b = radar.get(k) or {}
+        return b if last and b.get("date") == last else {}
+
+    lh, cc = block("leader_health").get("items") or {}, block("character")
+    lo, hi = pc.LIST_WON_SESSIONS
+    out = {
+        "top_rs": list(block("stack").get("names") or {}),
+        "w30": list(cc.get("w30") or {}),
+        "back200": [t for t, v in (block("fallen").get("items") or {}).items() if v.get("ma200")],
+        "broke50": list(cc.get("broke") or {}),
+        "early": [t for t, v in (block("emergence").get("items") or {}).items() if (v.get("p") or 0) >= pc.LIST_EARLY_POINTS],
+        "won": [t for t, v in lh.items() if (v.get("won") or 0) >= pc.LIST_WON_HALF and (v.get("rs") or 0) >= pc.LIST_WON_RS
+                and lo <= v["ses"] <= hi],
+        "health3": [t for t, v in lh.items() if (v.get("sc") or 0) >= pc.LIST_HEALTH],
+        "rested": [t for t, v in (block("rested").get("items") or {}).items() if v.get("st") != "running"],
+        "reclaim": list(block("reclaims").get("items") or {}),
+    }
+    return {k: out[k] for k in pc.PICK_LISTS if out[k]}
 
 
-def select_top_rs(radar: dict, date_str: str, slots: int = TOP_RS_SLOTS) -> tuple[list, str]:
-    """PURE. The top `slots` stocks by radar RS rating → ([{ticker, rs, rank}], note).
-
-    Pre-filter on the radar's per-name facts (as of its last session): dv (20-day $ volume)
-    >= TOP_RS_MIN_DOLLAR_VOL_M, h52 (% below the 52-week closing high) >= -TOP_RS_NEAR_HIGH_PCT,
-    close above SMA50 (ttm bit TOP_RS_SMA50_BIT). Ranked by rs desc, ties by dv desc, then
-    ticker. Returns [] with a reason when the file is missing pieces or its last session is
-    more than TOP_RS_MAX_LAG_SESSIONS before date_str (never raises: the bucket is optional).
-    """
-    if slots <= 0:
-        return [], "top_rs disabled (TOP_RS_SLOTS = 0)"
-    try:
-        fields = radar["name_fields"]
-        names = radar["names"]
-        last = radar["dates"][-1]
-        i_rs, i_dv, i_h52, i_ttm = (fields.index(k) for k in ("rs", "dv", "h52", "ttm"))
-    except (KeyError, TypeError, ValueError, IndexError):
-        return [], "radar file has no per-name RS facts"
-    lag = sessions_between(last, date_str)
-    if lag > TOP_RS_MAX_LAG_SESSIONS:
-        return [], f"radar last session {last} is {lag} sessions before {date_str} (max {TOP_RS_MAX_LAG_SESSIONS})"
-    if lag < 0:
-        return [], f"radar last session {last} is after the picks date {date_str}"
-
-    def num(v):
-        return v if isinstance(v, (int, float)) and not (isinstance(v, float) and math.isnan(v)) else None
-
-    cands = []
-    for t, vals in names.items():
-        rs, dv, h52, ttm = (num(vals[i]) if i < len(vals) else None for i in (i_rs, i_dv, i_h52, i_ttm))
-        if rs is None or dv is None or h52 is None or ttm is None:
-            continue
-        if dv < TOP_RS_MIN_DOLLAR_VOL_M or h52 < -TOP_RS_NEAR_HIGH_PCT or not (int(ttm) & TOP_RS_SMA50_BIT):
-            continue
-        cands.append((-rs, -dv, t, rs))
-    cands.sort()
-    picked = [{"ticker": t, "rs": rs, "rank": k + 1} for k, (_, _, t, rs) in enumerate(cands[:slots])]
-    return picked, f"{len(picked)} of {len(cands)} candidates (radar {last}, lag {lag})"
+def build_list_rows(date_str, collected_at, lists: dict, scraped_rows: list, finviz_cols, deltas_latest) -> list:
+    """PURE. One picks row per (list, ticker) that came back. group = the stock's own industry, grp_* = that industry's deltas
+    row (grp_rank_basis 'list', grp_category_rank = its place on the list)."""
+    by_name = {r["name"]: r for r in deltas_latest.to_dict("records")} if deltas_latest is not None and len(deltas_latest) else {}
+    stocks = {s["Ticker"]: s for s in scraped_rows if s.get("Ticker")}
+    out = []
+    for cat, tickers in lists.items():
+        for k, t in enumerate(tickers, 1):
+            s = stocks.get(t)
+            if s is None:
+                continue
+            group = s.get("Industry", "") or ""
+            sel = {"list_category": cat, "selector_version": SELECTOR_VERSION, "group": group}
+            sel.update(_grp_snapshot(by_name[group], "list", k, None) if group in by_name
+                       else {"grp_rank_basis": "list", "grp_category_rank": k})
+            out.extend(build_pick_rows(date_str, collected_at, [sel], [s], finviz_cols))
+    return out
 
 
-def top_rs_alert(radar: dict | None, date_str: str, picked: list, note: str) -> str | None:
-    """PURE. A GitHub ::warning:: line for the run log when top_rs was skipped, or ranked on a
-    radar more than one session old (normal is 1: the radar runs after picks). None otherwise.
-    Annotations show on the run page; a plain print does not (RADAR-NO-REWIND, 2026-12-16)."""
-    if not picked:
-        return f"::warning::top_rs bucket skipped: {note}"
-    try:
-        lag = sessions_between(radar["dates"][-1], date_str)
-    except (KeyError, TypeError, IndexError):
-        return None
-    if lag > 1:
-        return f"::warning::top_rs ranked on RS from {lag} sessions back (radar {radar['dates'][-1]})"
-    return None
-
-
-def build_ticker_list_url(config: dict, tickers: list, offset: int = 1) -> str:
-    """The `wide` block (same 84 columns and base filters as the group scrape) filtered to a
-    ticker list with `t=` instead of an industry. offset = &r= (1-based)."""
-    wide = config["wide"]
+def build_ticker_list_url(config: dict, tickers: list, offset: int = 1, block: str = "wide") -> str:
+    """A screener block filtered to a ticker list with `t=` instead of an industry. offset = &r= (1-based).
+    `held` = the same 84 columns with no base filters: a stock on a tested list stays whatever its size."""
+    wide = config[block]
     url = (f"{SCREENER_BASE}?v={wide['v']}&t={','.join(tickers)}"
            f"&f={','.join(wide['base_filters'])}&ft={wide['ft']}&o={wide['sort']}"
            f"&c={','.join(str(c['id']) for c in wide['columns'])}&r={offset}")
     return url
-
-
-def build_top_rs_rows(date_str, collected_at, picked: list, scraped_rows: list, finviz_cols,
-                      deltas_latest: "pd.DataFrame | None", slots: int = TOP_RS_SLOTS):
-    """PURE. Scraped top_rs stock rows → picks rows (list_category top_rs).
-
-    group = the stock's Finviz Industry; grp_* = that industry's deltas row (grp_rank_basis
-    'rs_rating', grp_category_rank = the stock's RS rank in the bucket). A stock whose industry
-    has no deltas row keeps blank grp_* fields. Tickers not in `picked` are dropped (the
-    screener echoes only requested tickers, but be strict). `picked` may hold more candidates
-    than `slots` (TOP_RS_REQUEST, v8): only the `slots` best-ranked that came back are kept."""
-    rank = {p["ticker"]: p["rank"] for p in picked}
-    back = sorted({s.get("Ticker", "") for s in scraped_rows if s.get("Ticker", "") in rank}, key=rank.get)
-    keep = set(back[:slots])
-    by_name = {}
-    if deltas_latest is not None and len(deltas_latest):
-        by_name = {r["name"]: r for r in deltas_latest.to_dict("records")}
-    out = []
-    for stock in scraped_rows:
-        ticker = stock.get("Ticker", "")
-        if not ticker or ticker not in keep:
-            continue
-        keep.discard(ticker)  # one row per ticker
-        group = stock.get("Industry", "") or ""
-        sel = {"list_category": TOP_RS_CATEGORY, "selector_version": SELECTOR_VERSION, "group": group}
-        drow = by_name.get(group)
-        if drow is not None:
-            sel.update(_grp_snapshot(drow, "rs_rating", rank[ticker], None))
-        else:
-            sel.update({"grp_rank_basis": "rs_rating", "grp_category_rank": rank[ticker]})
-        out.extend(build_pick_rows(date_str, collected_at, [sel], [stock], finviz_cols))
-    return out
 
 
 # ---------------------------------------------------------------------------
@@ -678,10 +618,18 @@ def _read_rows(csv_path):
         return list(csv.DictReader(f))
 
 
-def write_picks(history_dir, latest_csv, new_rows, date_str, columns):
+def is_list_row(r: dict) -> bool:
+    """PURE. A row of the Picks list (PICK_LISTS), not of the old industry buckets."""
+    return r.get("list_category") in pc.PICK_LISTS
+
+
+def write_picks(history_dir, latest_csv, new_rows, date_str, columns, mine=lambda r: True):
     """Add new_rows to the monthly picks history (evicting existing rows for date_str
     first; last-write-wins per (date, list_category, ticker)), then rewrite
     picks_latest.csv with the max-date slice. Returns (appended, latest_count).
+
+    `mine` = which rows this run owns (PICKS-FROM-LISTS: the evening list run and the legacy bucket run each evict, and slice
+    their latest file from, only their own list_category values).
 
     The whole history is still READ (compute_trailing_setup needs each ticker's last
     bars, which can sit in an earlier month), but only the month(s) that changed are
@@ -689,7 +637,7 @@ def write_picks(history_dir, latest_csv, new_rows, date_str, columns):
     backfill into an older month). See scripts/picks_store.py (PICKS-CSV-SIZE, #455).
     """
     existing = picks_store.read_history_rows(history_dir)
-    kept = [r for r in existing if r.get("date") != date_str]
+    kept = [r for r in existing if r.get("date") != date_str or not mine(r)]
 
     # Dedup the new batch on the uniqueness key (last-write-wins within batch).
     by_key = {}
@@ -703,8 +651,8 @@ def write_picks(history_dir, latest_csv, new_rows, date_str, columns):
     # full log (B-2, issue #379) BEFORE writing either file — latest_rows are references
     # into all_rows, so populating them here fills both the history's max-date rows and
     # picks_latest.csv in one pass. Older rows keep "" (they're never read by the PWA).
-    max_date = max((r["date"] for r in all_rows), default=date_str)
-    latest_rows = [r for r in all_rows if r.get("date") == max_date]
+    max_date = max((r["date"] for r in all_rows if mine(r)), default=date_str)
+    latest_rows = [r for r in all_rows if r.get("date") == max_date and mine(r)]
     compute_trailing_setup(latest_rows, all_rows,
                            window=pc.TIGHT_RANGE_WINDOW,
                            spark_window=pc.SPARK_WINDOW,
@@ -745,7 +693,7 @@ def flip_validated(slugs_path, validated_groups):
 # Migration guard (Phase 3a — superset schema append)
 # ---------------------------------------------------------------------------
 
-def ensure_picks_csv(history_dir, latest_csv=None):
+def ensure_picks_csv(history_dir, latest_csv=None, mine=lambda r: True):
     """Bring every monthly history file's header up to the current picks schema.
 
     Pattern: analogue of ensure_deltas_csv() in compute_deltas.py. A month file whose
@@ -805,7 +753,8 @@ def ensure_picks_csv(history_dir, latest_csv=None):
 
     # Rewrite latest_csv from the updated full log.
     if latest_csv is not None:
-        _write_csv(latest_csv, latest_rows, columns)
+        top = max((r.get("date", "") for r in existing if mine(r)), default="")
+        _write_csv(latest_csv, [r for r in existing if r.get("date") == top and mine(r)], columns)
     print("ensure_picks_csv: done.")
 
 
@@ -870,127 +819,22 @@ def picks_already_written(picks_latest_path, date_str: str) -> bool:
 # Main (network path — runs on GitHub Actions only)
 # ---------------------------------------------------------------------------
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--date", help="Override trading date (YYYY-MM-DD); default = today's trading date")
-    parser.add_argument("--dry-run", action="store_true",
-                        help="Run select_groups and print the plan; no Finviz scrape")
-    parser.add_argument("--backstop", action="store_true",
-                        help="GitHub schedule backstop run: skip if this trading date's "
-                             "picks are already written")
-    args = parser.parse_args()
+PLAY_UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
+           "Chrome/125.0.0.0 Safari/537.36")
 
-    # PICKS-CSV-SIZE (#455): a stray legacy single-file picks.csv (e.g. restored from an
-    # old branch) is split into the monthly history first. Refuses loudly if both exist.
-    moved = picks_store.migrate_legacy(pc.PICKS_CSV, pc.PICKS_HISTORY_DIR)
-    if moved:
-        print(f"picks_store: split legacy {pc.PICKS_CSV} into monthly files ({moved} rows)")
-    # Header migration: bring any month file written under an older schema up to date.
-    # Pure no-op when every month header already matches.
-    ensure_picks_csv(pc.PICKS_HISTORY_DIR, pc.PICKS_LATEST_CSV)
 
-    if not DELTAS_CSV.exists():
-        print(f"FATAL: {DELTAS_CSV} not found — run collect.py + compute_deltas.py first")
-        sys.exit(1)
-    deltas = pd.read_csv(DELTAS_CSV)
+def page_delay():
+    if PAGE_DELAY_S > 0:
+        time.sleep(PAGE_DELAY_S)
 
-    if not SNAPSHOTS_CSV.exists():
-        print(f"FATAL: {SNAPSHOTS_CSV} not found — run collect.py first")
-        sys.exit(1)
-    snapshots = pd.read_csv(SNAPSHOTS_CSV)
 
-    # trading_date is imported lazily (collect.py imports Playwright at module
-    # top) so the pure-function path / tests don't require a browser install.
-    import pytz
-    from collect import trading_date
-    eastern = pytz.timezone("US/Eastern")
-    now_et = datetime.now(eastern)
-    date_str = args.date or trading_date(now_et)
-
-    # Single run-wide UTC timestamp, captured once and stamped on every row this
-    # run produces (mirrors collect.py's collected_at pattern) — not per-page,
-    # so a run's rows all agree even though the scrape itself takes minutes.
-    collected_at = datetime.now(pytz.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-    # Session-settled guard (PICKS-SESSION-GUARD): never write today's picks before
-    # the close has settled, whoever fired the run (late GitHub cron, manual dispatch).
-    if not args.date and session_not_settled(now_et, date_str):
-        print(f"SKIP: {now_et:%H:%M} ET is before {PICKS_EARLIEST_ET[0]:02d}:"
-              f"{PICKS_EARLIEST_ET[1]:02d} ET on trading date {date_str} — the session "
-              f"isn't settled, and writing now would block today's pre-close status. "
-              f"Skipping picks scrape.")
-        sys.exit(0)
-
-    # Backstop dedupe: a GitHub schedule fire only fills a day the gated run missed.
-    if args.backstop and not args.date and picks_already_written(pc.PICKS_LATEST_CSV, date_str):
-        print(f"SKIP: picks for {date_str} are already written — backstop has nothing "
-              f"to fill. Skipping picks scrape.")
-        sys.exit(0)
-
-    # Stale-read guard (D7/ADR-008): never select picks against yesterday's
-    # rankings. If today's deltas aren't present, abort — cron drift, not a pick.
-    max_delta_date = deltas["date"].max()
-    if not args.date and max_delta_date != date_str:
-        print(f"ABORT: deltas max date {max_delta_date} != trading date {date_str} "
-              f"— today's group rankings not yet computed. Skipping picks scrape.")
-        sys.exit(0)
-
-    # all_green needs raw perf_* columns, which live in snapshots.csv, not
-    # deltas.csv — merge them onto the latest-date slice before selecting.
-    latest_deltas = deltas[deltas["date"] == max_delta_date]
-    latest_snaps = snapshots[snapshots["date"] == max_delta_date][["name"] + ALL_GREEN_PERF_COLS]
-    selector_input = latest_deltas.merge(latest_snaps, on="name", how="left")
-
-    selections = select_groups(selector_input)
-    summary = selection_summary(selections)
-    print(f"=== Picks selection for {date_str} (selector {SELECTOR_VERSION}) ===")
-    print(f"  by category: {summary['by_category']}")
-    print(f"  unique groups: {summary['unique_groups']}  total rows: {summary['total_rows']}")
-
-    if not selections:
-        print("No groups selected — nothing to scrape.")
-        sys.exit(0)
-
-    # top_rs (v7): stock-level bucket from the radar file (the session before, normally).
-    radar = load_radar()
-    top_rs, top_rs_note = select_top_rs(radar, date_str, TOP_RS_REQUEST) if radar else ([], "radar file missing")
-    print(f"  top_rs: {top_rs_note}")
-    alert = top_rs_alert(radar, date_str, top_rs, top_rs_note)
-    if alert:
-        print(alert)
-
-    # Unique groups in priority order (first appearance order in selections).
-    seen = set()
-    ordered_groups = []
-    for s in selections:
-        if s["group"] not in seen:
-            seen.add(s["group"])
-            ordered_groups.append(s["group"])
-
-    if args.dry_run:
-        for g in ordered_groups:
-            cats = [s["list_category"] for s in selections if s["group"] == g]
-            print(f"  {g}: {cats}")
-        if top_rs:
-            print("  top_rs: " + ", ".join(f"{p['ticker']}({p['rs']:g})" for p in top_rs))
-        return
-
-    config = pc.load_config()
-    finviz_cols = pc.finviz_cols(config)
-    columns = pc.picks_columns(config)
-
+@contextmanager
+def screener():
+    """A headless browser → fetch_url(url) giving (header, rows) of one screener page."""
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
-        ctx = browser.new_context(
-            user_agent=(
-                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                "AppleWebKit/537.36 (KHTML, like Gecko) "
-                "Chrome/125.0.0.0 Safari/537.36"
-            ),
-            ignore_https_errors=True,
-        )
-        page = ctx.new_page()
+        page = browser.new_context(user_agent=PLAY_UA, ignore_https_errors=True).new_page()
 
         def fetch_url(url):
             print(f"  GET {url}")
@@ -1002,62 +846,12 @@ def main():
                 print(f"  WARNING: table selector not found: {exc}")
             return _parse_table(page.content())
 
-        def fetch_fn(slug, offset):
-            return fetch_url(_build_url(config, slug, offset=offset))
-
-        def delay_fn():
-            if PAGE_DELAY_S > 0:
-                time.sleep(PAGE_DELAY_S)
-
-        # top_rs first (small, fixed budget), then the groups with what's left.
-        top_rs_rows, top_rs_pages = [], 0
-        if top_rs:
-            tickers = [p["ticker"] for p in top_rs]
-            # Optional bucket: a failed top_rs page must not cost the day's group picks.
-            try:
-                _hdr, top_rs_rows, top_rs_pages = paginate_group(
-                    lambda _slug, off: fetch_url(build_ticker_list_url(config, tickers, off)),
-                    TOP_RS_CATEGORY, page_cap=TOP_RS_PAGE_CAP, max_pages=TOP_RS_PAGE_CAP)
-            except Exception as exc:  # noqa: BLE001
-                print(f"::warning::top_rs scrape failed, bucket skipped: {exc}")
-                top_rs_rows, top_rs_pages = [], TOP_RS_PAGE_CAP
-            delay_fn()
-        results, pages_used, skipped = scrape_selected_groups(
-            fetch_fn, ordered_groups, global_cap=GLOBAL_FETCH_CAP - top_rs_pages, delay_fn=delay_fn
-        )
-        pages_used += top_rs_pages
+        yield fetch_url
         browser.close()
 
-    # Build rows + validation bookkeeping.
-    all_new_rows, validated_groups, suspect_slugs = build_run_rows(
-        date_str, collected_at, ordered_groups, results, selections, finviz_cols
-    )
-    # The empty-scrape guard below keys on the GROUP scrape only (the block signature);
-    # top_rs rows join after it so a blocked day still aborts.
-    top_rs_new = build_top_rs_rows(date_str, collected_at, top_rs, top_rs_rows, finviz_cols, latest_deltas)
 
-    # Empty-scrape guard (D14 / PICKS-2): if NOT ONE selected group returned a
-    # single row, the scrape did not really succeed — this is the exact signature
-    # of a Cloudflare challenge (every page is HTTP 200 with an empty table, which
-    # _parse_table returns as 0 rows, no exception). Selected groups are leaders
-    # etc. that always contain member stocks, so an all-empty result is never a
-    # genuine "no qualifying stocks" — it is a blocked/broken run.
-    #
-    # We MUST abort BEFORE write_picks here, because write_picks evicts the date's
-    # existing rows before appending: writing an empty batch would silently wipe an
-    # earlier same-day capture and revert picks_latest.csv to a prior date. The
-    # daily list is irreplaceable (no backfill), so a blocked run must be a loud
-    # no-op, not a destructive overwrite. exit(1) turns CI red and fires the
-    # if:failure() debug-HTML upload in collect_picks.yml.
-    if not validated_groups:
-        print(
-            f"\nABORT: scraped {len(ordered_groups)} group(s) over {pages_used} page(s) "
-            f"but got 0 rows total — likely a Cloudflare block or broken slugs. "
-            f"NOT writing the picks history (would wipe any existing {date_str} capture). "
-            f"suspect slugs: {suspect_slugs}"
-        )
-        sys.exit(1)
-
+def guard_scrape(results, all_new_rows, finviz_cols):
+    """The checks between a scrape and any write; exits 1 on an untrustworthy parse. Returns (header_action, missing)."""
     # Header-drift guard (PICKS-2-HDR): see missing_header_labels /
     # header_check_action + the HEADER_MISSING_ABORT_FRAC comment for the
     # tiered policy (abort pre-write vs write-then-fail-loud).
@@ -1101,55 +895,10 @@ def main():
         )
         sys.exit(1)
 
-    all_new_rows.extend(top_rs_new)
+    return header_action, missing
 
-    # close_spark (R2 3-up burst rule, owner-approved 2026-12-02): fetch each ticker's last
-    # few daily closes from Yahoo. Runs AFTER every abort guard (no point fetching for a run
-    # we won't write) and is never fatal — a failed/stale fetch leaves "" and the PWA simply
-    # applies no burst penalty for that ticker. See scripts/price_history.py.
-    # The same single request per ticker also yields the ATRP regime read (ATRP-REGIME),
-    # written to the derived data/picks/atrp_latest.json below — no picks.csv column.
-    # RMVP-PICKS: and the owner's RMVP pivots → derived data/picks/rmvp_latest.json.
-    # TREND-PICKS: and the 9/21 EMA rising + prior-low U&R facts → derived data/picks/trend_latest.json.
-    rmvp_reads, trend_reads, dvol_reads = {}, {}, {}
-    sparks, atrp = fetch_price_reads([r["ticker"] for r in all_new_rows], date_str,
-                                     rmvp=rmvp_reads, trend=trend_reads, dvol=dvol_reads)
-    for r in all_new_rows:
-        r["close_spark"] = sparks.get(r["ticker"], "")
 
-    appended, latest_count = write_picks(
-        pc.PICKS_HISTORY_DIR, pc.PICKS_LATEST_CSV, all_new_rows, date_str, columns
-    )
-    flip_validated(pc.SLUGS_PATH, validated_groups)
-    n_atrp = write_atrp_json(pc.PICKS_LATEST_CSV.parent / ATRP_JSON_NAME, date_str, atrp)
-    print(f"  atrp_latest.json: {n_atrp} tickers")
-    n_rmvp = write_rmvp_json(pc.PICKS_LATEST_CSV.parent / RMVP_JSON_NAME, date_str, rmvp_reads)
-    print(f"  rmvp_latest.json: {n_rmvp} tickers")
-    # TOP-RS-CHIP-FACTS: RS rating (radar file, prior session) + 20-session $ volume per picked ticker.
-    radar_doc = load_radar()
-    rs_map, rs_date = radar_rs_by_ticker(radar_doc)
-    tts_map = template_streak_by_ticker(radar_doc)  # TOP-RS-TIEBREAKS: template streak per ticker (0 = not passing)
-    n_trend = write_trend_json(pc.PICKS_LATEST_CSV.parent / TREND_JSON_NAME, date_str,
-                               merge_rs_dvol(trend_reads, rs_map, dvol_reads,
-                                             top_rs_days_from_history(pc.PICKS_HISTORY_DIR, date_str),
-                                             tts_map),
-                               rs_date=rs_date)
-    print(f"  trend_latest.json: {n_trend} tickers")
-
-    print("\n=== Scrape summary ===")
-    print(f"  pages fetched: {pages_used} (cap {GLOBAL_FETCH_CAP})")
-    print(f"  groups scraped with rows: {len(validated_groups)}")
-    if top_rs and len({r["ticker"] for r in top_rs_new}) < min(TOP_RS_SLOTS, len(top_rs)):
-        print(f"::warning::top_rs filled {len({r['ticker'] for r in top_rs_new})} of {TOP_RS_SLOTS} slots "
-              f"({len(top_rs)} requested; the rest were not returned by the screener)")
-    print(f"  top_rs rows: {len(top_rs_new)} kept (of {len(top_rs)} requested, "
-          f"slots {TOP_RS_SLOTS}; {top_rs_pages} page(s))")
-    print(f"  picks rows appended: {appended}  picks_latest rows: {latest_count}")
-    if suspect_slugs:
-        print(f"  WARNING suspect slugs (0 rows): {suspect_slugs}")
-    if skipped:
-        print(f"  groups skipped (global cap hit): {skipped}")
-
+def exit_on_drift(header_action, missing, date_str):
     # Header-drift 'warn' tier: the capture above was written (bounded column
     # loss beats losing the whole day), but exit non-zero so CI goes red, the
     # debug-HTML artifact uploads, and the success-only healthcheck ping is
@@ -1162,6 +911,234 @@ def main():
             f"screener header."
         )
         sys.exit(1)
+
+
+def write_rows(date_str, rows, columns, latest_csv, facts):
+    """Yahoo reads for the rows, then the history + latest_csv. facts = also write the per-ticker files the app joins to the
+    Picks list (ATRP, RMVP, trend); the legacy run must not, or it would replace the list's facts with its own."""
+    # close_spark (R2 3-up burst rule, owner-approved 2026-12-02), and from the same single request per ticker the ATRP regime
+    # read (ATRP-REGIME), the RMVP pivots (RMVP-PICKS) and the EMA / U&R facts (TREND-PICKS). Runs AFTER every abort guard and is
+    # never fatal: a failed/stale fetch leaves "". See scripts/price_history.py.
+    rmvp_reads, trend_reads, dvol_reads = {}, {}, {}
+    sparks, atrp = fetch_price_reads(list(dict.fromkeys(r["ticker"] for r in rows)), date_str,
+                                     rmvp=rmvp_reads, trend=trend_reads, dvol=dvol_reads)
+    for r in rows:
+        r["close_spark"] = sparks.get(r["ticker"], "")
+    appended, latest_count = write_picks(pc.PICKS_HISTORY_DIR, latest_csv, rows, date_str, columns,
+                                         mine=is_list_row if facts else lambda r: not is_list_row(r))
+    print(f"  picks rows appended: {appended}  {latest_csv.name} rows: {latest_count}")
+    if not facts:
+        return
+    n_atrp = write_atrp_json(latest_csv.parent / ATRP_JSON_NAME, date_str, atrp)
+    n_rmvp = write_rmvp_json(latest_csv.parent / RMVP_JSON_NAME, date_str, rmvp_reads)
+    # TOP-RS-CHIP-FACTS: RS rating (radar file) + 20-session $ volume; TOP-RS-TIEBREAKS: template streak (0 = not passing).
+    radar = load_radar()
+    rs_map, rs_date = radar_rs_by_ticker(radar)
+    n_trend = write_trend_json(latest_csv.parent / TREND_JSON_NAME, date_str,
+                               merge_rs_dvol(trend_reads, rs_map, dvol_reads,
+                                             top_rs_days_from_history(pc.PICKS_HISTORY_DIR, date_str),
+                                             template_streak_by_ticker(radar)),
+                               rs_date=rs_date)
+    print(f"  atrp / rmvp / trend tickers: {n_atrp} / {n_rmvp} / {n_trend}")
+
+
+def run_lists(date_str, collected_at, latest_deltas, dry_run):
+    """PICKS-FROM-LISTS (selector v10): tonight's Picks list. The radar must be this session's; an older one keeps last
+    night's list (exit 1, so the step shows red) rather than dating yesterday's names today."""
+    radar = load_radar() or {}
+    last = (radar.get("dates") or [None])[-1]
+    if last != date_str:
+        print(f"ABORT: the radar's last session is {last}, not {date_str}: keeping the last Picks list.")
+        sys.exit(1)
+    lists = select_lists(radar)
+    tickers = list(dict.fromkeys(t for names in lists.values() for t in names))
+    print(f"=== Picks list for {date_str} (selector {SELECTOR_VERSION}): {len(tickers)} stocks ===")
+    print("  " + ", ".join(f"{k} {len(v)}" for k, v in lists.items()))
+    if "top_rs" not in lists:
+        print("ABORT: the radar has no Top 30 by RS tonight: keeping the last Picks list.")
+        sys.exit(1)
+    if dry_run:
+        return
+    if len(tickers) > pc.LIST_PAGE_CAP * pc.PAGE_SIZE:
+        print(f"::warning::Picks list: {len(tickers)} names, only the first {pc.LIST_PAGE_CAP * pc.PAGE_SIZE} are scraped")
+        tickers = tickers[:pc.LIST_PAGE_CAP * pc.PAGE_SIZE]
+    config = pc.load_config()
+    finviz_cols, columns = pc.finviz_cols(config), pc.picks_columns(config)
+    header, scraped = [], []
+    with screener() as fetch_url:
+        for i in range(0, len(tickers), pc.PAGE_SIZE):      # one page per request: the ticker list stays short
+            h, got = fetch_url(build_ticker_list_url(config, tickers[i:i + pc.PAGE_SIZE], block="held"))
+            header, scraped = h or header, scraped + got
+            page_delay()
+    rows = build_list_rows(date_str, collected_at, lists, scraped, finviz_cols, latest_deltas)
+    back = {r["ticker"] for r in rows}
+    lost = [t for t in tickers if t not in back]
+    if len(back) < pc.LIST_MIN_SHARE * len(tickers):
+        print(f"ABORT: {len(back)} of {len(tickers)} stocks came back, likely a Cloudflare block: keeping the last Picks list.")
+        sys.exit(1)
+    if lost:
+        print(f"::warning::Picks list: no quote for {', '.join(lost)}")
+    header_action, missing = guard_scrape({"lists": (header, scraped)}, rows, finviz_cols)
+    write_rows(date_str, rows, columns, pc.PICKS_LATEST_CSV, facts=True)
+    exit_on_drift(header_action, missing, date_str)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--date", help="Override trading date (YYYY-MM-DD); default = today's trading date")
+    parser.add_argument("--dry-run", action="store_true",
+                        help="Run select_groups and print the plan; no Finviz scrape")
+    parser.add_argument("--lists", action="store_true",
+                        help="The Picks list itself: tonight's Top 30 by RS + tested lists, from the radar file of the same "
+                             "session (theme_breadth.yml, after the radar). Without it: the old industry buckets.")
+    parser.add_argument("--backstop", action="store_true",
+                        help="GitHub schedule backstop run: skip if this trading date's "
+                             "picks are already written")
+    args = parser.parse_args()
+
+    # PICKS-CSV-SIZE (#455): a stray legacy single-file picks.csv (e.g. restored from an
+    # old branch) is split into the monthly history first. Refuses loudly if both exist.
+    moved = picks_store.migrate_legacy(pc.PICKS_CSV, pc.PICKS_HISTORY_DIR)
+    if moved:
+        print(f"picks_store: split legacy {pc.PICKS_CSV} into monthly files ({moved} rows)")
+    # Header migration: bring any month file written under an older schema up to date.
+    # Pure no-op when every month header already matches.
+    ensure_picks_csv(pc.PICKS_HISTORY_DIR, pc.PICKS_LATEST_CSV, is_list_row)
+
+    if not DELTAS_CSV.exists():
+        print(f"FATAL: {DELTAS_CSV} not found — run collect.py + compute_deltas.py first")
+        sys.exit(1)
+    deltas = pd.read_csv(DELTAS_CSV)
+
+    if not SNAPSHOTS_CSV.exists():
+        print(f"FATAL: {SNAPSHOTS_CSV} not found — run collect.py first")
+        sys.exit(1)
+    snapshots = pd.read_csv(SNAPSHOTS_CSV)
+
+    # trading_date is imported lazily (collect.py imports Playwright at module
+    # top) so the pure-function path / tests don't require a browser install.
+    import pytz
+    from collect import trading_date
+    eastern = pytz.timezone("US/Eastern")
+    now_et = datetime.now(eastern)
+    date_str = args.date or trading_date(now_et)
+
+    # Single run-wide UTC timestamp, captured once and stamped on every row this
+    # run produces (mirrors collect.py's collected_at pattern) — not per-page,
+    # so a run's rows all agree even though the scrape itself takes minutes.
+    collected_at = datetime.now(pytz.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    # Session-settled guard (PICKS-SESSION-GUARD): never write today's picks before
+    # the close has settled, whoever fired the run (late GitHub cron, manual dispatch).
+    if not args.date and session_not_settled(now_et, date_str):
+        print(f"SKIP: {now_et:%H:%M} ET is before {PICKS_EARLIEST_ET[0]:02d}:"
+              f"{PICKS_EARLIEST_ET[1]:02d} ET on trading date {date_str} — the session "
+              f"isn't settled, and writing now would block today's pre-close status. "
+              f"Skipping picks scrape.")
+        sys.exit(0)
+
+    # Backstop dedupe: a GitHub schedule fire only fills a day the gated run missed.
+    if args.backstop and not args.date and picks_already_written(pc.PICKS_LEGACY_CSV, date_str):
+        print(f"SKIP: picks for {date_str} are already written — backstop has nothing "
+              f"to fill. Skipping picks scrape.")
+        sys.exit(0)
+
+    # Stale-read guard (D7/ADR-008): never select picks against yesterday's
+    # rankings. If today's deltas aren't present, abort — cron drift, not a pick.
+    max_delta_date = deltas["date"].max()
+    if not args.date and max_delta_date != date_str:
+        print(f"ABORT: deltas max date {max_delta_date} != trading date {date_str} "
+              f"— today's group rankings not yet computed. Skipping picks scrape.")
+        sys.exit(0)
+
+    if args.lists:
+        # A rerun on a later day (a late backstop) must not replace the evening's prices with premarket ones.
+        if not args.date and now_et.strftime("%Y-%m-%d") != date_str and picks_already_written(pc.PICKS_LATEST_CSV, date_str):
+            print(f"SKIP: the Picks list for {date_str} is already written.")
+            return
+        run_lists(date_str, collected_at, deltas[deltas["date"] == max_delta_date], args.dry_run)
+        return
+
+    # all_green needs raw perf_* columns, which live in snapshots.csv, not
+    # deltas.csv — merge them onto the latest-date slice before selecting.
+    latest_deltas = deltas[deltas["date"] == max_delta_date]
+    latest_snaps = snapshots[snapshots["date"] == max_delta_date][["name"] + ALL_GREEN_PERF_COLS]
+    selector_input = latest_deltas.merge(latest_snaps, on="name", how="left")
+
+    selections = select_groups(selector_input)
+    summary = selection_summary(selections)
+    print(f"=== Picks selection for {date_str} (selector {SELECTOR_VERSION}) ===")
+    print(f"  by category: {summary['by_category']}")
+    print(f"  unique groups: {summary['unique_groups']}  total rows: {summary['total_rows']}")
+
+    if not selections:
+        print("No groups selected — nothing to scrape.")
+        sys.exit(0)
+
+    # Unique groups in priority order (first appearance order in selections).
+    seen = set()
+    ordered_groups = []
+    for s in selections:
+        if s["group"] not in seen:
+            seen.add(s["group"])
+            ordered_groups.append(s["group"])
+
+    if args.dry_run:
+        for g in ordered_groups:
+            cats = [s["list_category"] for s in selections if s["group"] == g]
+            print(f"  {g}: {cats}")
+        return
+
+    config = pc.load_config()
+    finviz_cols = pc.finviz_cols(config)
+    columns = pc.picks_columns(config)
+
+    with screener() as fetch_url:
+        results, pages_used, skipped = scrape_selected_groups(
+            lambda slug, offset: fetch_url(_build_url(config, slug, offset=offset)),
+            ordered_groups, global_cap=GLOBAL_FETCH_CAP, delay_fn=page_delay)
+
+    # Build rows + validation bookkeeping.
+    all_new_rows, validated_groups, suspect_slugs = build_run_rows(
+        date_str, collected_at, ordered_groups, results, selections, finviz_cols
+    )
+
+    # Empty-scrape guard (D14 / PICKS-2): if NOT ONE selected group returned a
+    # single row, the scrape did not really succeed — this is the exact signature
+    # of a Cloudflare challenge (every page is HTTP 200 with an empty table, which
+    # _parse_table returns as 0 rows, no exception). Selected groups are leaders
+    # etc. that always contain member stocks, so an all-empty result is never a
+    # genuine "no qualifying stocks" — it is a blocked/broken run.
+    #
+    # We MUST abort BEFORE write_picks here, because write_picks evicts the date's
+    # existing rows before appending: writing an empty batch would silently wipe an
+    # earlier same-day capture and revert picks_latest.csv to a prior date. The
+    # daily list is irreplaceable (no backfill), so a blocked run must be a loud
+    # no-op, not a destructive overwrite. exit(1) turns CI red and fires the
+    # if:failure() debug-HTML upload in collect_picks.yml.
+    if not validated_groups:
+        print(
+            f"\nABORT: scraped {len(ordered_groups)} group(s) over {pages_used} page(s) "
+            f"but got 0 rows total — likely a Cloudflare block or broken slugs. "
+            f"NOT writing the picks history (would wipe any existing {date_str} capture). "
+            f"suspect slugs: {suspect_slugs}"
+        )
+        sys.exit(1)
+
+    header_action, missing = guard_scrape(results, all_new_rows, finviz_cols)
+
+    write_rows(date_str, all_new_rows, columns, pc.PICKS_LEGACY_CSV, facts=False)
+    flip_validated(pc.SLUGS_PATH, validated_groups)
+
+    print("\n=== Scrape summary ===")
+    print(f"  pages fetched: {pages_used} (cap {GLOBAL_FETCH_CAP})")
+    print(f"  groups scraped with rows: {len(validated_groups)}")
+    if suspect_slugs:
+        print(f"  WARNING suspect slugs (0 rows): {suspect_slugs}")
+    if skipped:
+        print(f"  groups skipped (global cap hit): {skipped}")
+
+    exit_on_drift(header_action, missing, date_str)
 
 
 if __name__ == "__main__":

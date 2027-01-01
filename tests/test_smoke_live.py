@@ -37,7 +37,7 @@ def test_smoke_tabs_cover_the_legacy_row_and_open_it_first():
     root = Path(__file__).resolve().parent.parent
     html = (root / "docs" / "index.html").read_text(encoding="utf-8")
     legacy = re.findall(r'class="tab-btn legacy-btn[^"]*" data-tab="([a-z]+)"', html)
-    assert len(legacy) == 4 and set(legacy) <= set(sl.TABS)
+    assert len(legacy) == 5 and set(legacy) <= set(sl.TABS)
     src = (root / "scripts" / "smoke_live.py").read_text(encoding="utf-8")
     assert src.index('"#legacy-tab"') < src.index("page.locator(sel).first.click()")
 

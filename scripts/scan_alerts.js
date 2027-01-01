@@ -14,7 +14,7 @@
 // `carry` = names in the server's last_syms that are missing from today's radar file, so a name
 //           that failed to load for a day doesn't come back as "new" tomorrow.
 //
-// Usage: node scripts/scan_alerts.js [--radar PATH] [--index PATH] [--defs FILE] [--dry-run]
+// Usage: node scripts/scan_alerts.js [--radar PATH] [--index PATH] [--gap PATH] [--growth PATH] [--defs FILE] [--dry-run]
 // Env:   POSITIONS_API (default below), POSITIONS_INGEST_TOKEN (needed unless --defs + --dry-run).
 // Logs counts only; never scan names (private) or the token.
 'use strict';
@@ -37,11 +37,11 @@ function fail(msg) {
 }
 
 function parseArgs(argv) {
-  const a = { radar: path.join(ROOT, 'data/themes/radar_recent.json'), index: path.join(ROOT, 'docs/index.html'), defs: null, dryRun: false };
+  const a = { radar: path.join(ROOT, 'data/themes/radar_recent.json'), index: path.join(ROOT, 'docs/index.html'), gap: path.join(ROOT, 'data/themes/gap_checks.json'), growth: path.join(ROOT, 'data/themes/growth_list.json'), defs: null, dryRun: false };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i];
     if (k === '--dry-run') a.dryRun = true;
-    else if (k === '--radar' || k === '--index' || k === '--defs') {
+    else if (k === '--radar' || k === '--index' || k === '--gap' || k === '--growth' || k === '--defs') {
       if (i + 1 >= argv.length) fail(`${k} needs a value`);
       a[k.slice(2)] = argv[++i];
     } else fail(`unknown argument ${k}`);
@@ -68,13 +68,30 @@ function loadScreenCode(indexPath) {
     grab('    const NYSE_HOLIDAYS = new Set([', '    // Days strictly after the data date'),
     grab('    const TT_CRITERIA = ', '    const LEADERS_TT_CHOICES'),
     grab('    function radarName(', '    // "How the theme unfolds"'),
+    line('    const LH_WON_HALF = '),
+    line('    function leaderHealthComeback('),
+    line('    const LH_FLAGS_MIN = '),
+    line('    function leaderFlagsWait('),
+    line('    const STACK_EDGE_BOXES = '),
+    line('    function stackBest('),
+    line('    function stackTested('),
+    line('    function _leKey('),
+    line('    const GR_SCHEMA = '),
+    line('    function growthData('),
+    grab('    function growthAttach(', '    function growthItemFor('),
     grab('    // ── SCREEN core', '    // ── end SCREEN core'),
     grab('    function leaderPass(', '    function loadLeadersPrefs('),
     line('    function leaderScrKey(scr) {'),
+    // GAP-SURFACES: tonight's gap names, worked out by the same code as Today's card.
+    grab('    const GAP_CHECKS_TESTED = {', '    let _gapChecksLoading'),
+    line('    function stackData('),
+    line('    function stackItem('),
+    line('    const GAP_TODAY_MIN = '),
+    grab('    function gapTonight(', '    // " · opens over'),
   ].join('\n');
   try {
     // eslint-disable-next-line no-new-func
-    return new Function(`${src}\nreturn { radarName, leaderPass, normalizeLeaderScr, leaderEffectiveScreen, leaderAnyOn, leaderScrKey };`)();
+    return new Function(`${src}\nreturn { radarName, leaderPass, normalizeLeaderScr, leaderEffectiveScreen, leaderAnyOn, leaderScrKey, leaderTestedMissing, gapAttach, growthAttach };`)();
   } catch (e) {
     fail(`extracted screen code did not load: ${e.message}`);
   }
@@ -87,7 +104,13 @@ function evaluate(code, data, defs) {
   const cov = (data && data.coverage) || {};
   const coverage = cov.symbols ? cov.priced / cov.symbols : 0;
   const keys = Object.keys(names);
-  const results = defs.map(d => {
+  // A tested list that didn't build tonight isn't an empty list: skip its scans, so the server keeps last night's names.
+  // Same for market cap and VARS days: a column blank for every stock is a failed build, not "nobody passes".
+  const fields = (data && data.name_fields) || [];
+  const blank = ['mc', 'vd'].filter(k => fields.includes(k) && keys.length && keys.every(s => names[s][fields.indexOf(k)] == null));
+  const skipped = d => { const scr = code.normalizeLeaderScr(d.scr); return code.leaderTestedMissing(scr, data).length > 0 || blank.some(k => scr.rr && scr.rr[k]); };
+  defs.filter(skipped).forEach(d => console.log(`scan_alerts:   scan ${d.id}: skipped, something it filters by didn't build tonight`));
+  const results = defs.filter(d => !skipped(d)).map(d => {
     const scr = code.normalizeLeaderScr(d.scr);
     const eff = code.leaderEffectiveScreen(scr, data);
     const syms = !code.leaderAnyOn(eff) ? [] : keys.filter(sym => {
@@ -131,6 +154,11 @@ async function main() {
 
   let data;
   try { data = JSON.parse(fs.readFileSync(args.radar, 'utf8')); } catch (e) { fail(`cannot read radar file ${args.radar}`); }
+
+  // The gap trade's checks (scripts/gap_checks.py, the step before this one). Missing or from another evening: its scans are skipped, like any list that didn't build.
+  try { code.gapAttach(data, JSON.parse(fs.readFileSync(args.gap, 'utf8'))); } catch (e) { console.log('scan_alerts: no gap checks tonight'); }
+  // SCREEN-GROWTH: tonight's sales growers (scripts/growth_list.py), same treatment.
+  try { code.growthAttach(data, JSON.parse(fs.readFileSync(args.growth, 'utf8'))); } catch (e) { console.log('scan_alerts: no sales growers tonight'); }
 
   let defs;
   if (args.defs) {

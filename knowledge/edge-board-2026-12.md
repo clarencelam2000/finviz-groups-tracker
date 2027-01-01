@@ -1,5 +1,8 @@
 # Live edges in one list, and their live record (EDGE-BOARD, 2026-12-25)
 
+> **2026-12-31:** the yardstick below was on today's companies. `backtest.json` is now rebuilt on companies as they were (`edge_board_replay.py --dated`): early leaders +0.60R, 3+ flags +0.52R, health +3 +0.79R, Top 30 boxes
+> +0.26R undercut / +0.29R break, rested legs +0.18R, ex-leaders +0.13R, off-list +0.08R, take-offs +0.18R. See `rest-takeoff-2026-12.md`.
+
 **In one line:** every tested edge the radar finds now sits in one list on Today with the price its tested entry hangs on,
 and every signal is logged the evening it fires and scored by the same rules that were run over ten years.
 
@@ -26,7 +29,7 @@ Every signal counted, as the studies did. R = profit or loss divided by the firs
 | Leader pullback, 3+ green flags | first dip under a prior low that trades back | +0.80R | +0.80R (2,521) | +0.81R (2,375), 32% won | +1.24 / +0.61 |
 | Leader pullback, health +3 | the same dip, next session | +1.09R | +1.12R (8,222) | +0.99R (3,405), 17% won | +1.48 / +0.78 |
 | Rested leg | close back over the line, stop at the low | +3.27R (522) | +2.96R (497) | +1.90R (326), 16% won | +3.24 / +1.11 |
-| Ex-leader back over the 200-day | next prior-day-high break, prior low | +0.32R | +0.32R (1,071) | +0.32R (1,070), 24% won | +0.76 / +0.13 |
+| Ex-leader back over the 200-day | next prior-day-high break, prior low | +0.25R (restated 2026-12-29) | +0.25R (1,077) | +0.25R (1,076), 23% won | +0.61 / +0.09 |
 | Off the RS Top 30, coming back | the close back over the average | +0.25R | +0.25R (10,022) | +0.20R (7,408), 23% won | +0.38 / +0.05 |
 | Industry take-off, top 3 | next prior-day-high break | −0.12R | −0.12R (687) | −0.12R (686), 16% won | −0.15 / −0.10 |
 
@@ -146,3 +149,10 @@ Data: `/mnt/project-files/leader-greens/` in the quant-3 channel; how to refetch
 | Live results beside past records of the same length | 10-year replay, one trade at a time | engine tests against both study engines; range covers 80% of past records by construction | Today → Live edges → Live record | this session's report |
 | Industry take-off names lose on tight-stop entries | −0.12R; +0.81R at the close is one trade | four entries tried | Scoreboard line, not on the entry list; already on Themes → Ranks | this session's report |
 | Stocks on two lists did better on leader pullbacks | health +3 +1.86R vs +1.05R; +1.34R without its best stock | both halves; early leaders lean on one stock (+1.08R without WDC vs +1.00R); not run: one trade at a time, by number of lists, an account | Names shown on Today with no result; sprint EDGE-OVERLAP | this session's report |
+
+## 2026-12-30: opens over the prior high joined (GAP-LIVE-EDGE)
+
+`gp`: a Top 30 by RS stock within 4 ATR of its 50-day that opens over the prior day's high, bought at that open, stop at the prior day's low (a touch the same day is a loss), out on the first close under the
+50-day. Replay from the gap study's own trades: +0.27R on all 6,456, +0.31R on 2,692 taken one at a time (+0.32R / +0.30R by half). Every name on the list waits for it each evening, so those rows are not listed
+(`quiet`): a stock appears the evening it opened over, and Watchlist → Picks live shows the opens as they happen. Its `signals` count in `backtest.json` is entries only.
+Study: `gap-through-2026-12.md`; since 2026-12-30 the yardstick is on companies as they were, +0.09R over 3,138 trades (near the 50-day +0.22R, far −0.04R; each signal is tagged `near` / `far`, `GAP_NEAR_ATR`): `live-labels-2026-12.md`. Rerun: `EL=/tmp/el python3 scripts/edge_board_replay.py --dated-gaps`.

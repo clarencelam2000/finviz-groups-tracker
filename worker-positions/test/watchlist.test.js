@@ -485,7 +485,7 @@ describe("WATCH-TIERS validation (PURE)", () => {
     expect(WATCH_TIERS).toEqual(["focus", "ready", "later"]);
     expect(WATCH_TIER_TTL.focus).toBe(WATCHLIST_TTL_SESSIONS);
     expect(WATCH_TIER_TTL.ready).toBe(WATCHLIST_TTL_SESSIONS);
-    expect(WATCH_TIER_TTL.later).toBe(21);
+    expect(WATCH_TIER_TTL.later).toBe(42);
     expect(ttlForTier(null)).toBe(WATCHLIST_TTL_SESSIONS);
     expect(ttlForTier("bogus")).toBe(WATCHLIST_TTL_SESSIONS);
   });
@@ -541,7 +541,7 @@ describe("WATCH-TIERS persistence", () => {
   it("addWatch stores tier/note/added_date in meta and uses the tier's TTL", async () => {
     const db = makeD1();
     const row = await addWatch(db, { user_id: "owner", ticker: "AAPL", tier: "later", note: "too hot", now: new Date("2026-12-18T15:00:00Z") });
-    expect(row.sessions_remaining).toBe(21);
+    expect(row.sessions_remaining).toBe(42);
     expect(JSON.parse(row.meta)).toEqual({ tier: "later", note: "too hot", added_date: "2026-12-18" });
     const list = await listWatch(db, "owner");
     expect(list[0].meta.tier).toBe("later");
@@ -571,7 +571,7 @@ describe("WATCH-TIERS persistence", () => {
     const res = await patchWatch(db, { user_id: "owner", id: row.id, tier: "later" });
     expect(res.changed).toBe(true);
     const after = db._watchlist()[0];
-    expect(after.sessions_remaining).toBe(21);
+    expect(after.sessions_remaining).toBe(42);
     expect(after.level_type).toBe("above");
     expect(after.level_value).toBe(200);
     expect(JSON.parse(after.meta).tier).toBe("later");
@@ -592,7 +592,7 @@ describe("WATCH-TIERS persistence", () => {
     const row = await addWatch(db, { user_id: "owner", ticker: "AAPL", tier: "later" });
     await db.prepare("UPDATE watchlist SET sessions_remaining = 1 WHERE id = ?").bind(row.id).run();
     await patchWatch(db, { user_id: "owner", id: row.id, renew: true });
-    expect(db._watchlist()[0].sessions_remaining).toBe(21);
+    expect(db._watchlist()[0].sessions_remaining).toBe(42);
   });
 
   it("tier PATCH is user-scoped", async () => {

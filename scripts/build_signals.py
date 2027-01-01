@@ -52,7 +52,9 @@ import pandas as pd
 # 2.3 (2026-12-15, ETF-BOARD): `themes` adds basket_etfs (closest ETFs per basket). Additive.
 # etf_board.json joins once its first nightly file exists (SPRINT ETF-BOARD-FEED; the manifest
 # test requires every listed path to be in the repo).
-SCHEMA_VERSION = "2.3"
+# 2.4 (2026-12-29, PICKS-FROM-LISTS): `picks` holds the Top 30 by RS + tested lists (keys = picks_config.PICK_LISTS); the
+# industry buckets move to history.picks_legacy_latest. Same shapes.
+SCHEMA_VERSION = "2.4"
 
 # Theme files for the manifest's `themes` block (THEME-RADAR-FEED). Paths are repo-relative.
 THEMES_FILES = {
@@ -83,6 +85,11 @@ HISTORY_NOTES = {
         "quote-page field blank: SPY 2026-11-04..2026-11-19 and 2026-11-30, QQQ/IWM "
         "2026-09-28..2026-11-19 (collected_at = the 2026-12-11 backfill time). Rows "
         "before 2026-09-20 also leave the quote-page fields blank."
+    ),
+    "picks_latest": (
+        "Since selector v10 (2026-12-29) one row per (list, stock): the Top 30 by RS plus that night's tested lists. The "
+        "industry-group buckets (rotation, leaders, emerging, accel, all_green) are still collected into the history and "
+        "picks_legacy_latest.csv."
     ),
 }
 
@@ -246,6 +253,7 @@ def build_manifest(industries: pd.DataFrame, sectors: pd.DataFrame,
             "picks_history": PICKS_HISTORY_REL + "/",
             "picks_history_files": list(history_files or []),
             "picks_latest": "data/picks/picks_latest.csv",
+            "picks_legacy_latest": "data/picks/picks_legacy_latest.csv",
         },
         # THEME-RADAR-FEED (2.2): stock-level reads per industry / Finviz theme. DERIVED files
         # (rewritten each run, not append-only) except breadth.csv (upsert). Members are today's

@@ -175,7 +175,7 @@ MORNING_HEADER = (
 def _morning_row(ticker, status, vol_w, atr, price, group="Biotechnology", list_category="leaders"):
     return (
         f"2026-09-02,morning,2026-09-02T14:05:00Z,{ticker},{group},{list_category},"
-        f"{price},{price},{atr},{price},{price},{price},{price},0.0,{status},0.5,,,"
+        f"{price},1,{atr},{price},{price},{price},{price},0.0,{status},0.5,,,"
         f"55,{vol_w},{vol_w},0.40x,-1.0%,{price},1.0,1.0,{atr}"
     )
 
@@ -216,6 +216,7 @@ class TestVolatilityGateMorning:
         page.goto(f"http://localhost:{self.PORT}/", wait_until="domcontentloaded")
         wait_app_ready(page)
         page.click("[data-tab='morning']")
+        page.locator("#morning-subtab-btn-picks").dispatch_event("click")
 
     def test_below_floor_card_excluded_from_morning(self):
         from playwright.sync_api import sync_playwright

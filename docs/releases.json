@@ -1,6 +1,274 @@
 {
-  "current": "2026.12.28.4",
+  "current": "2027.01.01",
   "releases": [
+    {
+      "version": "2027.01.01",
+      "date": "2027-01-01",
+      "title": "Less cut off, on every phone size",
+      "tag": "fix",
+      "notes": [
+        "Themes → Radar and Ranks: group names, their 1M return and their facts wrap instead of ending in …",
+        "Picks: on small or zoomed phones the Mo column no longer runs off the edge",
+        "Themes → Radar: the sub-tab names no longer spill out of their buttons; its sort buttons fit one row",
+        "Lookup: a chart's day high and low stay on one line. Lab: finding titles are no longer spaced out"
+      ]
+    },
+    {
+      "version": "2026.12.31.8",
+      "date": "2026-12-31",
+      "title": "How likely a close stock is to turn on",
+      "tag": "feature",
+      "tab": "lookup",
+      "go": "#lookup",
+      "why": "\"Close\" meant anything from 4 to 72 in 100. Now each close stock says which, so you know what to get ready for.",
+      "notes": [
+        "Lookup: each edge a stock is close to shows how often stocks that near turned on within 5 sessions, 2002–26",
+        "App: an edge's page lists its close stocks likeliest first, with what each still needs",
+        "Today: Your names tonight puts the likeliest close stock first, with its odds",
+        "Lookup: best Top 30 boxes count as close up to 2 ATR past the limit; 35 in 100 of those 1–2 ATR over still turned on",
+        "Lab: the six-point checklist now also shows its result on companies as they were: +1.24R at 6 of 6, +0.29R without 2020 (table: +2.52R)",
+        "App: ◎ now on full-screen charts too, and opens over the chart, not behind it. Panels stop lower; dragging in one won't refresh"
+      ]
+    },
+    {
+      "version": "2026.12.31.7",
+      "date": "2026-12-31",
+      "title": "Alerts: one bell for all of them, on by default",
+      "tag": "feature",
+      "tab": "today",
+      "go": "#today",
+      "why": "You can see which alerts are on, when each last fired, and send yourself a test. And your phone now tells you when the market read switches.",
+      "notes": [
+        "App: the bell on top lists every alert, when it last fired, with a test button. An amber dot means this phone gets none",
+        "App: a push when the Nasdaq has closed twice in or out of 4–15% below its high, where most edges paid best",
+        "Themes → Leaders: a saved scan's bell says On or Off, starts on, and can alert the same evening. Fixed: two exits at once showed as one",
+        "App: a push the evening a stock you hold or watch turns on a tested edge: entry, stop, its odds, and the Nasdaq's distance from its high",
+        "Today: Your names tonight puts new ones first, marked New; so does each edge's page. A stock isn't sent again while it stays on",
+        "Lookup: daily charts mark ▾ where the 21EMA or 50MA turned a close away; 9 and 21EMA count as held after 0.3 ATR"
+      ]
+    },
+    {
+      "version": "2026.12.31.6",
+      "date": "2026-12-31",
+      "title": "Today: live edges in one list, with a live record",
+      "tag": "feature",
+      "tab": "today",
+      "go": "#today",
+      "why": "One list of every stock with a tested entry for the next session, with its price, and a record of how each edge does from here on.",
+      "notes": [
+        "Today: rested legs, retested on companies as they were: on quiet volume +1.06R a trade (was +6.5R), on heavy −0.27R. Shorter card",
+        "Today: Billboard: the Nasdaq zone also held on RS ranks 51–100, not tried before: undercuts +0.26R in it, −0.01R outside. Tap the sign",
+        "Today: Live edges, best list in that zone first, each with its result in tonight's market. Nasdaq 4–15% off its high: +0.64R, else +0.25R",
+        "Today: Live edges, on top, its place held as it loads: each edge's stocks, nearest entry first, with its tested R and tested entry",
+        "Today: open a list for ATR distances, stops, the stock's own box or points; calm first on Top 30 and reclaims. Flip charts, tap for a card",
+        "Today: a live record from Dec 24: each signal scored by its tested rules, beside past records as long, now on companies as they were"
+      ]
+    },
+    {
+      "version": "2026.12.31.2",
+      "date": "2026-12-31",
+      "title": "Everything on your stocks",
+      "tag": "feature",
+      "tab": "lookup",
+      "go": "#lookup",
+      "why": "No more remembering where an edge lives. Type a ticker: every tested edge it's on, with price and stop, what it's close to, and why the rest don't fit.",
+      "shots": [
+        {
+          "src": "whatsnew/2026-12-31-hnge-after.webp",
+          "before": "whatsnew/2026-12-31-hnge-before.webp",
+          "w": 780,
+          "h": 1070,
+          "cap": "HNGE on Lookup: a chart before, its edges and prices now"
+        },
+        {
+          "src": "whatsnew/2026-12-31-edge-page.webp",
+          "w": 780,
+          "h": 1434,
+          "cap": "Search an edge by name: tonight's stocks, prices and stops"
+        }
+      ],
+      "notes": [
+        "Lookup: ◎ Everything on a stock: tested edges with price, stop and result; close ones with what's missing; the rest with why not",
+        "App: search \"gap\" or \"pullback\" for that edge's page: tonight's names, prices, the close ones, and links to every place it lives",
+        "Charts: ◎ Everything opens the same page from any stock's chart, without leaving the screen",
+        "Today: Your names tonight: which stocks you hold or watch are on a tested edge or close to one, nearest entry first",
+        "Lookup: its industry, themes, your saved scans and the Lab's rules, met or missed. About 2,300 stocks so far; no ETFs",
+        "Themes → Leaders: new switches: Best-tested boxes, 3+ green flags, sales growers (strong, quiet) and 10%+ new shares; in saved scans too"
+      ],
+      "big": true,
+      "demo": "everything"
+    },
+    {
+      "version": "2026.12.30.9",
+      "date": "2026-12-30",
+      "title": "The gap trade: which evenings, which stocks",
+      "tag": "feature",
+      "tab": "today",
+      "go": "#today",
+      "why": "See the next open's names and prices the evening before. Which evenings and which stocks paid held in three periods since 2002.",
+      "notes": [
+        "Themes → Leaders: the gap trade's names as two switches, also in Picks filters and saved scans; calm ones marked ⇈ on Picks and My list",
+        "🔔 on that card: new calm names in the evening; 10 min before the open, those over their prior high; 5 min after, those that opened over it",
+        "Today: the gap trade's names for the next open: price to open over, tested stop, ▶ Charts",
+        "Today: Billboard adds Nasdaq back over a falling 50-day: this trade +1.02R on it, +0.02R on other evenings. Tap for all six trends",
+        "Today: Billboard, Nasdaq 4–15% below its high: this trade +0.52R in it, −0.10R out; climbing out, +0.75R over 25 years (ex-2020 +0.54R)",
+        "Lookup, Picks: a stock's three checks (3 of 3 +0.67R, none −0.16R), calm or not. Lab: a full Nasdaq downtrend lost, a full uptrend paid 0"
+      ]
+    },
+    {
+      "version": "2026.12.30.5",
+      "date": "2026-12-30",
+      "title": "Lab: read the stories behind the app",
+      "tag": "feature",
+      "tab": "lab",
+      "go": "#lab/reading",
+      "why": "See where a number came from, what broke on the way, and what still isn't settled, in five minutes.",
+      "notes": [
+        "Lab → Reading: three plain-word stories to start: the gap trade's rounds, how to read a test, and what December taught us",
+        "Lab → Reading: every study in full as well, 63 of them, with search, topics and a mark on what you've read",
+        "Lab: each finding ends with a link to its full study",
+        "Today: a Billboard sign's pop-up opens its write-up"
+      ]
+    },
+    {
+      "version": "2026.12.30.3",
+      "date": "2026-12-30",
+      "title": "Watchlist: live prices, and a push when a level goes",
+      "tag": "feature",
+      "tab": "morning",
+      "go": "#morning/picks",
+      "why": "See at a glance which picks are over their high, since when, and which came back. It used to be a page of long cards, twice a day.",
+      "notes": [
+        "Watchlist: Picks live opens with leaders near the 50-day: what each must open over, its stop, then R so far",
+        "Watchlist: opens over the high near the 50-day made +0.22R a trade in testing (+0.06R without 2020); 2 to 4 ATR above it, +0.05R",
+        "Watchlist: 🔔 a push within minutes when a Focus stock goes over its prior high or wins back its prior low, or any stock hits your level",
+        "Watchlist: Picks live replaces the 10:05 and 3:30 reads: over the high, undercut and back over, back under, since when; last 30 min on top",
+        "Watchlist: prices every 3 minutes or so, 4 am to 8 pm ET, every 30 overnight, on My list and Tested entries too. Tap a line for its chart",
+        "Watchlist: the Morning tab's new name; opens on your list. Names stay 20 mornings, Later 42. ↻ Renew on a row, or Renew all"
+      ],
+      "shots": [
+        {
+          "src": "whatsnew/2026-12-29-picks-live.webp",
+          "w": 780,
+          "h": 1128,
+          "cap": "Picks live, 1:51 PM ET on Dec 29"
+        }
+      ]
+    },
+    {
+      "version": "2026.12.29.9",
+      "date": "2026-12-29",
+      "title": "Quick tests on daily charts, and new tested lists",
+      "tag": "feature",
+      "tab": "themes",
+      "go": "#themes/leaders",
+      "why": "Check whether a signal has paid on this stock before you trust it. New list: leaders back over their 30-week, +1.06R at RS 90+.",
+      "notes": [
+        "Charts, Lookup: ⚡ Quick tests: how ten triggers (MACD, MA and RS crosses, undercuts) paid on a stock in 1 or 5 years, beside all stocks",
+        "Today: Live edges adds Back over the 30-week, RS 75+ with two weekly closes above it. Each stock shows its entry price and stop",
+        "Lookup: that list's results by RS, and the 50-day break's by how many stocks are above their 200-day, with tonight's marked",
+        "Themes, Picks: a 50-day row in two steps, 1 Broke above and 2 Now support. Pick one, or both for either; it adds to every other filter",
+        "Themes, Picks: also filter by the 30-week, 50-day now resistance, or 21EMA changes; Leaders counts what Trend template 8/8 hides",
+        "Lab: both studies; support turned resistance did not predict weakness. Findings now sit on sub-tabs, newest first"
+      ],
+      "shots": [
+        {
+          "src": "whatsnew/2026-12-29-broke-50-day.webp",
+          "w": 680,
+          "h": 520,
+          "cap": "Today: entry prices from the Dec 28 close"
+        }
+      ]
+    },
+    {
+      "version": "2026.12.29.8",
+      "date": "2026-12-29",
+      "title": "Leaders: big-company VARS switch, market cap, tested lists",
+      "tag": "feature",
+      "tab": "themes",
+      "go": "#themes/leaders",
+      "why": "Among $5B+ RS 90+ stocks, the top third by VARS days beat the bottom third by 19.6 points in 6 months when on, since 2024. A line says when it is on.",
+      "notes": [
+        "Today, Themes, Lookup: a line says if the big-company VARS edge is on, fading or off, from mega-cap leadership and its own last lists",
+        "Themes: Leaders sorts by the $5B+ top third by VARS days and marks it ▲; when on it beat the bottom third by 5.0 points in 126 sessions",
+        "Themes: Leaders filters by market cap and by tonight's tested lists, such as Early leader; save a mix and its 🔔 works in the evening",
+        "Morning, Positions: a line on each stock (Watchlist too) names the tested lists it is on, ▲ $5B+ top third too; tap it for its Lookup cards",
+        "Lookup, Themes: every stock has a VARS count of 126 sessions; RS 90+ get a rank, a fifth (+1.7% most, −3.9% fewest) and amber at 59 or under",
+        "Lab: the VARS study and the big-company switch, 2003–26, and where they didn't help. Every night is logged from now on"
+      ],
+      "shots": [
+        {
+          "src": "whatsnew/2026-12-28-tested-lists.webp",
+          "w": 780,
+          "h": 1688,
+          "cap": "Leaders: tonight’s early leaders, filtered"
+        },
+        {
+          "src": "whatsnew/2026-12-28-vars-days.webp",
+          "w": 680,
+          "h": 530,
+          "cap": "A leader that beat SPY on 77 of 126 sessions, #2 of 170"
+        }
+      ]
+    },
+    {
+      "version": "2026.12.29.7",
+      "date": "2026-12-29",
+      "title": "Picks is now the Top 30 and tonight's tested lists",
+      "tag": "feature",
+      "tab": "picks",
+      "go": "#picks/all",
+      "why": "The old industry picks did no better than any stock the same night. The Top 30 by RS did 0.17R a trade better, the 30-week list 0.42R.",
+      "notes": [
+        "Picks: one section per list, Top 30 by RS first, each with its rule and tested result. Starts with tonight's update",
+        "Picks: small names on a list now show; Focus ★ keeps its own rules, $5B+ included",
+        "Watchlist: Picks live follows the whole new list",
+        "App: Legacy has a new Old picks view with Rotation, Leaders and the rest. No other screen reads them now",
+        "Picks, Morning: filter by tonight's tested lists, market cap and VARS days (Filters → 21EMA distance, ranges, lists)",
+        "Today: ex-leader comebacks now read +0.25R a trade, was +0.32R; a day that hits both entry and stop now counts as stopped"
+      ]
+    },
+    {
+      "version": "2026.12.28.7",
+      "date": "2026-12-28",
+      "title": "Charts: when an average changes character",
+      "tag": "feature",
+      "tab": "lookup",
+      "why": "See when resistance turns into support, or support into resistance, without counting days by hand.",
+      "notes": [
+        "Charts: on daily candles the 9EMA, 21EMA and 50MA each say days above or below, and whether price has respected them",
+        "Charts: the stages are resistance, broke above, now support (▲), and the same downward (▼); a cross straight back is a failed break",
+        "Tap an average to see the visits it held on the chart; ◆ marks the latest break and the change",
+        "Slide to a past day to read a break or change that happened then",
+        "Charts: on W, the 10, 30 and 40-week MAs and 21-week EMA now say broke above or now support, in weeks; the 30-week line is new"
+      ],
+      "go": "#lookup/IONQ"
+    },
+    {
+      "version": "2026.12.28.6",
+      "date": "2026-12-28",
+      "title": "Charts: VWAP finder, and ranges in ATRs",
+      "tag": "feature",
+      "tab": "lookup",
+      "why": "See which average prices the stock keeps turning at, and how big a move is for it.",
+      "go": "#lookup/IONQ",
+      "notes": [
+        "Charts: ⚓ Find VWAPs offers lines from the main base high, its low, and the days price turned at most; + keeps one",
+        "Charts: tap a found VWAP to see each visit on the chart: a dot held, a ring broke",
+        "Charts: a VWAP kept from more than a year ago is now drawn, from up to 5 years of prices",
+        "Charts: slide to any candle to read its high to low in ATRs, beside H and L (weekly ATRs on W)",
+        "Charts: on 1D the opening range box shows its width in ATRs, and how far price is above it, below it or from each edge",
+        "Charts: Measure draws the average price paid since the stretch's high day and low day; + keeps one, ⚓ hides both"
+      ],
+      "shots": [
+        {
+          "src": "whatsnew/2026-12-28-vwap-finder.webp",
+          "w": 680,
+          "h": 1280,
+          "cap": "IONQ: the VWAP from its base high, each visit marked"
+        }
+      ]
+    },
     {
       "version": "2026.12.28.4",
       "date": "2026-12-28",
@@ -33,30 +301,6 @@
       ]
     },
     {
-      "version": "2026.12.28",
-      "date": "2026-12-28",
-      "title": "VARS days: steady leaders vs a few big days",
-      "tag": "feature",
-      "tab": "themes",
-      "go": "#themes/leaders",
-      "why": "Compare RS 90+ stocks by how steadily they beat SPY: over 23 years the steadiest fifth beat the least steady by 5.6 points in 6 months.",
-      "notes": [
-        "Lookup: how many of the last 126 sessions a stock beat SPY in its own ATRs, and its rank among RS 90+ names",
-        "Lookup: its fifth next to what each made: +1.7% vs QQQ over the next 126 sessions with the most days, −3.9% with the fewest",
-        "Themes: Leaders → Stocks sorts by VARS days, and the chart flip follows that order",
-        "Lookup, Themes: amber when RS came from a few big days (59 or fewer); 34% of those fell 30%+ vs 23% of the rest",
-        "Lab: the study, 2003–26, and where it didn't help. Every night is logged from now on"
-      ],
-      "shots": [
-        {
-          "src": "whatsnew/2026-12-28-vars-days.webp",
-          "w": 680,
-          "h": 530,
-          "cap": "A leader that beat SPY on 77 of 126 sessions, #2 of 170"
-        }
-      ]
-    },
-    {
       "version": "2026.12.26",
       "date": "2026-12-26",
       "title": "Sales growers, and growth with new shares",
@@ -71,22 +315,6 @@
         "Lookup, Picks: a stock's sales growth, share count and filing date, with where each test was weak",
         "Today: every name is logged the evening it first shows, winners and losers",
         "Lab: the full study, 2011–26, on what each company looked like on the day"
-      ]
-    },
-    {
-      "version": "2026.12.25.4",
-      "date": "2026-12-25",
-      "title": "Today: live edges in one list, with a live record",
-      "tag": "feature",
-      "tab": "today",
-      "go": "#today",
-      "why": "One list of every stock with a tested entry for the next session, with its price, and a record of how each edge does from here on.",
-      "notes": [
-        "Today: Live edges, on top: each edge's stocks, nearest entry first, with its tested R, its weak spot and the tested entry",
-        "Today: open a list for distances in ATR, stops known in advance and what the stock's own box or points made",
-        "Today: flip every listed chart with its entry price drawn; tap a stock for its full card in Lookup",
-        "Today: a live record from Dec 24: each signal logged and scored by its tested rules, beside past records just as long",
-        "Today: the page holds the list's place while it loads, so the market tape under it stays put"
       ]
     },
     {

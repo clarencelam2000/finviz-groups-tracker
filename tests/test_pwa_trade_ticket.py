@@ -86,9 +86,10 @@ def _open_morning_tab(page, picks_body=None, clear_storage=True):
                lambda r: r.fulfill(body="/* tailwind stub */", content_type="application/javascript"))
     page.route("**/cdnjs.cloudflare.com/**",
                lambda r: r.fulfill(body=papaparse_js, content_type="application/javascript"))
+    page.route(lambda u: "workers.dev/ext?" in u, lambda r: r.fulfill(status=404, body=""))   # no live quotes: the stored read
     page.route("**/sessions/morning_latest.csv",
                lambda r: r.fulfill(body=MORNING_FIXTURE.read_text(encoding="utf-8"), content_type="text/plain"))
-    page.route("**/picks_latest.csv",
+    page.route("**/picks_latest.csv*",
                lambda r: r.fulfill(body=picks_body if picks_body is not None else _picks_body(), content_type="text/plain"))
     # switchTab('morning') unconditionally fetches PRECLOSE_URL on first visit (WS3b) — with
     # no stub, Chromium in this sandbox hangs indefinitely on the unreachable domain (known
@@ -115,7 +116,9 @@ def _open_morning_tab(page, picks_body=None, clear_storage=True):
     page.goto(f"http://localhost:{PORT}/", wait_until="domcontentloaded")
     wait_app_ready(page)
     page.click("[data-tab='morning']")
-    wait_html(page, "#morning-list", "Trade ticket")
+    page.locator("#morning-subtab-btn-picks").dispatch_event("click")
+    page.wait_for_selector("#lv-AXON")
+    page.evaluate("__liveOpen('AXON')")
 
 
 @pytest.fixture(scope="module")
@@ -135,14 +138,14 @@ def test_ticket_expands_on_actionable_card(server):
         page = browser.new_page()
         _open_morning_tab(page)
         html = page.inner_html("#morning-list")
-        assert "▾ Trade ticket" in html
+        assert "Ticket ▾" in html
         assert "ws4-price-AXON" not in html  # not yet expanded
 
-        page.click("text=▾ Trade ticket >> nth=0")
+        page.evaluate("ws4ToggleTicket('AXON')")
         wait_html(page, "#morning-list", 'id="ws4-price-AXON"')
         html = page.inner_html("#morning-list")
         assert "id=\"ws4-price-AXON\"" in html
-        assert "Don't-chase gates" in html
+        assert "Your bands" in html
         assert "Stop — pick your basis" in html
         assert "No profit target" in html
         browser.close()
@@ -158,7 +161,7 @@ def test_price_snapshot_label_reflects_actual_collected_at(server):
         browser = p.chromium.launch(headless=True)
         page = browser.new_page()
         _open_morning_tab(page)
-        page.click("text=▾ Trade ticket >> nth=0")
+        page.evaluate("ws4ToggleTicket('AXON')")
         wait_html(page, "#morning-list", 'id="ws4-price-AXON"')
         html = page.inner_html("#morning-list")
         assert "10:05 read" not in html
@@ -175,7 +178,7 @@ def test_stop_basis_change_recomputes_shares(server):
         browser = p.chromium.launch(headless=True)
         page = browser.new_page()
         _open_morning_tab(page)
-        page.click("text=▾ Trade ticket >> nth=0")
+        page.evaluate("ws4ToggleTicket('AXON')")
         wait_html(page, "#morning-list", 'id="ws4-price-AXON"')
 
         position_before = page.inner_text("#ws4-position-AXON")
@@ -196,17 +199,17 @@ def test_price_edit_recomputes_atr_from_lod_label(server):
         browser = p.chromium.launch(headless=True)
         page = browser.new_page()
         _open_morning_tab(page)
-        page.click("text=▾ Trade ticket >> nth=0")
+        page.evaluate("ws4ToggleTicket('AXON')")
         wait_html(page, "#morning-list", 'id="ws4-price-AXON"')
 
         label_before = page.inner_text("#ws4-atrlod-AXON")
-        assert "ok to act" in label_before
+        assert label_before.startswith("0.1 ATR")
 
         page.fill("#ws4-price-AXON", "630")
         page.wait_for_function(
-            "() => document.querySelector('#ws4-atrlod-AXON').innerText.includes('chase risk')")
+            "() => document.querySelector('#ws4-atrlod-AXON').innerText.startsWith('1.')")
         label_after = page.inner_text("#ws4-atrlod-AXON")
-        assert "chase risk" in label_after
+        assert label_after.startswith("1.") and "chase" not in label_after
         browser.close()
 
 
@@ -220,19 +223,19 @@ def test_low_edit_recomputes_atr_from_lod_label(server):
         browser = p.chromium.launch(headless=True)
         page = browser.new_page()
         _open_morning_tab(page)
-        page.click("text=▾ Trade ticket >> nth=0")
+        page.evaluate("ws4ToggleTicket('AXON')")
         wait_html(page, "#morning-list", 'id="ws4-price-AXON"')
 
         label_before = page.inner_text("#ws4-atrlod-AXON")
-        assert "ok to act" in label_before
+        assert label_before.startswith("0.1 ATR")
 
         # AXON: price=613.90, atr=14.20. A lower observed low (590) widens the distance
-        # from price to (613.90-590)/14.20 = 1.68 -> chase risk (threshold is 1.0).
+        # from price to (613.90-590)/14.20 = 1.68 -> over the 1.0 band.
         page.fill("#ws4-low-AXON", "590")
         page.wait_for_function(
-            "() => document.querySelector('#ws4-atrlod-AXON').innerText.includes('chase risk')")
+            "() => document.querySelector('#ws4-atrlod-AXON').innerText.startsWith('1.')")
         label_after = page.inner_text("#ws4-atrlod-AXON")
-        assert "chase risk" in label_after
+        assert label_after.startswith("1.") and "chase" not in label_after
         browser.close()
 
 
@@ -246,13 +249,13 @@ def test_low_override_flows_to_today_low_stop_and_sizing(server):
         browser = p.chromium.launch(headless=True)
         page = browser.new_page()
         _open_morning_tab(page)
-        page.click("text=▾ Trade ticket >> nth=0")
+        page.evaluate("ws4ToggleTicket('AXON')")
         wait_html(page, "#morning-list", 'id="ws4-price-AXON"')
 
         # AXON: price=613.90, risk $ default=500. Correct the low, then select Today low.
         page.fill("#ws4-low-AXON", "590")
         page.wait_for_function(
-            "() => document.querySelector('#ws4-atrlod-AXON').innerText.includes('chase risk')")
+            "() => document.querySelector('#ws4-atrlod-AXON').innerText.startsWith('1.')")
         page.click("button:has-text('Today low')")
         page.wait_for_function(
             "() => document.querySelector('#ws4-position-AXON').innerText.includes('20 sh')")
@@ -274,23 +277,25 @@ def test_low_override_persists_across_reload(server):
         browser = p.chromium.launch(headless=True)
         page = browser.new_page()
         _open_morning_tab(page, clear_storage=False)
-        page.click("text=▾ Trade ticket >> nth=0")
+        page.evaluate("ws4ToggleTicket('AXON')")
         wait_html(page, "#morning-list", 'id="ws4-price-AXON"')
         page.fill("#ws4-low-AXON", "590")
         # oninput -> ws4SaveLowOverride (sync localStorage write) then recompute; the chase-risk
         # label shows the handler finished.
         page.wait_for_function(
-            "() => document.querySelector('#ws4-atrlod-AXON').innerText.includes('chase risk')")
+            "() => document.querySelector('#ws4-atrlod-AXON').innerText.startsWith('1.')")
 
         page.reload(wait_until="domcontentloaded")
         wait_app_ready(page)
         page.click("[data-tab='morning']")
-        wait_html(page, "#morning-list", "Trade ticket")
-        page.click("text=▾ Trade ticket >> nth=0")
+        page.locator("#morning-subtab-btn-picks").dispatch_event("click")
+        page.wait_for_selector("#lv-AXON")
+        page.evaluate("__liveOpen('AXON')")
+        page.evaluate("ws4ToggleTicket('AXON')")
         wait_html(page, "#morning-list", 'id="ws4-price-AXON"')
 
         assert page.input_value("#ws4-low-AXON") == "590"
-        assert "chase risk" in page.inner_text("#ws4-atrlod-AXON")
+        assert page.inner_text("#ws4-atrlod-AXON").startswith("1.")
         browser.close()
 
 
@@ -300,11 +305,11 @@ def test_earnings_guardrail_renders(server):
         browser = p.chromium.launch(headless=True)
         page = browser.new_page()
         _open_morning_tab(page)
-        page.click("text=▾ Trade ticket >> nth=0")
+        page.evaluate("ws4ToggleTicket('AXON')")
         wait_html(page, "#morning-list", 'id="ws4-price-AXON"')
         html = page.inner_html("#morning-list")
         assert "Earnings in 2 days" in html
-        assert "earnings gamble, not a swing setup" in html
+        assert "Inside a usual hold of a few weeks" in html
         browser.close()
 
 
@@ -318,7 +323,7 @@ def test_pick_reason_line_lists_every_real_category(server):
         browser = p.chromium.launch(headless=True)
         page = browser.new_page()
         _open_morning_tab(page)
-        page.click("text=▾ Trade ticket >> nth=0")
+        page.evaluate("ws4ToggleTicket('AXON')")
         wait_html(page, "#morning-list", 'id="ws4-price-AXON"')
         html = page.inner_html("#morning-list")
         assert "from Picks · leaders · also accel" in html
@@ -343,7 +348,7 @@ def test_pick_reason_line_surfaces_unrecognized_category(server):
         browser = p.chromium.launch(headless=True)
         page = browser.new_page()
         _open_morning_tab(page, picks_body=picks_body)
-        page.click("text=▾ Trade ticket >> nth=0")
+        page.evaluate("ws4ToggleTicket('AXON')")
         wait_html(page, "#morning-list", 'id="ws4-price-AXON"')
         html = page.inner_html("#morning-list")
         assert "from Picks · breakout" in html
@@ -363,7 +368,7 @@ def test_focus_score_shown_in_footnote(server):
         browser = p.chromium.launch(headless=True)
         page = browser.new_page()
         _open_morning_tab(page)
-        page.click("text=▾ Trade ticket >> nth=0")
+        page.evaluate("ws4ToggleTicket('AXON')")
         wait_html(page, "#morning-list", 'id="ws4-price-AXON"')
         html = page.inner_html("#morning-list")
         assert "Focus score: 30" in html
@@ -380,9 +385,8 @@ def test_no_eod_match_degrades_without_crash(server):
         browser = p.chromium.launch(headless=True)
         page = browser.new_page()
         _open_morning_tab(page)
-        toggles = page.locator("text=▾ Trade ticket")
-        assert toggles.count() == 2
-        toggles.nth(1).click()  # VRT is the second actionable card (gapped_through, order 1)
+        page.evaluate("__liveOpen('VRT')")
+        page.evaluate("ws4ToggleTicket('VRT')")
         wait_html(page, "#morning-list", 'id="ws4-price-VRT"')
         html = page.inner_html("#morning-list")
         assert "no EOD match" in html
@@ -405,7 +409,6 @@ def test_chart_ruler_hands_entry_and_stop_to_the_ticket(server):
         page.evaluate("ws4ToggleTicket('AXON')")
         assert page.locator("[onclick*=\"ws4SetStopBasis('AXON','chart')\"]").count() == 0
         page.evaluate("ws4ToggleTicket('AXON')")
-        page.evaluate("__toggleMorningChart('AXON')")
         chart = page.locator("#pc-morning-AXON")
         chart.wait_for(state="attached")
         chart.locator(".pc-tool-ruler").dispatch_event("click")
