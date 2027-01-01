@@ -76,6 +76,7 @@ and that every dated study is listed. R = a trade under the study's exits, next 
 
 | Finding | R | Beside | Study | Script | What the app has now | Task |
 |---|---|---|---|---|---|---|
+| A breakout with an earnings report due within 15 days loses 1.5R+ on an open below the stop | 5.37% of entries (53,253), 2.6R average loss when it happens; within 5 days 7.5% | no report due 0.96% (243,017) | `entry-risk-2027-01.md` | `entry_risk` | The report date ("E next") on charts, no gap risk | EARN-LANDMINE |
 | The tested lists beat the nightly industry buckets as places to buy (one same trade, 2018–26) | against the same night's stocks: Top 30 by RS +0.17R, resisting 50-day +0.27R, 30-week +0.42R | industry buckets −0.02R | `picks-buckets-2026-12.md` | `analyze_picks_buckets.py` | Picks is built from these lists (a section each, with the result); also Today and Tested entries. Old buckets: Legacy → Old picks | PICKS-LISTS-LIVE |
 | Low near a gap zone without testing it | −0.01R | +0.54R | `gap-zones-study-2026-12.md` | `analyze_gap_zones.py` | The ▭ chip, no result | GAP-NEAR-CARD |
 | Top third of VARS days among $5B+ RS 90+ names (2024–26; small before) | full account 40.9% a year 2024–26; break +0.71R, undercut +0.92R 2024–26; QQQ-based 12-name sleeve 17.6% vs QQQ 15.6% (level 2003–23) | bottom third 8.6%, −0.41R, −0.42R; plain RS order 20.7% | `vars-bigcap-account-2026-12.md` | `vars_rs/bigcap_account.py` | Leaders sort by VARS days, no $5B floor or sleeve result | VARS-SLEEVE |
@@ -131,6 +132,7 @@ and that every dated study is listed. R = a trade under the study's exits, next 
 | Top 30 breaks at $100M+ a day | +0.28R (half the breaks), total R 99% kept | under $100M +0.00R | `narrow-net-2026-12.md` | `narrow_net/evaluate.py` | Nothing | NARROW-NET-DATED |
 | Walk-forward ML ranker of the day's dated triggers, top pick | +0.50 to +0.60R (2008–14), +0.28 to +0.39R (2015–26) | all +0.09 to +0.28R | `narrow-net-2026-12.md` | `narrow_net/account2.py` | Nothing | NARROW-NET-RANK |
 | On the full rule: ATR at most 1.1x its level 50 sessions back; 1+ big-volume gap down in 126 sessions | ATR: +1.29R vs +0.62R breaks, +1.70R vs +0.62R undercuts; gap down: +1.69R vs +0.71R, +2.14R vs +0.84R ($5B, both eras) | the rest of the full-rule list | `narrow-net-2026-12.md` (round 4) | `narrow_net/r4_eval.py` | Nothing | NARROW-NET-CARD |
+| 5+ early-leader points over 18 months: far more big winners, fewer winners | up 100% at some point 25%; ends higher 55%; fell 50%+ 29% | same-date pool 10%, 68%, 9% | `early-leaders-definitions-2026-12.md` | `early_leaders_hold/defs_batch.py` | The card shows the 2× leader rate only | EARLY-CARD-ODDS |
 
 ## Tested, nothing here to act on
 
