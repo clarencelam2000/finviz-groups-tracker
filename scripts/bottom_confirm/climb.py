@@ -5,6 +5,7 @@ data/ (bottom_timer pickles from the research-data branch, breadth.parquet) and 
 import pandas as pd, numpy as np, json, warnings; warnings.filterwarnings("ignore")
 from multiprocessing import Pool
 from sklearn.model_selection import GroupKFold
+from calgroups import cal_groups
 D=pd.read_parquet("data/rows.parquet").sort_values(["low_id","j"]).reset_index(drop=True)
 D=D[(D.low_date<"2023-01-01")&D.held20.notna()].reset_index(drop=True)
 SIG=[c for c in D.columns if len(c)>2 and c[1]=="_" and c[0] in "ABCDEFGHP"]
@@ -25,7 +26,7 @@ def ll(p,y): p=np.clip(p,1e-4,1-1e-4); return -(y*np.log(p)+(1-y)*np.log(1-p))
 class Setup:
     def __init__(s,d,sigs):
         s.d=d; s.y=d.held20.values.astype(float); B=d[BP].fillna(d[BP].median()).values; s.mu=B.mean(0); s.sd=B.std(0)+1e-9; s.B=(B-s.mu)/s.sd
-        s.L=litm(d,sigs); s.sigs=sigs; s.folds=list(GroupKFold(5).split(d,groups=d.ep_id))
+        s.L=litm(d,sigs); s.sigs=sigs; s.folds=list(GroupKFold(5).split(d,groups=cal_groups(d)))
         s.base=s.cvll(None)
     def cvll(s,extra):
         tot=0.0

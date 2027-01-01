@@ -1,7 +1,9 @@
+"""The function part of signs.py, imported by holdout.py (same code, without the main loop)."""
 # Each sign alone (PLAN.md + addendum). Unit = the low; first fire vs lows not yet lit at the same day count and depth tier.
 import pandas as pd, numpy as np, warnings; warnings.filterwarnings("ignore")
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import GroupKFold
+from calgroups import cal_groups
 D=pd.read_parquet("data/rows.parquet").sort_values(["low_id","j"]).reset_index(drop=True)
 D=D[D.low_date<"2023-01-01"]            # locked years out (row dates after 2022 belong to lows in 2022 only at the edge)
 D=D[D.held20.notna()]
@@ -47,10 +49,10 @@ def resid(d,s,preds):  # observed / B-price expected on first-fire rows
     d=d[d[s].notna()]; L=lit(d,s); first=(L==1)&(L.groupby(d.low_id).shift(1).fillna(0)==0); ev=d[first]
     return round(ev.held20.mean()/preds.loc[ev.index].mean(),3) if len(ev)>=3 else None
 def dll(d,s):  # grouped CV: log loss of B-price vs B-price + lit(s)
-    d=d[d[s].notna()].copy(); d["lit"]=lit(d,s)
-    if d.ep_id.nunique()<6 or d.lit.nunique()<2: return None
-    k=min(5,d.ep_id.nunique()); a=b=0.0
-    for tr,te in GroupKFold(k).split(d,groups=d.ep_id):
+    d=d[d[s].notna()].copy(); d["lit"]=lit(d,s); d["cal"]=cal_groups(d)
+    if d.cal.nunique()<6 or d.lit.nunique()<2: return None
+    k=min(5,d.cal.nunique()); a=b=0.0
+    for tr,te in GroupKFold(k).split(d,groups=d.cal):
         TR,TE=d.iloc[tr],d.iloc[te]; med=TR[BP].median()
         if TR.held20.nunique()<2: continue
         m0=LogisticRegression(max_iter=2000).fit(TR[BP].fillna(med),TR.held20); m1=LogisticRegression(max_iter=2000).fit(pd.concat([TR[BP].fillna(med),TR.lit],axis=1),TR.held20)

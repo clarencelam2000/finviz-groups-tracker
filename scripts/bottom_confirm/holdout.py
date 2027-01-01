@@ -21,8 +21,21 @@ for name,trmask in (("long",pre.low_date<"2009-01-01"),("modern",(pre.low_date>=
     sig=C[name]["signs"]; w1=K.fit(np.c_[Bz2(tr),K.litm(tr,sig).sum(1)[:,None]],tr.held20.values); wb=K.fit(Bz2(tr),tr.held20.values)
     for lab,d in (("US",hold),("S&P",hs)):
         out[f"{name}_auc_{lab}"]=dict(count=round(roc_auc_score(d.held20,K.pred(w1,np.c_[Bz2(d),K.litm(d,sig).sum(1)[:,None]])),3),bprice_same_years=round(roc_auc_score(d.held20,K.pred(wb,Bz2(d))),3))
+
+# sparse logistic and LightGBM, fit exactly as check.py on their finding years (review of PR 797: they were not scored here)
+from sklearn.linear_model import LogisticRegressionCV
+from sklearn.model_selection import GroupKFold
+import lightgbm as lgb
+from calgroups import cal_groups
+for name,trmask in (("long",pre.low_date<"2009-01-01"),("modern",(pre.low_date>="2009-01-01")&(pre.low_date<"2016-01-01"))):
+    tr=pre[trmask]; allsig=K.usable(tr); m2=tr[BP].median(); B=tr[BP].fillna(m2).values; mu2=B.mean(0); sd2=B.std(0)+1e-9
+    Xa=lambda d,m2=m2,mu2=mu2,sd2=sd2,allsig=allsig: np.c_[(d[BP].fillna(m2).values-mu2)/sd2,K.litm(d,allsig)]
+    l1=LogisticRegressionCV(Cs=10,l1_ratios=(1.0,),solver="saga",cv=list(GroupKFold(5).split(tr,groups=cal_groups(tr))),scoring="neg_log_loss",max_iter=2000).fit(Xa(tr),tr.held20)
+    gb=lgb.LGBMClassifier(n_estimators=300,learning_rate=0.03,num_leaves=7,min_child_samples=40,subsample=0.8,subsample_freq=1,colsample_bytree=0.5,verbose=-1,random_state=0).fit(Xa(tr),tr.held20)
+    for lab,d in (("US",hold),("S&P",hs)):
+        out[f"{name}_auc_{lab}"].update(l1=round(roc_auc_score(d.held20,l1.predict_proba(Xa(d))[:,1]),3),lgb=round(roc_auc_score(d.held20,gb.predict_proba(Xa(d))[:,1]),3))
 # passing signs, first fire vs not yet lit (pooled US, quarter clusters)
-import signs_lib as SG
+import signs_lib as SG  # the function part of signs.py (everything before its main loop)
 hold2=hold.copy(); hold2["jb"]=pd.cut(hold2.j,[0,3,7,15],labels=False); hold2["tier"]=np.select([hold2.depth<=-0.2,hold2.depth<=-0.1],[2,1],0); hold2["cell"]=hold2.jb*3+hold2.tier; hold2["q"]=hold2.low_date.dt.to_period("Q").astype(str)
 out["signs"]={}
 for s in T[T["pass"]|T.warn].sign:

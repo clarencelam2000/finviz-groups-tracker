@@ -40,7 +40,7 @@
    "jmed": 1.0
   },
   "resid_find": 1.025,
-  "dll_find": 0.00039,
+  "dll_find": -0.00083,
   "dll_check": -0.00089,
   "repeat": {
    "^GSPC": 1.59,
@@ -94,7 +94,7 @@
    "jmed": 4.0
   },
   "resid_find": 1.017,
-  "dll_find": -0.0028,
+  "dll_find": -0.00025,
   "dll_check": -0.00124,
   "repeat": {
    "^GSPC": 1.26,
@@ -148,7 +148,7 @@
    "jmed": 7.0
   },
   "resid_find": 0.995,
-  "dll_find": -0.00265,
+  "dll_find": -0.0016,
   "dll_check": 0.00902,
   "repeat": {
    "^GSPC": 1.277,
@@ -202,7 +202,7 @@
    "jmed": 11.0
   },
   "resid_find": 1.041,
-  "dll_find": -0.00813,
+  "dll_find": -0.00862,
   "dll_check": 0.00116,
   "repeat": {
    "^GSPC": 1.351,
@@ -256,8 +256,8 @@
    "jmed": 13.5
   },
   "resid_find": 0.883,
-  "dll_find": -0.00197,
-  "dll_check": 0.00548,
+  "dll_find": 0.00573,
+  "dll_check": 0.00526,
   "repeat": {
    "^GSPC": 1.207,
    "^NDX": 1.033,
@@ -310,7 +310,7 @@
    "jmed": 2.0
   },
   "resid_find": 1.025,
-  "dll_find": 0.00138,
+  "dll_find": 0.00278,
   "dll_check": 0.00826,
   "repeat": {
    "^GSPC": 1.644,
@@ -364,7 +364,7 @@
    "jmed": 3.0
   },
   "resid_find": 1.039,
-  "dll_find": -0.00759,
+  "dll_find": -0.00737,
   "dll_check": 0.00158,
   "repeat": {
    "^GSPC": 1.35,
@@ -418,7 +418,7 @@
    "jmed": 4.0
   },
   "resid_find": 0.95,
-  "dll_find": -0.03027,
+  "dll_find": -0.03104,
   "dll_check": -0.00289,
   "repeat": {
    "^GSPC": 1.149,
@@ -472,7 +472,7 @@
    "jmed": 5.0
   },
   "resid_find": 0.986,
-  "dll_find": 0.00268,
+  "dll_find": 0.00897,
   "dll_check": 0.00269,
   "repeat": {
    "^GSPC": 1.253,
@@ -526,7 +526,7 @@
    "jmed": 7.5
   },
   "resid_find": 0.944,
-  "dll_find": 0.02466,
+  "dll_find": 0.03075,
   "dll_check": -0.00288,
   "repeat": {
    "^GSPC": 1.373,
@@ -580,7 +580,7 @@
    "jmed": 5.0
   },
   "resid_find": 1.057,
-  "dll_find": 0.00144,
+  "dll_find": 0.0017,
   "dll_check": 0.00424,
   "repeat": {
    "^GSPC": 1.231,
@@ -634,7 +634,7 @@
    "jmed": 6.0
   },
   "resid_find": 1.071,
-  "dll_find": 0.00071,
+  "dll_find": 0.00326,
   "dll_check": 0.02609,
   "repeat": {
    "^GSPC": 1.155,
@@ -688,7 +688,7 @@
    "jmed": 5.0
   },
   "resid_find": 1.079,
-  "dll_find": 0.00645,
+  "dll_find": 0.00466,
   "dll_check": 0.00733,
   "repeat": {
    "^GSPC": 1.257,
@@ -742,7 +742,7 @@
    "jmed": 7.0
   },
   "resid_find": 1.053,
-  "dll_find": 0.00141,
+  "dll_find": 0.00445,
   "dll_check": 0.02024,
   "repeat": {
    "^GSPC": 1.117,
@@ -796,7 +796,7 @@
    "jmed": 6.0
   },
   "resid_find": 1.103,
-  "dll_find": 0.0044,
+  "dll_find": 0.00497,
   "dll_check": 0.00352,
   "repeat": {
    "^GSPC": 1.227,
@@ -850,7 +850,7 @@
    "jmed": 7.0
   },
   "resid_find": 1.06,
-  "dll_find": -0.00243,
+  "dll_find": 0.00795,
   "dll_check": 0.0399,
   "repeat": {
    "^GSPC": 1.12,
@@ -904,7 +904,7 @@
    "jmed": 6.0
   },
   "resid_find": 1.231,
-  "dll_find": -0.00684,
+  "dll_find": -0.01086,
   "dll_check": 0.01126,
   "repeat": {
    "^GSPC": 1.434,
@@ -958,7 +958,7 @@
    "jmed": 7.0
   },
   "resid_find": 1.15,
-  "dll_find": 0.00425,
+  "dll_find": -0.00029,
   "dll_check": 0.03653,
   "repeat": {
    "^GSPC": 1.242,
@@ -1012,7 +1012,7 @@
    "jmed": 3.0
   },
   "resid_find": 0.977,
-  "dll_find": 0.00526,
+  "dll_find": 0.00822,
   "dll_check": -0.00179,
   "repeat": {
    "^GSPC": 1.149,
@@ -1066,7 +1066,7 @@
    "jmed": 3.0
   },
   "resid_find": 0.997,
-  "dll_find": 0.01026,
+  "dll_find": 0.01795,
   "dll_check": 0.01649,
   "repeat": {
    "^GSPC": 1.142,
@@ -1120,7 +1120,7 @@
    "jmed": 3.0
   },
   "resid_find": 0.957,
-  "dll_find": 0.00112,
+  "dll_find": 0.00071,
   "dll_check": 0.00828,
   "repeat": {
    "^GSPC": 1.031,
@@ -1174,7 +1174,7 @@
    "jmed": 2.0
   },
   "resid_find": 1.002,
-  "dll_find": 0.00395,
+  "dll_find": 0.00105,
   "dll_check": 0.00116,
   "repeat": {
    "^GSPC": 1.516,
@@ -1228,7 +1228,7 @@
    "jmed": 3.0
   },
   "resid_find": 1.046,
-  "dll_find": 0.00396,
+  "dll_find": 0.00383,
   "dll_check": 0.00381,
   "repeat": {
    "^GSPC": 1.329,
@@ -1282,7 +1282,7 @@
    "jmed": 5.0
   },
   "resid_find": 1.031,
-  "dll_find": 0.00637,
+  "dll_find": 0.00117,
   "dll_check": 0.00237,
   "repeat": {
    "^GSPC": 1.374,
@@ -1336,7 +1336,7 @@
    "jmed": 7.5
   },
   "resid_find": 0.995,
-  "dll_find": -0.01467,
+  "dll_find": -0.01334,
   "dll_check": 0.00672,
   "repeat": {
    "^GSPC": 1.19,
@@ -1390,7 +1390,7 @@
    "jmed": 1.0
   },
   "resid_find": 1.056,
-  "dll_find": 0.00965,
+  "dll_find": 0.00643,
   "dll_check": -9e-05,
   "repeat": {
    "^GSPC": 0.994,
@@ -1444,7 +1444,7 @@
    "jmed": 5.0
   },
   "resid_find": 1.031,
-  "dll_find": 0.00637,
+  "dll_find": 0.00117,
   "dll_check": 0.00237,
   "repeat": {
    "^GSPC": 1.374,
@@ -1498,7 +1498,7 @@
    "jmed": 9.0
   },
   "resid_find": 0.983,
-  "dll_find": -0.00671,
+  "dll_find": -0.00529,
   "dll_check": 0.00194,
   "repeat": {
    "^GSPC": 1.191,
@@ -1552,7 +1552,7 @@
    "jmed": 7.0
   },
   "resid_find": 1.028,
-  "dll_find": 0.00584,
+  "dll_find": 0.00365,
   "dll_check": -0.01121,
   "repeat": {
    "^GSPC": 1.26,
@@ -1628,7 +1628,7 @@
    "jmed": 7.5
   },
   "resid_find": 0.932,
-  "dll_find": -0.01242,
+  "dll_find": -0.01552,
   "dll_check": -0.02047,
   "repeat": {
    "^GSPC": 1.146,
@@ -1682,8 +1682,8 @@
    "jmed": 8.0
   },
   "resid_find": 0.806,
-  "dll_find": -0.00143,
-  "dll_check": 0.00326,
+  "dll_find": 0.00061,
+  "dll_check": 0.00534,
   "repeat": {
    "^GSPC": 1.315,
    "^NDX": 1.395,
@@ -1736,8 +1736,8 @@
    "jmed": 1.0
   },
   "resid_find": 1.658,
-  "dll_find": 0.01413,
-  "dll_check": -0.01102,
+  "dll_find": 0.02398,
+  "dll_check": 0.04495,
   "repeat": {
    "^GSPC": 0.789,
    "^NDX": 0.752,
@@ -1790,8 +1790,8 @@
    "jmed": 1.0
   },
   "resid_find": 2.166,
-  "dll_find": 0.00389,
-  "dll_check": 0.01151,
+  "dll_find": 0.01794,
+  "dll_check": 0.00171,
   "repeat": {
    "^GSPC": 0.746,
    "^NDX": 0.471,
@@ -1866,7 +1866,7 @@
    "jmed": 1.0
   },
   "resid_find": 1.128,
-  "dll_find": 0.01058,
+  "dll_find": 0.02175,
   "dll_check": 0.0175,
   "repeat": {
    "^GSPC": 1.843,
@@ -1920,8 +1920,8 @@
    "jmed": 2.0
   },
   "resid_find": 1.009,
-  "dll_find": 0.00408,
-  "dll_check": -0.00335,
+  "dll_find": 0.00634,
+  "dll_check": 0.00019,
   "repeat": {
    "^GSPC": 1.069,
    "^NDX": 1.206,
@@ -1974,8 +1974,8 @@
    "jmed": 5.0
   },
   "resid_find": 0.953,
-  "dll_find": 0.00276,
-  "dll_check": 0.01177,
+  "dll_find": 0.00778,
+  "dll_check": 0.01812,
   "repeat": {
    "^GSPC": 1.247,
    "^NDX": 1.078,
@@ -2028,7 +2028,7 @@
    "jmed": 2.0
   },
   "resid_find": 1.03,
-  "dll_find": 0.00281,
+  "dll_find": 0.00254,
   "dll_check": 0.00159,
   "repeat": {
    "^GSPC": 1.494,
@@ -2082,7 +2082,7 @@
    "jmed": 5.0
   },
   "resid_find": 0.981,
-  "dll_find": 0.01303,
+  "dll_find": 0.00527,
   "dll_check": 0.00221,
   "repeat": {
    "^GSPC": 1.287,
@@ -2136,7 +2136,7 @@
    "jmed": 6.0
   },
   "resid_find": 1.03,
-  "dll_find": 0.01031,
+  "dll_find": 0.0036,
   "dll_check": -0.01355,
   "repeat": {
    "^GSPC": 1.255,
@@ -2190,7 +2190,7 @@
    "jmed": 11.5
   },
   "resid_find": 1.016,
-  "dll_find": 0.00138,
+  "dll_find": 0.00109,
   "dll_check": 0.00579,
   "repeat": {
    "^GSPC": 1.303,
@@ -2244,7 +2244,7 @@
    "jmed": 1.0
   },
   "resid_find": 0.877,
-  "dll_find": 0.01296,
+  "dll_find": 0.00912,
   "dll_check": 0.01501,
   "repeat": {
    "^GSPC": 0.716,
@@ -2298,7 +2298,7 @@
    "jmed": 3.0
   },
   "resid_find": 0.911,
-  "dll_find": 0.00708,
+  "dll_find": 0.00318,
   "dll_check": 0.00889,
   "repeat": {
    "^GSPC": 1.314,
@@ -2352,7 +2352,7 @@
    "jmed": 5.0
   },
   "resid_find": 0.94,
-  "dll_find": 0.00722,
+  "dll_find": 0.00616,
   "dll_check": 0.01025,
   "repeat": {
    "^GSPC": 1.206,
@@ -2428,7 +2428,7 @@
    "jmed": 1.0
   },
   "resid_find": 0.938,
-  "dll_find": 0.00282,
+  "dll_find": 0.00261,
   "dll_check": -0.00317,
   "repeat": {
    "^GSPC": 1.112,
@@ -2482,7 +2482,7 @@
    "jmed": 1.0
   },
   "resid_find": 1.04,
-  "dll_find": 0.01189,
+  "dll_find": 0.00794,
   "dll_check": 0.03665,
   "repeat": {
    "^GSPC": 1.208,
@@ -2536,7 +2536,7 @@
    "jmed": 1.0
   },
   "resid_find": 0.938,
-  "dll_find": 0.00323,
+  "dll_find": 0.0011,
   "dll_check": 0.03795,
   "repeat": {
    "^GSPC": 1.648,
@@ -2590,7 +2590,7 @@
    "jmed": 2.5
   },
   "resid_find": 0.969,
-  "dll_find": -0.0152,
+  "dll_find": -0.01907,
   "dll_check": -0.00075,
   "repeat": {
    "^GSPC": 1.339,
@@ -2644,7 +2644,7 @@
    "jmed": 1.5
   },
   "resid_find": 1.008,
-  "dll_find": 0.00604,
+  "dll_find": 0.00039,
   "dll_check": -0.00397,
   "repeat": {
    "^GSPC": 1.339,
@@ -2698,7 +2698,7 @@
    "jmed": 1.0
   },
   "resid_find": 0.808,
-  "dll_find": 0.01632,
+  "dll_find": 0.00255,
   "dll_check": 0.04075,
   "repeat": {
    "^GSPC": 0.719,
@@ -2752,8 +2752,8 @@
    "jmed": 1.0
   },
   "resid_find": 0.533,
-  "dll_find": 0.01642,
-  "dll_check": -0.00502,
+  "dll_find": 0.01547,
+  "dll_check": 0.0014,
   "repeat": {
    "^GSPC": 0.718,
    "^NDX": null,
@@ -2806,8 +2806,8 @@
    "jmed": 1.0
   },
   "resid_find": 0.418,
-  "dll_find": 0.02485,
-  "dll_check": 0.01422,
+  "dll_find": 0.02291,
+  "dll_check": 0.01854,
   "repeat": {
    "^GSPC": 0.527,
    "^NDX": null,
@@ -2904,7 +2904,7 @@
    "jmed": 6.0
   },
   "resid_find": 1.027,
-  "dll_find": 0.00038,
+  "dll_find": 0.00112,
   "dll_check": 0.01949,
   "repeat": {
    "^GSPC": 1.31,
@@ -2958,7 +2958,7 @@
    "jmed": 9.0
   },
   "resid_find": 1.01,
-  "dll_find": 0.00296,
+  "dll_find": 0.00308,
   "dll_check": 0.02566,
   "repeat": {
    "^GSPC": 1.128,
@@ -3056,7 +3056,7 @@
    "jmed": 1.0
   },
   "resid_find": 0.921,
-  "dll_find": 0.01746,
+  "dll_find": 0.00781,
   "dll_check": 0.00239,
   "repeat": {
    "^GSPC": 1.009,
@@ -3078,8 +3078,8 @@
    "n": 0
   },
   "resid_find": 0.955,
-  "dll_find": -0.0012,
-  "dll_check": 0.00025,
+  "dll_find": 0.05233,
+  "dll_check": -0.00253,
   "repeat": {
    "^GSPC": null,
    "^NDX": null,
@@ -3100,8 +3100,8 @@
    "n": 0
   },
   "resid_find": 0.735,
-  "dll_find": 0.0028,
-  "dll_check": 0.00175,
+  "dll_find": 0.00828,
+  "dll_check": 0.00369,
   "repeat": {
    "^GSPC": null,
    "^NDX": null,
@@ -3154,7 +3154,7 @@
    "jmed": 1.0
   },
   "resid_find": 0.754,
-  "dll_find": 0.00508,
+  "dll_find": 0.00381,
   "dll_check": 0.01053,
   "repeat": {
    "^GSPC": 0.805,
@@ -3208,7 +3208,7 @@
    "jmed": 1.0
   },
   "resid_find": 0.679,
-  "dll_find": 0.00522,
+  "dll_find": 0.00504,
   "dll_check": 0.00185,
   "repeat": {
    "^GSPC": 0.551,
@@ -3262,7 +3262,7 @@
    "jmed": 1.0
   },
   "resid_find": 1.063,
-  "dll_find": 0.00266,
+  "dll_find": -0.00118,
   "dll_check": 0.00109,
   "repeat": {
    "^GSPC": 1.357,
@@ -3316,7 +3316,7 @@
    "jmed": 1.0
   },
   "resid_find": 0.882,
-  "dll_find": -0.02118,
+  "dll_find": -0.02109,
   "dll_check": 0.00118,
   "repeat": {
    "^GSPC": 0.521,
@@ -3370,7 +3370,7 @@
    "jmed": 1.0
   },
   "resid_find": 0.883,
-  "dll_find": -0.00226,
+  "dll_find": 0.00123,
   "dll_check": -0.01742,
   "repeat": {
    "^GSPC": 0.669,
@@ -3424,8 +3424,8 @@
    "jmed": 1.0
   },
   "resid_find": 1.087,
-  "dll_find": -0.02588,
-  "dll_check": 0.00109,
+  "dll_find": -0.03514,
+  "dll_check": 0.0426,
   "repeat": {
    "^GSPC": 1.095,
    "^NDX": 0.262,
@@ -3463,7 +3463,7 @@
   },
   "resid_find": null,
   "dll_find": null,
-  "dll_check": -0.00527,
+  "dll_check": -0.00197,
   "repeat": {
    "^GSPC": 1.173,
    "^NDX": 0.967,
@@ -3516,7 +3516,7 @@
    "jmed": 1.0
   },
   "resid_find": 0.901,
-  "dll_find": 0.01053,
+  "dll_find": 0.01263,
   "dll_check": 0.00146,
   "repeat": {
    "^GSPC": 0.586,
@@ -3570,7 +3570,7 @@
    "jmed": 1.0
   },
   "resid_find": 0.774,
-  "dll_find": -0.00383,
+  "dll_find": 0.00094,
   "dll_check": 0.04144,
   "repeat": {
    "^GSPC": 0.937,
@@ -3624,7 +3624,7 @@
    "jmed": 1.0
   },
   "resid_find": 0.746,
-  "dll_find": -0.00558,
+  "dll_find": -0.01018,
   "dll_check": 0.01607,
   "repeat": {
    "^GSPC": 1.289,
@@ -3674,7 +3674,7 @@
    "jmed": 1.0
   },
   "resid_find": 0.767,
-  "dll_find": 0.03457,
+  "dll_find": 0.02087,
   "dll_check": 0.04214,
   "repeat": {
    "^GSPC": 0.844,
@@ -3724,8 +3724,8 @@
    "jmed": 1.0
   },
   "resid_find": 0.699,
-  "dll_find": 0.00159,
-  "dll_check": 0.00012,
+  "dll_find": 0.02653,
+  "dll_check": 0.00135,
   "repeat": {
    "^GSPC": 1.047,
    "^NDX": 0.976,
@@ -3774,7 +3774,7 @@
    "jmed": 2.0
   },
   "resid_find": 1.059,
-  "dll_find": 0.00294,
+  "dll_find": 0.00036,
   "dll_check": 0.01315,
   "repeat": {
    "^GSPC": 1.304,
@@ -3824,7 +3824,7 @@
    "jmed": 4.5
   },
   "resid_find": 1.024,
-  "dll_find": 0.00412,
+  "dll_find": 0.00292,
   "dll_check": 0.01841,
   "repeat": {
    "^GSPC": 1.17,
@@ -3874,8 +3874,8 @@
    "jmed": 7.0
   },
   "resid_find": 0.873,
-  "dll_find": 0.00156,
-  "dll_check": 0.00088,
+  "dll_find": 0.00296,
+  "dll_check": 0.00304,
   "repeat": {
    "^GSPC": 1.024,
    "^NDX": 1.151,
@@ -3924,7 +3924,7 @@
    "jmed": 2.0
   },
   "resid_find": 1.004,
-  "dll_find": 0.00525,
+  "dll_find": 0.00203,
   "dll_check": 0.00011,
   "repeat": {
    "^GSPC": 1.303,
@@ -3974,7 +3974,7 @@
    "jmed": 3.0
   },
   "resid_find": 1.078,
-  "dll_find": 0.00155,
+  "dll_find": 0.00235,
   "dll_check": 0.00206,
   "repeat": {
    "^GSPC": 1.404,
@@ -4024,7 +4024,7 @@
    "jmed": 3.0
   },
   "resid_find": 1.07,
-  "dll_find": 0.00131,
+  "dll_find": 0.00209,
   "dll_check": 0.00206,
   "repeat": {
    "^GSPC": 1.407,
@@ -4074,7 +4074,7 @@
    "jmed": 1.0
   },
   "resid_find": 0.893,
-  "dll_find": 0.00092,
+  "dll_find": 0.00245,
   "dll_check": 0.0212,
   "repeat": {
    "^GSPC": 1.155,
@@ -4124,7 +4124,7 @@
    "jmed": 1.0
   },
   "resid_find": 0.868,
-  "dll_find": 0.00376,
+  "dll_find": 0.00434,
   "dll_check": 0.00089,
   "repeat": {
    "^GSPC": 1.114,
@@ -4174,7 +4174,7 @@
    "jmed": 1.0
   },
   "resid_find": 0.937,
-  "dll_find": 0.0083,
+  "dll_find": 0.00653,
   "dll_check": 0.0015,
   "repeat": {
    "^GSPC": 1.086,
@@ -4224,7 +4224,7 @@
    "jmed": 1.0
   },
   "resid_find": 0.954,
-  "dll_find": 0.01534,
+  "dll_find": 0.01662,
   "dll_check": -0.00199,
   "repeat": {
    "^GSPC": 1.058,
@@ -4274,7 +4274,7 @@
    "jmed": 1.0
   },
   "resid_find": 0.987,
-  "dll_find": 0.00924,
+  "dll_find": 0.00746,
   "dll_check": 0.00389,
   "repeat": {
    "^GSPC": 1.092,
@@ -4324,8 +4324,8 @@
    "jmed": 1.0
   },
   "resid_find": 1.047,
-  "dll_find": 0.01503,
-  "dll_check": 0.01168,
+  "dll_find": 0.01418,
+  "dll_check": 0.0227,
   "repeat": {
    "^GSPC": 0.945,
    "^NDX": 0.773,
@@ -4374,7 +4374,7 @@
    "jmed": 2.0
   },
   "resid_find": 0.897,
-  "dll_find": 0.00276,
+  "dll_find": 0.00598,
   "dll_check": -0.00023,
   "repeat": {
    "^GSPC": 1.039,
@@ -4424,7 +4424,7 @@
    "jmed": 2.0
   },
   "resid_find": 0.963,
-  "dll_find": -0.00285,
+  "dll_find": -0.00288,
   "dll_check": 0.00201,
   "repeat": {
    "^GSPC": 1.06,
@@ -4474,7 +4474,7 @@
    "jmed": 1.0
   },
   "resid_find": 0.914,
-  "dll_find": 0.00257,
+  "dll_find": -0.00142,
   "dll_check": 0.00307,
   "repeat": {
    "^GSPC": 0.927,
@@ -4524,7 +4524,7 @@
    "jmed": 3.0
   },
   "resid_find": 0.984,
-  "dll_find": 0.00677,
+  "dll_find": 0.01102,
   "dll_check": 0.00277,
   "repeat": {
    "^GSPC": 1.042,
@@ -4574,7 +4574,7 @@
    "jmed": 1.0
   },
   "resid_find": 0.902,
-  "dll_find": 0.01045,
+  "dll_find": 0.01069,
   "dll_check": 0.00126,
   "repeat": {
    "^GSPC": 0.961,
@@ -6174,8 +6174,8 @@
    "jmed": 4.0
   },
   "resid_find": 1.044,
-  "dll_find": 0.00574,
-  "dll_check": 0.0004,
+  "dll_find": 0.04318,
+  "dll_check": 0.01811,
   "repeat": {
    "^GSPC": 1.212,
    "^NDX": 1.195,
@@ -6324,8 +6324,8 @@
    "jmed": 5.0
   },
   "resid_find": 0.934,
-  "dll_find": 0.00114,
-  "dll_check": -0.00027,
+  "dll_find": 0.00496,
+  "dll_check": 0.07138,
   "repeat": {
    "^GSPC": 1.13,
    "^NDX": 1.246,
@@ -6474,8 +6474,8 @@
    "jmed": 1.0
   },
   "resid_find": 0.963,
-  "dll_find": 0.00425,
-  "dll_check": -0.03869,
+  "dll_find": 0.01731,
+  "dll_check": -0.05594,
   "repeat": {
    "^GSPC": 1.031,
    "^NDX": 0.671,
@@ -6524,8 +6524,8 @@
    "jmed": 1.0
   },
   "resid_find": 0.894,
-  "dll_find": 0.00082,
-  "dll_check": -0.02568,
+  "dll_find": 0.01707,
+  "dll_check": -0.04628,
   "repeat": {
    "^GSPC": 0.928,
    "^NDX": 0.555,
@@ -6674,8 +6674,8 @@
    "jmed": 1.5
   },
   "resid_find": 0.776,
-  "dll_find": -0.00305,
-  "dll_check": -0.00102,
+  "dll_find": 0.04847,
+  "dll_check": -0.00253,
   "repeat": {
    "^GSPC": 0.846,
    "^NDX": 0.636,
@@ -6774,8 +6774,8 @@
    "jmed": 1.0
   },
   "resid_find": 1.014,
-  "dll_find": 0.00312,
-  "dll_check": 0.00055,
+  "dll_find": 0.01689,
+  "dll_check": 0.00727,
   "repeat": {
    "^GSPC": 1.004,
    "^NDX": 0.947,
@@ -6824,8 +6824,8 @@
    "jmed": 1.0
   },
   "resid_find": 1.068,
-  "dll_find": 0.01179,
-  "dll_check": -0.00449,
+  "dll_find": 0.03735,
+  "dll_check": 0.03568,
   "repeat": {
    "^GSPC": 0.649,
    "^NDX": 0.702,
@@ -6874,8 +6874,8 @@
    "jmed": 1.0
   },
   "resid_find": 1.144,
-  "dll_find": 0.01304,
-  "dll_check": -0.01523,
+  "dll_find": 0.03752,
+  "dll_check": -0.0045,
   "repeat": {
    "^GSPC": 0.958,
    "^NDX": 1.1,
@@ -6924,8 +6924,8 @@
    "jmed": 2.0
   },
   "resid_find": 1.009,
-  "dll_find": 0.00169,
-  "dll_check": -0.00253,
+  "dll_find": 0.02256,
+  "dll_check": -0.00146,
   "repeat": {
    "^GSPC": 1.154,
    "^NDX": 1.058,
@@ -6974,8 +6974,8 @@
    "jmed": 3.0
   },
   "resid_find": 0.967,
-  "dll_find": -0.00091,
-  "dll_check": 0.00416,
+  "dll_find": 0.0112,
+  "dll_check": 0.03696,
   "repeat": {
    "^GSPC": 1.227,
    "^NDX": 1.119,
@@ -7024,8 +7024,8 @@
    "jmed": 3.0
   },
   "resid_find": 0.966,
-  "dll_find": -0.00883,
-  "dll_check": 0.01064,
+  "dll_find": -0.00682,
+  "dll_check": 0.00109,
   "repeat": {
    "^GSPC": 1.16,
    "^NDX": 0.99,
@@ -7074,8 +7074,8 @@
    "jmed": 8.0
   },
   "resid_find": 0.98,
-  "dll_find": 0.00442,
-  "dll_check": -0.00326,
+  "dll_find": -0.00177,
+  "dll_check": 0.0232,
   "repeat": {
    "^GSPC": 1.414,
    "^NDX": 1.312,
@@ -7224,8 +7224,8 @@
    "jmed": 1.0
   },
   "resid_find": 1.094,
-  "dll_find": 0.00141,
-  "dll_check": -0.00151,
+  "dll_find": 0.00338,
+  "dll_check": -0.00208,
   "repeat": {
    "^GSPC": 1.848,
    "^NDX": 1.395,
@@ -7274,8 +7274,8 @@
    "jmed": 2.0
   },
   "resid_find": 1.034,
-  "dll_find": 0.00987,
-  "dll_check": 0.00535,
+  "dll_find": 0.01231,
+  "dll_check": 0.00141,
   "repeat": {
    "^GSPC": 1.595,
    "^NDX": 1.3,
@@ -7324,8 +7324,8 @@
    "jmed": 3.0
   },
   "resid_find": 1.013,
-  "dll_find": -0.00067,
-  "dll_check": 0.00846,
+  "dll_find": 0.01184,
+  "dll_check": 0.00499,
   "repeat": {
    "^GSPC": 1.364,
    "^NDX": 1.022,
@@ -7374,8 +7374,8 @@
    "jmed": 4.0
   },
   "resid_find": 1.088,
-  "dll_find": 0.00084,
-  "dll_check": 0.00814,
+  "dll_find": 0.00402,
+  "dll_check": 0.02917,
   "repeat": {
    "^GSPC": 1.402,
    "^NDX": 1.226,
@@ -7424,8 +7424,8 @@
    "jmed": 1.0
   },
   "resid_find": 1.024,
-  "dll_find": 0.00056,
-  "dll_check": 0.00787,
+  "dll_find": -0.00523,
+  "dll_check": 0.01839,
   "repeat": {
    "^GSPC": 0.916,
    "^NDX": 0.737,
@@ -7474,8 +7474,8 @@
    "jmed": 1.0
   },
   "resid_find": 1.09,
-  "dll_find": 0.00238,
-  "dll_check": 0.0235,
+  "dll_find": 0.00023,
+  "dll_check": 0.0444,
   "repeat": {
    "^GSPC": 0.845,
    "^NDX": 0.692,
@@ -7524,8 +7524,8 @@
    "jmed": 2.0
   },
   "resid_find": 1.021,
-  "dll_find": 0.00289,
-  "dll_check": 0.00316,
+  "dll_find": 0.00565,
+  "dll_check": 0.00374,
   "repeat": {
    "^GSPC": 1.357,
    "^NDX": 1.125,
@@ -7574,8 +7574,8 @@
    "jmed": 1.0
   },
   "resid_find": 1.1,
-  "dll_find": 0.00271,
-  "dll_check": 0.00045,
+  "dll_find": 0.01564,
+  "dll_check": 0.00382,
   "repeat": {
    "^GSPC": 1.325,
    "^NDX": 1.796,
@@ -7624,8 +7624,8 @@
    "jmed": 2.0
   },
   "resid_find": 1.076,
-  "dll_find": 0.00012,
-  "dll_check": 0.00473,
+  "dll_find": 0.01783,
+  "dll_check": 0.0056,
   "repeat": {
    "^GSPC": 1.34,
    "^NDX": 1.449,
@@ -7674,8 +7674,8 @@
    "jmed": 2.0
   },
   "resid_find": 1.065,
-  "dll_find": -0.00082,
-  "dll_check": 0.00014,
+  "dll_find": 0.00966,
+  "dll_check": 0.0046,
   "repeat": {
    "^GSPC": 1.261,
    "^NDX": 1.158,
@@ -7724,8 +7724,8 @@
    "jmed": 3.5
   },
   "resid_find": 1.034,
-  "dll_find": 7e-05,
-  "dll_check": 0.00076,
+  "dll_find": 0.00092,
+  "dll_check": 0.03587,
   "repeat": {
    "^GSPC": 1.281,
    "^NDX": 1.301,
@@ -7774,8 +7774,8 @@
    "jmed": 1.0
   },
   "resid_find": 0.756,
-  "dll_find": -0.00102,
-  "dll_check": -0.00352,
+  "dll_find": -0.0013,
+  "dll_check": -0.0089,
   "repeat": {
    "^GSPC": 0.811,
    "^NDX": 0.503,
@@ -7824,8 +7824,8 @@
    "jmed": 1.0
   },
   "resid_find": 0.772,
-  "dll_find": -0.00098,
-  "dll_check": -0.00349,
+  "dll_find": -0.00094,
+  "dll_check": -0.00905,
   "repeat": {
    "^GSPC": 0.811,
    "^NDX": 0.485,
@@ -7874,8 +7874,8 @@
    "jmed": 2.0
   },
   "resid_find": 1.047,
-  "dll_find": 0.00347,
-  "dll_check": 0.00229,
+  "dll_find": 0.0036,
+  "dll_check": 0.00227,
   "repeat": {
    "^GSPC": 1.476,
    "^NDX": 1.325,
@@ -7924,8 +7924,8 @@
    "jmed": 3.0
   },
   "resid_find": 0.951,
-  "dll_find": 0.00027,
-  "dll_check": 0.00076,
+  "dll_find": 0.00029,
+  "dll_check": 0.0186,
   "repeat": {
    "^GSPC": 1.315,
    "^NDX": 1.127,
@@ -7974,8 +7974,8 @@
    "jmed": 5.0
   },
   "resid_find": 0.999,
-  "dll_find": 0.00208,
-  "dll_check": -0.00774,
+  "dll_find": 0.00733,
+  "dll_check": 0.00146,
   "repeat": {
    "^GSPC": 1.347,
    "^NDX": 1.304,
@@ -8024,8 +8024,8 @@
    "jmed": 7.5
   },
   "resid_find": 0.982,
-  "dll_find": 0.01088,
-  "dll_check": -0.0151,
+  "dll_find": -4e-05,
+  "dll_check": 0.00148,
   "repeat": {
    "^GSPC": 1.304,
    "^NDX": 1.26,
@@ -8074,8 +8074,8 @@
    "jmed": 8.0
   },
   "resid_find": 1.019,
-  "dll_find": 0.00687,
-  "dll_check": -0.0166,
+  "dll_find": 0.01267,
+  "dll_check": -0.00629,
   "repeat": {
    "^GSPC": 1.175,
    "^NDX": 1.18,
@@ -8124,8 +8124,8 @@
    "jmed": 1.0
   },
   "resid_find": 0.946,
-  "dll_find": 0.00158,
-  "dll_check": 0.00109,
+  "dll_find": 0.00053,
+  "dll_check": 0.02641,
   "repeat": {
    "^GSPC": 1.205,
    "^NDX": 1.154,
@@ -8174,8 +8174,8 @@
    "jmed": 3.0
   },
   "resid_find": 0.931,
-  "dll_find": -0.00967,
-  "dll_check": 0.00071,
+  "dll_find": -0.01168,
+  "dll_check": 0.02457,
   "repeat": {
    "^GSPC": 1.163,
    "^NDX": 1.136,
@@ -8224,8 +8224,8 @@
    "jmed": 6.0
   },
   "resid_find": 0.955,
-  "dll_find": 0.00278,
-  "dll_check": 0.00296,
+  "dll_find": 0.02132,
+  "dll_check": 0.01773,
   "repeat": {
    "^GSPC": 1.388,
    "^NDX": 1.155,
@@ -8274,8 +8274,8 @@
    "jmed": 10.0
   },
   "resid_find": 0.943,
-  "dll_find": 0.00404,
-  "dll_check": 0.00252,
+  "dll_find": -0.00098,
+  "dll_check": 0.02065,
   "repeat": {
    "^GSPC": 1.356,
    "^NDX": 1.124,
@@ -8324,8 +8324,8 @@
    "jmed": 1.0
   },
   "resid_find": 0.968,
-  "dll_find": -0.00656,
-  "dll_check": -0.01352,
+  "dll_find": -0.01143,
+  "dll_check": 0.00382,
   "repeat": {
    "^GSPC": 0.821,
    "^NDX": 2.222,
@@ -8374,8 +8374,8 @@
    "jmed": 1.0
   },
   "resid_find": 0.928,
-  "dll_find": -0.00401,
-  "dll_check": 0.00175,
+  "dll_find": -0.01008,
+  "dll_check": 0.01703,
   "repeat": {
    "^GSPC": 1.224,
    "^NDX": 1.051,
@@ -8424,8 +8424,8 @@
    "jmed": 1.0
   },
   "resid_find": 0.881,
-  "dll_find": -0.0102,
-  "dll_check": -0.04936,
+  "dll_find": -0.01366,
+  "dll_check": -0.06478,
   "repeat": {
    "^GSPC": 1.574,
    "^NDX": 1.133,
@@ -8474,8 +8474,8 @@
    "jmed": 3.0
   },
   "resid_find": 1.053,
-  "dll_find": 0.00092,
-  "dll_check": 0.00362,
+  "dll_find": 0.01951,
+  "dll_check": 0.01937,
   "repeat": {
    "^GSPC": 1.235,
    "^NDX": 1.486,
@@ -8524,8 +8524,8 @@
    "jmed": 5.0
   },
   "resid_find": 0.994,
-  "dll_find": 0.00186,
-  "dll_check": -0.0033,
+  "dll_find": 0.01957,
+  "dll_check": -0.00761,
   "repeat": {
    "^GSPC": 1.209,
    "^NDX": 1.2,
@@ -8574,8 +8574,8 @@
    "jmed": 7.0
   },
   "resid_find": 1.004,
-  "dll_find": 0.01017,
-  "dll_check": -0.0099,
+  "dll_find": 0.0518,
+  "dll_check": -0.01715,
   "repeat": {
    "^GSPC": 1.305,
    "^NDX": 1.15,
@@ -8624,8 +8624,8 @@
    "jmed": 4.0
   },
   "resid_find": 0.992,
-  "dll_find": 0.00173,
-  "dll_check": -0.01343,
+  "dll_find": 0.00741,
+  "dll_check": -0.0126,
   "repeat": {
    "^GSPC": 1.08,
    "^NDX": 1.451,
@@ -8674,8 +8674,8 @@
    "jmed": 8.0
   },
   "resid_find": 1.028,
-  "dll_find": 0.00376,
-  "dll_check": -0.02511,
+  "dll_find": 0.07281,
+  "dll_check": -0.02642,
   "repeat": {
    "^GSPC": 1.138,
    "^NDX": 1.026,
@@ -8724,8 +8724,8 @@
    "jmed": 8.0
   },
   "resid_find": 1.064,
-  "dll_find": 0.01225,
-  "dll_check": 0.00357,
+  "dll_find": 0.01758,
+  "dll_check": 0.01834,
   "repeat": {
    "^GSPC": 1.329,
    "^NDX": 1.513,
@@ -8774,8 +8774,8 @@
    "jmed": 7.0
   },
   "resid_find": 1.124,
-  "dll_find": 0.00082,
-  "dll_check": -0.00501,
+  "dll_find": 0.03113,
+  "dll_check": 0.01396,
   "repeat": {
    "^GSPC": 1.317,
    "^NDX": 1.357,
@@ -8824,8 +8824,8 @@
    "jmed": 8.0
   },
   "resid_find": 0.978,
-  "dll_find": 0.00496,
-  "dll_check": -0.00705,
+  "dll_find": 0.04147,
+  "dll_check": 0.00967,
   "repeat": {
    "^GSPC": 1.341,
    "^NDX": 1.356,
@@ -8874,8 +8874,8 @@
    "jmed": 1.0
   },
   "resid_find": 0.974,
-  "dll_find": -0.00209,
-  "dll_check": -0.00508,
+  "dll_find": 0.05056,
+  "dll_check": -0.0041,
   "repeat": {
    "^GSPC": 1.325,
    "^NDX": 1.311,
@@ -8924,8 +8924,8 @@
    "jmed": 6.0
   },
   "resid_find": 0.95,
-  "dll_find": -0.01042,
-  "dll_check": 0.00476,
+  "dll_find": 0.01226,
+  "dll_check": 0.02958,
   "repeat": {
    "^GSPC": 1.205,
    "^NDX": 1.092,
@@ -8974,8 +8974,8 @@
    "jmed": 1.0
   },
   "resid_find": 0.982,
-  "dll_find": 0.0034,
-  "dll_check": -0.00421,
+  "dll_find": 0.02412,
+  "dll_check": -0.01143,
   "repeat": {
    "^GSPC": 1.164,
    "^NDX": 0.908,
@@ -9024,8 +9024,8 @@
    "jmed": 4.0
   },
   "resid_find": 1.07,
-  "dll_find": 0.0012,
-  "dll_check": 0.00324,
+  "dll_find": 0.00303,
+  "dll_check": 0.0253,
   "repeat": {
    "^GSPC": 1.79,
    "^NDX": 1.383,
@@ -9074,8 +9074,8 @@
    "jmed": 5.0
   },
   "resid_find": 1.067,
-  "dll_find": 0.00408,
-  "dll_check": 0.00821,
+  "dll_find": -0.00122,
+  "dll_check": 0.00937,
   "repeat": {
    "^GSPC": 1.617,
    "^NDX": 1.301,
@@ -9124,8 +9124,8 @@
    "jmed": 1.0
   },
   "resid_find": 0.926,
-  "dll_find": -0.00022,
-  "dll_check": 7e-05,
+  "dll_find": 0.00321,
+  "dll_check": 0.00139,
   "repeat": {
    "^GSPC": 1.698,
    "^NDX": 1.04,
@@ -9174,8 +9174,8 @@
    "jmed": 1.0
   },
   "resid_find": 0.993,
-  "dll_find": 0.00224,
-  "dll_check": 0.00048,
+  "dll_find": 0.01664,
+  "dll_check": 0.00052,
   "repeat": {
    "^GSPC": 1.653,
    "^NDX": 1.146,
@@ -9224,8 +9224,8 @@
    "jmed": 1.0
   },
   "resid_find": 0.915,
-  "dll_find": 0.00614,
-  "dll_check": -0.008,
+  "dll_find": 0.00416,
+  "dll_check": -0.00371,
   "repeat": {
    "^GSPC": 1.214,
    "^NDX": 0.67,
@@ -9274,8 +9274,8 @@
    "jmed": 1.0
   },
   "resid_find": 0.983,
-  "dll_find": 0.0093,
-  "dll_check": -0.00532,
+  "dll_find": 0.00328,
+  "dll_check": -0.01033,
   "repeat": {
    "^GSPC": 0.773,
    "^NDX": 0.507,
@@ -9324,8 +9324,8 @@
    "jmed": 2.0
   },
   "resid_find": 1.009,
-  "dll_find": 0.00096,
-  "dll_check": 0.0029,
+  "dll_find": 0.00541,
+  "dll_check": 0.01086,
   "repeat": {
    "^GSPC": 1.357,
    "^NDX": 1.6,
@@ -9374,8 +9374,8 @@
    "jmed": 2.0
   },
   "resid_find": 1.053,
-  "dll_find": -0.00279,
-  "dll_check": 0.00216,
+  "dll_find": 0.00254,
+  "dll_check": 0.01664,
   "repeat": {
    "^GSPC": 1.984,
    "^NDX": 1.662,
@@ -9424,8 +9424,8 @@
    "jmed": 6.0
   },
   "resid_find": 1.038,
-  "dll_find": 0.00279,
-  "dll_check": -0.01106,
+  "dll_find": 0.01772,
+  "dll_check": 0.00054,
   "repeat": {
    "^GSPC": 1.27,
    "^NDX": 1.208,
@@ -9474,8 +9474,8 @@
    "jmed": 3.0
   },
   "resid_find": 1.083,
-  "dll_find": 0.00192,
-  "dll_check": -4e-05,
+  "dll_find": 0.00738,
+  "dll_check": 0.00867,
   "repeat": {
    "^GSPC": 1.493,
    "^NDX": 1.554,
@@ -9524,8 +9524,8 @@
    "jmed": 1.0
   },
   "resid_find": 1.013,
-  "dll_find": -0.00433,
-  "dll_check": -0.00542,
+  "dll_find": -0.00977,
+  "dll_check": -0.00011,
   "repeat": {
    "^GSPC": 1.175,
    "^NDX": 0.697,
@@ -9574,8 +9574,8 @@
    "jmed": 1.0
   },
   "resid_find": 1.166,
-  "dll_find": 0.00813,
-  "dll_check": 0.013,
+  "dll_find": -0.0007,
+  "dll_check": 0.0156,
   "repeat": {
    "^GSPC": 1.113,
    "^NDX": 0.796,
@@ -9624,8 +9624,8 @@
    "jmed": 6.0
   },
   "resid_find": 0.991,
-  "dll_find": 0.007,
-  "dll_check": 0.00483,
+  "dll_find": 0.00917,
+  "dll_check": 0.00472,
   "repeat": {
    "^GSPC": 1.176,
    "^NDX": 1.272,
@@ -9674,8 +9674,8 @@
    "jmed": 2.0
   },
   "resid_find": 1.02,
-  "dll_find": -0.01674,
-  "dll_check": -0.00381,
+  "dll_find": -0.01593,
+  "dll_check": 0.01387,
   "repeat": {
    "^GSPC": 1.315,
    "^NDX": 0.957,
@@ -9724,8 +9724,8 @@
    "jmed": 2.0
   },
   "resid_find": 1.01,
-  "dll_find": -0.02069,
-  "dll_check": 0.00171,
+  "dll_find": -0.00881,
+  "dll_check": -0.00336,
   "repeat": {
    "^GSPC": 1.235,
    "^NDX": 1.059,
@@ -9774,8 +9774,8 @@
    "jmed": 2.0
   },
   "resid_find": 1.248,
-  "dll_find": 0.00443,
-  "dll_check": 0.00665,
+  "dll_find": 0.00531,
+  "dll_check": 0.00621,
   "repeat": {
    "^GSPC": 1.654,
    "^NDX": 1.159,
@@ -9824,8 +9824,8 @@
    "jmed": 3.0
   },
   "resid_find": 1.182,
-  "dll_find": 0.00226,
-  "dll_check": 0.00331,
+  "dll_find": 0.00246,
+  "dll_check": 0.0063,
   "repeat": {
    "^GSPC": 1.297,
    "^NDX": 1.122,
@@ -9874,8 +9874,8 @@
    "jmed": 2.0
   },
   "resid_find": 1.144,
-  "dll_find": 0.00466,
-  "dll_check": -0.00289,
+  "dll_find": 0.00127,
+  "dll_check": -0.00219,
   "repeat": {
    "^GSPC": 1.379,
    "^NDX": 1.086,
@@ -9924,8 +9924,8 @@
    "jmed": 1.0
   },
   "resid_find": 1.062,
-  "dll_find": 0.01046,
-  "dll_check": 0.00368,
+  "dll_find": 0.00823,
+  "dll_check": 0.0064,
   "repeat": {
    "^GSPC": 1.037,
    "^NDX": 0.964,
@@ -9974,8 +9974,8 @@
    "jmed": 1.0
   },
   "resid_find": 0.802,
-  "dll_find": 0.00458,
-  "dll_check": 0.00667,
+  "dll_find": 0.0141,
+  "dll_check": 0.02031,
   "repeat": {
    "^GSPC": 0.613,
    "^NDX": 0.537,
@@ -10024,8 +10024,8 @@
    "jmed": 1.0
   },
   "resid_find": 0.905,
-  "dll_find": 0.00608,
-  "dll_check": 0.00449,
+  "dll_find": 0.01472,
+  "dll_check": 0.02003,
   "repeat": {
    "^GSPC": 0.695,
    "^NDX": 0.518,
@@ -10074,8 +10074,8 @@
    "jmed": 3.0
   },
   "resid_find": 1.112,
-  "dll_find": 0.00327,
-  "dll_check": 0.0046,
+  "dll_find": 0.00524,
+  "dll_check": 0.00313,
   "repeat": {
    "^GSPC": 1.192,
    "^NDX": 0.988,
@@ -10124,8 +10124,8 @@
    "jmed": 1.0
   },
   "resid_find": 1.155,
-  "dll_find": 0.00091,
-  "dll_check": 0.00207,
+  "dll_find": 0.00536,
+  "dll_check": 0.0119,
   "repeat": {
    "^GSPC": 1.262,
    "^NDX": 1.201,
@@ -10174,8 +10174,8 @@
    "jmed": 3.0
   },
   "resid_find": 1.022,
-  "dll_find": 0.0018,
-  "dll_check": 0.00742,
+  "dll_find": 0.00747,
+  "dll_check": 0.02591,
   "repeat": {
    "^GSPC": 1.139,
    "^NDX": 1.203,
@@ -10224,8 +10224,8 @@
    "jmed": 1.0
   },
   "resid_find": 1.227,
-  "dll_find": 0.00307,
-  "dll_check": -0.00835,
+  "dll_find": 0.00454,
+  "dll_check": -0.00023,
   "repeat": {
    "^GSPC": 0.748,
    "^NDX": 0.678,
@@ -10274,8 +10274,8 @@
    "jmed": 1.0
   },
   "resid_find": 1.235,
-  "dll_find": 0.00957,
-  "dll_check": 0.00536,
+  "dll_find": 0.00875,
+  "dll_check": 0.03072,
   "repeat": {
    "^GSPC": 1.0,
    "^NDX": 0.944,
@@ -10324,7 +10324,7 @@
    "jmed": 3.0
   },
   "resid_find": 1.023,
-  "dll_find": 0.00383,
+  "dll_find": 0.00071,
   "dll_check": 0.00813,
   "repeat": {
    "^GSPC": 1.373,
@@ -10378,7 +10378,7 @@
    "jmed": 6.0
   },
   "resid_find": 0.992,
-  "dll_find": -0.00271,
+  "dll_find": -0.00238,
   "dll_check": 0.00254,
   "repeat": {
    "^GSPC": 1.304,
@@ -10432,7 +10432,7 @@
    "jmed": 3.0
   },
   "resid_find": 1.037,
-  "dll_find": -0.00571,
+  "dll_find": -0.00665,
   "dll_check": -0.00281,
   "repeat": {
    "^GSPC": 1.353,
@@ -10486,7 +10486,7 @@
    "jmed": 5.0
   },
   "resid_find": 0.982,
-  "dll_find": 0.00239,
+  "dll_find": 0.00917,
   "dll_check": 0.00263,
   "repeat": {
    "^GSPC": 1.245,
@@ -10540,7 +10540,7 @@
    "jmed": 3.0
   },
   "resid_find": 1.06,
-  "dll_find": 0.00389,
+  "dll_find": 0.01351,
   "dll_check": 0.00471,
   "repeat": {
    "^GSPC": 1.193,
@@ -10594,7 +10594,7 @@
    "jmed": 6.0
   },
   "resid_find": 1.017,
-  "dll_find": -0.01204,
+  "dll_find": -0.01062,
   "dll_check": 0.00757,
   "repeat": {
    "^GSPC": 1.189,
@@ -10648,7 +10648,7 @@
    "jmed": 1.0
   },
   "resid_find": 1.043,
-  "dll_find": 0.00732,
+  "dll_find": 0.00638,
   "dll_check": 0.00012,
   "repeat": {
    "^GSPC": 1.007,
@@ -10702,7 +10702,7 @@
    "jmed": 1.0
   },
   "resid_find": 1.021,
-  "dll_find": -0.00149,
+  "dll_find": 0.00277,
   "dll_check": 0.00067,
   "repeat": {
    "^GSPC": 1.078,

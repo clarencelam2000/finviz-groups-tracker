@@ -1,16 +1,18 @@
 # Confirming a market low after it's in: the bounce is the confirmation (BOTTOM-CONFIRM, 2027-01-01)
 
-**Short answer.** Once an index has made a pullback low (5%+ under its 252-day closing high), **how far it has come off that low, in ATR, gives the odds that the low holds**. It gives the same odds in every era and in the 2023–26 years that the bottom timer study locked on 2026-12-19 and this study read once at the end. On four US indexes, no close under the low in the next 20 sessions:
+**Short answer.** Once an index has made a pullback low (5%+ under its 252-day closing high), **how far it has come off that low, in ATR, gives the odds that the low holds**. The ladder's order, and roughly its levels, held in every era and in the 2023–26 years that the bottom timer study locked on 2026-12-19 (read at the end). Four US indexes, each low counted once on the first day it reaches the bounce, no close under the low in the next 20 sessions:
 
-| Off the low | 1985–2022 | Locked 2023–26 | Held 40 sessions | Next 20 sessions | Trade R, stop 0.1 ATR under the low | Lows |
-|---|---|---|---|---|---|---|
-| Under 1 ATR | 34% | 24% | 26% | +1.9% | +0.67R | 741 |
-| 1–2 ATR | 57% | 51% | 45% | +1.5% | +0.28R | 580 |
-| 2–3 ATR | 74% | 59% | 59% | +1.0% | +0.19R | 411 |
-| 3–4 ATR | 84% | 80% | 70% | +0.9% | +0.14R | 281 |
-| 4+ ATR | 87% | 99% | 79% | +0.7% | +0.10R | 172 |
+| Off the low | Lows held 1985–2022 | Locked 2023–26 | Lows (1985–2022 / locked) |
+|---|---|---|---|
+| Under 1 ATR | 33% | 28% | 741 / 87 |
+| 1–2 ATR | 50% | 56% | 580 / 61 |
+| 2–3 ATR | 70% | 67% | 411 / 49 |
+| 3–4 ATR | 83% | 83% | 281 / 35 |
+| 4+ ATR | 89% | 96% | 172 / 24 |
 
-(1985–2008 and 2009–22 apart: 2–3 ATR 75% / 72%, 4+ 85% / 92%.) None of the other 214 signs added anything once the bounce was known, and no hill-climbed combination beat the price path on years it hadn't seen. That repeats the bottom timer's round 2 (`bottom-timer-2026-12.md`: a price rule matched the credit/VIX model), now as confirmation after the low rather than picking the low day.
+By day rather than by low (`price_odds.csv`, `price_odds_eras.csv`): 2–3 ATR 75% in 1985–2008 and 72% in 2009–22, 4+ 85% and 92%. None of the other 203 signs added anything once the bounce was known, and no combination beat the price path on years it hadn't seen. That repeats the bottom timer's round 2 (`bottom-timer-2026-12.md`: a price rule matched the credit/VIX model), now as confirmation after the low rather than picking the low day.
+
+**Corrected in review (PR 797), before the owner was told:** the first run grouped cross-validation folds by pullback, but the four US indexes sell off together, so one selloff sat in both folds. Folds are now grouped by calendar-overlapping selloffs (`calgroups.py`) and everything was rerun; the McClellan and high-yield signs dropped out, the conclusion stands. The locked years were read again for the corrected scores.
 
 Owner's words that started it (2027-01-01): market bottoms, "be creative and try like 300 features and just try a lot of stuff and not be shy and just use our resources and hill climb and have the right evals and metrics and just keep going autonomously".
 
@@ -18,7 +20,7 @@ Owner's words that started it (2027-01-01): market bottoms, "be creative and try
 
 A low is only a low in hindsight. The evening after it, what a trader knows is how far price has run from it and what else moved with it. The hope was that breadth, VIX term structure, credit or leadership would say "this one is real" before price did. What the test shows is that price says it first: every other sign that raised the odds did so because it came with a bigger bounce.
 
-**The catch: confirmation costs R.** The further off the low, the further away a stop under the low sits. In 1985–2022 buying within 1 ATR of the low made +0.67R a trade though only a third of those lows held; at 4+ ATR, +0.10R. In 2023–26 it reversed (+0.19R early, +0.41R late). So the odds are stable; a rule about entering early or late is not.
+**The catch: confirmation costs R** (by day, 1985–2022). The further off the low, the further away a stop under the low sits. In 1985–2022 buying within 1 ATR of the low made +0.67R a trade though only a third of those lows held; at 4+ ATR, +0.10R. In 2023–26 it reversed (+0.19R early, +0.41R late). So the odds are stable; a rule about entering early or late is not.
 
 ## What was run (plan fixed before any result: `knowledge/bottom_confirm/plan.md`, one addendum written before results)
 
@@ -31,28 +33,29 @@ A low is only a low in hindsight. The evening after it, what a trader knows is h
 
 ## Results
 
-- **Passed the sign bar: 11 of 214, and 8 are the bounce** (up 2, 3, 4 ATR; up 3%; above the median bounce; the Dec 19 price rule; a 2% up day on day 4 or later). Requiring higher volume on that day added nothing.
-- **Three non-price signs passed; none adds beyond the bounce** (log loss flat or worse in the checking years; locked-year ranges cross 1):
+- **Passed the sign bar: 11 of 214, and 9 are the bounce** (up 1, 2, 3, 4 ATR; up 3%; above the median bounce and the top quarter in ATR; the Dec 19 price rule; a 2% up day on day 4 or later). Requiring higher volume on that day added nothing.
+- **Two non-price signs passed; neither adds beyond the bounce** (locked ranges cross 1; the US indexes share the same breadth and sector values, so 3 of 4 agreeing is weak evidence):
 
 | Sign | Finding years | Checking | Locked 2023–26 |
 |---|---|---|---|
-| McClellan oscillator back above 0 | 67% vs 37%, lift 1.79 (85 lows) | 1.58 | 47% vs 39%, 1.20 (0.76–1.99) |
-| HYG/IEF above its 10-day average | 60% vs 42%, 1.44 | 1.16 | 43% vs 34%, 1.28 (0.75–3.36) |
-| 5+ of 9 sector SPDRs above their 20-day | 74% vs 55%, 1.34 | 1.38 | 58% vs 46%, 1.28 (0.87–2.66) |
+| Advancers averaged 65%+ over 5 days (stock panel) | 82% vs 58%, lift 1.42 (68 lows, 2009–15) | 1.59 | 77% vs 58%, 1.34 (0.94–2.04) |
+| 5+ of 9 sector SPDRs above their 20-day | 74% vs 55%, 1.34 (1985–2008) | 1.38 | 58% vs 46%, 1.28 (0.87–2.66) |
 
-- **Weak once the bounce is known:** VIX/VIX3M back under 1, a VIX peak over 30 or 40, 90% up-volume days, breadth thrusts, new lows drying up, credit turning before stocks.
-- **Hill climb:** gains of 0.030 (1985–2008) and 0.113 (2009–15) beat the 95th percentile of shuffled signs (0.021, 0.098), random sets (0.005, 0.006) and shifted signs (max 0.006, 0.054) inside their own years, and then lost to the price-only fit on every later period: AUC 0.695 vs 0.753 (2009–22, four indexes), 0.759 vs 0.769 and 0.715 vs 0.792 (locked, four indexes / S&P); modern 0.682 vs 0.717 (2016–22), 0.642 vs 0.783 (locked). The sparse fit beat it once (0.764 vs 0.717, four indexes 2016–22) and lost on the S&P (0.757 vs 0.772). No combined score goes forward; the Top RS list test was conditional on one passing and did not run.
-- **Price-only fit:** AUC 0.75–0.78 in the checking years, 0.78 (four indexes) and 0.80 (S&P) in the locked years.
+- **Lowered the odds (mirrored bar), none held in the locked years:** health care beating the S&P since the low (0.56, locked 0.66), copper/gold up over 10 days (0.72, locked 0.79), EM bonds making a higher low (0.54, locked flipped to 1.82), a pullback that began above the 200-day (0.52, no locked lows). Treated as noise.
+- **Weak once the bounce is known:** VIX/VIX3M back under 1, a VIX peak over 30 or 40, 90% up-volume days, breadth thrusts, new lows drying up, the McClellan oscillator, credit turning before stocks.
+- **Hill climb:** gains of 0.026 (1985–2008) and 0.133 (2009–15) beat the 95th percentile of shuffled signs (0.020, 0.119), random sets (0.002, 0.000) and later-low signs (best 0.007, 0.072) in their own years, then lost to the price-only fit: AUC 0.696 / 0.723 vs 0.753 / 0.779 (2009–22, four indexes / S&P), 0.752 / 0.747 vs 0.769 / 0.792 (locked); modern 0.698 / 0.696 vs 0.717 / 0.772 (2016–22), 0.701 vs 0.783 (locked).
+- **Sparse logistic:** fit on 1985–2008 it kept no sign, only the price inputs, and edged the plain price fit by about 0.01 AUC everywhere (a better-regularized price fit). Fit on 2009–15 it kept 16 signs: 0.765 vs 0.717 on the four indexes 2016–22, then lost on the S&P (0.758 vs 0.772) and in the locked years (0.751 vs 0.783). LightGBM lost everywhere. No combined score goes forward; the Top RS list test was conditional on one passing and did not run.
+- **Price-only fit:** AUC 0.72–0.78 in the checking years, 0.78 (four indexes) and 0.80 (S&P) in the locked years.
 
-**Not proven:** the locked years hold 7 S&P pullbacks and 31 across the four indexes; breadth is survivor-biased; the study judges whether a low holds, not how far the rally runs; entries on the owner's list in managed R were not run.
+**Not proven:** the locked years hold 7 S&P pullbacks and 31 across the four indexes; breadth is survivor-biased; the study judges whether a low holds, not how far the rally runs; no split by market tape; no win rate or average loss; entries on the owner's list in managed R were not run.
 
 ## Where each finding goes
 
 | Finding (plain words) | Result vs its baseline | Floors and checks: passed / failed / not run | Where it goes | Told the owner |
 |---|---|---|---|---|
-| The bounce off a pullback low, in ATR, gives the odds the low holds | 2–3 ATR 74%, 4+ 87% vs under 1 ATR 34% (1985–2022); locked 59% / 99% vs 24% | Passed: both eras, locked years, AUC 0.75–0.80 out of sample. Not run: managed R on the Top RS list | Task BOTTOM-ODDS (the line on Today's market card) | 2027-01-01, chat |
-| McClellan > 0, HYG/IEF above 10-day, 5+ sectors above 20-day raise the odds | lifts 1.34–1.79, locked 1.20–1.28 | Passed the sign bar; failed to add beyond the bounce in checking years; locked ranges cross 1 | Task BOTTOM-ODDS, shown as agreeing with the bounce | 2027-01-01, chat |
-| Hill-climbed combinations of 214 signs | AUC 0.64–0.76 vs the price path's 0.72–0.79 | Beat all three nulls in-sample; failed out of sample | Nowhere | 2027-01-01, chat |
+| The bounce off a pullback low, in ATR, gives the odds the low holds | lows 2–3 ATR off 70%, 4+ 89% vs under 1 ATR 33% (1985–2022); locked 67% / 96% vs 28% | Passed: both eras, locked years, AUC 0.75–0.80 out of sample. Not run: managed R on the Top RS list | Task BOTTOM-ODDS (the line on Today's market card) | 2027-01-01, chat |
+| Advancers 65%+ over 5 days and 5+ sectors above their 20-day raise the odds | lifts 1.42 and 1.34, locked 1.34 and 1.28 | Passed the sign bar; failed to add beyond the bounce in checking years; locked ranges cross 1 | Task BOTTOM-ODDS, shown as agreeing with the bounce | 2027-01-01, chat |
+| Hill-climbed and sparse combinations of 214 signs | AUC 0.70–0.77 vs the price path's 0.72–0.79 | Beat all three nulls in-sample; failed out of sample | Nowhere | 2027-01-01, chat |
 | Confirmation costs R (near the low +0.67R vs 4+ ATR +0.10R) | 1985–2022; reversed 2023–26 | Failed in the locked years | Nowhere (a fact in this study) | 2027-01-01, chat |
 
 ## Surface check
@@ -60,11 +63,11 @@ A low is only a low in hindsight. The evening after it, what a trader knows is h
 | Question | Answer |
 |---|---|
 | Evident on Today? | Not yet. Task BOTTOM-ODDS puts one line on Today's market card during a pullback |
-| Pitched, with names and prices? | The index, its low, ATRs off it and the odds beside it, e.g. "S&P 2.4 ATR off its low, 6 sessions ago: lows this far off held 20 sessions 74% of the time" |
+| Pitched, with names and prices? | The index, its low, ATRs off it and the odds beside it, e.g. "S&P 2.4 ATR off its low, 6 sessions ago: lows this far off held 20 sessions 70% of the time" |
 | Better or earlier? | Yes: when to move from standing aside to taking setups after a selloff, each evening |
 | Where the stock is? | Index-level fact; no stock rows |
 | Lives on? | This study, its tables in `knowledge/bottom_confirm/`, and the rerun block |
-| Delight? | The three non-price signs lit or not beside the bounce |
+| Delight? | The two agreeing signs lit or not beside the bounce |
 
 ## Rerun
 
@@ -74,6 +77,6 @@ git -C <repo> fetch origin research-data:refs/remotes/origin/research-data
 git -C <repo> archive origin/research-data bottom_timer/data | tar x --strip-components=2 -C data     # yahoo_adj.pkl etc.
 cp <repo>/knowledge/bottom_confirm/breadth_panel_2009_2026.parquet data/breadth.parquet              # or rebuild: breadth.py on a daily panel
 # raw/extra_yahoo.pkl: yfinance download (auto_adjust) of the symbols listed at the top of build.py's extra fetch (indexes, QQQ, SMH, SPHB, SPLV, MTUM, IWF, IWD, ...)
-cp <repo>/scripts/bottom_confirm/*.py . && python3 build.py && python3 signs.py && python3 climb.py && python3 check.py && python3 holdout.py
+cp <repo>/scripts/bottom_confirm/*.py . && python3 build.py && python3 price_odds.py && python3 signs.py && python3 climb.py && python3 check.py && python3 holdout.py
 ```
-Check figures: `signs_table.csv` 11 rows with pass true; `climb.json` long gain 0.0301; `holdout.json` price-only AUC 0.778 (four indexes).
+Check figures: `signs_table.csv` 11 rows with pass true; `climb.json` long gain 0.0255; `holdout.json` price-only AUC 0.778 (four indexes).

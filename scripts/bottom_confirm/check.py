@@ -9,6 +9,7 @@ from sklearn.metrics import roc_auc_score
 from sklearn.linear_model import LogisticRegressionCV
 from sklearn.model_selection import GroupKFold
 import lightgbm as lgb
+from calgroups import cal_groups
 C=json.load(open("results/climb.json")); usd=D[D.mkt.isin(US)]
 spec={"long":(usd[usd.low_date<"2009-01-01"],[usd[(usd.low_date>="2009-01-01")],D[(D.mkt=="^GSPC")&(D.low_date>="2009-01-01")]],["2009-22 US","2009-22 S&P"]),
       "modern":(usd[(usd.low_date>="2009-01-01")&(usd.low_date<"2016-01-01")],[usd[usd.low_date>="2016-01-01"],D[(D.mkt=="^GSPC")&(D.low_date>="2016-01-01")]],["2016-22 US","2016-22 S&P"])}
@@ -23,7 +24,7 @@ for name,(tr,tests,labels) in spec.items():
     w0=fit(Bz(tr),tr.held20.values); w1=fit(np.c_[Bz(tr),cnt(tr)],tr.held20.values)
     # sparse logistic over all usable signs + BP
     Xa=lambda d: np.c_[Bz(d),litm(d,allsig)]
-    l1=LogisticRegressionCV(Cs=10,l1_ratios=(1.0,),solver="saga",cv=list(GroupKFold(5).split(tr,groups=tr.ep_id)),scoring="neg_log_loss",max_iter=2000).fit(Xa(tr),tr.held20)
+    l1=LogisticRegressionCV(Cs=10,l1_ratios=(1.0,),solver="saga",cv=list(GroupKFold(5).split(tr,groups=cal_groups(tr))),scoring="neg_log_loss",max_iter=2000).fit(Xa(tr),tr.held20)
     gb=lgb.LGBMClassifier(n_estimators=300,learning_rate=0.03,num_leaves=7,min_child_samples=40,subsample=0.8,subsample_freq=1,colsample_bytree=0.5,verbose=-1,random_state=0).fit(Xa(tr),tr.held20)
     # worse half of finding years: gap top-bottom third (in-sample by half)
     yrs=sorted(tr.low_date.dt.year.unique()); half=yrs[len(yrs)//2]

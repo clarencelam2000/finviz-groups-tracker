@@ -13,3 +13,11 @@ The full plan is the doc section "Market-bottom confirmation: the plan" (Claude 
 - Drop: no sign beats B-price in 2009-22 -> "the price path carries it", only the price version goes forward.
 - Next if passing: Top RS list entries in managed R inside vs outside the window.
 - Cost: CPU; expected 0 Colab units. Balance 198.18.
+
+## Addendum (written before any result, 2027-01-01 ~17:10 UTC)
+Breadth starts 2009, VIX3M 2006, HYG 2007: a sign with < 15 fired lows in 1985-2008 is found on 2009-2015 (pooled US indexes, quarter-cluster resampling) and checked on 2016-2022; repeat rule for US-only signs 3 of 4 US indexes; two combined scores: long-history (find 1985-2008 pooled US, check 2009-2022) and modern (find 2009-2015, check 2016-2022). 2023-26 stays locked for both.
+
+## Deviations, as run
+- Control = lows not yet lit at the same day count and depth tier (what is known that evening), not "lows where it never fired" (that uses the future).
+- Nulls: signs shuffled between lows in the same market and decade (not labels: the score is a gain over the price path, which needs labels intact); each low given the signs of the low ten places later (not a 20-session shift).
+- Review of PR 797: cross-validation folds were grouped by pullback, but the four US indexes sell off together; regrouped by calendar-overlapping selloffs and everything rerun (first run kept in the work folder as results_v1_leakyfolds). The locked years were read again for the corrected scores.
