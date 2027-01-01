@@ -26,6 +26,10 @@ WAVES["reclaims"] = {"date": WAVES["dates"][-1], "items": {"NVDA": {"ma": "e9", 
                      "watch": {}, "first": {}, "first_top": [], "rules": WAVES["reclaims"]["rules"]}
 WAVES["character"] = {**WAVES["character"], "w30": {"AXON": {"d": "2026-12-11", "under": 5, "rs": 85, "days": 0, "c": 50, "both": 0}}, "week": {"ma": 30, "rs": 75, "top": 90, "sessions": 5}}
 WAVES["vars"]["items"] = {"NVDA": [58, 166, 1], "ANET": [74, 4, 5]}   # ANET = the picks fixture row
+# AMD stands for a stock on no list: take it off tonight's file wherever the nightly run put it (Dec 31's file had it in character.turn).
+for _ma in (WAVES["character"].get("turn") or {}).values():
+    for _side in _ma.values():
+        _side.pop("AMD", None)
 
 
 @pytest.fixture(scope="module")
