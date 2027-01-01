@@ -689,8 +689,8 @@ localStorage (`PICK_FILTERS_KEY`, `loadPickFilters()` at boot). Panel open/close
     the same radar date, so "N new" names stay marked all day; `SCREEN_SCANS_MAX` 12,
     `SCREEN_SCAN_NAME_MAX` 32. Today's `#today-scans-line` (`renderTodayScansLine`) lists scans with
     count + new and loads the full radar only when scans exist.
-  - Scan alerts (SCAN-ALERTS, 2026-12-17): each saved scan has a bell (`leaderScanBell`, off by
-    default) that PUTs the scan to the positions worker (`/scans/:id`, owner sign-in) and makes
+  - Scan alerts (SCAN-ALERTS, 2026-12-17): each saved scan has a bell (`leaderScanBell`; on from the
+    start since ALERTS-PAGE, for a new scan and for one the server never saw) that PUTs the scan to the positions worker (`/scans/:id`, owner sign-in) and makes
     sure push is on (`posPushEnsure`, sharing `posPushSubscribe` with exit alerts). Leaders reads
     the server copy once per app open (`syncLeaderScans` → pure `mergeServerScans`, in the SCREEN
     core): the server decides the bell, deleted-elsewhere scans drop. Deleting a scan DELETEs it on
@@ -857,6 +857,13 @@ out) — a null-safe empty shape.
   the band (or even the calm-day receipt) would be noise there.
 - **Never writes position state** — no `POST`, no `last_advanced_date` stamp. The 17:30
   settled sweep (`advance()`) stays the sole writer; this is a read-only preview.
+
+### Alerts page (ALERTS-PAGE, 2026-12-31)
+
+The bell in the header opens `alertsHtml(alertsView())` in the peek sheet: this phone on / off / blocked / to install, a test push, every kind of alert with its last date
+(`GET /push/status`) and its switch. Every "turn on" goes through `alertsTurnOn()`. `alertsUpkeep()` runs once after the first load and after sign-in: syncs the scans and, when
+notifications are allowed and `ALERTS_OFF_KEY` isn't set, signs the device up again (a dropped sign-up used to leave "on" on the screen and nothing coming). Owner: "Alerts
+probably should be default on". `_watchPushOn` is the one state all bell lines share; amber dot = signed in and off here. A new push gets a row here. Tests: `tests/test_pwa_alerts.py`.
 
 ### Exit alerts — VAPID web push (WS5-4b)
 

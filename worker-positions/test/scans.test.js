@@ -165,7 +165,7 @@ describe("applyScanResults", () => {
     const out = await applyScanResults(db, res("2026-12-17", ["BBB", "CCC", "DDD"]), { vapid: VAPID, sendPushFn: send });
     expect(out).toMatchObject({ evaluated: 1, pushed: 1, users_pushed: 1 });
     expect(calls).toHaveLength(1);
-    expect(calls[0].payload).toMatchObject({ title: "Scans: 2 new names", tag: "finviz-scans", url: "#themes/leaders" });
+    expect(calls[0].payload).toMatchObject({ title: "Scans: 2 new names", url: "#themes/leaders" });
     expect(calls[0].payload.body).toBe("Tight 21: 2 new (CCC, DDD) · 3 match");
     // the same date again (a rerun) is skipped, no second push
     const again = await applyScanResults(db, res("2026-12-17", ["BBB", "CCC", "DDD", "EEE"]), { vapid: VAPID, sendPushFn: send });

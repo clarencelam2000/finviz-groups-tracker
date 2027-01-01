@@ -119,15 +119,24 @@
     <div class="flex items-center justify-between">
       <div>
         <h1 class="text-lg font-bold text-white leading-tight cursor-pointer" id="title-scroll-top">Finviz Tracker</h1>
-        <p id="last-updated" class="text-xs text-slate-400">Loading…</p>
+        <p id="last-updated" class="text-[0.65rem] leading-4 tracking-tight text-slate-400">Loading…</p>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-1 shrink-0">
         <button id="qs-btn"
                 class="w-10 h-10 flex items-center justify-center rounded-full bg-slate-700 active:bg-slate-600 text-slate-300"
                 aria-label="Search tickers, groups and screens" title="Search (/)">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
           </svg>
+        </button>
+        <button id="alerts-btn"
+                class="relative w-10 h-10 flex items-center justify-center rounded-full bg-slate-700 active:bg-slate-600 text-slate-300"
+                aria-label="Alerts" title="Alerts" onclick="__openAlerts()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+          </svg>
+          <!-- Amber: signed in, but this phone gets no alerts. alertsDot(). -->
+          <span id="alerts-dot" class="hidden absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-slate-900"></span>
         </button>
         <button id="hub-btn"
                 class="relative w-10 h-10 flex items-center justify-center rounded-full bg-slate-700 active:bg-slate-600 text-slate-300"
@@ -2096,9 +2105,12 @@
         { id: 'gap_checks', label: 'Gap trade: the three checks', tabs: ['today', 'morning', 'lookup', 'picks', 'themes'],
           oneLiner: "Three facts from the evening before that sorted the gap trade's results in 2002–07, 2008–17 and 2018–26: the Nasdaq, the stock's 50-day and its ETF.",
           detail: ["QQQ closed 4–15% below its 52-week high; the stock up to 2 ATR above its 50-day; the ETF it moves with most 7% or less above its own. All three +0.67R since 2018, none −0.16R. The Nasdaq does most of the work.", "Calm = a usual day's range (ATR) of 4% of the price or less. With the Nasdaq in its zone and 2 or 3 checks: calm +0.99R, bigger movers +0.52R; 2008–17: +0.71, +0.13R."] },
+        { id: 'alerts_page', label: 'Alerts: the bell on top', tabs: ['today', 'themes', 'morning'],
+          oneLiner: "Every push the app can send, in one place: whether this phone gets them, what each kind watches, when it last fired, and a test you can send yourself.",
+          detail: ["All kinds are on unless you turn one off, saved scans included. An amber dot on the bell means this phone isn't getting any.", "The market: the Nasdaq's second close in a row in or out of 4–15% below its high (about 12 pushes a year), or its close back over a falling 50-day. Since 2018 the tested edges made +0.64R a trade in the zone and +0.25R outside it.", "Two stocks hitting an exit in one run each get their own alert."] },
         { id: 'gap_alerts', label: 'Gap trade: the 🔔 alerts', tabs: ['today', 'morning'],
           oneLiner: "Three pushes for the gap trade's calm names: new ones in the evening, those over their prior high 10 minutes before the open, and those that opened over it.",
-          detail: ["Before the open: calm leaders over their prior high then opened over it 64% of the time, 75% when 0.5% or more over (45 sessions, Oct–Dec 2026).", "5 minutes after the open: the names that did, with the opening price and the prior low. Quiet when there are none, or when the Nasdaq is out of its zone; a check that fails says so. Turned on today, they start after the next evening's run."] },
+          detail: ["Before the open: calm leaders over their prior high then opened over it 64% of the time, 75% when 0.5% or more over (45 sessions, Oct–Dec 2026).", "5 minutes after the open: the names that did, with the opening price and the prior low. Quiet when there are none, or when the Nasdaq is out of its zone; a check that fails says so. The evening's file sets the morning's list."] },
         { id: 'ext_hours', label: 'Premarket / live / after hours', tabs: ['picks', 'morning', 'lookup'],
           oneLiner: "Premarket (4:00–9:30 AM ET), live (regular hours) and after-hours (to 8 PM ET) last trade from Yahoo, vs the prior close or today's close.",
           detail: ["Move = last extended-hours trade vs the prior close (premarket) or today's close (after hours). Focus levels: Vs trig = that price minus the pick day's high, in ATRs.", "Extended-hours trading is thin: a few small trades can set these prices. No volume outside regular hours (Yahoo reports none). Refreshed every 3 minutes at most.", "Positions also show the print in R (vs entry and first stop) and ATRs over the current stop."] },
@@ -7848,11 +7860,11 @@
           fresh = adv.fresh;
           freshSet = new Set(fresh);
         } else fresh = x.seen ? scanAdvance(x.seen, radarDate, syms).fresh : [];
-        return `<span class="leader-scan inline-flex items-center rounded-full ${on ? 'bg-sky-800 text-sky-100' : 'bg-slate-700 text-slate-300'}"><button class="px-2 py-0.5 text-[11px] font-medium" data-id="${escA(x.id)}" onclick="__leaderScan('apply', this.dataset.id)">${escA(x.name)} <span class="font-semibold">${noList ? 'no list' : syms.length}</span>${fresh.length ? ` <span class="text-amber-300">${fresh.length} new</span>` : ''}</button><button class="px-1 text-[11px] ${x.alert ? '' : 'opacity-40'}" data-id="${escA(x.id)}" aria-pressed="${x.alert ? 'true' : 'false'}" aria-label="${x.alert ? 'Turn off nightly alert for' : 'Get a nightly alert for'} ${escA(x.name)}" title="${x.alert ? 'Nightly alert on: a push when new names match' : 'Get a push at night when new names match'}" onclick="__leaderScan('bell', this.dataset.id)">${x.alert ? '🔔' : '🔕'}</button><button class="pr-1.5 text-[11px] text-slate-400" data-id="${escA(x.id)}" aria-label="Delete scan ${escA(x.name)}" onclick="__leaderScan('delete', this.dataset.id)">✕</button></span>`;
+        return `<span class="leader-scan inline-flex items-center rounded-full ${on ? 'bg-sky-800 text-sky-100' : 'bg-slate-700 text-slate-300'}"><button class="min-h-[44px] px-2.5 text-[11px] font-medium" data-id="${escA(x.id)}" onclick="__leaderScan('apply', this.dataset.id)">${escA(x.name)} <span class="font-semibold">${noList ? 'no list' : syms.length}</span>${fresh.length ? ` <span class="text-amber-300">${fresh.length} new</span>` : ''}</button><button class="scan-bell tap touch-manipulation min-h-[44px] px-2 text-[11px] font-medium border-l border-slate-600 whitespace-nowrap ${x.alert ? 'text-sky-200' : 'text-slate-400'}" data-id="${escA(x.id)}" role="switch" aria-checked="${x.alert ? 'true' : 'false'}" aria-label="Evening alert for ${escA(x.name)}" onclick="__leaderScan('bell', this.dataset.id)">🔔 ${x.alert ? 'On' : 'Off'}</button><button class="min-h-[44px] min-w-[36px] border-l border-slate-600 text-[11px] text-slate-400" data-id="${escA(x.id)}" aria-label="Delete scan ${escA(x.name)}" onclick="__leaderScan('delete', this.dataset.id)">✕</button></span>`;
       }).join('');
       if (scansDirty) saveLeaderScans(scans);
       const canSaveScan = leaderAnyOn(eff) && scans.length < SCREEN_SCANS_MAX && !scans.some(x => leaderScrKey(x.scr) === curKey);
-      const scansRow = `<div class="leader-scans flex items-center gap-1 flex-wrap mt-2 pt-2 border-t border-slate-700 text-[10px] text-slate-500"><span class="mr-1">Saved scans:</span>${scanChips || '<span>none yet</span>'}${canSaveScan ? '<button class="px-2 py-0.5 text-[11px] rounded-full border border-slate-600 text-sky-300" onclick="__leaderScan(\'save\')">+ Save this screen</button>' : ''}</div>`;
+      const scansRow = `<div class="leader-scans flex items-center gap-1 flex-wrap mt-2 pt-2 border-t border-slate-700 text-[10px] text-slate-500"><span class="mr-1">Saved scans:</span>${scanChips || '<span>none yet</span>'}${canSaveScan ? '<button class="min-h-[44px] px-2.5 text-[11px] rounded-full border border-slate-600 text-sky-300" onclick="__leaderScan(\'save\')">+ Save this screen</button>' : ''}</div>${scans.length ? `<div class="scan-note text-[0.65rem] text-slate-400 leading-snug mt-1">🔔 On: a push the evening a new stock matches. ${_watchPushOn === false ? '<span class="text-amber-300">Alerts are off on this phone.</span> ' : ''}<button type="button" class="text-sky-400 min-h-[36px]" onclick="__openAlerts()">All alerts ›</button></div>` : ''}`;
       // List counts: names passing everything else, split by Martin Luk's list.
       // Flag counts: names passing everything else that have each last-bar fact.
       const noList = { ...eff, lists: [] }, noFlags = { ...eff, flags: [] }, noSteps = { ...eff, tested: (eff.tested || []).filter(k => !screenTestedStep(k)) }, tested = radarTested(data);
@@ -8066,13 +8078,14 @@
     window.__leaderMoreToggle = function (open) { state.leaders.moreOpen = !!open; };
     window.__leaderScan = function (action, id) {
       const L = state.leaders;
-      let list = loadLeaderScans();
+      const list = loadLeaderScans();
       if (action === 'save') {
         if (list.length >= SCREEN_SCANS_MAX) return;
         const name = (window.prompt('Name this scan', '') || '').trim();
         if (!name) return;
-        list = list.concat([{ id: `s${Date.now()}`, name: name.slice(0, SCREEN_SCAN_NAME_MAX), scr: normalizeLeaderScr(L.scr), seen: null }]);
-        saveLeaderScans(list);
+        const id = `s${Date.now()}`;
+        saveLeaderScans(list.concat([{ id, name: name.slice(0, SCREEN_SCAN_NAME_MAX), scr: normalizeLeaderScr(L.scr), seen: null }]));
+        if (posIsSignedIn()) leaderScanSet(id, true).then(() => { if (state.tab === 'themes') renderThemes(); }, () => {});   // alerts start on (owner 2026-12-31)
       } else if (action === 'delete') {
         const x = list.find(y => y.id === id);
         if (!x || !window.confirm(`Delete the scan "${x.name}"?`)) return;
@@ -8092,45 +8105,76 @@
       }
       renderThemes();
     };
-    // SCAN-ALERTS: the bell on a saved scan. On = the server keeps a copy and the nightly job
-    // (scripts/scan_alerts.js, after the theme radar run) pushes the names it newly matches.
-    // Needs Positions sign-in (owner token) and push allowed on this device.
+    // SCAN-ALERTS: a saved scan's alert. On = the server keeps a copy and the nightly job (scripts/scan_alerts.js, after the theme radar run)
+    // pushes the names it newly matches. `seen` = what it matches now, so the first evening has something to compare with; left out when this
+    // device's radar is behind or a list it needs didn't build. Throws what posApi throws; returns what the server holds.
+    async function leaderScanSet(id, on) {
+      const x = loadLeaderScans().find(y => y.id === id);
+      if (!x) return false;
+      const body = { name: x.name, scr: normalizeLeaderScr(x.scr), scr_key: leaderScrKey(x.scr), alert: on, updated_at: new Date().toISOString() };
+      if (on) {
+        try {
+          await _firstLoad;   // the newest group date, to tell a radar that is behind
+          if (state.radarData === null) await loadRadar();
+          const d = state.radarData, fr = d && radarFreshness(d, state.latestSnapshotDate);
+          // gapPhase 'over' = that evening's next session has closed (an app left open for days): too old to compare with.
+          if (d && state.latestSnapshotDate && !(fr && fr.behind) && gapPhase(radarLastDate(d)) !== 'over' && !leaderTestedMissing(x.scr, d).length) body.seen = { date: radarLastDate(d), syms: leaderScanMatches(d, x.scr) };
+        } catch {}
+      }
+      const gone = () => !loadLeaderScans().some(y => y.id === id), path = `/scans/${encodeURIComponent(id)}`;
+      if (gone()) return false;                                  // deleted while the radar loaded
+      const res = await posApi(path, { method: 'PUT', body });
+      if (gone()) { posApi(path, { method: 'DELETE' }).catch(() => {}); return false; }
+      // The server keeps the newer write (another device may have one): show what it holds.
+      if (res && res.scan && typeof res.scan.alert === 'boolean') on = res.scan.alert;
+      const now = loadLeaderScans(), y = now.find(z => z.id === id);
+      if (y) { y.alert = on; saveLeaderScans(now); }
+      return on;
+    }
+    // The tap: says what went wrong, and makes sure this phone can show the push.
     async function leaderScanBell(id) {
-      const list = loadLeaderScans();
-      const x = list.find(y => y.id === id);
+      const x = loadLeaderScans().find(y => y.id === id);
       if (!x) return;
       if (!posIsSignedIn()) { window.alert('Sign in on the Positions tab first, then tap the bell again.'); return; }
-      let on = !x.alert;
+      if (!x.alert) await alertsAsk();
+      let on;
       try {
-        const res = await posApi(`/scans/${encodeURIComponent(id)}`, { method: 'PUT', body: { name: x.name, scr: normalizeLeaderScr(x.scr), scr_key: leaderScrKey(x.scr), alert: on, updated_at: new Date().toISOString() } });
-        // The server keeps the newer write (another device may have one): show what it holds.
-        if (res && res.scan && typeof res.scan.alert === 'boolean') on = res.scan.alert;
+        on = await leaderScanSet(id, !x.alert);
       } catch (e) {
         if (e && e.unauth) { window.alert('Your sign-in ran out. Sign in on the Positions tab, then tap the bell again.'); return; }
         window.alert(`Couldn't save the alert just now (${(e && e.message) || 'network error'}). Nothing changed.`);
         return;
       }
-      const now = loadLeaderScans();
-      const y = now.find(z => z.id === id);
-      if (y) { y.alert = on; saveLeaderScans(now); }
-      renderThemes();
+      if (state.tab === 'themes') renderThemes();
       if (!on) return;
-      const push = await posPushEnsure();
+      const push = await alertsTurnOn();
       if (push !== 'on') window.alert(`Alert saved, but this device can't show it yet: ${push}`);
     }
-    // SCAN-ALERTS: read the server's copy once per app open on Leaders when signed in.
-    let _leaderScansSynced = false;
-    async function syncLeaderScans() {
-      if (_leaderScansSynced || !posIsSignedIn()) return;
+    // SCAN-ALERTS: read the server's copy once per app open when signed in. A scan the server has never seen gets its alert switched on:
+    // alerts are on unless he turned one off, and turning one off leaves a server copy that says so.
+    let _leaderScansSynced = false, _leaderSync = null, _firstLoad = null;
+    function syncLeaderScans() {
+      if (_leaderScansSynced || !posIsSignedIn()) return _leaderSync || Promise.resolve();
       _leaderScansSynced = true;
-      let server;
-      // Retry on the next Leaders render only for a network error or a lapsed sign-in; a server
-      // error (e.g. the table not added yet) waits for the next app open.
-      try { server = await posApi('/scans', { method: 'GET' }); } catch (e) { if ((e && e.unauth) || e instanceof TypeError) _leaderScansSynced = false; return; }
-      const { list, changed } = mergeServerScans(loadLeaderScans(), server && server.scans);
-      if (!changed) return;
-      saveLeaderScans(list);
-      if (state.tab === 'themes' && state.themesView === 'leaders') renderThemes();
+      _leaderSync = (async () => {
+        let server;
+        // Retry on the next Leaders render only for a network error or a lapsed sign-in; a server
+        // error (e.g. the table not added yet) waits for the next app open.
+        try { server = await posApi('/scans', { method: 'GET' }); } catch (e) { if ((e && e.unauth) || e instanceof TypeError) _leaderScansSynced = false; return; }
+        if (!server || !Array.isArray(server.scans)) return;
+        const { list, changed } = mergeServerScans(loadLeaderScans(), server.scans), known = new Set(server.scans.map(x => x && x.id));
+        const screens = new Set(list.filter(x => known.has(x.id)).map(x => leaderScrKey(x.scr)));   // the same screen saved on two devices alerts once
+        if (changed) saveLeaderScans(list);
+        let added = false;
+        for (const x of list.filter(x => !known.has(x.id))) {
+          const k = leaderScrKey(x.scr);
+          if (screens.has(k)) continue;
+          screens.add(k);
+          try { added = await leaderScanSet(x.id, true) || added; } catch (e) { if ((e && e.unauth) || e instanceof TypeError) break; }
+        }
+        if ((changed || added) && state.tab === 'themes' && state.themesView === 'leaders') renderThemes();
+      })().finally(() => { _leaderSync = null; });
+      return _leaderSync;
     }
     // From the Today line: open Leaders on that scan.
     window.__openLeaderScan = function (id) {
@@ -9949,6 +9993,7 @@
     // (tab, optional sub-view click / setter), run by quickSearchOpenScreen().
     const QS_SCREENS = [
       { id: 'edges', label: 'Every edge, tonight', keys: 'tested edges signals lists all index', act: 'signals' },
+      { id: 'alerts', label: 'Alerts', keys: 'bell push notifications test turn on', act: 'alerts' },
       { id: 'today', label: 'Today', keys: 'home tape market summary', tab: 'today' },
       { id: 'themes-radar', label: 'Themes → Radar', keys: 'burst wave volume luk kell bonde', tab: 'themes', themes: 'radar' },
       { id: 'themes-part', label: 'Themes → Participation', keys: 'breadth 21ema thrust above', tab: 'themes', themes: 'participation' },
@@ -10183,6 +10228,7 @@
       }
       if (r.kind === 'signal') { __openSignal(r.id, null); return; }
       if (r.kind === 'screen' && r.act === 'signals') { __openSignals(); return; }
+      if (r.kind === 'screen' && r.act === 'alerts') { __openAlerts(); return; }
       if (r.kind === 'screen') quickSearchOpenScreen(r);
     }
 
@@ -20727,13 +20773,14 @@
     }
     // GAP-ALERT: the card's bell. One saved Leaders scan of the calm names, with its evening push; tap again to stop it.
     function gapAlertScr() { return normalizeLeaderScr({ ttMin: 0, tested: ['gapcalm'] }); }
-    function gapAlertScan() { const k = leaderScrKey(gapAlertScr()); return loadLeaderScans().find(x => leaderScrKey(x.scr) === k) || null; }
+    function gapAlertScan() { const k = leaderScrKey(gapAlertScr()); const m = loadLeaderScans().filter(x => leaderScrKey(x.scr) === k); return m.find(x => x.alert) || m[0] || null; }
     async function gapAlertToggle() {
       if (!posIsSignedIn()) { window.alert('Sign in on the Positions tab first, then tap the bell again.'); return; }
       const was = !!(gapAlertScan() || {}).alert;
+      if (!was) await alertsAsk();
       await syncLeaderScans();                                   // another device may have set it already: one scan, not two
       let x = gapAlertScan();
-      if (!was && x && x.alert) { renderTodayGap(); return; }     // it was on already
+      if (!was && x && x.alert) { await alertsTurnOn(); renderTodayGap(); return; }     // it was on already; this phone may not be
       if (!x) {
         const list = loadLeaderScans();
         if (list.length >= SCREEN_SCANS_MAX) { window.alert(`You already have ${SCREEN_SCANS_MAX} saved scans. Delete one on Themes → Leaders first.`); return; }
@@ -22874,7 +22921,7 @@
         return;
       }
       if (Notification.permission === 'denied') {
-        box.innerHTML = `<div class="text-[11px] text-slate-500">🔕 Exit alerts are blocked — allow notifications for this site in your browser settings to turn them on.</div>`;
+        box.innerHTML = `<div class="text-[11px] text-slate-500">${ALERTS_BLOCKED}</div>`;
         return;
       }
       let subscribed = false;
@@ -22885,7 +22932,7 @@
       } catch { subscribed = false; }
       if (subscribed) {
         box.innerHTML = `<div class="flex items-center justify-between gap-2">
-          <span class="text-[11px] text-slate-400">🔔 Alerts on: exit signals, saved scans and watchlist levels. Turning off stops all three.</span>
+          <span class="text-[11px] text-slate-400">🔔 Alerts are on for this phone. <button type="button" class="text-sky-400 min-h-[36px]" onclick="__openAlerts()">All alerts ›</button></span>
           <button onclick="posDisableAlerts()" class="text-[11px] text-slate-500 hover:text-slate-300 underline shrink-0">Turn off</button>
         </div>`;
         return;
@@ -22935,8 +22982,10 @@
       try {
         const res = await posPushSubscribe();
         if (res !== 'on') { setS(res); return; }
-        _watchPushOn = null;
+        alertsOffHere(false);
+        _watchPushOn = true;
         posRenderAlerts();
+        alertsRefresh();
       } catch (e) {
         if (e && e.unauth) { setS('Sign in to turn on alerts.'); return; }
         setS(`Couldn't enable: ${(e && e.message) || 'unknown error'}`);
@@ -22944,17 +22993,19 @@
     };
 
     window.posDisableAlerts = async function () {
+      alertsOffHere(true);
       try {
         const reg = await navigator.serviceWorker.ready;
         const sub = await reg.pushManager.getSubscription();
         if (sub) {
           const endpoint = sub.endpoint;
           await sub.unsubscribe().catch(() => {});
-          _watchPushOn = null;
+          _watchPushOn = false;
           try { await posApi('/push/unsubscribe', { method: 'POST', body: { endpoint } }); } catch {}
         }
       } catch {}
       posRenderAlerts();
+      alertsRefresh();
     };
 
     // ── WS5 §8b P3: personal watchlist worker client ────────────────────────────────────
@@ -23482,6 +23533,7 @@
         state.watchlistError = false;
         state.precloseData = null;
         renderPositions();
+        alertsUpkeep();
       } else if (errEl) {
         errEl.textContent = 'Wrong passphrase';
       }
@@ -23489,6 +23541,8 @@
 
     window.posSignOut = function () {
       posClearToken();
+      _leaderScansSynced = false;
+      alertsDot();
       state.positionsData = null;
       state.positionsError = false;
       state.watchlistData = null;
@@ -27118,6 +27172,119 @@
       if (_watchPushOn === null) watchPushCheck();
     }
 
+    // ── ALERTS-PAGE (owner 2026-12-31: "ensure they are all able to be activated and used and surfaced well"; "Alerts probably should be default on") ──
+    // One page for every push the app sends: on this phone or not, what each kind watches, when it last fired, and a test. Opened from the header's bell.
+    // ALERTS_OFF_KEY: set only when he turns alerts off on this device. Without it, a phone that may show notifications is signed up again on opening
+    // the app, so a sign-up the phone or the server dropped heals by itself. ALERTS_SEEN_KEY: the day this device last told the server it's there.
+    const ALERTS_OFF_KEY = 'fvt_alerts_off_v1', ALERTS_SEEN_KEY = 'fvt_alerts_seen_v1';
+    const ALERTS_BLOCKED = '🔔 Notifications are blocked for this app. Allow them in the phone\'s settings, then open the app again.';
+    let _alertsStatus = null, _alertsNote = '';   // GET /push/status: null = not asked yet, false = didn't load
+    function alertsOffHere(v) { try { v ? localStorage.setItem(ALERTS_OFF_KEY, '1') : localStorage.removeItem(ALERTS_OFF_KEY); } catch {} }
+    function alertsAreOffHere() { try { return localStorage.getItem(ALERTS_OFF_KEY) === '1'; } catch { return false; } }
+    // The phone's own permission question must come straight from the tap (iPhone), before anything loads. Quiet when already answered.
+    async function alertsAsk() { try { if (posAlertsSupported() && Notification.permission === 'default') await Notification.requestPermission(); } catch {} }
+    // Every "turn on" in the app comes through here. 'on', or why not.
+    // tapped = false: the check on opening the app. It never undoes a "Turn off" tapped meanwhile.
+    async function alertsTurnOn(tapped = true) {
+      if (tapped) alertsOffHere(false);
+      const r = await posPushEnsure();
+      if (!tapped && alertsAreOffHere()) { await window.posDisableAlerts(); return 'off'; }
+      _watchPushOn = r === 'on';
+      alertsRefresh();
+      return r;
+    }
+    // Once per app open: bring the saved scans in step, and sign this device up again if it may show notifications and he hasn't turned them off here.
+    async function alertsUpkeep() {
+      if (!posIsSignedIn()) return;
+      syncLeaderScans().catch(() => {});
+      await watchPushCheck();
+      try {
+        if (!posAlertsSupported() || Notification.permission !== 'granted' || alertsAreOffHere()) return;
+        const day = isoLocalDate(new Date());
+        if (_watchPushOn && localStorage.getItem(ALERTS_SEEN_KEY) === day) return;
+        const had = _watchPushOn;
+        const now = await alertsTurnOn(false);
+        if (now === 'on') localStorage.setItem(ALERTS_SEEN_KEY, day);
+        else if (had && now !== 'off') { _watchPushOn = true; alertsRefresh(); }   // the phone still has its sign-up; only the check-in failed (no network)
+      } catch {}
+    }
+    function alertsDot() { const d = document.getElementById('alerts-dot'); if (d) d.classList.toggle('hidden', !(posIsSignedIn() && _watchPushOn === false)); }
+    function alertsRefresh() { alertsDot(); if (document.getElementById('alerts-page')) renderAlerts(); }
+    // Pure: one kind of alert. sw = null | {on, act, id}: its own switch. last = trading date it last went out.
+    function alertRowHtml({ icon, name, when, what, last, sw, link }) {
+      const lastTxt = last === undefined ? '' : last ? `Last: ${_rlDay(last)}` : 'None sent yet';
+      return `<div class="alert-kind border-t border-slate-700/60 py-2"><div class="flex items-start justify-between gap-3"><div class="min-w-0 flex-1"><div class="text-xs font-semibold text-slate-100">${icon} ${name} <span class="font-normal text-slate-400">· ${when}</span></div>
+          <div class="text-[0.7rem] text-slate-300 leading-snug mt-0.5">${what}</div></div>${sw ? alertSwitchHtml(sw, name) : ''}</div>
+          ${lastTxt || link ? `<div class="flex items-center justify-between gap-2 text-[0.65rem] text-slate-500"><span>${lastTxt}</span>${link ? `<button type="button" class="text-sky-400 min-h-[36px]" onclick="${link[1]}">${link[0]} ›</button>` : ''}</div>` : ''}</div>`;
+    }
+    function alertSwitchHtml({ on, act, id = '' }, name) {
+      return `<button type="button" role="switch" aria-checked="${!!on}" aria-label="${escapeHtml(name)}" class="alert-sw tap touch-manipulation shrink-0 min-h-[44px] min-w-[56px] rounded-lg text-xs font-semibold ${on ? 'bg-sky-700 text-white' : 'bg-slate-700 text-slate-300'}" data-id="${escapeHtml(id)}" onclick="${act}">${on ? 'On' : 'Off'}</button>`;
+    }
+    // Pure. v = {signedIn, can: 'yes' | 'install' | 'no' | 'blocked', on: true | false | null, note, st, scans, gapOn, focus, names, held}
+    function alertsHtml(v) {
+      const L = (v.st && v.st.last) || {}, last = k => (v.st ? L[k] || null : undefined), n = (k, one, many) => `${k} ${k === 1 ? one : many}`;
+      const btn = (txt, act, cls) => `<button type="button" class="tap touch-manipulation shrink-0 min-h-[44px] px-3 rounded-lg text-xs font-semibold ${cls}" onclick="${act}">${txt}</button>`;
+      const head = !v.signedIn ? `<div class="flex items-center justify-between gap-2"><span class="text-xs text-slate-300">Sign in to get these on this phone.</span>${btn('Sign in', "__alertsGo('positions')", 'bg-sky-700 text-white')}</div>`
+        : v.can === 'install' ? '<div class="text-xs text-amber-300 leading-snug">On iPhone: tap Share → Add to Home Screen, open the app from that icon, and come back here.</div>'
+        : v.can === 'no' ? '<div class="text-xs text-amber-300">This browser can\'t show alerts.</div>'
+        : v.can === 'blocked' ? `<div class="text-xs text-amber-300 leading-snug">${ALERTS_BLOCKED}</div>`
+        : v.on ? `<div class="flex items-center justify-between gap-2"><span class="text-xs text-slate-100 font-semibold">🔔 On for this phone</span><span class="flex gap-2">${btn('Send a test', '__alertsTest()', 'bg-slate-700 text-slate-100')}${btn('Turn off', '__alertsOff()', 'text-slate-400')}</span></div>`
+        : v.on === false ? `<div class="flex items-center justify-between gap-2"><span class="text-xs text-amber-300 font-semibold">Off on this phone</span>${btn('🔔 Turn on', '__alertsOn()', 'bg-sky-700 text-white')}</div>`
+        : '<div class="text-xs text-slate-400 min-h-[44px]">Checking this phone…</div>';
+      const go = (label, where) => [label, `__alertsGo('${where}')`], sw = o => (v.signedIn ? o : null);
+      const scans = v.scans.length ? v.scans.map(x => `<div class="flex items-center justify-between gap-3 mt-1"><span class="text-[0.7rem] text-slate-200 min-w-0 truncate">${escapeHtml(x.name)}</span>${v.signedIn ? alertSwitchHtml({ on: x.alert, act: '__alertsScan(this.dataset.id)', id: x.id }, x.name) : ''}</div>`).join('') : '';
+      return `<div id="alerts-page"><div class="alerts-head pb-2">${head}${v.note ? `<div class="alerts-note text-[0.7rem] text-slate-300 mt-1" role="status">${escapeHtml(v.note)}</div>` : ''}</div>
+        ${[
+    { icon: '◎', name: 'Your stocks', when: 'evening', what: `${v.names ? `One of the ${v.names} you hold or watch` : 'A stock you hold or watch'} turns on a tested edge: its entry and stop.`, last: last('signals'), link: go('Your names tonight', 'today') },
+    { icon: '⚑', name: 'The market', when: 'evening', what: 'The Nasdaq is in or out of its 4–15% zone for a second close, or closes back over a falling 50-day.', last: last('market') },
+    { icon: '⇈', name: 'Gap trade', when: 'evening, before and after the open', what: 'New calm names; 10 minutes before the open, those over their prior high; 5 minutes after, those that opened over it.', last: last('gap'), sw: sw({ on: v.gapOn, act: '__alertsGap()' }) },
+    { icon: '⌕', name: 'Saved scans', when: 'evening', what: v.scans.length ? 'New stocks on a scan you saved.' + scans : 'None saved. Save a screen on Leaders and its alert starts on.', last: last('scans'), link: go('Leaders', 'leaders') },
+    { icon: '↕', name: 'Watchlist levels', when: 'market hours, within minutes', what: `${!v.focus ? 'Focus stocks' : n(v.focus, 'stock', 'stocks')}: over the prior high, or undercut and back over the prior low. Any list: a level you set.`, last: last('levels'), link: go('Watchlist', 'watch') },
+    { icon: '$', name: 'Positions', when: 'before the close, and evening', what: `${v.held ? n(v.held, 'position', 'positions') + ': exits' : 'Exits'}, +3R reached, earnings within 3 days.`, last: last('positions'), link: go('Positions', 'positions') },
+  ].map(alertRowHtml).join('')}
+        <div class="text-[0.65rem] text-slate-500 leading-snug border-t border-slate-700/60 pt-2">${v.st === false ? 'When each last fired didn\'t load. ' : ''}All on unless you turn one off. A quiet evening sends nothing.</div></div>`;
+    }
+    function alertsView() {
+      const w = Array.isArray(state.watchlistData) ? state.watchlistData.filter(e => e.status === 'active') : null, held = (Array.isArray(state.positionsData) ? state.positionsData : []).filter(p => p.state !== 'closed'), gap = gapAlertScan();
+      const can = !posAlertsSupported() ? (posIsIOS() && !posIsStandalone() ? 'install' : 'no') : Notification.permission === 'denied' ? 'blocked' : 'yes';
+      return { signedIn: posIsSignedIn(), can, on: _watchPushOn, note: _alertsNote, st: _alertsStatus, scans: loadLeaderScans().filter(x => !gap || x.id !== gap.id), gapOn: !!(gap && gap.alert),
+        focus: w && w.filter(e => e.level_type || watchTierOf(e) === 'focus').length, names: new Set([...(w || []), ...held].map(e => _leKey(e.ticker))).size, held: held.length };
+    }
+    function renderAlerts() { const p = document.getElementById('alerts-page'); if (p) p.outerHTML = alertsHtml(alertsView()); }
+    window.__openAlerts = function () {
+      _alertsNote = '';
+      sigSheet('Alerts', alertsHtml(alertsView()));
+      if (_watchPushOn === null) watchPushCheck();
+      if (!posIsSignedIn()) return;
+      posApi('/push/status').then(d => { _alertsStatus = d && d.last ? d : false; }, () => { _alertsStatus = false; }).then(renderAlerts);
+      syncLeaderScans().then(renderAlerts, () => {});
+      if (state.positionsData === null || state.positionsData === undefined) Promise.resolve(posLoadPositions()).then(renderAlerts, () => {});
+    };
+    window.__alertsGo = function (where) {
+      closeGroupPeekNow();
+      if (where === 'leaders' || where === 'watch') quickSearchOpenScreen(QS_SCREENS.find(x => x.id === (where === 'leaders' ? 'themes-leaders' : 'morning-watch')));
+      else switchTab(where, true);
+    };
+    window.__alertsOn = async function () { const r = await alertsTurnOn(); _alertsNote = r === 'on' ? '' : `Not on yet: ${r}`; renderAlerts(); };
+    window.__alertsOff = async function () { _alertsNote = ''; await window.posDisableAlerts(); renderAlerts(); };
+    window.__alertsScan = async function (id) { await leaderScanBell(id); renderAlerts(); };
+    window.__alertsGap = async function () { await gapAlertToggle(); renderAlerts(); };
+    // A real push through the server and Apple or Google, not a local notification: it proves the whole way.
+    window.__alertsTest = async function () {
+      _alertsNote = 'Sending…'; renderAlerts();
+      try {
+        const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+        const send = () => posApi('/push/test', { method: 'POST', body: { endpoint: sub.endpoint } });
+        let r = sub ? await send() : { ok: false, reason: 'unknown' };
+        if (!r.ok && sub && r.reason === 'unknown') { await posPushEnsure(); r = await send(); }
+        if (r.reason === 'gone') { await sub.unsubscribe().catch(() => {}); _watchPushOn = false; alertsDot(); }
+        _alertsNote = r.ok ? 'Sent. It should show within a few seconds.' : r.reason === 'gone' || !sub ? 'This phone had dropped its sign-up. Tap Turn on, then test again.' : 'The push service refused it. Try again in a minute.';
+      } catch (e) { _alertsNote = e && e.unauth ? 'Your sign-in ran out. Sign in on the Positions tab.' : 'Couldn\'t reach the server. Try again.'; }
+      renderAlerts();
+    };
+    Object.assign(window, { alertsHtml, alertsUpkeep });   // tests/test_pwa_alerts.py
+    // ── end ALERTS-PAGE ──
+
     // ── LIVE-CROSS-PUSH (2026-12-30): level alerts, sent by worker-positions/src/levels.js every 5 minutes in market hours ──
     let _watchPushOn = null, _watchPushErr = '';   // null = not checked yet on this device
     // Pure: one line above the lists. n = stocks that can alert: the Focus list, plus any with a level of the owner's.
@@ -27136,12 +27303,12 @@
         }
       } catch {}
       _watchPushOn = on;
+      alertsRefresh();
       if (state.tab === 'morning') watchSafeRerender();
       if (state.tab === 'today') renderTodayMine();
     }
     window.__watchAlertsOn = async function () {
-      const r = await posPushEnsure();
-      _watchPushOn = r === 'on';
+      const r = await alertsTurnOn();
       _watchPushErr = r === 'on' ? '' : r;
       if (state.tab === 'today') renderTodayMine(); else watchSafeRerender();
     };
@@ -30079,7 +30246,7 @@
     }
     // Exposed for tests/test_signals.py.
     Object.assign(window, { mySignalsHtml, mySignalsBellHtml, sigIsNew, SIG_TURNED, sigOdds, SIGNALS, sigCtx, sigRead, sigAll, sigNames, sigWeek, screenMisses, mySignalRows, stockSignalsHtml, signalPageHtml });
-    window.__sigTest = () => ({ state, SCREEN_TESTED, loadSignals, edges: () => Object.keys(ebEdges()), tested: () => radarTested(state.radarData), loadScans: loadLeaderScans });
+    window.__sigTest = () => ({ state, market: () => ({ zone: { on: EDGE_DATED.lists.on[0], off: EDGE_DATED.lists.off[0] }, turn: { on: GAP_TREND_TESTED.turn.on[0], off: GAP_TREND_TESTED.turn.off[0] } }), SCREEN_TESTED, loadSignals, edges: () => Object.keys(ebEdges()), tested: () => radarTested(state.radarData), loadScans: loadLeaderScans });
     // ── end SIGNALS ──
 
     // STACKED-EDGES: the ▦ chip's pop-up.
@@ -31492,7 +31659,8 @@
     loadLeadersPrefs();
     loadPickFilters();
     initUIFromState();
-    loadAndRender();
+    _firstLoad = loadAndRender();
+    _firstLoad.then(alertsUpkeep, alertsUpkeep);
     loadReleases();
     _wireIntroControls();
     // Show first-run carousel once; fvt_intro_seen_v1 persists across reloads.

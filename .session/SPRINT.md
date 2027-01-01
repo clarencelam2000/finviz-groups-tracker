@@ -23,6 +23,7 @@
 
 ### 🔴 Backlog
 - ✅ Done 2026-12-31 (owner ask) **EVERY-SIGNAL**: from any stock to every signal, edge, near miss, rank, group, scan and Lab rule, and from any edge's name to its stocks. `SIGNALS` in `docs/index.html`, guarded by `tests/test_signals.py`; working agreement rule 23.
+  - ✅ **ALERTS-PAGE** + **MARKET-PUSH** (2026-12-31, owner: "check all other alerts functions … ensure they are all able to be activated and used and surfaced well"; "default on"): header bell, one page for every push, test button, scans on by default, sign-up heals itself, exits no longer replace each other, a push when the Nasdaq's zone switches. After merge: ⬜ **ALERTS-LIVE**: `/push/status` dates for signals, scans, gap and market after the first evenings.
   - ✅ **SIGNAL-NEAR-ALERT** (2026-12-31, owner: "go ahead and build it"): a push the evening a stock he holds or watches turns on a tested edge; `scripts/signals_night.py` + `worker-positions/src/signalPush.js`; New marks on Today. After merge: check the first evening run's two steps and the worker's `signal_push` log line.
 - ✅ Done 2026-12-31 (owner ask) **MA-REJECT**: ▾ on daily charts where the 21EMA or 50MA turned a close away from under.
   - ⬜ **MA-REJECT-DAY** (backlog): no ▾ on 1D / 5D / 1H, weekly, or the "Last MA tag" card row; no study of what follows a rejection; the Character rule unchanged (needs 0.5 ATR away before a hold counts) unless the owner asks.

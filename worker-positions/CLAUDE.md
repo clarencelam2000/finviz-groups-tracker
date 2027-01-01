@@ -418,6 +418,15 @@ carries no match count, because the caller's log is public. "Already sent" = `$.
 what the first didn't. Last evening's list is ignored from 9:30 ET (`SIGNAL_STALE_MIN`). The only thing it writes in `positions` is that `meta` key.
 How it differs: scans = the owner's saved scans over the whole market; levels = a price crossed during the day; gapPush = the gap trade at the open; push.js = exits, trims, earnings.
 
+## Alerts page and the market push: `src/alerts.js`, `src/marketPush.js` (ALERTS-PAGE / MARKET-PUSH, 2026-12-31)
+
+`GET /push/status` = when each kind last went out; `POST /push/test` = a real push to the asking device. `marketRun()` runs in `POST /signals/night`
+before `signalRun()` (neither may stop the other): the Nasdaq's second close in or out of its 4-15% zone, or its close back over a falling 50-day. The words come
+from `scripts/signals_night.py` `market_switch()`, with the app's own numbers. Its marker and the gap pushes' are `position_events` rows under `trade_id` `MARKET_ID`
+("market", not a trade). **Tags:** one per stock for exits and per evening for scans; a shared tag made a second exit replace the first on the lock screen.
+`PUT /scans/:id` takes `seen {date, syms}` = what the app shows when the alert goes on, stored as the baseline, so the first evening can already push.
+A new kind of push: add it to `alertStatus()` and to `alertsHtml()` in the PWA.
+
 ## Saved scans and scan alerts: `src/scans.js` (SCAN-ALERTS, 2026-12-17)
 
 Table `saved_scans` (migration 0009, owner yes 2026-12-17). The PWA keeps saved Leaders scans on the
@@ -427,7 +436,7 @@ tombstones it on delete. The nightly evaluator (`scripts/scan_alerts.js`, step i
 scan's matches to `POST /scans/results`. `applyScanResults` diffs against `last_syms`, stores by
 compare-and-set on `last_date` (a rerun on the same radar date is a no-op), treats the first night or
 a changed `scr_key` as a baseline (no push), and sends ONE combined push per user (tag
-`finviz-scans`). The push text is built here from the stored name and tickers only. Names missing
+`finviz-scans-<date>`). The push text is built here from the stored name and tickers only. Names missing
 from a day's radar file arrive as `carry` and stay in `last_syms`, so they don't come back "new".
 `putScan` resets the baseline when the screen changes, a deleted scan comes back, or the bell goes
 from off to on. **Known gap:** match sets are stored before the push goes out, so a night where no

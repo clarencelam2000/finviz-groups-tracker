@@ -158,7 +158,7 @@ describe("buildExitPushPayload", () => {
     expect(payload.title).toBe("🚨 NVT — exit signal");
     expect(payload.body).toBe("Stop hit at 42.1. Confirm your fill.");
     expect(payload.ticker).toBe("NVT");
-    expect(payload.tag).toBe("finviz-exit");
+    expect(payload.tag).toBe(`finviz-exit-${payload.ticker}`);
     expect(payload.url).toBe("#positions");
   });
 

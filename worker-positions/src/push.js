@@ -260,7 +260,7 @@ export function buildExitPushPayload({ ticker, reason, price }) {
   } else {
     body = "An exit signal fired. Open to confirm your fill.";
   }
-  return JSON.stringify({ title, body, ticker, tag: "finviz-exit", url: "#positions" });
+  return JSON.stringify({ title, body, ticker, tag: `finviz-exit-${ticker}`, url: "#positions" });
 }
 
 // PRECLOSE-CLOSE-EXITS: exits the closing price decides, worded as "on track" because the bell hasn't rung.
@@ -279,10 +279,11 @@ const isPushedItem = (it) => !!it && (it.category === "trim" || PUSHED_SEVERITIE
  * `buildExitPushPayload` — different moment (15:40 provisional, not 17:30 settled) and different
  * call to action (place the order before the bell, not confirm an already-closed fill). Reuses the
  * SAME `EXIT_REASON_PHRASE` map so the reason wording stays consistent across both push tiers.
- * `tag: 'finviz-preclose'` is deliberately DISTINCT from Tier-1's `'finviz-exit'` so a later 17:30
+ * `tag: 'finviz-preclose-<ticker>'` is deliberately DISTINCT from Tier-1's `'finviz-exit-<ticker>'` so a later 17:30
  * push doesn't replace this one on the lockscreen (and vice versa) — see locked spec § A1. */
 export function buildPreClosePushPayload({ ticker, signal, price, severity, ref_level, category, at_r, pct, qty }) {
-  const tag = "finviz-preclose", url = "#positions";
+  // One tag per stock (ALERTS-PAGE, 2026-12-31): with one shared tag a second exit in the same run replaced the first on the lock screen.
+  const tag = `finviz-preclose-${ticker}`, url = "#positions";
   const px = (x) => (typeof x === "number" ? x.toFixed(2) : null);
   if (category === "trim") {
     const n = typeof qty === "number" && qty > 0 ? Math.max(1, Math.round(qty)) : null;
@@ -303,7 +304,7 @@ export function buildPreClosePushPayload({ ticker, signal, price, severity, ref_
   } else {
     body = "A position hit an exit signal. Place your order before the bell.";
   }
-  return JSON.stringify({ title, body, ticker, tag: "finviz-preclose", url: "#positions" });
+  return JSON.stringify({ title, body, ticker, tag, url });
 }
 
 // ── Pre-close act-now push dispatch (WS5-8 PR-2, issue #349) ─────────────────────────────────────

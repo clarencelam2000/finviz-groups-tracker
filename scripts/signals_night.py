@@ -1,7 +1,8 @@
 """What turned on tonight, for every stock and every tested edge (SIGNAL-NEAR-ALERT, owner yes 2026-12-31).
 
 Opens the app itself (docs/index.html, headless Chromium) on the data files in this checkout and asks its own SIGNALS list which stocks are on
-an edge tonight, so there is no second copy of any rule. Compared with the evenings before, that gives what is NEW tonight. Two readers:
+an edge tonight, so there is no second copy of any rule. Compared with the evenings before, that gives what is NEW tonight. Two readers
+(the second push, MARKET-PUSH, is market_switch(): worker-positions/src/marketPush.js):
   data/themes/signals_night.json  DERIVED, public market data: the app marks new names on Today and on an edge's page.
   POST /signals/night             the finviz-positions worker picks out what the owner holds or watches and sends one push
                                   (worker-positions/src/signalPush.js). The whole market's list goes in; private names never come out.
@@ -45,13 +46,13 @@ REPLAY_PATHS = ["data/themes", "data/research", "data/picks", "data/market"]
 
 READ_JS = """() => {
   const T = window.__sigTest(), d = T.state.radarData, ids = Object.keys(SIGNALS).filter(k => SIGNALS[k].role === 'entry'), board = (T.state.edgeBoard || {}).date === d.dates[d.dates.length - 1];
-  const out = { date: d.dates[d.dates.length - 1], built: [], edges: {}, on: {}, past: {}, near: {}, qqq: null };
+  const out = { date: d.dates[d.dates.length - 1], built: [], edges: {}, on: {}, past: {}, near: {}, qqq: null, turn: null, tested: T.market() };
   ids.forEach(k => { out.edges[k] = SIGNALS[k].name; });
   const built = new Set();
   Object.keys(d.names).forEach(t => {
     const x = sigCtx(t);
     if (!x) return;
-    if (!out.qqq && x.gc && x.gc.qqq) out.qqq = { below: x.gc.qqq.below, zone: !!x.gc.qqq.zone };
+    if (!out.qqq && x.gc && x.gc.qqq) { out.qqq = { below: x.gc.qqq.below, zone: !!x.gc.qqq.zone }; out.turn = x.gc.trend ? x.gc.trend.state === 'turn' : null; }
     sigAll(x).forEach(r => {
       if (!out.edges[r.id] || r.s === 'none') return;
       // Without tonight's Live edges list (edge_board.py failed) the app can't tell a new name from one past its entry: leave those edges out.
@@ -91,8 +92,11 @@ def fold(prev: dict | None, now: dict) -> dict:
     if prev and prev["date"] > date:
         raise ValueError(f"stored file is from {prev['date']}, newer than {date}")
     last, built, was = {}, {}, {}
+    told = None          # the side of the 4-15% zone he was last told (or the first one on file), as of the evening before
+    before, turn_last = None, None   # the market the evening before; last evening the Nasdaq was back over a falling 50-day
     if prev and prev["date"] == date:
         last, built, was = prev["last"], prev["built"], prev["was_near"]
+        before, turn_last, told = prev.get("before"), prev.get("turn_last"), prev.get("told")
     elif prev:
         last = {e: dict(v) for e, v in prev["last"].items()}
         for e, names in prev["on"].items():
@@ -102,6 +106,10 @@ def fold(prev: dict | None, now: dict) -> dict:
         last = {e: k for e, v in last.items() if (k := {t: d for t, d in v.items() if sessions_between(d, date) <= FRESH_SESSIONS})}
         built = {**prev["built"], **{e: prev["date"] for e in prev["read"]}}
         was = prev["near"] if sessions_between(prev["date"], date) == 1 else {}
+        before = {"zone": prev["qqq"]["zone"] if prev.get("qqq") else None, "turn": prev.get("turn")} if sessions_between(prev["date"], date) == 1 else None
+        side = prev["qqq"]["zone"] if prev.get("qqq") else None
+        told = side if prev.get("told") is None or zone_switched(prev) else prev["told"]
+        turn_last = prev["date"] if prev.get("turn") else prev.get("turn_last")
     new = {}
     for e, names in now["on"].items():
         # Read too long ago, the stored evenings can't say what is new.
@@ -110,12 +118,39 @@ def fold(prev: dict | None, now: dict) -> dict:
             if fresh:
                 new[e] = {t: (was.get(e) or {}).get(t) for t in fresh}
     return {"schema": SCHEMA, "date": date, "edges": now["edges"], "qqq": now["qqq"], "new": new, "on": now["on"], "past": now["past"], "near": now["near"],
-            "read": now["built"], "built": built, "last": last, "was_near": was}
+            "read": now["built"], "built": built, "last": last, "was_near": was,
+            "turn": now.get("turn"), "tested": now.get("tested"), "before": before, "turn_last": turn_last, "told": told}
+
+
+def zone_switched(f: dict) -> bool:
+    """PURE. The Nasdaq's second close in a row on the other side of its 4-15% zone than he was last told. One close was too jumpy: 41 switches
+    in 2026 and 187 in 9 years, against 23 and 107 with two (QQQ to 2026-12-30), for 6% of days out of step."""
+    q, b = f.get("qqq"), f.get("before")
+    return bool(q and b and f.get("told") is not None and b["zone"] == q["zone"] != f["told"])
+
+
+def market_switch(f: dict) -> dict | None:
+    """PURE. The push for an evening the market read switched (MARKET-PUSH): the Nasdaq entered or left its 4-15% zone (zone_switched), or closed back over a
+    falling 50-day it hadn't been over for FRESH_SESSIONS. {title, body}, or None. The results are the app's own constants, read with the file."""
+    q, b, t = f.get("qqq"), f.get("before"), f.get("tested")
+    if not q or not b or not t:
+        return None
+    r = lambda v: f"{'+' if v >= 0 else '−'}{abs(v):.2f}R"  # noqa: E731
+    title, body = None, []
+    if zone_switched(f):
+        title = f"Nasdaq {'is in' if q['zone'] else 'left'} the 4–15% zone: {q['below']:.1f}% below its high"
+        here, there = (t["zone"]["on"], t["zone"]["off"]) if q["zone"] else (t["zone"]["off"], t["zone"]["on"])
+        body.append(f"Second close in a row. Since 2018 the tested edges made {r(here)} a trade {'in' if q['zone'] else 'outside'} it, {r(there)} {'outside' if q['zone'] else 'in it'}.")
+    seen = f.get("turn_last")
+    if f.get("turn") and b["turn"] is False and not (seen and sessions_between(seen, f["date"]) <= FRESH_SESSIONS):
+        title = title or "Nasdaq closed back over its falling 50-day"
+        body.append(f"{'Also back over its falling 50-day: the' if len(body) else 'The'} gap trade made {r(t['turn']['on'])} on such evenings, {r(t['turn']['off'])} on the rest.")
+    return {"title": title, "body": " ".join(body)} if title else None
 
 
 def payload(f: dict) -> dict:
     """PURE. What the worker gets: one row per new name and edge. close = its odds the evening before (0 = close, no number; null = it wasn't close)."""
-    return {"date": f["date"], "qqq": f["qqq"], "items": [{"t": t, "edge": f["edges"][e], "text": str(f["on"][e][t])[:160], "close": c} for e, v in sorted(f["new"].items()) for t, c in v.items()]}
+    return {"date": f["date"], "qqq": f["qqq"], "market": market_switch(f), "items": [{"t": t, "edge": f["edges"][e], "text": str(f["on"][e][t])[:160], "close": c} for e, v in sorted(f["new"].items()) for t, c in v.items()]}
 
 
 def read_app(data_root: Path, today: str | None = None) -> dict:

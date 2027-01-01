@@ -10,6 +10,7 @@
 
 import { sendPush, listSubscriptionsForUser, pruneSubscriptionById } from "./push.js";
 import { HELD_STATES } from "./quotes.js";
+import { validateMarket } from "./marketPush.js";
 import { etDateStr } from "./time.js";
 import { etMinutes, prevSession, NYSE_HOLIDAYS } from "./levels.js";
 
@@ -44,7 +45,9 @@ export function validateSignals(b) {
     if (x.close != null && !(typeof x.close === "number" && x.close >= 0 && x.close <= 100)) return bad("bad item odds");
   }
   const q = b.qqq && typeof b.qqq.below === "number" ? { below: b.qqq.below, zone: b.qqq.zone === true } : null;
-  return { ok: true, value: { date: b.date, qqq: q, items: b.items.map(({ t, edge, text, close }) => ({ t, edge, text, close: close ?? null })) } };
+  const market = validateMarket(b.market);
+  if (market === false) return bad("bad market");
+  return { ok: true, value: { date: b.date, market, qqq: q, items: b.items.map(({ t, edge, text, close }) => ({ t, edge, text, close: close ?? null })) } };
 }
 
 /** PURE. Is this evening's list still ahead of the session it is for? */

@@ -18,6 +18,23 @@
       ]
     },
     {
+      "version": "2026.12.31.7",
+      "date": "2026-12-31",
+      "title": "Alerts: one bell for all of them, on by default",
+      "tag": "feature",
+      "tab": "today",
+      "go": "#today",
+      "why": "You can see which alerts are on, when each last fired, and send yourself a test. And your phone now tells you when the market read switches.",
+      "notes": [
+        "App: the bell on top lists every alert, when it last fired, with a test button. An amber dot means this phone gets none",
+        "App: a push when the Nasdaq has closed twice in or out of 4–15% below its high, where most edges paid best",
+        "Themes → Leaders: a saved scan's bell says On or Off, starts on, and can alert the same evening. Fixed: two exits at once showed as one",
+        "App: a push the evening a stock you hold or watch turns on a tested edge: entry, stop, its odds, and the Nasdaq's distance from its high",
+        "Today: Your names tonight puts new ones first, marked New; so does each edge's page. A stock isn't sent again while it stays on",
+        "Lookup: daily charts mark ▾ where the 21EMA or 50MA turned a close away; 9 and 21EMA count as held after 0.3 ATR"
+      ]
+    },
+    {
       "version": "2026.12.31.6",
       "date": "2026-12-31",
       "title": "Today: live edges in one list, with a live record",
@@ -32,23 +49,6 @@
         "Today: Live edges, on top, its place held as it loads: each edge's stocks, nearest entry first, with its tested R and tested entry",
         "Today: open a list for ATR distances, stops, the stock's own box or points; calm first on Top 30 and reclaims. Flip charts, tap for a card",
         "Today: a live record from Dec 24: each signal scored by its tested rules, beside past records as long, now on companies as they were"
-      ]
-    },
-    {
-      "version": "2026.12.31.5",
-      "date": "2026-12-31",
-      "title": "A push when one of yours turns on",
-      "tag": "feature",
-      "tab": "today",
-      "go": "#today",
-      "why": "Your stock can start a tested edge on an evening you don't look. Now the phone tells you that evening, with the tested entry.",
-      "notes": [
-        "App: a push the evening a stock you hold or watch turns on a tested edge: its entry, the stop where it's fixed, its odds if it was close",
-        "App: it says how far the Nasdaq is below its high; most edges paid best at 4–15%",
-        "App: a quiet evening sends nothing, and the same stock isn't sent again while it stays on",
-        "Today: Your names tonight puts new ones first, marked New, with the bell to turn the push on",
-        "App: an edge's page marks the stocks that are new on it tonight",
-        "Lookup: daily charts mark ▾ where the 21EMA or 50MA turned a close away; 9 and 21EMA count as held after 0.3 ATR"
       ]
     },
     {
