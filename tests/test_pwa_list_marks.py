@@ -28,6 +28,16 @@ WAVES["character"] = {**WAVES["character"], "w30": {"AXON": {"d": "2026-12-11", 
 WAVES["vars"]["items"] = {"NVDA": [58, 166, 1], "ANET": [74, 4, 5]}   # ANET = the picks fixture row
 
 
+def _drop(x, sym):
+    """AMD stands for "on no list", and tonight's real file can put it on one (a 21EMA turn on Dec 31)."""
+    if isinstance(x, dict):
+        return {k: _drop(v, sym) for k, v in x.items() if k != sym}
+    return [_drop(v, sym) for v in x if v != sym] if isinstance(x, list) else x
+
+
+WAVES = _drop(WAVES, "AMD")
+
+
 @pytest.fixture(scope="module")
 def server():
     proc = start_static_server(wt.ROOT / "docs")

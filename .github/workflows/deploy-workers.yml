@@ -12,6 +12,11 @@ on:
       - '.github/workflows/deploy-workers.yml'
   workflow_dispatch:
 
+# One deploy at a time, in merge order: an older run finishing late could otherwise put old code back, or close a newer run's alert.
+concurrency:
+  group: deploy-workers
+  cancel-in-progress: false
+
 jobs:
   deploy-ticker-lookup:
     name: Deploy finviz-ticker-lookup
@@ -98,3 +103,43 @@ jobs:
         # Secrets (POSITIONS_SESSION_SECRET, POSITIONS_AUTH_PASSPHRASE) and the D1 schema are
         # provisioned out-of-band and are NOT touched by `wrangler deploy`. See worker-positions/README.md.
         run: npm run deploy
+
+  alert:
+    # DEPLOY-FAIL-ALERT: a failed deploy leaves the old worker running, so the live check after it still passes (Dec 31 2026: two failed
+    # positions deploys, new code off for 13 hours). Opens one issue a day, and closes open ones once every worker deploys.
+    name: Deploy alert
+    needs: [deploy-ticker-lookup, deploy-cron-dispatcher, deploy-positions]
+    if: always() && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or close the alert issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SHA: ${{ github.sha }}
+          RESULTS: |
+            finviz-ticker-lookup ${{ needs.deploy-ticker-lookup.result }}
+            finviz-cron-dispatcher ${{ needs.deploy-cron-dispatcher.result }}
+            finviz-positions ${{ needs.deploy-positions.result }}
+        run: |
+          set -euo pipefail
+          FAILED=$(printf '%s\n' "$RESULTS" | awk 'NF == 2 && $2 != "success" {print "- " $1 ": " $2}')
+          OPEN=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search 'in:title "Worker deploy failed"' --json number,title \
+                   --jq '.[] | select(.title | startswith("Worker deploy failed ")) | "\(.number) \(.title)"')
+          if [ -z "$FAILED" ]; then
+            printf '%s\n' "$OPEN" | while read -r NUM _; do
+              if [ -n "$NUM" ]; then gh issue close "$NUM" --repo "$GITHUB_REPOSITORY" --comment "All three workers deployed at ${SHA:0:7}: $RUN_URL"; fi
+            done
+            exit 0
+          fi
+          TITLE="Worker deploy failed $(TZ=America/New_York date +%Y-%m-%d)"
+          BODY=$(printf 'The code merged at %s is not live on:\n\n%s\n\nThe previous version keeps running.\n\nRun log: %s\nRunbook: OPS.md § When a check fails' "${SHA:0:7}" "$FAILED" "$RUN_URL")
+          NUM=$(printf '%s\n' "$OPEN" | awk -v t="$TITLE" '{n = $1; sub(/^[0-9]+ /, ""); if ($0 == t) {print n; exit}}')
+          if [ -n "$NUM" ]; then
+            gh issue comment "$NUM" --repo "$GITHUB_REPOSITORY" --body "$BODY"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "$BODY"
+          fi
