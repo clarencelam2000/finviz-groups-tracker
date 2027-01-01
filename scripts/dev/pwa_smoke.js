@@ -30,6 +30,12 @@ const LOOKUP_SETTLE_MS = 3000;       // Lookup cards fetch per-stock data (worke
 // treemap, whose tile sizes are the data); it still counts for unlabeled buttons.
 const TAP_MIN_PX = 24;
 const SMOKE_DEEP = process.env.SMOKE_DEEP !== '0';
+// SMOKE-NARROW (2027-01-01): every tab and sub-view is opened again at this width (the narrowest
+// phone in use: older small iPhones and zoomed display) and fails if text runs off the screen.
+// The page-scroll check above can't see that: a card that clips hides it, which is how the Picks
+// month column sat off a 320px screen unnoticed. Text in a sideways scroller, or shortened with
+// "…" on purpose, doesn't count.
+const NARROW = { width: 320, height: 568 };
 // SMOKE_REQUESTS_FAIL=0 (used by CI): failed/4xx requests are printed but don't fail the run,
 // so a missing data file or a CDN blip doesn't block a code PR. JS errors, bad text and
 // overflow still fail. Default 1 (manual runs: every problem fails).
@@ -125,6 +131,37 @@ const fs = require('fs');
       if (empty) { console.log(`lookup "${q}" rendered nothing`); problems++; }
       await inspect(`lookup:${q}`, before, '#tab-lookup');
     }
+  }
+
+  // Text that runs off the side of the screen, as "word" (px past the edge).
+  const cutOff = () => p.evaluate(() => {
+    const out = [];
+    const wanted = e => { for (let a = e; a && a !== document.body; a = a.parentElement) {
+      const c = getComputedStyle(a); if (/(auto|scroll)/.test(c.overflowX) || c.textOverflow === 'ellipsis') return true; } return false; };
+    for (const e of document.querySelectorAll('body *')) {
+      const text = [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim();
+      if (!text || !e.getClientRects().length || getComputedStyle(e).visibility === 'hidden') continue;
+      const b = e.getBoundingClientRect(), past = Math.round(Math.max(b.right - innerWidth, -b.left));
+      if (b.width > 1 && past > 2 && !wanted(e)) out.push(`"${text.slice(0, 20)}" ${past}px`);
+    }
+    return out;
+  });
+  await p.setViewportSize(NARROW);
+  for (const t of await p.$$eval('.tab-btn', bs => bs.map(x => x.dataset.tab))) {
+    if (await p.$(`.legacy-btn[data-tab="${t}"]`)) await p.click('#legacy-tab');
+    await p.click(`.tab-btn[data-tab="${t}"]`);
+    const views = SMOKE_DEEP ? await p.$$eval(`#tab-${t} ${VIEW_SELECTOR}`, bs => bs.filter(x => x.getBoundingClientRect().width > 0)
+      .map(x => { const a = ['data-view', 'data-mview', 'data-tview'].find(k => x.hasAttribute(k)); return `button[${a}="${x.getAttribute(a)}"]`; })) : [];
+    for (const view of views.length ? views : [null]) {
+      if (view) await p.click(`#tab-${t} ${view}`, { timeout: 5000 }).catch(() => {});
+      await p.waitForTimeout(TAB_SETTLE_MS);
+      const cut = await cutOff();
+      if (!cut.length) continue;
+      const name = `${t}${view ? '/' + view.split('"')[1] : ''}@${NARROW.width}`;
+      problems++; console.log(`${name.padEnd(24)} off the screen: ${cut.length} (${cut.slice(0, 4).join(', ')})`);
+      await p.screenshot({ path: `${OUT_DIR}/${name.replace(/[^a-z0-9]+/gi, '_')}.png` });
+    }
+    if (views.length > 1) await p.click(`#tab-${t} ${views[0]}`).catch(() => {});
   }
 
   errs.forEach(e => console.log('console: ' + e));

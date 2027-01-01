@@ -27,6 +27,8 @@ after every `docs/` push to the default branch, and each weekday evening after t
 - `text: "...NaN..."`: a value rendered from missing data. Find the field; decide whether the
   data is missing (pipeline) or the code doesn't guard it (PWA).
 - `overflows Npx`: something is wider than the phone screen.
+- `<tab>@320  off the screen: N`: text is clipped past the edge on a 320px phone, even though the page
+  doesn't scroll sideways. Open `<tab>_320.png`. Wrap or shrink it; an "…" on purpose doesn't count.
 - `request: 404 ...`: a file the app asked for doesn't exist. Check whether the app guessed a
   name it should have looked up (that was the phase-history bug).
 - An empty-looking tab (`chars` very low) with no errors: open the screenshot; raise

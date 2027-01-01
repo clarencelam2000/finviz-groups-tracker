@@ -231,6 +231,14 @@ parameters and, if it's a scoring/display constant tracked by the anti-drift gua
 | `POS_PRECLOSE_SEVERITY_META` | see code | Positions tab (WS5-8): pre-close advisory band item severity (`act`/`close`/old `heads_up`) → pill label + Tailwind classes. Display strings/classes, not a numeric threshold — see § Pre-close read below. |
 | `POS_ENGINE_DEFAULTS` | `{BREAKEVEN_R: 3, ADVISE_TRIM_PCT: 0.15, TWO_CLOSE_EXIT: 999, SEVERE_BREAKDOWN_ATR: 3, TRIM_START_ATR: 7, TRIM_PCT: 0.1, EXIT_SWITCH_R: null, PRE_WIDEN_TRAIL: "none", WIDEN_TRAIL_BASIS: false}` | ENGINE-RULES (2026-12-23, #670): mirror of the worker's `ENGINE_CONFIG` for "How this trade exits" (`posExitRuleLines`), the +3R trim chip (`posTrimSuggestion`) and the old-stop note (`posOldRuleStop`). Held equal by `tests/test_pwa_engine_rules.py`; change the worker first. |
 
+## CSS: a page `<style>` rule loses to a Tailwind class
+
+The Tailwind CDN adds its stylesheet **after** the page's `<style>`, so a one-class rule such as
+`.pick-row { gap: ... }` loses to `gap-2` on the same element, silently. Outrank it (`.pick-row.flex`,
+`button.tap`). Browser tests stub Tailwind out, so they can't see this: measure the computed style with
+the real CDN (`scripts/dev/pwa_smoke.js` or a short script against a local `docs/` server). Found
+2026-12-31: narrow-phone spacing that never applied.
+
 ## Layers: what covers what (LAYER-ORDER, 2026-12-31)
 
 Whatever opened last is on top. Every screen that covers the app is in `LAYER_IDS` and calls `raiseLayer(el)` as it opens
