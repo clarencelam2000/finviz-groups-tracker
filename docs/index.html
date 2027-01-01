@@ -60,11 +60,10 @@
     .pc-avf-sel polyline { stroke-width: 2.4; }
     /* Below 360px (older small phones, zoomed display) a Picks row lost its month column off the edge. */
     @media (max-width: 359px) {
-      .pick-row { gap: 0.25rem; padding-left: 0.5rem; padding-right: 0.5rem; }
+      .pick-row.flex { gap: 0.2rem; padding-left: 0.5rem; padding-right: 0.25rem; }   /* .flex: outrank gap-2 / px-3, whose styles load later */
       .pick-row > .w-16 { width: 3.5rem; }
       .pick-row > .w-12 { width: 2.5rem; }
       .pick-row .gap-2 { gap: 0.2rem; }
-      .pick-row { padding-right: 0.25rem; }
       .pick-row > svg { display: none; }       /* the open arrow: the row itself is the button */
       .theme-rank-row svg { display: none; }   /* the 40-day spark: the name needs the room */
     }

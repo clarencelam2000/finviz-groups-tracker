@@ -15,7 +15,8 @@ _ROW = """() => { const d = document.createElement('div'); d.id = 'probe'; d.sty
     <svg class="w-4 flex-shrink-0"></svg></div>`;
   d.style.fontSize = '12px'; document.body.appendChild(d);
   return [d.querySelector('.mo').getBoundingClientRect().right, d.getBoundingClientRect().right,
-          getComputedStyle(d.querySelector('svg')).display]; }"""
+          getComputedStyle(d.querySelector('svg')).display,
+          getComputedStyle(d.firstElementChild).columnGap]; }"""
 
 
 @pytest.mark.parametrize("width", [320, 390])
@@ -23,9 +24,10 @@ def test_the_picks_row_and_the_header_fit(width):
     def check(page, _):
         page.set_viewport_size({"width": width, "height": 700})
         page.add_style_tag(content=_CSS)
-        mo, edge, arrow = page.evaluate(_ROW)
+        mo, edge, arrow, gap = page.evaluate(_ROW)
         assert mo <= edge + 0.5
         assert (arrow == "none") == (width < 360)       # the arrow gives up its room only on a narrow phone
+        assert (gap != "8px") == (width < 360)           # the narrow rules must beat the utilities, which load after them
         title = page.locator("#header h1")
         assert title.evaluate("e => getComputedStyle(e).whiteSpace") == "nowrap"
 
