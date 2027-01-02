@@ -1,6 +1,20 @@
 {
-  "current": "2027.01.01",
+  "current": "2027.01.02",
   "releases": [
+    {
+      "version": "2027.01.02",
+      "date": "2027-01-02",
+      "title": "A mark on U&Rs right after a fresh Nasdaq low",
+      "tag": "feature",
+      "tab": "picks",
+      "go": "#picks",
+      "why": "U&Rs bought within 1 ATR of a fresh Nasdaq 100 low made −0.30R vs +0.19R for all Top 30 U&Rs at $5B+ (dated, 2018–26). Now it shows where you'd buy.",
+      "notes": [
+        "Picks and Morning: Top RS U&R rows get a ⚠ fresh Nasdaq low chip near a fresh index low, with the tested result in its tip",
+        "Today: one line while that state is on, with the Guide entry",
+        "Lookup: the stock sheet lists it as a mark on RS Top 30 names"
+      ]
+    },
     {
       "version": "2027.01.01",
       "date": "2027-01-01",
