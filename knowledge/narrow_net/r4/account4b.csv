@@ -1,0 +1,37 @@
+floor,era,rule,share,cagr,maxdd,trades,R_taken
+1,2008-14,round 3 full rule,0.08784,13.74,-22.83,714.2,0.4683
+1,2008-14,+ off-high OR ATR contracting,0.06781,14.8,-22.63,647.5,0.5498
+1,2008-14,+ off-high at QQQ low,0.04494,16.31,-28.73,548,0.7419
+1,2008-14,+ ATR contracting,0.05599,7.584,-33.4,605.9,0.2228
+1,2008-14,+ any of the three,0.07578,16.38,-20.01,659.5,0.5621
+1,2008-14,"+ off-high OR ATR contracting, idle cash in QQQ",0.06781,11.1,-56.1,647.5,0.5498
+1,2015-26,round 3 full rule,0.04851,31.52,-43.01,1183,1.005
+1,2015-26,+ off-high OR ATR contracting,0.03637,32.73,-52.55,1100,1.181
+1,2015-26,+ off-high at QQQ low,0.0236,30.9,-39.45,852.5,1.306
+1,2015-26,+ ATR contracting,0.02874,34.23,-50.57,968.8,1.351
+1,2015-26,+ any of the three,0.0397,31.04,-51.41,1144,1.091
+1,2015-26,"+ off-high OR ATR contracting, idle cash in QQQ",0.03637,38.23,-41.56,1100,1.181
+5,2008-14,round 3 full rule,0.09209,13.87,-28.05,603.6,0.5839
+5,2008-14,+ off-high OR ATR contracting,0.06989,14.74,-23.02,523.9,0.7362
+5,2008-14,+ off-high at QQQ low,0.04252,16.37,-19.78,390,1.181
+5,2008-14,+ ATR contracting,0.05823,14.95,-25.6,464.2,0.7236
+5,2008-14,+ any of the three,0.07932,16.68,-23.75,541.4,0.7379
+5,2008-14,"+ off-high OR ATR contracting, idle cash in QQQ",0.06989,11.39,-52.5,523.9,0.7362
+5,2015-26,round 3 full rule,0.05291,26.58,-35.27,902,1.104
+5,2015-26,+ off-high OR ATR contracting,0.03864,25.74,-38.64,777.6,1.191
+5,2015-26,+ off-high at QQQ low,0.02354,28.56,-30.63,511.4,1.861
+5,2015-26,+ ATR contracting,0.03184,22.84,-38.45,685.8,1.186
+5,2015-26,+ any of the three,0.04236,23.91,-38.71,857.9,1.026
+5,2015-26,"+ off-high OR ATR contracting, idle cash in QQQ",0.03864,32.26,-33.27,777.6,1.191
+10,2008-14,round 3 full rule,0.1018,18.77,-20.17,472.6,0.996
+10,2008-14,+ off-high OR ATR contracting,0.07782,20.32,-18.54,387.4,1.33
+10,2008-14,+ off-high at QQQ low,0.05102,17.15,-19.93,301.4,1.619
+10,2008-14,+ ATR contracting,0.06375,22.38,-20.14,340.2,1.431
+10,2008-14,+ any of the three,0.08972,19.11,-18.22,431.6,1.091
+10,2008-14,"+ off-high OR ATR contracting, idle cash in QQQ",0.07782,17.9,-53.05,387.4,1.33
+10,2015-26,round 3 full rule,0.05232,24.41,-31.93,594,1.619
+10,2015-26,+ off-high OR ATR contracting,0.03767,25.05,-30.63,522.1,1.831
+10,2015-26,+ off-high at QQQ low,0.0219,23.64,-24.19,325.9,2.654
+10,2015-26,+ ATR contracting,0.03181,23.81,-30.99,468.8,1.782
+10,2015-26,+ any of the three,0.0414,23.92,-31.28,571.8,1.596
+10,2015-26,"+ off-high OR ATR contracting, idle cash in QQQ",0.03767,36.34,-35.41,522.1,1.831

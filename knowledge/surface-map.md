@@ -19,6 +19,7 @@ was marked on every screen with the stocks you hold, watch or check in the morni
 | `character` now support / now resistance | ✅ (50-day: step 2 of the two-step row, with its result) | ➖ no result at RS 60+ | ✅ chart | ✅ | ✅ | ✅ | ✅ | CC-VIEWS |
 | `vars` steady or a few big days | ✅ | ➖ not an entry | ✅ | ✅ | ✅ | ✅ | ✅ | |
 | `vars_switch` big-company edge on / fading / off, $5B+ top third (VARS-SWITCH) | ✅ ($5B+ top third list; Leaders sort, ▲ mark, switch line) | ✅ switch line under the Billboard | ✅ VARS days card | ✅ | ✅ | ✅ | ✅ | |
+| `narrow` narrow-the-net rules on tonight's Top 30, net new highs zone (NARROW-NET-ZONE) | ⬜ | ✅ Billboard sign | ⬜ | ✅ ✂ chip, card, Narrow filter | ✅ Narrow filter (shared Filters), no chip | ⬜ | ⬜ | NARROW-NET-SURFACES |
 | `leader_health` leader in a 15% pullback | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ own card | |
 | `emergence` early leaders | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | |
 | `fallen` ex-leader comebacks | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | |

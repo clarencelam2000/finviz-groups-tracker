@@ -58,6 +58,7 @@ import leader_health  # noqa: E402
 import vars_days  # noqa: E402
 import vars_switch  # noqa: E402
 import char_read  # noqa: E402
+import narrow_live  # noqa: E402
 import yahoo_splits  # noqa: E402
 from price_history import yahoo_symbol  # noqa: E402
 from theme_breadth import (  # noqa: E402
@@ -69,7 +70,7 @@ RADAR_JSON = THEMES_DIR / "radar_recent.json"
 # RADAR_WAVES_JSON — burst counts per basket only (~1/10 the size), so the Today tab's "New burst
 # waves" line doesn't download the full radar file (RADAR-TODAY-SIZE).
 RADAR_WAVES_JSON = THEMES_DIR / "radar_waves.json"
-SCHEMA = 14  # 2: + coverage {symbols, priced}; 3: idx compounds the median daily move (was mean)
+SCHEMA = 15  # 2: + coverage {symbols, priced}; 3: idx compounds the median daily move (was mean)
 #            4: + trend template / RS / 52-week high (LEADERS: name fields rs, tt, h52, nh; counts tt, tt_n, nh)
 #            5: + RS line vs SPY (RS-LINE-RADAR: name field rsl; counts rsl, rslp; waves rsl_names)
 #            6: + close, ATR, ADR% and 9/21 EMA + 50 SMA levels per name (SCREEN-LEVELS: c, atr, adr, e9, e21, s50)
@@ -83,6 +84,7 @@ SCHEMA = 14  # 2: + coverage {symbols, priced}; 3: idx compounds the median dail
 #           12: + market cap and VARS-day count per name (SCREEN-MCAP / VARS-ALL: name fields mc, vd)
 #           13: + changes of character (CC-SCREEN: top-level `character`, copied to waves; scripts/char_read.py block())
 #           14: + the big-company VARS switch and $5B+ thirds (VARS-SWITCH: top-level `vars_switch`, copied to waves; scripts/vars_switch.py VS_*)
+#           15: + the narrow-the-net rules (NARROW-NET-ZONE, scripts/narrow_live.py): top-level `narrow`, copied to waves
 
 # ── Prices ──────────────────────────────────────────────────────────────────
 # CHART_URL — Yahoo v8 chart, one symbol, daily OHLCV.
@@ -163,6 +165,7 @@ RS_WEIGHTS = (2, 1, 1, 1)
 # RS_BENCH_SYMBOL is fetched once per run, apart from the members (so it never joins the RS
 # rating's ranking or the names table). If it fails to load, the RS line fields stay null.
 RS_BENCH_SYMBOL = "SPY"
+NN_QQQ_SYMBOL = "QQQ"   # NARROW-NET-ZONE: the off-high rule dates QQQ's 63-session low (scripts/narrow_live.py)
 
 RADAR_SESSIONS = 130
 # MIN_BASKET_NAMES — a basket is written only with at least this many names priced (a burst needs 3).
@@ -1214,6 +1217,14 @@ def market_caps_now(caps: dict | None, C: pd.DataFrame, d, max_age_days: int = C
     return out
 
 
+def load_industries(path: Path = MARKET_CAPS_JSON) -> dict[str, str]:
+    """{Yahoo symbol: Finviz industry} seen on the screener pages (theme_breadth.save_caps), or {} (NARROW-NET-ZONE)."""
+    try:
+        return json.loads(path.read_text()).get("industry") or {}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
 def load_caps(path: Path = MARKET_CAPS_JSON) -> dict | None:
     try:
         return json.loads(path.read_text()).get("caps")
@@ -1224,9 +1235,9 @@ def load_caps(path: Path = MARKET_CAPS_JSON) -> dict | None:
 
 def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.DataFrame],
                   sessions=RADAR_SESSIONS, generated_at: str | None = None,
-                  symbols_total: int | None = None, bench: pd.DataFrame | None = None,
+                  symbols_total: int | None = None, bench: pd.DataFrame | None = None, qqq: pd.DataFrame | None = None,
                   prev_rested: dict | None = None, lh_logged: list[dict] | None = None, lh_first_run: bool = False,
-                  caps: dict | None = None) -> dict:
+                  caps: dict | None = None, industries: dict[str, str] | None = None) -> dict:
     """PURE. Members per basket type + bars per Yahoo symbol → the radar_recent.json dict.
     bench: RS_BENCH_SYMBOL's bars (close column) for the RS line; None leaves it out.
     prev_rested: the stored file's `rested` block (rested_legs carries its forming names one session).
@@ -1234,6 +1245,7 @@ def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.D
     payload["_lh_new"] (main() appends them and drops the key) and the live tally in leader_health.live.
     lh_first_run: no signal log yet, so tonight's rows catch up every break since leader_health.LH_LIVE_FROM once."""
     # caps: MARKET_CAPS_JSON's {symbol: [$M, date]} for the mc field; None leaves it null.
+    # industries: load_industries() for names outside an industry basket's 40 (the narrow-the-net block only).
     C = trim_thin_sessions(pd.DataFrame({s: b["close"] for s, b in bars.items()}).sort_index())
     V = pd.DataFrame({s: b["volume"] for s, b in bars.items()}).reindex(index=C.index, columns=C.columns)
     bclose = bench["close"].reindex(C.index) if bench is not None and len(bench) else None
@@ -1320,6 +1332,19 @@ def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.D
                 payload["vars_switch"] = vs
         except Exception as e:  # noqa: BLE001
             print(f"::warning::theme_radar: VARS switch failed, left out this run: {e!r}")
+        try:   # NARROW-NET-ZONE: QQQ's bars only date the off-high rule; without them that field is null
+            ind_of = {}
+            for g, tickers in baskets.get(BASKET_TYPE_INDUSTRY, {}).items():
+                for t in tickers:
+                    ind_of.setdefault(yahoo_symbol(t), g)
+            for t, g in (industries or {}).items():   # an industry's names past its basket's 40 largest, as the study counted them
+                if t in C.columns:
+                    ind_of.setdefault(t, g)
+            nb = narrow_live.block(C, H, L, V, rs_score(C), mc, ind_of, qqq["close"] if qqq is not None and len(qqq) else None, d)
+            if nb:
+                payload["narrow"] = nb
+        except Exception as e:  # noqa: BLE001
+            print(f"::warning::theme_radar: narrow-the-net rules failed, left out this run: {e!r}")
         try:
             payload["character"] = char_read.block(C, H, L, V, flags["_rs"], d)
         except Exception as e:  # noqa: BLE001
@@ -1438,7 +1463,7 @@ def waves_payload(payload: dict) -> dict:
     for k in ("emergence", "fallen"):   # LEADER-EDGES (schema 10); group_slope stays in radar_recent.json
         if payload.get(k) is not None:
             out[k] = payload[k]
-    for k in ("stack", "vars", "vars_switch", "character"):
+    for k in ("stack", "vars", "vars_switch", "character", "narrow"):
         if payload.get(k) is not None:
             out[k] = payload[k]
     return out
@@ -1478,7 +1503,8 @@ def fetch_bench(sym: str = RS_BENCH_SYMBOL, cache_dir: Path | None = None, get_j
     payload = fetch_one(sym, get_json=get_json, cache_dir=cache_dir, throttle=throttle or Throttle())
     df = bars_from_chart(payload) if payload else None
     if df is None or not len(df):
-        print(f"::warning::theme_radar: {sym} didn't load; RS line fields left out this run")
+        print(f"::warning::theme_radar: {sym} didn't load; " + ("RS line fields left out this run" if sym == RS_BENCH_SYMBOL
+                                                                else "the fields that read it are left out this run"))
         return None
     return df
 
@@ -1538,6 +1564,8 @@ def main(argv=None) -> int:
     bars = {s: drop_unsettled(b, now) for s, b in bars.items()}
     bench = fetch_bench(cache_dir=args.bars_cache, throttle=throttle)
     bench = drop_unsettled(bench, now) if bench is not None else None
+    qqq = fetch_bench(NN_QQQ_SYMBOL, cache_dir=args.bars_cache, throttle=throttle)   # NARROW-NET-ZONE's off-high rule
+    qqq = drop_unsettled(qqq, now) if qqq is not None else None
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     prev_rested = None
     try:
@@ -1550,8 +1578,9 @@ def main(argv=None) -> int:
     except (OSError, ValueError) as e:
         print(f"::warning::theme_radar: leader-health signal log not read, no live tally this run: {e!r}")
         lh_logged = None
-    payload = build_payload(baskets, bars, generated_at=stamp, symbols_total=len(symbols), bench=bench,
-                            prev_rested=prev_rested, lh_logged=lh_logged, lh_first_run=lh_first, caps=load_caps())
+    payload = build_payload(baskets, bars, generated_at=stamp, symbols_total=len(symbols), bench=bench, qqq=qqq,
+                            prev_rested=prev_rested, lh_logged=lh_logged, lh_first_run=lh_first, caps=load_caps(),
+                            industries=load_industries())
     lh_new = payload.pop("_lh_new", None)   # None: the block failed or the log wasn't read; write nothing (keeps the catch-up)
     if not payload["dates"]:
         print("::error::theme_radar: no session left after dropping thin ones; keeping the old radar files")

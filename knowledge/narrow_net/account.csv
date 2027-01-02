@@ -1,0 +1,11 @@
+order,cagr,maxdd,trades,p10_cagr,p90_cagr
+random (mean of shuffles),19.38,-64.51,1956,11.02,27.47
+"RS rank (rk1, best first)",33.48,-63.02,1893,,
+6 checks (pts),41.69,-56.37,1838,,
+21EMA distance nearest 1.5 ATR,35.39,-51.99,1777,,
+RSI(21),37.94,-49.88,1758,,
+20-session % move,20.62,-62.6,1893,,
+9EMA-21EMA spread,33.35,-55.51,1833,,
+$ volume,24.85,-67.72,1948,,
+"5-session ATR move, smallest first",25.19,-68.65,2036,,
+sessions to earnings,15.21,-72.92,1980,,

@@ -1,0 +1,37 @@
+floor,era,rule,cagr,maxdd,trades
+1,2008-14,"all, random",-13.05,-83.28,1372
+1,2008-14,"cuts, random",-5.579,-80.64,1341
+1,2008-14,"all, ml order",-5.724,-81.77,1337
+1,2008-14,"cuts, ml order",-4.932,-79.68,1359
+1,2008-14,"cuts, ml order, 1 per industry a day",-6.657,-81.33,1375
+1,2008-14,"cuts, ml order, at most 3 new a day",-4.95,-75.74,1275
+1,2015-26,"all, random",-8.713,-81.87,2421
+1,2015-26,"cuts, random",11.88,-61.47,2043
+1,2015-26,"all, ml order",4.245,-65.86,2319
+1,2015-26,"cuts, ml order",7.31,-66.57,2026
+1,2015-26,"cuts, ml order, 1 per industry a day",8.993,-59.49,2028
+1,2015-26,"cuts, ml order, at most 3 new a day",7.897,-63.91,1944
+5,2008-14,"all, random",-16.36,-85.38,1367
+5,2008-14,"cuts, random",-8.196,-81.06,1284
+5,2008-14,"all, ml order",-10.74,-85.92,1330
+5,2008-14,"cuts, ml order",-10.25,-84.46,1296
+5,2008-14,"cuts, ml order, 1 per industry a day",-8.7,-83.78,1292
+5,2008-14,"cuts, ml order, at most 3 new a day",-6.509,-79.66,1230
+5,2015-26,"all, random",-2.921,-70.99,2320
+5,2015-26,"cuts, random",13.2,-57.76,1774
+5,2015-26,"all, ml order",3.404,-71.47,2309
+5,2015-26,"cuts, ml order",16.98,-54.01,1727
+5,2015-26,"cuts, ml order, 1 per industry a day",17.3,-57.59,1741
+5,2015-26,"cuts, ml order, at most 3 new a day",17.59,-53.72,1682
+10,2008-14,"all, random",-16.29,-83.98,1321
+10,2008-14,"cuts, random",-11.31,-78.56,1132
+10,2008-14,"all, ml order",-13,-83.55,1310
+10,2008-14,"cuts, ml order",-8.742,-76.18,1126
+10,2008-14,"cuts, ml order, 1 per industry a day",-8.288,-75.19,1132
+10,2008-14,"cuts, ml order, at most 3 new a day",-6.491,-72.54,1094
+10,2015-26,"all, random",-2.373,-76.73,2202
+10,2015-26,"cuts, random",7.201,-64.8,1502
+10,2015-26,"all, ml order",0.2783,-73.4,2211
+10,2015-26,"cuts, ml order",8.535,-61.47,1492
+10,2015-26,"cuts, ml order, 1 per industry a day",8.47,-61.39,1490
+10,2015-26,"cuts, ml order, at most 3 new a day",5.977,-68.4,1497
