@@ -47,3 +47,17 @@ def test_block_has_last_and_prev():
     b = fl.block(_bars(up + list(np.linspace(99, 88, 10)) + [88.5, 88.8]))
     assert b["date"] == b["last"]["date"] and b["last"]["fresh"] and b["prev"]["fresh"]
     assert fl.block(None) is None
+
+
+def test_tested_numbers_match_the_study_json():
+    import json
+    r = json.loads((Path(__file__).resolve().parents[1] / "knowledge/rules_audit/dated_rereads.json").read_text())["app_list"]
+    for fl_key, run in (("5B", "dated_5B"), ("1B", "dated_1B")):
+        a = r[run]["a_fresh_low_uar"]
+        assert fl.FL_TESTED[fl_key] == [round(a["by_bucket"]["0-1"]["mean"], 2), round(a["uar_list"]["mean"], 2), a["by_bucket"]["0-1"]["n"]]
+
+
+def test_the_block_reaches_the_waves_slice():
+    import theme_radar
+    src = (Path(theme_radar.__file__)).read_text()
+    assert '"ndx_low"' in src.split("def waves_payload", 1)[1].split("\ndef ", 1)[0]

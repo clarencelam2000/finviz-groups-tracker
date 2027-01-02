@@ -1169,7 +1169,7 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   closed by default (`IND_PANEL_PX` 44 px each). Display only.
 - **User one-liner:** "Price chart: a yellow dot over a bar that closed at least 7 ATR above its 50-day average. The tap read gives every day's distance from the 50MA in ATR."
 
-## U&R near a fresh Nasdaq low (U&R-FRESH-LOW, draft 2027-01-02)
+## U&R near a fresh Nasdaq low (U&R-FRESH-LOW, 2027-01-02)
 - **Formula:** `scripts/ndx_fresh_low.py` on ^NDX daily bars: a pullback starts when the close is 5%+ (`FL_PULLBACK`) under its 252-session closing high and ends at a close back at that high; its low is the lowest close; a session `FL_DAYS` 1–15 after that low, closing above it, with the low 5%+ under the year's high, is after a pullback low; fresh = bounce (close − low close) ÷ Wilder ATR(14) at most `FL_BOUNCE_ATR` (1). Radar block `ndx_low` {date, last, prev, tested}.
 - **UI:** "⚠ fresh Nasdaq low" chip on Top RS U&R rows (Picks reads `prev`, Morning `last`), one line on Today (`last`), SIGNALS `freshlow`. Display only. Tested result: `knowledge/investigations/dated-rereads-2027-01.md`.
 - **User one-liner:** "Shown while the Nasdaq 100 sits within 1 ATR of a fresh pullback low: Top 30 U&Rs bought then made less than U&Rs in general."

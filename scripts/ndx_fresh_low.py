@@ -1,4 +1,4 @@
-"""ndx_fresh_low.py — is the Nasdaq 100 within 1 ATR of a fresh pullback low? (U&R-FRESH-LOW draft, 2027-01-02)
+"""ndx_fresh_low.py — is the Nasdaq 100 within 1 ATR of a fresh pullback low? (U&R-FRESH-LOW, 2027-01-02)
 
 PURE. The bottom study's pullback rule (scripts/bottom_confirm/build.py, knowledge/bottom-confirm-2027-01.md), read at one close:
   a pullback starts when the close is 5%+ under its 252-session closing high and ends when it closes at that high again;
@@ -7,7 +7,8 @@ PURE. The bottom study's pullback rule (scripts/bottom_confirm/build.py, knowled
   FRESH = after a pullback low with the bounce at most 1 ATR: the study's "0-1" bucket.
 Tested (knowledge/investigations/dated-rereads-2027-01.md, the dated panel, the app's Top 30 rule, 50-day exit, 2018-26):
   a Top 30 U&R of the prior low bought the session after a FRESH close made -0.30R vs +0.19R for all Top 30 U&Rs at $5B+,
-  -0.16R vs +0.14R at $1B+ (a partial pass of the study's 0.3R bar). Facts only; the app shows them, it does not skip trades.
+  -0.16R vs +0.14R at $1B+ (a partial pass of the study's 0.3R bar); the cut was ahead in 2019, 2023 and 2024. Facts only; the app
+  shows them, it does not skip trades. FL_TESTED is checked against knowledge/rules_audit/dated_rereads.json by tests.
 Bars come from the radar's own Yahoo fetch (2 years), so a pullback older than that is read from where the bars start.
 """
 from __future__ import annotations
