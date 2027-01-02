@@ -100,8 +100,9 @@ and its bucket is that row's `bounce_atr` in (−1,1], (1,2], (2,3], (3,4], (4,9
 | 4+ ATR | 1,187 | +0.63 | 13.1% | 4.5% | −0.03 / +0.95 | 5/9 | +0.35 (797) | +1.56 (330) | −0.65 (60) |
 | The whole list | 32,740 | +0.21 | 13.9% | 2.8% | +0.27 / +0.17 | 5/9 | +0.14 | +0.31 | +0.40 |
 
-- **By stretch** (each pullback low is one stretch; rule 15): under 1 ATR, 18 of 76 stretches beat the list's average trade, the mean of stretch
-  means −0.05R, −0.32R with the best 3 and worst 3 out; 4+ ATR 7 of 14 ahead, +0.57R, +0.18R trimmed; 1–2, 2–3 and 3–4 ATR 18 of 56, 10 of 40
+- **By stretch** (each pullback low is one stretch; rule 15). U&Rs of the prior low alone, against the U&R list's +0.31R: under 1 ATR 13 of 71
+  stretches ahead, mean of stretch means −0.29R, −0.43R with the best 3 and worst 3 out; 4+ ATR 7 of 14 ahead, +1.54R. All entries, against the
+  whole list's +0.21R: under 1 ATR 18 of 76 stretches ahead, mean of stretch means −0.05R, −0.32R with the best 3 and worst 3 out; 4+ ATR 7 of 14 ahead, +0.57R, +0.18R trimmed; 1–2, 2–3 and 3–4 ATR 18 of 56, 10 of 40
   and 6 of 26.
 - **50-day close exit** gives the same order (under 1 ATR −0.01R, 4+ ATR +0.74R, other days +0.30R; U&R under 1 ATR −0.38R).
 - **What it means (ours).** Right after a fresh index low, a U&R of a leader's prior low is usually an undercut of a low that is still falling:
@@ -123,7 +124,7 @@ and its bucket is that row's `bounce_atr` in (−1,1], (1,2], (2,3], (3,4], (4,9
 | The ladder on 3–5% pullbacks, sector SPDRs and five more world indexes | 2–3 ATR 63–70% in every set | Passed the plan's bar in all three | Task BOTTOM-ODDS (same table) | 2027-01-01, chat |
 | Financials beating the S&P since the low add R | +0.55R, +0.52R, locked +1.33R vs matched lows | Fair null: in-sample not special (2.3%); locked beats 98.7% of shifted runs but rests on April 2024; ~30% real | Task BOTTOM-ODDS (Lab lead, tracked) | 2027-01-01, chat |
 | 45 new signs (bounce shape, cross-market, group behaviour) matched on the bounce | no held-odds pass; R passes at the random rate | Failed | Nowhere | 2027-01-01, chat |
-| U&Rs of the prior low within 1 ATR of a fresh Nasdaq 100 pullback low lose on his Top 30 | −0.43R vs +0.31R for all Top 30 U&Rs (643 trades) | Passed: both halves (−0.41 / −0.45), 18 of 76 stretches ahead, 50-day exit agrees. Failed: 2 of 9 years positive is the only dissent. Not run: dated panel | Task BOTTOM-ODDS (a tested line beside the odds on Today's market card) | not yet |
+| U&Rs of the prior low within 1 ATR of a fresh Nasdaq 100 pullback low lose on his Top 30 | −0.43R vs +0.31R for all Top 30 U&Rs (643 trades) | Passed: both halves (−0.41 / −0.45), only 13 of 71 stretches ahead of the U&R list, 50-day exit agrees. Failed: 2 of 9 years positive is the only dissent. Not run: dated panel | Task BOTTOM-ODDS (a tested line beside the odds on Today's market card) | not yet |
 | Top 30 trades after a 4+ ATR bounce made more, only since 2022 | +0.63R vs +0.26R on other days; 2018–21 −0.03R, 2022–26 +0.95R | Failed: eras disagree (rule 17); 7 of 14 stretches | Lab only | not yet |
 | The bounce off the index low does not lift Top 30 trades at 0–4 ATR | −0.05 to +0.26R vs +0.26R | Passed: all four buckets at or under the other days | Lab only (the ladder stays an index fact) | not yet |
 

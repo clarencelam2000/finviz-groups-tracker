@@ -8,9 +8,10 @@ pretrained forecaster, used zero-shot on 147 large US stocks: its forecast band 
 year 2018–26, ahead of 20-day vol every year), its forecast of the size of daily moves at 0.664; it did not rank next-month
 returns (rank IC about 0 at 5, 10 and 20 sessions).
 
-**On his Top 30 trades (rules audit 2027-01-02)** 60-day ATR% as a feature is not a steady edge: the top two fifths by ATR% made
-+0.37 / +0.43R a trade against −0.03 to +0.10R for the rest pooled, but 2018–21 the highest fifth led (+0.78R vs −0.40R) and 2022–26 the
-lowest led (+0.46R vs +0.16R). The eras disagree, so nothing goes to a trading screen.
+**On his Top 30 trades (rules audit 2027-01-02)** the most volatile fifth by 60-day ATR% (cut on the prior year's trades) made
+**+0.76R a trade** against −0.16 to +0.20R for the other four fifths, ahead in both halves (+0.92 / +0.59R) and positive in 6 of 9 years. It is
+not a steady climb: the calmest fifth made +0.20R, and +0.56R in 2022–26, nearly level with the top. Survivorship flatters the most volatile
+names most (rule 20), so it stays in the Lab until the dated panel rerun (sprint DATED-PANEL-ALL).
 
 What it is for: the stop sits in ATR, so next month's ATR is next month's stop width and position size. The finding is that the
 ATR% the app already has is the right number to size from; no model is needed.
@@ -81,9 +82,10 @@ TimesFM on direction (same rows): rank IC of its return forecast with the next 5
 its sign matched the 20-day move 50.6% of the time against 55.9% of stocks up; the 12-1 month momentum and 5-day reversal baselines
 scored +0.013 to +0.028. Not a "no edge" verdict on TimesFM (rule 16): the dated TimesFM study tested its reads as entry features.
 
-**On his Top 30 trades** (`scripts/rules_audit/top30_rereads.py`, 29,234 trades with ATR% at the prior close, fifths cut within each
-year, app exits): Q1 +0.10R, Q2 −0.01, Q3 −0.03, Q4 +0.37, Q5 +0.43 (cuts 3.4%, 4.2%, 4.9%, 6.0% of price). By half, Q1 −0.40 / +0.46,
-Q5 +0.78 / +0.16. Prior-day-high breaks Q5 +0.29R, positive 7 of 9 years; U&Rs Q4 +0.84R. A related read: calm names (ATR ≤ 4%) beat
+**On his Top 30 trades** (`scripts/rules_audit/top30_rereads.py`, 29,234 trades with ATR% at the prior close, app exits; fifths cut at the
+prior calendar year's quintiles of the same measure, 2018 on its own, so each bucket holds a different number of trades): Q1 +0.20R (4,910),
+Q2 −0.16 (5,540), Q3 −0.15 (5,566), Q4 −0.01 (5,648), Q5 +0.76 (7,570). By half, Q1 −0.40 / +0.56, Q5 +0.92 / +0.59. Prior-day-high breaks
+Q5 +0.61R, positive 6 of 9 years. The top fifth's line (the prior year's 80th percentile) was 4.2% of price for 2018, then 4.6% to 7.2% (cuts in the JSON by year). A related read: calm names (ATR ≤ 4%) beat
 bigger movers inside the gap trade's checks (`gap-trend-width-2026-12.md`).
 
 ## Assumptions and choices (ours, not his)
@@ -107,7 +109,7 @@ bigger movers inside the gap trade's checks (`gap-trend-width-2026-12.md`).
 | 60-day ATR% ranks next month's volatility as well as any model | 0.720 vs our model 0.705–0.714, 20-day vol ~0.57 | Passed: four seeds, two model sizes, 2023 and 2024–26. Not run: by-year IC on the 2,153 panel, dated panel | Nowhere new: the app already sizes from ATR. Findings index only | 2027-01-01, chat |
 | Our model adds a little to ATR | 0.730 vs 0.720, ahead in 75% of weeks | Passed: test years. Not run: reproducible copy (predictions lost) | Nowhere (too small to change a stop) | 2027-01-01, chat |
 | TimesFM ranks volatility every year, not returns | band 0.56–0.71 by year vs 20-day vol 0.47–0.66; return IC about 0 | Passed: 9 of 9 years, both halves | Lab only | 2027-01-01, chat |
-| High 60-day ATR% on the Top 30 made more, but the eras disagree | top fifth +0.43R vs lowest +0.10R pooled; 2018–21 +0.78 vs −0.40, 2022–26 +0.16 vs +0.46 | Failed: eras disagree in sign (rule 17). Not run: dated panel | Nowhere | not yet |
+| The most volatile fifth of Top 30 trades made the most | +0.76R vs −0.16 to +0.20R for the other fifths; 2018–21 +0.92, 2022–26 +0.59 | Passed: both halves, 6 of 9 years. Failed: not a steady climb (the calmest fifth +0.56R in 2022–26). Not run: dated panel | Lab only until the dated-panel rerun (sprint DATED-PANEL-ALL) | not yet |
 
 ## Surface check
 
@@ -137,4 +139,4 @@ python scripts/vol_forecast/baselines.py && python scripts/vol_forecast/adr_chec
 PYTHONPATH=scripts python3 scripts/rules_audit/top30_rereads.py   # the Top 30 feature read (section D)
 ```
 Check figures: `knowledge/vol_forecast/res_plain6.json` test `vol_IC_own` 0.7095; `vol_followup.json` pband20 0.6288;
-`knowledge/rules_audit/top30_rereads.json` D.all.Q5.mean 0.4281.
+`knowledge/rules_audit/top30_rereads.json` D.all.Q5.mean 0.7608.

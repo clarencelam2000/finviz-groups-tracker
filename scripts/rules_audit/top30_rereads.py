@@ -12,11 +12,11 @@ Inputs (PF = the channel folder that holds the frozen copies; set PF and REPO be
   PF/data/us_daily_ohlcv_2008_2026.parquet               yfinance panel, 2,153 stocks listed today, sha256 0c21d48a8178be64...
   PF/studies/bottom_confirm/data/rows.parquet            built by scripts/bottom_confirm/build.py (sha256 645e4f2c...)
   PF/studies/bottom_confirm/raw/extra_yahoo.pkl          yfinance QQQ/SPY/indexes, auto_adjust=True, pulled 2027-01-01 (23461503...)
-  PF/studies/timesfm_stocks/rows.parquet                 TimesFM forecasts, scripts/vol_forecast/timesfm_study.py (c076353c...)
+  PF/studies/timesfm_stocks/rows.parquet                 TimesFM forecasts, 147 stocks + 15 ETFs, scripts/vol_forecast/timesfm_study.py (c076353c...)
 Sections: A report due within 15 days on Top 30 trades; B Nasdaq 100 bounce off a pullback low as a gate;
 C same-group trades stop out / win together; D 60-day ATR% quintiles and TimesFM vol IC by year; E step-2 R floor.
 Run: PYTHONPATH=scripts python3 scripts/rules_audit/top30_rereads.py   (about 30 seconds) -> results.json
-Check figures: A.all.due.mean 0.1377 (n 4,663) vs A.all.not_due.mean 0.2302; C["won|0.5"].lift 1.449; B.uar["0-1"].mean -0.4337.
+Check figures: A.all.due.mean 0.1096 (n 4,211) vs A.all.not_due.mean 0.2302; C["won|0.5"].lift 1.449; B.uar["0-1"].mean -0.4337.
 """
 import json, os, numpy as np, pandas as pd
 from eval_harness import distribution
@@ -52,12 +52,14 @@ m = pd.merge_asof(T.dropna(subset=["prev"]).rename(columns={"prev": "k"}), E.ren
                   on="k", by="sym", direction="forward", allow_exact_matches=False)
 m["days"] = (m.next_filing - m.k).dt.days
 A = m[m.sym.isin(have)].copy()
-A["due"] = A.days.le(15)
+A["filed_on_entry_day"] = A.next_filing.eq(A.date)   # the report came out before or at the fill: its gap is behind the trade
+A["due"] = A.days.le(15) & ~A.filed_on_entry_day
 A["due_bin"] = pd.cut(A.days.fillna(999), [0, 5, 10, 15, 30, 60, 9999], labels=["1-5", "6-10", "11-15", "16-30", "31-60", "61+/none"])
-outA = {"coverage": {"trades": len(m), "with_dates": len(A)}}
+outA = {"coverage": {"trades": len(m), "with_dates": len(A), "no_sec_dates": int(len(m) - len(A)), "after_last_filing": int(A.next_filing.isna().sum()), "filed_on_entry_day": int(A.filed_on_entry_day.sum())}, "filed_on_entry_day": ev(A[A.filed_on_entry_day])}
+A = A[~A.filed_on_entry_day].copy()
 for kind in ["all", "pdh", "uar", "u21"]:
     d = A if kind == "all" else A[A.kind == kind]
-    outA[kind] = {"due": ev(d[d.due]), "not_due": ev(d[~d.due]), "due_s50": ev(d[d.due], S50), "not_due_s50": ev(d[~d.due], S50),
+    outA[kind] = {"due_1.5R_losses_mean_R": round(float(d[d.due & (d[APP] <= -1.5)][APP].mean()), 3), "not_due_1.5R_losses_mean_R": round(float(d[~d.due & (d[APP] <= -1.5)][APP].mean()), 3), "due": ev(d[d.due]), "not_due": ev(d[~d.due]), "due_s50": ev(d[d.due], S50), "not_due_s50": ev(d[~d.due], S50),
                   "by_days": {str(b): ev(g) for b, g in d.groupby("due_bin", observed=True)}}
 # stop-width table (rule 7)
 A["sw"] = pd.cut(A.stop_atr, [0, .05, .1, .25, .5, 1, 99], labels=["0-0.05", "0.05-0.1", "0.1-0.25", "0.25-0.5", "0.5-1", "1+"])
@@ -88,11 +90,14 @@ for kind in ["all", "pdh", "uar", "u21"]:
 # by stretch (each pullback low is one stretch): share of lows whose trades beat the list
 L = T2[T2.after_low]
 base = T2[APP].mean()
-st = L.groupby(["low_id", "bb"])[APP].agg(["mean", "size"]).reset_index()
-outB["by_stretch"] = {b: {"stretches": int(len(g)), "ahead_of_list": int((g["mean"] > base).sum()),
-                          "mean_of_stretch_means": round(float(g["mean"].mean()), 3),
-                          "trim_best3_worst3": round(float(g.sort_values("mean").iloc[3:-3]["mean"].mean()), 3) if len(g) > 8 else None}
-                      for b, g in st.groupby("bb")}
+def stretches(Ld, base):
+    st = Ld.groupby(["low_id", "bb"])[APP].agg(["mean", "size"]).reset_index()
+    return {b: {"stretches": int(len(g)), "ahead_of_list": int((g["mean"] > base).sum()), "list_mean": round(float(base), 3),
+                "mean_of_stretch_means": round(float(g["mean"].mean()), 3),
+                "trim_best3_worst3": round(float(g.sort_values("mean").iloc[3:-3]["mean"].mean()), 3) if len(g) > 8 else None}
+            for b, g in st.groupby("bb")}
+outB["by_stretch"] = stretches(L, base)                                    # all kinds vs the whole list's mean
+outB["by_stretch_kind"] = {k: stretches(L[L.kind == k], T2[T2.kind == k][APP].mean()) for k in ["pdh", "uar", "u21"]}
 outB["by_year"] = {int(y): {b: ev(g) for b, g in d.groupby("bb")} for y, d in T2.groupby("year")}
 out["B_bottom_gate_top30"] = outB
 
@@ -119,7 +124,7 @@ for d, g in T3.groupby("date"):
     w = lr[syms].iloc[i - 59:i + 1]; sp = spy.iloc[i - 59:i + 1]
     ok = w.notna().sum() >= 55; syms = [s for s in syms if ok[s]]
     if len(syms) < 4: continue
-    w = w[syms]; b = w.apply(lambda c: np.cov(c.fillna(0), sp.fillna(0))[0, 1] / np.var(sp.fillna(0)))
+    w = w[syms]; b = w.apply(lambda c: np.cov(c.fillna(0), sp.fillna(0))[0, 1] / np.var(sp.fillna(0), ddof=1))
     res = w - np.outer(sp.fillna(0), b)
     cr = np.nan_to_num(res.corr().values, nan=0); np.fill_diagonal(cr, 1)
     gi = g.set_index("sym")
@@ -151,20 +156,22 @@ atr60p = (tr.rolling(60).mean() / C)
 T4 = T.dropna(subset=["prev"]).copy()
 T4["atr60p"] = [atr60p.at[p, s] if (s in atr60p.columns and p in atr60p.index) else np.nan for p, s in zip(T4.prev, T4.sym)]
 T4 = T4.dropna(subset=["atr60p"])
-T4["q"] = T4.groupby("year").atr60p.transform(lambda s: pd.qcut(s, 5, labels=False, duplicates="drop") + 1)
+# fifths cut on the PRIOR calendar year's trades (no look-ahead); 2018 uses its own cuts (no earlier trades)
+cuts = {y: g.atr60p.quantile([.2, .4, .6, .8]).values for y, g in T4.groupby("year")}
+T4["q"] = [int(np.searchsorted(cuts.get(y - 1, cuts[y]), v, side="right")) + 1 for y, v in zip(T4.year, T4.atr60p)]
 outD = {"coverage": len(T4)}
 for kind in ["all", "pdh", "uar", "u21"]:
     d = T4 if kind == "all" else T4[T4.kind == kind]
     outD[kind] = {f"Q{int(k)}": ev(g) for k, g in d.groupby("q")}
-    outD[kind]["cuts_atr60_pct"] = [round(float(x), 4) for x in d.atr60p.quantile([.2, .4, .6, .8])]
-# TimesFM band and trailing vol vs next-20-day vol: rank IC by year and halves (148 stocks)
+    outD[kind]["cuts_atr60_pct_by_year"] = {int(y): [round(float(x), 4) for x in c] for y, c in cuts.items()}
+# TimesFM band and trailing vol vs next-20-day vol: rank IC by year and halves (147 stocks)
 from eval_harness import rank_ic, ic_summary
 V = pd.read_parquet(f"{PF}/studies/timesfm_stocks/rows.parquet"); V = V[~V.tk.str.match(r"^(SPY|QQQ|IWM|SMH|XL[A-Z]{1,2})$")]   # all 15 ETFs out (XLRE, XLC included)
 V["date"] = pd.to_datetime(V.date)
 icd = {}
 for f in ["pband20", "vol20"]:
-    ic = rank_ic(V.dropna(subset=[f, "fvol20"]), f, "fvol20")
-    icd[f] = {"all": ic_summary(ic, 3), "by_year": {int(y): round(float(s.mean()), 3) for y, s in ic.groupby(pd.to_datetime(ic.index).year)},
+    ic = rank_ic(V.dropna(subset=[f, "fvol20"]), f, "fvol20", min_n=30)
+    icd[f] = {"all": ic_summary(ic, 6), "by_year": {int(y): round(float(s.mean()), 3) for y, s in ic.groupby(pd.to_datetime(ic.index).year)},
               "2018-21": round(float(ic[pd.to_datetime(ic.index).year <= 2021].mean()), 3), "2022-26": round(float(ic[pd.to_datetime(ic.index).year >= 2022].mean()), 3)}
 outD["ic_vs_next20_vol"] = icd
 out["D_vol_feature_top30"] = outD

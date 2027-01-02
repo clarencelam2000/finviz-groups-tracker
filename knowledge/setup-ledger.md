@@ -364,14 +364,14 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 298 | any of seven Live edges, newly on after being close in the 10 evenings before, $1B+ names as they were | each edge's own entry | none | each edge's own stop | each edge's own | Nasdaq 4–15% below its high | 5,263 | +0.58 (otherwise +0.13; 2008–17 +0.32 vs −0.11, 2002–07 +0.44 vs −0.08) | 24 | 5.66 | −0.99 | 3.8% | not run | [cn] |
 | 299 | close to the best Top 30 boxes, not on them yet | over the prior day's high within 5 sessions | none | prior-day-low stop | close < 50SMA once above it | any | 1,963 | +0.09 (same trade on an evening it was on +0.28) | 19 | not run | not run | not run | not run | [cn] |
 | 294 | same | MACD crosses over its signal line, bought at the close; eight more triggers in the source | none | that day's low | same | any | 86,145 | +0.08 | 19 | 5.38 | −1.14 | not run | last year −0.06 | [qt] |
-| 319 | Top 30 RS (saved trades) | over the prior day's high | none | the saved trade's stop (`stop_atr`) | app exits (`eng_no2c`) | SEC earnings report due within 15 days of the prior close | 3,012 | +0.09 | 16.5 | 5.59 | −1.00 | 2.4% | −0.01 / +0.16 | [er] |
+| 319 | Top 30 RS (saved trades) | over the prior day's high | none | the saved trade's stop (`stop_atr`) | app exits (`eng_no2c`) | SEC earnings report due within 15 days of the prior close, filed after the entry day | 2,715 | +0.09 | 16.3 | 5.65 | −0.99 | 2.3% | −0.03 / +0.17 | [er] |
 | 320 | same | same | none | same | same | no report due | 13,938 | +0.16 | 16.1 | 5.75 | −0.91 | 2.6% | +0.18 / +0.15 | [er] |
-| 321 | same | U&R of the prior low | none | same | same | report due within 15 days | 1,154 | +0.13 | 9.0 | 12.60 | −1.10 | 2.8% | −0.33 / +0.44 | [er] |
+| 321 | same | U&R of the prior low | none | same | same | report due within 15 days | 1,056 | +0.06 | 8.2 | 12.94 | −1.10 | 2.8% | −0.45 / +0.41 | [er] |
 | 322 | same | same | none | same | same | no report due | 5,874 | +0.32 | 9.8 | 12.52 | −1.01 | 3.4% | +0.30 / +0.34 | [er] |
 | 323 | same | U&R of the prior low | none | same | same | Nasdaq 100 within 1 ATR of a fresh pullback low (1–15 sessions after it) | 643 | −0.43 | 8.9 | 6.30 | −1.09 | 1.2% | −0.41 / −0.45 | [bc] |
 | 324 | same | all three saved entries | none | same | same | Nasdaq 100 4+ ATR off a pullback low (1–15 sessions after it) | 1,187 | +0.63 | 13.1 | 11.17 | −0.96 | 4.5% | −0.03 / +0.95 | [bc] |
 | 325 | Four US indexes (S&P, Nasdaq 100, Russell 2000, Dow) | buy the close, first day 1–15 sessions after a 5%+ pullback low that it is under 1 ATR off the low | none | 0.1 ATR under the low day's low | stop, or out after 20 sessions | any | 741 | +0.64 | 30 | 4.4 | −1.0 | not run (3R+ 17.8%) | 1985–2008 +0.60 / 2009–22 +0.72 | [bc] |
-| 326 | same | same, 2–3 ATR off the low | none | same | same | any | 411 | +0.22 | 58 | 1.0 | −0.85 | not run (3R+ 1%) | not run | [bc] |
+| 326 | same | same, 2–3 ATR off the low | none | same | same | any | 411 | +0.22 | 58 | 1.0 | −0.85 | not run (3R+ 1%) | 1985–2008 +0.22 / 2009–22 +0.21 | [bc] |
 
 Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-sources/tune.py`,
 `tune_results.csv`). [b] same doc § Round 2 (`knowledge/picks-sources/exits.py` + `cuts*.py`,

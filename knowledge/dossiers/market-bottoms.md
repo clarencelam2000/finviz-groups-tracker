@@ -29,7 +29,7 @@ A low is only a low in hindsight. The evening after it, what you know is how far
 
 ## Round 2: the trade, and more places
 
-- **The trade:** buy the index the evening it reaches each bounce level, stop just under the low. Near the low it wins 30% of the time, the winners average +4.4R, and it made +0.64R a trade. At 2–3 ATR it wins 58% with small winners, +0.22R. The R comes from the tighter stop near the low; measured in ATR the two are close.
+- **The trade:** buy the index the evening it reaches each bounce level, stop just under the low. Near the low it wins 30% of the time, the winners average +4.4R, and it made +0.64R a trade. At 2–3 ATR it wins 58% with small winners, +0.22R. Near the low the stop is tight, so the same move is worth more R; that tight stop is the trade.
 - **More places:** small 3–5% pullbacks, the nine sector funds and five more world indexes all showed the same ladder.
 - **Financials leading:** XLF beating the S&P since the low added R, including in the years we held back. A fair test puts the chance it is real at about 30%, so it is tracked, not shown.
 
