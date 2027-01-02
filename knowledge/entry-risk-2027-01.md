@@ -143,6 +143,12 @@ version (sprint SAME-GROUP-WINNERS).
 
 The first event picked (a touch of the stop) hit a ceiling because 80% of names touched it, so no lift above 1.25 was possible; that was a design fault, fixed in the addendum before running it.
 
+## On dated history (rule 20, 2027-01-02)
+
+Both Top 30 reads were rerun on the dated $1B+ panel, with the app's own list rule rebuilt on that day's members and the 50-day exit (`investigations/dated-rereads-2027-01.md`):
+- **Report weeks:** 1.5R+ losses were 5.7% against 2.6% (2.2×; 2.4× at $5B+). When one happened it averaged −2.7R (−2.9R at $5B+), so a third of the usual size still fits. R a trade: +0.18R against +0.20R, with the cost again all in 2018–21. The SEC dates cover today's names only, so the companies that are gone aren't in this read.
+- **Same-bet winners:** lift 1.45 (1.24–1.69) at $1B+ and 1.64 (1.42–1.93) at $5B+, above 1 in both halves. Losses barely cluster (1.07).
+
 ## Where each finding goes
 
 | Finding (plain words) | Result vs its baseline | Floors and checks: passed / failed / not run | Where it goes | Told the owner |

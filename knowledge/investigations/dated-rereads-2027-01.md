@@ -94,3 +94,87 @@ Holds if the lift is at least 1.2 on the dated $1B+ list and the bootstrap 2.5th
 ## What the missing names would do (stated now)
 
 The panel misses most names delisted before about mid-2024. About 80% of those were bought out (`knowledge/delisted/gone.csv`). For a long entry, a missing buyout is a missing win, so the dated R reads a little low. That matters more at $1B–2B, where failures are commoner. At $5B+, failures are close to nil.
+
+## Results (2027-01-02, after the plan above was committed as b5df05f7)
+
+**Headline.**
+- **(a) the fresh-low U&R cut:** holds at $5B+ and is a partial pass at $1B+. The gap is 0.23R against the 0.3R bar, though its sign held in both halves.
+- **(b) same-bet winners run together:** holds, and is a little stronger on dated stocks (1.45×; 1.64× at $5B+).
+- **(c) report weeks:** holds as a loss-rate and size fact. 1.5R+ losses were 2.2× as common (2.4× at $5B+), and a third of the usual size still fits. The cost per trade on the 50-day exit is small (0.02R at $1B+), and it all sits in 2018–21, as on the saved file.
+
+**One change made after seeing results, disclosed.**
+- The plan's list (30 highest composite scores) produced 13,919 U&Rs on survivor names, against 8,654 in the saved file. So it was not the owner's list.
+- My exit, run on the saved file's own trades with these bars, matched the file's 50-day exit closely (correlation 0.98 for U&Rs, 0.96 for breaks). The list was the difference, not the simulator.
+- The rerun therefore uses the app's own list rule (`analyze_entries_exits.py build --app-list`) on dated members:
+  - the RS rating ranked among that day's members;
+  - close over the 50-day, 20-day dollar volume of $15M+, within 20% of the 52-week closing high;
+  - top 30 by rating plus half the dollar-volume percentile;
+  - the Focus gate, 0 < extension ≤ 4 ATR.
+- On survivor names it gives 9,481 U&Rs and 685 cut trades, against the file's 8,654 and 643.
+- The bars are unchanged. The composite-list run is kept in the JSON (`composite_list`): its cut gap was −0.26R at $1B+, +0.19R at $5B+ (one ticker counted twice, ACCH and ACCHD, 243R each) and −0.04R at $10B+.
+- The 13 five-letter "…D" copies of a base ticker are now left out.
+
+**Exit for every read:** the 50-day close exit. The app's exits can't be rerun off the app.
+
+### (a) Fresh-low U&R cut
+
+| Run | Cut trades | Cut R | All U&Rs R | Gap | Halves, cut vs U&Rs | Stretches ahead | Stops ≥ 0.1 ATR, cut vs U&Rs | Bars |
+|---|---|---|---|---|---|---|---|---|
+| Dated $1B+ | 645 | +0.00 | +0.23 | −0.23 | −0.16 vs +0.14 / +0.12 vs +0.30 | 17 of 70 | +0.05 vs +0.23 | partial (gap < 0.3) |
+| Dated $5B+ | 680 | −0.29 | +0.20 | −0.49 | −0.30 vs +0.09 / −0.29 vs +0.29 | 13 of 72 | −0.28 vs +0.22 | holds |
+| Dated $10B+ | 674 | −0.18 | +0.18 | −0.36 | +0.57 vs +0.23 / −0.73 vs +0.13 | 19 of 73 | −0.33 vs +0.20 | fails (2018–21 ahead) |
+| Survivor names $1B+ | 685 | −0.01 | +0.28 | −0.29 | −0.10 vs +0.20 / +0.05 vs +0.35 | 18 of 72 | +0.03 vs +0.28 | partial |
+
+- **By year, the cut at $1B+:**
+  - 2018 +0.02, 2019 −0.96, 2020 −0.26, 2021 +0.02, 2022 −0.61, 2023 +0.87, 2024 +7.17, 2025 −0.99, 2026 −0.86.
+  - 2024 is a few long winners, SFM among them. They are kept (rule 7).
+- **Which way the missing names move it:**
+  - At $1B+, the cut trades in names not in today's file made −0.65R (111 trades). The gone names make the cut look worse, not better.
+  - The dated gap (−0.23R) is close to the survivor gap on the same bars (−0.29R).
+  - So survivorship didn't create the cut. What narrows it at $1B+ is the U&R baseline falling (+0.28R → +0.23R).
+- **Verdict by the plan:** partial at $1B+ and holds at $5B+. Per the plan, the warning marker is drafted only if the read holds, so it is not drafted. Whether to draft it anyway is the owner's call.
+
+### (b) Same-bet winners
+
+| Run | Won lift (2R+) | 95% range | Halves | Years above 1 | Lost lift (−0.9R) | Bars |
+|---|---|---|---|---|---|---|
+| Dated $1B+ | 1.45 | 1.24–1.69 | 1.38 / 1.49 | 7 of 9 | 1.07 | holds |
+| Dated $5B+ | 1.64 | 1.42–1.93 | 1.56 / 1.68 | 9 of 9 | 1.08 | holds |
+| Survivor names $1B+ | 1.40 | 1.17–1.65 | 1.42 / 1.41 | 7 of 9 | 1.07 | — |
+
+When one trade in a same-bet group reaches 2R, another does 27% of the time at $1B+, against 19% for trades in different groups. At $5B+ it is 33% against 20%.
+
+### (c) Report weeks
+
+| Run | Report due: n, R, 1.5R+ losses | Not due: R, 1.5R+ losses | Loss rate ratio | Average 1.5R+ loss when due | Size for 0.5% | Halves, R due vs not | Bars |
+|---|---|---|---|---|---|---|---|
+| Dated $1B+ | 3,845, +0.18, 5.7% | +0.20, 2.6% | 2.18 | −2.74R | 0.37 | −0.17 vs +0.24 / +0.41 vs +0.18 | holds |
+| Dated $5B+ | 4,201, +0.24, 6.8% | +0.14, 2.9% | 2.36 | −2.91R | 0.34 | −0.00 vs +0.17 / +0.42 vs +0.12 | holds |
+| Dated $10B+ | 4,209, −0.05, 7.7% | +0.16, 3.0% | 2.54 | −3.20R | 0.31 | −0.16 vs +0.25 / +0.04 vs +0.08 | holds |
+| Survivor names $1B+ | 4,907, +0.20, 5.8% | +0.18, 2.7% | 2.14 | −2.71R | 0.37 | −0.09 vs +0.20 / +0.42 vs +0.16 | — |
+
+- **Coverage:** the SEC dates file covers today's names only. Every dated trade with a report date is a survivor name, so (c) tests the dated list, not the missing companies. 8,537 of the 31,970 dated $1B+ trades have no SEC dates.
+- **By kind at $1B+:**
+  - Breaks: +0.09R due vs +0.17R not; 1.5R+ losses 4.9% vs 1.6%.
+  - U&Rs: +0.43R vs +0.29R; 7.8% vs 5.1%.
+
+## Rerun
+
+```
+# the dated panel (about 490 MB download, then 2-3 minutes)
+HF=/tmp/hf/db; B=https://huggingface.co/datasets/defeatbeta/yahoo-finance-data/resolve/main/data/US
+mkdir -p $HF; for p in "prices stock_prices" "profile stock_profile" "shares stock_shares_outstanding" "divs stock_dividend_events" "splits stock_split_events" "tsy daily_treasury_yield"; do set -- $p; curl -sL -o $HF/$1.parquet $B/$2.parquet; done
+cd scripts/early_leaders_hold && HF=$HF EL=/tmp/el python3 -I build_wide_panel.py && cd -
+EL=/tmp/el PF=/mnt/project-files python3 -I scripts/rules_audit/dated_rereads.py          # LIST=composite for the first run
+```
+
+- **Check figures** (`knowledge/rules_audit/dated_rereads.json`, under `app_list`):
+  - `dated_1B.a_fresh_low_uar.gap_R` −0.2308;
+  - `dated_1B.b_same_bet.won.lift` 1.447;
+  - `dated_1B.c_report_week.loss_rate_ratio` 2.176.
+- **The panel's build printed:** "symbols 12771 kept 4024" and "ended before Dec 2026: 440".
+
+## Who ran what
+
+- **Opus 5.5, main loop:** the plan, the script and every number here.
+- **No subagent this round.** A fresh-context review is still owed before PR 797 is called ready (rule 24).

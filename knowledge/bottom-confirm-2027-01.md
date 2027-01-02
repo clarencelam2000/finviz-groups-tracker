@@ -112,6 +112,10 @@ and its bucket is that row's `bounce_atr` in (−1,1], (1,2], (2,3], (3,4], (4,9
 - **Not run:** MAE and the summed-R drawdown of trades under the gate; the 214 signs on these trades; the dated panel (the Top 30 trades are
   today's companies, rule 20).
 
+## On dated history (rule 20, 2027-01-02)
+
+The fresh-low U&R cut was rerun on the dated $1B+ panel, with the app's own list rule rebuilt on that day's members and the 50-day exit (`investigations/dated-rereads-2027-01.md`). It holds at $5B+: −0.29R against +0.20R for all U&Rs (680 trades), behind in both halves, 13 of 72 stretches ahead. At $1B+ it is a partial pass: +0.00R against +0.23R (645 trades), behind in both halves, but the gap is 0.23R against the 0.3R bar set before the run. Survivorship didn't make it: the names that later left made −0.65R in the cut (111 trades).
+
 ## Where each finding goes
 
 | Finding (plain words) | Result vs its baseline | Floors and checks: passed / failed / not run | Where it goes | Told the owner |
