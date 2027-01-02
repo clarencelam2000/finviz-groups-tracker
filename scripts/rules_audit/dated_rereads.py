@@ -73,7 +73,7 @@ def app_list(floor, survivors_only=False):
     from theme_radar import rs_score
     mem = members(floor) & np.isfinite(C)
     if survivors_only: mem = mem & surv[None, :]
-    sc = rs_score(pd.DataFrame(np.where(mem, C, np.nan))).where(pd.DataFrame(mem))
+    sc = rs_score(pd.DataFrame(C)).where(pd.DataFrame(mem))   # returns over the full price history, ranked among that day's members
     rs = (sc.rank(axis=1, pct=True) * 99).clip(lower=1).round().to_numpy()
     dvp = pd.DataFrame(np.where(mem, dv20, np.nan)).rank(axis=1, pct=True).to_numpy()
     pre = mem & (C > s50) & (dv20 >= 15) & (h52 >= -20) & np.isfinite(rs)
@@ -211,8 +211,9 @@ def read_c(D):
     X = D.assign(k=D.prev.astype("datetime64[ns]")).sort_values("k")
     mm = pd.merge_asof(X, E, on="k", by="sym", direction="forward", allow_exact_matches=False)
     mm["days"] = (mm.next_filing - mm.k).dt.days; A = mm[mm.sym.isin(have)].copy()
-    A["entry_day"] = A.next_filing.eq(A.date); A["due"] = A.days.le(15) & ~A.entry_day
-    o = {"coverage": {"trades": int(len(mm)), "with_sec_dates": int(len(A)), "with_sec_dates_not_survivor": int((~A.surv).sum()), "filed_on_entry_day": int(A.entry_day.sum())}}
+    A["entry_day"] = A.next_filing.le(A.date)   # filed after the prior close and by the entry day (a weekend or holiday filing included): out at the fill
+    A["due"] = A.days.le(15) & ~A.entry_day
+    o = {"coverage": {"trades": int(len(mm)), "with_sec_dates": int(len(A)), "with_sec_dates_not_survivor": int((~A.surv).sum()), "filed_by_entry_day": int(A.entry_day.sum()), "after_last_filing_counted_not_due": int(A.next_filing.isna().sum())}}
     A = A[~A.entry_day]
     for kind in ("all", "pdh", "uar"):
         d = A if kind == "all" else A[A.kind == kind]

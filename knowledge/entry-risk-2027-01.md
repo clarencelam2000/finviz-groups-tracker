@@ -146,8 +146,8 @@ The first event picked (a touch of the stop) hit a ceiling because 80% of names 
 ## On dated history (rule 20, 2027-01-02)
 
 Both Top 30 reads were rerun on the dated $1B+ panel, with the app's own list rule rebuilt on that day's members and the 50-day exit (`investigations/dated-rereads-2027-01.md`):
-- **Report weeks:** 1.5R+ losses were 5.7% against 2.6% (2.2×; 2.4× at $5B+). When one happened it averaged −2.7R (−2.9R at $5B+), so a third of the usual size still fits. R a trade: +0.18R against +0.20R, with the cost again all in 2018–21. The SEC dates cover today's names only, so the companies that are gone aren't in this read.
-- **Same-bet winners:** lift 1.45 (1.24–1.69) at $1B+ and 1.64 (1.42–1.93) at $5B+, above 1 in both halves. Losses barely cluster (1.07).
+- **Report weeks:** 1.5R+ losses were 5.6% against 2.5% (2.2×, the same at $5B+). When one happened it averaged −2.8R (−2.6R at $5B+, −3.0R at $10B+), so a third of the usual size still fits. R a trade: +0.17R against +0.11R, so no cost per trade overall; 2018–21 +0.03R vs +0.17R, 2022–26 +0.25R vs +0.06R. The SEC dates cover today's names only, so the companies that are gone aren't in this read.
+- **Same-bet winners:** lift 1.68 (1.40–1.97) at $1B+ and 1.77 (1.49–2.09) at $5B+, above 1 in both halves and in 9 of 9 years at $1B+. Losses barely cluster (1.07).
 
 ## Where each finding goes
 

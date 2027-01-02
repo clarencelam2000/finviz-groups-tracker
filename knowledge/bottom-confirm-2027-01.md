@@ -114,7 +114,7 @@ and its bucket is that row's `bounce_atr` in (−1,1], (1,2], (2,3], (3,4], (4,9
 
 ## On dated history (rule 20, 2027-01-02)
 
-The fresh-low U&R cut was rerun on the dated $1B+ panel, with the app's own list rule rebuilt on that day's members and the 50-day exit (`investigations/dated-rereads-2027-01.md`). It holds at $5B+: −0.29R against +0.20R for all U&Rs (680 trades), behind in both halves, 13 of 72 stretches ahead. At $1B+ it is a partial pass: +0.00R against +0.23R (645 trades), behind in both halves, but the gap is 0.23R against the 0.3R bar set before the run. Survivorship didn't make it: the names that later left made −0.65R in the cut (111 trades).
+The fresh-low U&R cut was rerun on the dated $1B+ panel, with the app's own list rule rebuilt on that day's members and the 50-day exit (`investigations/dated-rereads-2027-01.md`). At $1B+, where the plan judges it, it is a partial pass: −0.16R against +0.14R for all U&Rs (650 trades), behind in both halves, 19 of 71 stretches ahead, but a gap of 0.297R against the 0.3R bar set before the run. It holds at $5B+ (−0.30R vs +0.19R, 14 of 71 ahead) and $10B+. Survivorship didn't make it: the names that later left made −0.55R in the cut (152 trades).
 
 ## Where each finding goes
 

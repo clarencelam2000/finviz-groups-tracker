@@ -1,53 +1,1924 @@
 {
+ "app_list": {
+  "dated_1B": {
+   "trades": {
+    "n": 30962,
+    "by_kind": {
+     "pdh": {
+      "n": 21892,
+      "mean": 0.0458,
+      "median": -1.0,
+      "win": 0.1711,
+      "avg_win": 5.177,
+      "avg_loss": -1.013,
+      "share_5r": 0.0529,
+      "share_le_-1.5R": 0.0223
+     },
+     "uar": {
+      "n": 9070,
+      "mean": 0.1387,
+      "median": -1.0,
+      "win": 0.1402,
+      "avg_win": 7.906,
+      "avg_loss": -1.128,
+      "share_5r": 0.0526,
+      "share_le_-1.5R": 0.0566
+     }
+    },
+    "not_in_survivor_file": 8291
+   },
+   "a_fresh_low_uar": {
+    "uar_list": {
+     "n": 9070,
+     "mean": 0.1387,
+     "median": -1.0,
+     "win": 0.1402,
+     "avg_win": 7.906,
+     "avg_loss": -1.128,
+     "share_5r": 0.0526,
+     "share_le_-1.5R": 0.0566
+    },
+    "uar_list_halves": {
+     "2018-21": {
+      "n": 3887,
+      "mean": 0.1699,
+      "median": -1.0,
+      "win": 0.1443,
+      "avg_win": 7.793,
+      "avg_loss": -1.116,
+      "share_5r": 0.0592,
+      "share_le_-1.5R": 0.0538
+     },
+     "2022-26": {
+      "n": 5183,
+      "mean": 0.1153,
+      "median": -1.0,
+      "win": 0.1372,
+      "avg_win": 7.995,
+      "avg_loss": -1.137,
+      "share_5r": 0.0477,
+      "share_le_-1.5R": 0.0587
+     }
+    },
+    "by_bucket": {
+     "0-1": {
+      "n": 650,
+      "mean": -0.1584,
+      "median": -1.0,
+      "win": 0.1338,
+      "avg_win": 6.432,
+      "avg_loss": -1.177,
+      "share_5r": 0.0446,
+      "share_le_-1.5R": 0.0769
+     },
+     "1-2": {
+      "n": 877,
+      "mean": 0.0058,
+      "median": -1.0,
+      "win": 0.1482,
+      "avg_win": 6.95,
+      "avg_loss": -1.203,
+      "share_5r": 0.0422,
+      "share_le_-1.5R": 0.065
+     },
+     "2-3": {
+      "n": 525,
+      "mean": -0.1974,
+      "median": -1.0,
+      "win": 0.1162,
+      "avg_win": 6.611,
+      "avg_loss": -1.092,
+      "share_5r": 0.0476,
+      "share_le_-1.5R": 0.0495
+     },
+     "3-4": {
+      "n": 333,
+      "mean": -0.2554,
+      "median": -1.0,
+      "win": 0.1111,
+      "avg_win": 7.037,
+      "avg_loss": -1.167,
+      "share_5r": 0.048,
+      "share_le_-1.5R": 0.0541
+     },
+     "4+": {
+      "n": 338,
+      "mean": 0.9992,
+      "median": -1.0,
+      "win": 0.145,
+      "avg_win": 13.561,
+      "avg_loss": -1.131,
+      "share_5r": 0.0917,
+      "share_le_-1.5R": 0.0503
+     },
+     "other": {
+      "n": 6347,
+      "mean": 0.1901,
+      "median": -1.0,
+      "win": 0.1431,
+      "avg_win": 8.001,
+      "avg_loss": -1.114,
+      "share_5r": 0.0534,
+      "share_le_-1.5R": 0.0544
+     }
+    },
+    "cut_halves": {
+     "2018-21": {
+      "n": 281,
+      "mean": -0.2575,
+      "median": -1.0,
+      "win": 0.1601,
+      "avg_win": 4.734,
+      "avg_loss": -1.209,
+      "share_5r": 0.0498,
+      "share_le_-1.5R": 0.0605
+     },
+     "2022-26": {
+      "n": 369,
+      "mean": -0.0829,
+      "median": -1.0,
+      "win": 0.1138,
+      "avg_win": 8.252,
+      "avg_loss": -1.153,
+      "share_5r": 0.0407,
+      "share_le_-1.5R": 0.0894
+     }
+    },
+    "gap_R": -0.2971,
+    "stretches": {
+     "n": 71,
+     "ahead_of_uar_list": 19,
+     "mean_of_means": 0.09
+    },
+    "cut_by_year": {
+     "2018": -0.312,
+     "2019": 0.173,
+     "2020": -0.328,
+     "2021": -0.283,
+     "2022": -0.401,
+     "2023": 1.387,
+     "2024": 1.266,
+     "2025": -0.992,
+     "2026": -0.889
+    },
+    "cut_stop_ge_0.1": {
+     "n": 637,
+     "mean": -0.0887,
+     "median": -1.0,
+     "win": 0.1366,
+     "avg_win": 6.432,
+     "avg_loss": -1.12,
+     "share_5r": 0.0455,
+     "share_le_-1.5R": 0.0675
+    },
+    "uar_stop_ge_0.1": {
+     "n": 8920,
+     "mean": 0.1487,
+     "median": -1.0,
+     "win": 0.1419,
+     "avg_win": 7.698,
+     "avg_loss": -1.1,
+     "share_5r": 0.0529,
+     "share_le_-1.5R": 0.0527
+    },
+    "cut_surv_vs_gone": {
+     "survivor_names": {
+      "n": 498,
+      "mean": -0.039,
+      "median": -1.0,
+      "win": 0.1386,
+      "avg_win": 6.971,
+      "avg_loss": -1.167,
+      "share_5r": 0.0502,
+      "share_le_-1.5R": 0.0783
+     },
+     "not_in_survivor_file": {
+      "n": 152,
+      "mean": -0.5493,
+      "median": -1.0,
+      "win": 0.1184,
+      "avg_win": 4.367,
+      "avg_loss": -1.21,
+      "share_5r": 0.0263,
+      "share_le_-1.5R": 0.0724
+     }
+    },
+    "bars": {
+     "gap_ge_0.3": false,
+     "n_ge_200": true,
+     "both_halves_behind": true,
+     "under_half_stretches_ahead": true
+    }
+   },
+   "b_same_bet": {
+    "lost": {
+     "dates": 2173,
+     "p_same": 0.8495,
+     "p_diff": 0.7916,
+     "lift": 1.073,
+     "range95": [
+      1.039,
+      1.106
+     ],
+     "halves": {
+      "2018-21": 1.081,
+      "2022-26": 1.065
+     },
+     "by_year": {
+      "2018": 1.088,
+      "2019": 1.034,
+      "2020": 1.09,
+      "2021": 1.104,
+      "2022": 1.031,
+      "2023": 1.086,
+      "2024": 1.096,
+      "2025": 1.093,
+      "2026": 1.087
+     }
+    },
+    "won": {
+     "dates": 2173,
+     "p_same": 0.2825,
+     "p_diff": 0.1687,
+     "lift": 1.675,
+     "range95": [
+      1.396,
+      1.971
+     ],
+     "halves": {
+      "2018-21": 1.8,
+      "2022-26": 1.705
+     },
+     "by_year": {
+      "2018": 1.971,
+      "2019": 2.018,
+      "2020": 1.42,
+      "2021": 3.772,
+      "2022": 1.598,
+      "2023": 1.364,
+      "2024": 1.265,
+      "2025": 2.021,
+      "2026": 4.252
+     }
+    }
+   },
+   "c_report_week": {
+    "coverage": {
+     "trades": 30962,
+     "with_sec_dates": 20661,
+     "with_sec_dates_not_survivor": 0,
+     "filed_by_entry_day": 374,
+     "after_last_filing_counted_not_due": 552
+    },
+    "all": {
+     "due": {
+      "n": 3332,
+      "mean": 0.1673,
+      "median": -1.0,
+      "win": 0.1642,
+      "avg_win": 6.642,
+      "avg_loss": -1.104,
+      "share_5r": 0.0603,
+      "share_le_-1.5R": 0.0555
+     },
+     "not_due": {
+      "n": 16955,
+      "mean": 0.1069,
+      "median": -1.0,
+      "win": 0.1675,
+      "avg_win": 5.75,
+      "avg_loss": -1.029,
+      "share_5r": 0.053,
+      "share_le_-1.5R": 0.0252
+     },
+     "due_1.5R_loss_mean": -2.812,
+     "not_due_1.5R_loss_mean": -2.996,
+     "due_halves": {
+      "2018-21": {
+       "n": 1302,
+       "mean": 0.0332,
+       "median": -1.0,
+       "win": 0.1605,
+       "avg_win": 5.954,
+       "avg_loss": -1.099,
+       "share_5r": 0.0622,
+       "share_le_-1.5R": 0.0484
+      },
+      "2022-26": {
+       "n": 2030,
+       "mean": 0.2533,
+       "median": -1.0,
+       "win": 0.1665,
+       "avg_win": 7.067,
+       "avg_loss": -1.108,
+       "share_5r": 0.0591,
+       "share_le_-1.5R": 0.0601
+      }
+     },
+     "not_due_halves": {
+      "2018-21": {
+       "n": 6950,
+       "mean": 0.1713,
+       "median": -1.0,
+       "win": 0.1817,
+       "avg_win": 5.478,
+       "avg_loss": -1.007,
+       "share_5r": 0.0594,
+       "share_le_-1.5R": 0.0209
+      },
+      "2022-26": {
+       "n": 10005,
+       "mean": 0.0622,
+       "median": -1.0,
+       "win": 0.1576,
+       "avg_win": 5.969,
+       "avg_loss": -1.043,
+       "share_5r": 0.0485,
+       "share_le_-1.5R": 0.0283
+      }
+     }
+    },
+    "pdh": {
+     "due": {
+      "n": 2390,
+      "mean": 0.1283,
+      "median": -1.0,
+      "win": 0.1749,
+      "avg_win": 5.8,
+      "avg_loss": -1.074,
+      "share_5r": 0.0586,
+      "share_le_-1.5R": 0.0477
+     },
+     "not_due": {
+      "n": 11976,
+      "mean": 0.0568,
+      "median": -1.0,
+      "win": 0.1759,
+      "avg_win": 4.978,
+      "avg_loss": -0.993,
+      "share_5r": 0.0533,
+      "share_le_-1.5R": 0.0155
+     },
+     "due_1.5R_loss_mean": -2.646,
+     "not_due_1.5R_loss_mean": -2.624,
+     "due_halves": {
+      "2018-21": {
+       "n": 957,
+       "mean": 0.0331,
+       "median": -1.0,
+       "win": 0.1693,
+       "avg_win": 5.405,
+       "avg_loss": -1.062,
+       "share_5r": 0.0585,
+       "share_le_-1.5R": 0.0428
+      },
+      "2022-26": {
+       "n": 1433,
+       "mean": 0.1919,
+       "median": -1.0,
+       "win": 0.1786,
+       "avg_win": 6.049,
+       "avg_loss": -1.082,
+       "share_5r": 0.0586,
+       "share_le_-1.5R": 0.0509
+      }
+     },
+     "not_due_halves": {
+      "2018-21": {
+       "n": 4971,
+       "mean": 0.1229,
+       "median": -1.0,
+       "win": 0.1911,
+       "avg_win": 4.769,
+       "avg_loss": -0.975,
+       "share_5r": 0.0593,
+       "share_le_-1.5R": 0.0111
+      },
+      "2022-26": {
+       "n": 7005,
+       "mean": 0.0098,
+       "median": -1.0,
+       "win": 0.165,
+       "avg_win": 5.15,
+       "avg_loss": -1.006,
+       "share_5r": 0.049,
+       "share_le_-1.5R": 0.0187
+      }
+     }
+    },
+    "uar": {
+     "due": {
+      "n": 942,
+      "mean": 0.2663,
+      "median": -1.0,
+      "win": 0.1369,
+      "avg_win": 9.37,
+      "avg_loss": -1.178,
+      "share_5r": 0.0648,
+      "share_le_-1.5R": 0.0754
+     },
+     "not_due": {
+      "n": 4979,
+      "mean": 0.2275,
+      "median": -1.0,
+      "win": 0.1474,
+      "avg_win": 7.967,
+      "avg_loss": -1.111,
+      "share_5r": 0.0522,
+      "share_le_-1.5R": 0.0486
+     },
+     "due_1.5R_loss_mean": -3.078,
+     "not_due_1.5R_loss_mean": -3.281,
+     "due_halves": {
+      "2018-21": {
+       "n": 345,
+       "mean": 0.0337,
+       "median": -1.0,
+       "win": 0.1362,
+       "avg_win": 7.846,
+       "avg_loss": -1.199,
+       "share_5r": 0.0725,
+       "share_le_-1.5R": 0.0638
+      },
+      "2022-26": {
+       "n": 597,
+       "mean": 0.4007,
+       "median": -1.0,
+       "win": 0.1374,
+       "avg_win": 10.243,
+       "avg_loss": -1.166,
+       "share_5r": 0.0603,
+       "share_le_-1.5R": 0.0821
+      }
+     },
+     "not_due_halves": {
+      "2018-21": {
+       "n": 1979,
+       "mean": 0.2927,
+       "median": -1.0,
+       "win": 0.1582,
+       "avg_win": 7.631,
+       "avg_loss": -1.086,
+       "share_5r": 0.0596,
+       "share_le_-1.5R": 0.0455
+      },
+      "2022-26": {
+       "n": 3000,
+       "mean": 0.1846,
+       "median": -1.0,
+       "win": 0.1403,
+       "avg_win": 8.217,
+       "avg_loss": -1.127,
+       "share_5r": 0.0473,
+       "share_le_-1.5R": 0.0507
+      }
+     }
+    },
+    "loss_rate_ratio": 2.202,
+    "size_for_0.5pct": 0.356,
+    "bars": {
+     "loss_rate_ratio_ge_1.5": true,
+     "avg_1.5R_loss_in_-2.5_to_-3.5": true
+    }
+   }
+  },
+  "dated_5B": {
+   "trades": {
+    "n": 32624,
+    "by_kind": {
+     "pdh": {
+      "n": 23283,
+      "mean": 0.0753,
+      "median": -1.0,
+      "win": 0.1787,
+      "avg_win": 5.086,
+      "avg_loss": -1.015,
+      "share_5r": 0.0556,
+      "share_le_-1.5R": 0.0259
+     },
+     "uar": {
+      "n": 9341,
+      "mean": 0.1865,
+      "median": -1.0,
+      "win": 0.1522,
+      "avg_win": 7.554,
+      "avg_loss": -1.136,
+      "share_5r": 0.0581,
+      "share_le_-1.5R": 0.0652
+     }
+    },
+    "not_in_survivor_file": 6062
+   },
+   "a_fresh_low_uar": {
+    "uar_list": {
+     "n": 9341,
+     "mean": 0.1865,
+     "median": -1.0,
+     "win": 0.1522,
+     "avg_win": 7.554,
+     "avg_loss": -1.136,
+     "share_5r": 0.0581,
+     "share_le_-1.5R": 0.0652
+    },
+    "uar_list_halves": {
+     "2018-21": {
+      "n": 4073,
+      "mean": 0.0818,
+      "median": -1.0,
+      "win": 0.1527,
+      "avg_win": 6.806,
+      "avg_loss": -1.13,
+      "share_5r": 0.0572,
+      "share_le_-1.5R": 0.0592
+     },
+     "2022-26": {
+      "n": 5268,
+      "mean": 0.2675,
+      "median": -1.0,
+      "win": 0.1519,
+      "avg_win": 8.136,
+      "avg_loss": -1.141,
+      "share_5r": 0.0588,
+      "share_le_-1.5R": 0.0699
+     }
+    },
+    "by_bucket": {
+     "0-1": {
+      "n": 656,
+      "mean": -0.2978,
+      "median": -1.0,
+      "win": 0.1235,
+      "avg_win": 5.676,
+      "avg_loss": -1.139,
+      "share_5r": 0.0335,
+      "share_le_-1.5R": 0.0793
+     },
+     "1-2": {
+      "n": 886,
+      "mean": -0.0945,
+      "median": -1.0,
+      "win": 0.1591,
+      "avg_win": 5.566,
+      "avg_loss": -1.166,
+      "share_5r": 0.0474,
+      "share_le_-1.5R": 0.0756
+     },
+     "2-3": {
+      "n": 525,
+      "mean": -0.1141,
+      "median": -1.0,
+      "win": 0.1429,
+      "avg_win": 5.774,
+      "avg_loss": -1.096,
+      "share_5r": 0.0514,
+      "share_le_-1.5R": 0.0514
+     },
+     "3-4": {
+      "n": 349,
+      "mean": 0.0186,
+      "median": -1.0,
+      "win": 0.1347,
+      "avg_win": 7.525,
+      "avg_loss": -1.15,
+      "share_5r": 0.063,
+      "share_le_-1.5R": 0.063
+     },
+     "4+": {
+      "n": 343,
+      "mean": 0.5292,
+      "median": -1.0,
+      "win": 0.1224,
+      "avg_win": 12.501,
+      "avg_loss": -1.141,
+      "share_5r": 0.07,
+      "share_le_-1.5R": 0.07
+     },
+     "other": {
+      "n": 6582,
+      "mean": 0.2877,
+      "median": -1.0,
+      "win": 0.1574,
+      "avg_win": 7.901,
+      "avg_loss": -1.135,
+      "share_5r": 0.0617,
+      "share_le_-1.5R": 0.0634
+     }
+    },
+    "cut_halves": {
+     "2018-21": {
+      "n": 286,
+      "mean": -0.4197,
+      "median": -1.0,
+      "win": 0.1434,
+      "avg_win": 3.92,
+      "avg_loss": -1.146,
+      "share_5r": 0.0385,
+      "share_le_-1.5R": 0.0699
+     },
+     "2022-26": {
+      "n": 370,
+      "mean": -0.2036,
+      "median": -1.0,
+      "win": 0.1081,
+      "avg_win": 7.476,
+      "avg_loss": -1.134,
+      "share_5r": 0.0297,
+      "share_le_-1.5R": 0.0865
+     }
+    },
+    "gap_R": -0.4844,
+    "stretches": {
+     "n": 71,
+     "ahead_of_uar_list": 14,
+     "mean_of_means": 0.0439
+    },
+    "cut_by_year": {
+     "2018": -0.328,
+     "2019": -0.739,
+     "2020": -0.131,
+     "2021": -0.674,
+     "2022": -0.602,
+     "2023": -0.368,
+     "2024": 7.838,
+     "2025": -1.006,
+     "2026": -0.913
+    },
+    "cut_stop_ge_0.1": {
+     "n": 650,
+     "mean": -0.2652,
+     "median": -1.0,
+     "win": 0.1246,
+     "avg_win": 5.676,
+     "avg_loss": -1.111,
+     "share_5r": 0.0338,
+     "share_le_-1.5R": 0.0738
+    },
+    "uar_stop_ge_0.1": {
+     "n": 9203,
+     "mean": 0.2023,
+     "median": -1.0,
+     "win": 0.1535,
+     "avg_win": 7.441,
+     "avg_loss": -1.111,
+     "share_5r": 0.0584,
+     "share_le_-1.5R": 0.0617
+    },
+    "cut_surv_vs_gone": {
+     "survivor_names": {
+      "n": 557,
+      "mean": -0.1887,
+      "median": -1.0,
+      "win": 0.1239,
+      "avg_win": 6.396,
+      "avg_loss": -1.12,
+      "share_5r": 0.0395,
+      "share_le_-1.5R": 0.0772
+     },
+     "not_in_survivor_file": {
+      "n": 99,
+      "mean": -0.9116,
+      "median": -1.0,
+      "win": 0.1212,
+      "avg_win": 1.537,
+      "avg_loss": -1.249,
+      "share_5r": 0.0,
+      "share_le_-1.5R": 0.0909
+     }
+    },
+    "bars": {
+     "gap_ge_0.3": true,
+     "n_ge_200": true,
+     "both_halves_behind": true,
+     "under_half_stretches_ahead": true
+    }
+   },
+   "b_same_bet": {
+    "lost": {
+     "dates": 2177,
+     "p_same": 0.8521,
+     "p_diff": 0.7846,
+     "lift": 1.086,
+     "range95": [
+      1.051,
+      1.118
+     ],
+     "halves": {
+      "2018-21": 1.041,
+      "2022-26": 1.102
+     },
+     "by_year": {
+      "2018": 1.077,
+      "2019": 0.998,
+      "2020": 1.011,
+      "2021": 1.078,
+      "2022": 1.088,
+      "2023": 1.139,
+      "2024": 1.081,
+      "2025": 1.052,
+      "2026": 1.089
+     }
+    },
+    "won": {
+     "dates": 2177,
+     "p_same": 0.3305,
+     "p_diff": 0.187,
+     "lift": 1.768,
+     "range95": [
+      1.486,
+      2.091
+     ],
+     "halves": {
+      "2018-21": 1.712,
+      "2022-26": 1.818
+     },
+     "by_year": {
+      "2018": 2.172,
+      "2019": 2.466,
+      "2020": 0.925,
+      "2021": 1.832,
+      "2022": 1.353,
+      "2023": 1.841,
+      "2024": 1.477,
+      "2025": 2.096,
+      "2026": 3.395
+     }
+    }
+   },
+   "c_report_week": {
+    "coverage": {
+     "trades": 32624,
+     "with_sec_dates": 24250,
+     "with_sec_dates_not_survivor": 0,
+     "filed_by_entry_day": 443,
+     "after_last_filing_counted_not_due": 557
+    },
+    "all": {
+     "due": {
+      "n": 3973,
+      "mean": 0.2679,
+      "median": -1.0,
+      "win": 0.1858,
+      "avg_win": 6.259,
+      "avg_loss": -1.099,
+      "share_5r": 0.0642,
+      "share_le_-1.5R": 0.0589
+     },
+     "not_due": {
+      "n": 19834,
+      "mean": 0.108,
+      "median": -1.0,
+      "win": 0.1704,
+      "avg_win": 5.607,
+      "avg_loss": -1.022,
+      "share_5r": 0.056,
+      "share_le_-1.5R": 0.027
+     },
+     "due_1.5R_loss_mean": -2.595,
+     "not_due_1.5R_loss_mean": -2.659,
+     "due_halves": {
+      "2018-21": {
+       "n": 1619,
+       "mean": -0.1396,
+       "median": -1.0,
+       "win": 0.1662,
+       "avg_win": 4.645,
+       "avg_loss": -1.093,
+       "share_5r": 0.0525,
+       "share_le_-1.5R": 0.0581
+      },
+      "2022-26": {
+       "n": 2354,
+       "mean": 0.5481,
+       "median": -1.0,
+       "win": 0.1992,
+       "avg_win": 7.185,
+       "avg_loss": -1.103,
+       "share_5r": 0.0722,
+       "share_le_-1.5R": 0.0595
+      }
+     },
+     "not_due_halves": {
+      "2018-21": {
+       "n": 8630,
+       "mean": 0.1192,
+       "median": -1.0,
+       "win": 0.1819,
+       "avg_win": 5.21,
+       "avg_loss": -1.013,
+       "share_5r": 0.0586,
+       "share_le_-1.5R": 0.0241
+      },
+      "2022-26": {
+       "n": 11204,
+       "mean": 0.0994,
+       "median": -1.0,
+       "win": 0.1615,
+       "avg_win": 5.95,
+       "avg_loss": -1.028,
+       "share_5r": 0.054,
+       "share_le_-1.5R": 0.0292
+      }
+     }
+    },
+    "pdh": {
+     "due": {
+      "n": 2867,
+      "mean": 0.2246,
+      "median": -1.0,
+      "win": 0.1957,
+      "avg_win": 5.536,
+      "avg_loss": -1.067,
+      "share_5r": 0.0635,
+      "share_le_-1.5R": 0.0474
+     },
+     "not_due": {
+      "n": 14090,
+      "mean": 0.0746,
+      "median": -1.0,
+      "win": 0.1787,
+      "avg_win": 4.962,
+      "avg_loss": -0.989,
+      "share_5r": 0.0562,
+      "share_le_-1.5R": 0.0169
+     },
+     "due_1.5R_loss_mean": -2.502,
+     "not_due_1.5R_loss_mean": -2.258,
+     "due_halves": {
+      "2018-21": {
+       "n": 1183,
+       "mean": -0.0984,
+       "median": -1.0,
+       "win": 0.1767,
+       "avg_win": 4.431,
+       "avg_loss": -1.07,
+       "share_5r": 0.0549,
+       "share_le_-1.5R": 0.049
+      },
+      "2022-26": {
+       "n": 1684,
+       "mean": 0.4515,
+       "median": -1.0,
+       "win": 0.209,
+       "avg_win": 6.192,
+       "avg_loss": -1.065,
+       "share_5r": 0.0695,
+       "share_le_-1.5R": 0.0463
+      }
+     },
+     "not_due_halves": {
+      "2018-21": {
+       "n": 6194,
+       "mean": 0.0828,
+       "median": -1.0,
+       "win": 0.19,
+       "avg_win": 4.629,
+       "avg_loss": -0.984,
+       "share_5r": 0.0568,
+       "share_le_-1.5R": 0.0152
+      },
+      "2022-26": {
+       "n": 7896,
+       "mean": 0.0682,
+       "median": -1.0,
+       "win": 0.1698,
+       "avg_win": 5.254,
+       "avg_loss": -0.993,
+       "share_5r": 0.0557,
+       "share_le_-1.5R": 0.0182
+      }
+     }
+    },
+    "uar": {
+     "due": {
+      "n": 1106,
+      "mean": 0.3799,
+      "median": -1.0,
+      "win": 0.16,
+      "avg_win": 8.55,
+      "avg_loss": -1.177,
+      "share_5r": 0.066,
+      "share_le_-1.5R": 0.0886
+     },
+     "not_due": {
+      "n": 5744,
+      "mean": 0.1898,
+      "median": -1.0,
+      "win": 0.1501,
+      "avg_win": 7.49,
+      "avg_loss": -1.099,
+      "share_5r": 0.0555,
+      "share_le_-1.5R": 0.0517
+     },
+     "due_1.5R_loss_mean": -2.724,
+     "not_due_1.5R_loss_mean": -2.981,
+     "due_halves": {
+      "2018-21": {
+       "n": 436,
+       "mean": -0.2516,
+       "median": -1.0,
+       "win": 0.1376,
+       "avg_win": 5.387,
+       "avg_loss": -1.151,
+       "share_5r": 0.0459,
+       "share_le_-1.5R": 0.0826
+      },
+      "2022-26": {
+       "n": 670,
+       "mean": 0.7909,
+       "median": -1.0,
+       "win": 0.1746,
+       "avg_win": 10.172,
+       "avg_loss": -1.194,
+       "share_5r": 0.0791,
+       "share_le_-1.5R": 0.0925
+      }
+     },
+     "not_due_halves": {
+      "2018-21": {
+       "n": 2436,
+       "mean": 0.2116,
+       "median": -1.0,
+       "win": 0.1613,
+       "avg_win": 6.953,
+       "avg_loss": -1.085,
+       "share_5r": 0.0632,
+       "share_le_-1.5R": 0.0468
+      },
+      "2022-26": {
+       "n": 3308,
+       "mean": 0.1738,
+       "median": -1.0,
+       "win": 0.1418,
+       "avg_win": 7.94,
+       "avg_loss": -1.109,
+       "share_5r": 0.0499,
+       "share_le_-1.5R": 0.0553
+      }
+     }
+    },
+    "loss_rate_ratio": 2.181,
+    "size_for_0.5pct": 0.385,
+    "bars": {
+     "loss_rate_ratio_ge_1.5": true,
+     "avg_1.5R_loss_in_-2.5_to_-3.5": true
+    }
+   }
+  },
+  "dated_10B": {
+   "trades": {
+    "n": 32630,
+    "by_kind": {
+     "pdh": {
+      "n": 23426,
+      "mean": 0.0671,
+      "median": -1.0,
+      "win": 0.1786,
+      "avg_win": 5.105,
+      "avg_loss": -1.028,
+      "share_5r": 0.0559,
+      "share_le_-1.5R": 0.0312
+     },
+     "uar": {
+      "n": 9204,
+      "mean": 0.1719,
+      "median": -1.0,
+      "win": 0.1581,
+      "avg_win": 7.334,
+      "avg_loss": -1.173,
+      "share_5r": 0.0606,
+      "share_le_-1.5R": 0.0733
+     }
+    },
+    "not_in_survivor_file": 5101
+   },
+   "a_fresh_low_uar": {
+    "uar_list": {
+     "n": 9204,
+     "mean": 0.1719,
+     "median": -1.0,
+     "win": 0.1581,
+     "avg_win": 7.334,
+     "avg_loss": -1.173,
+     "share_5r": 0.0606,
+     "share_le_-1.5R": 0.0733
+    },
+    "uar_list_halves": {
+     "2018-21": {
+      "n": 4097,
+      "mean": 0.1209,
+      "median": -1.0,
+      "win": 0.1555,
+      "avg_win": 6.988,
+      "avg_loss": -1.143,
+      "share_5r": 0.0593,
+      "share_le_-1.5R": 0.061
+     },
+     "2022-26": {
+      "n": 5107,
+      "mean": 0.2129,
+      "median": -1.0,
+      "win": 0.1602,
+      "avg_win": 7.604,
+      "avg_loss": -1.197,
+      "share_5r": 0.0617,
+      "share_le_-1.5R": 0.0832
+     }
+    },
+    "by_bucket": {
+     "0-1": {
+      "n": 678,
+      "mean": -0.564,
+      "median": -1.0,
+      "win": 0.1239,
+      "avg_win": 3.657,
+      "avg_loss": -1.161,
+      "share_5r": 0.028,
+      "share_le_-1.5R": 0.09
+     },
+     "1-2": {
+      "n": 876,
+      "mean": -0.1657,
+      "median": -1.0,
+      "win": 0.1541,
+      "avg_win": 5.723,
+      "avg_loss": -1.239,
+      "share_5r": 0.0434,
+      "share_le_-1.5R": 0.0959
+     },
+     "2-3": {
+      "n": 509,
+      "mean": -0.1154,
+      "median": -1.0,
+      "win": 0.1415,
+      "avg_win": 5.971,
+      "avg_loss": -1.118,
+      "share_5r": 0.055,
+      "share_le_-1.5R": 0.0629
+     },
+     "3-4": {
+      "n": 356,
+      "mean": 0.0496,
+      "median": -1.0,
+      "win": 0.1348,
+      "avg_win": 7.796,
+      "avg_loss": -1.158,
+      "share_5r": 0.0674,
+      "share_le_-1.5R": 0.0702
+     },
+     "4+": {
+      "n": 301,
+      "mean": 0.909,
+      "median": -1.0,
+      "win": 0.1296,
+      "avg_win": 14.96,
+      "avg_loss": -1.183,
+      "share_5r": 0.0731,
+      "share_le_-1.5R": 0.0698
+     },
+     "other": {
+      "n": 6484,
+      "mean": 0.2895,
+      "median": -1.0,
+      "win": 0.1661,
+      "avg_win": 7.617,
+      "avg_loss": -1.17,
+      "share_5r": 0.0659,
+      "share_le_-1.5R": 0.0697
+     }
+    },
+    "cut_halves": {
+     "2018-21": {
+      "n": 280,
+      "mean": -0.2898,
+      "median": -1.0,
+      "win": 0.1536,
+      "avg_win": 4.124,
+      "avg_loss": -1.091,
+      "share_5r": 0.0357,
+      "share_le_-1.5R": 0.0607
+     },
+     "2022-26": {
+      "n": 398,
+      "mean": -0.7569,
+      "median": -1.0,
+      "win": 0.103,
+      "avg_win": 3.167,
+      "avg_loss": -1.207,
+      "share_5r": 0.0226,
+      "share_le_-1.5R": 0.1106
+     }
+    },
+    "gap_R": -0.7359,
+    "stretches": {
+     "n": 71,
+     "ahead_of_uar_list": 15,
+     "mean_of_means": -0.3572
+    },
+    "cut_by_year": {
+     "2018": -0.389,
+     "2019": -0.265,
+     "2020": 0.328,
+     "2021": -0.899,
+     "2022": -0.8,
+     "2023": -0.409,
+     "2024": -0.076,
+     "2025": -1.298,
+     "2026": -0.778
+    },
+    "cut_stop_ge_0.1": {
+     "n": 670,
+     "mean": -0.5403,
+     "median": -1.0,
+     "win": 0.1254,
+     "avg_win": 3.657,
+     "avg_loss": -1.142,
+     "share_5r": 0.0284,
+     "share_le_-1.5R": 0.0866
+    },
+    "uar_stop_ge_0.1": {
+     "n": 9060,
+     "mean": 0.1855,
+     "median": -1.0,
+     "win": 0.1596,
+     "avg_win": 7.188,
+     "avg_loss": -1.144,
+     "share_5r": 0.0608,
+     "share_le_-1.5R": 0.0698
+    },
+    "cut_surv_vs_gone": {
+     "survivor_names": {
+      "n": 585,
+      "mean": -0.6123,
+      "median": -1.0,
+      "win": 0.1162,
+      "avg_win": 3.338,
+      "avg_loss": -1.132,
+      "share_5r": 0.0256,
+      "share_le_-1.5R": 0.0838
+     },
+     "not_in_survivor_file": {
+      "n": 93,
+      "mean": -0.2599,
+      "median": -1.0,
+      "win": 0.172,
+      "avg_win": 5.01,
+      "avg_loss": -1.355,
+      "share_5r": 0.043,
+      "share_le_-1.5R": 0.129
+     }
+    },
+    "bars": {
+     "gap_ge_0.3": true,
+     "n_ge_200": true,
+     "both_halves_behind": true,
+     "under_half_stretches_ahead": true
+    }
+   },
+   "c_report_week": {
+    "coverage": {
+     "trades": 32630,
+     "with_sec_dates": 24843,
+     "with_sec_dates_not_survivor": 0,
+     "filed_by_entry_day": 451,
+     "after_last_filing_counted_not_due": 497
+    },
+    "all": {
+     "due": {
+      "n": 4112,
+      "mean": 0.0699,
+      "median": -1.0,
+      "win": 0.1763,
+      "avg_win": 5.783,
+      "avg_loss": -1.153,
+      "share_5r": 0.0623,
+      "share_le_-1.5R": 0.0693
+     },
+     "not_due": {
+      "n": 20280,
+      "mean": 0.1329,
+      "median": -1.0,
+      "win": 0.175,
+      "avg_win": 5.604,
+      "avg_loss": -1.028,
+      "share_5r": 0.058,
+      "share_le_-1.5R": 0.0291
+     },
+     "due_1.5R_loss_mean": -2.994,
+     "not_due_1.5R_loss_mean": -2.762,
+     "due_halves": {
+      "2018-21": {
+       "n": 1730,
+       "mean": -0.2513,
+       "median": -1.0,
+       "win": 0.148,
+       "avg_win": 4.723,
+       "avg_loss": -1.115,
+       "share_5r": 0.0497,
+       "share_le_-1.5R": 0.0595
+      },
+      "2022-26": {
+       "n": 2382,
+       "mean": 0.3032,
+       "median": -1.0,
+       "win": 0.1969,
+       "avg_win": 6.361,
+       "avg_loss": -1.182,
+       "share_5r": 0.0714,
+       "share_le_-1.5R": 0.0764
+      }
+     },
+     "not_due_halves": {
+      "2018-21": {
+       "n": 9235,
+       "mean": 0.1785,
+       "median": -1.0,
+       "win": 0.1869,
+       "avg_win": 5.371,
+       "avg_loss": -1.015,
+       "share_5r": 0.0615,
+       "share_le_-1.5R": 0.0253
+      },
+      "2022-26": {
+       "n": 11045,
+       "mean": 0.0947,
+       "median": -1.0,
+       "win": 0.1651,
+       "avg_win": 5.825,
+       "avg_loss": -1.039,
+       "share_5r": 0.055,
+       "share_le_-1.5R": 0.0323
+      }
+     }
+    },
+    "pdh": {
+     "due": {
+      "n": 2981,
+      "mean": 0.0919,
+      "median": -1.0,
+      "win": 0.1852,
+      "avg_win": 5.328,
+      "avg_loss": -1.098,
+      "share_5r": 0.0624,
+      "share_le_-1.5R": 0.056
+     },
+     "not_due": {
+      "n": 14529,
+      "mean": 0.0782,
+      "median": -1.0,
+      "win": 0.1807,
+      "avg_win": 4.949,
+      "avg_loss": -0.996,
+      "share_5r": 0.0571,
+      "share_le_-1.5R": 0.0195
+     },
+     "due_1.5R_loss_mean": -2.704,
+     "not_due_1.5R_loss_mean": -2.458,
+     "due_halves": {
+      "2018-21": {
+       "n": 1279,
+       "mean": -0.2277,
+       "median": -1.0,
+       "win": 0.1548,
+       "avg_win": 4.489,
+       "avg_loss": -1.092,
+       "share_5r": 0.0532,
+       "share_le_-1.5R": 0.0555
+      },
+      "2022-26": {
+       "n": 1702,
+       "mean": 0.3321,
+       "median": -1.0,
+       "win": 0.208,
+       "avg_win": 5.797,
+       "avg_loss": -1.103,
+       "share_5r": 0.0693,
+       "share_le_-1.5R": 0.0564
+      }
+     },
+     "not_due_halves": {
+      "2018-21": {
+       "n": 6672,
+       "mean": 0.1204,
+       "median": -1.0,
+       "win": 0.1936,
+       "avg_win": 4.745,
+       "avg_loss": -0.99,
+       "share_5r": 0.0597,
+       "share_le_-1.5R": 0.0174
+      },
+      "2022-26": {
+       "n": 7857,
+       "mean": 0.0424,
+       "median": -1.0,
+       "win": 0.1698,
+       "avg_win": 5.146,
+       "avg_loss": -1.001,
+       "share_5r": 0.0549,
+       "share_le_-1.5R": 0.0214
+      }
+     }
+    },
+    "uar": {
+     "due": {
+      "n": 1131,
+      "mean": 0.0118,
+      "median": -1.0,
+      "win": 0.153,
+      "avg_win": 7.235,
+      "avg_loss": -1.293,
+      "share_5r": 0.0619,
+      "share_le_-1.5R": 0.1043
+     },
+     "not_due": {
+      "n": 5751,
+      "mean": 0.2709,
+      "median": -1.0,
+      "win": 0.1607,
+      "avg_win": 7.468,
+      "avg_loss": -1.107,
+      "share_5r": 0.0603,
+      "share_le_-1.5R": 0.0534
+     },
+     "due_1.5R_loss_mean": -3.405,
+     "not_due_1.5R_loss_mean": -3.044,
+     "due_halves": {
+      "2018-21": {
+       "n": 451,
+       "mean": -0.3184,
+       "median": -1.0,
+       "win": 0.1286,
+       "avg_win": 5.522,
+       "avg_loss": -1.18,
+       "share_5r": 0.0399,
+       "share_le_-1.5R": 0.071
+      },
+      "2022-26": {
+       "n": 680,
+       "mean": 0.2308,
+       "median": -1.0,
+       "win": 0.1691,
+       "avg_win": 8.098,
+       "avg_loss": -1.371,
+       "share_5r": 0.0765,
+       "share_le_-1.5R": 0.1265
+      }
+     },
+     "not_due_halves": {
+      "2018-21": {
+       "n": 2563,
+       "mean": 0.3297,
+       "median": -1.0,
+       "win": 0.1693,
+       "avg_win": 7.235,
+       "avg_loss": -1.078,
+       "share_5r": 0.0663,
+       "share_le_-1.5R": 0.046
+      },
+      "2022-26": {
+       "n": 3188,
+       "mean": 0.2236,
+       "median": -1.0,
+       "win": 0.1537,
+       "avg_win": 7.675,
+       "avg_loss": -1.13,
+       "share_5r": 0.0555,
+       "share_le_-1.5R": 0.0593
+      }
+     }
+    },
+    "loss_rate_ratio": 2.381,
+    "size_for_0.5pct": 0.334,
+    "bars": {
+     "loss_rate_ratio_ge_1.5": true,
+     "avg_1.5R_loss_in_-2.5_to_-3.5": true
+    }
+   }
+  },
+  "survivor_names_1B": {
+   "trades": {
+    "n": 32617,
+    "by_kind": {
+     "pdh": {
+      "n": 23172,
+      "mean": 0.0675,
+      "median": -1.0,
+      "win": 0.1752,
+      "avg_win": 5.14,
+      "avg_loss": -1.01,
+      "share_5r": 0.0548,
+      "share_le_-1.5R": 0.023
+     },
+     "uar": {
+      "n": 9445,
+      "mean": 0.2391,
+      "median": -1.0,
+      "win": 0.1482,
+      "avg_win": 8.067,
+      "avg_loss": -1.123,
+      "share_5r": 0.0554,
+      "share_le_-1.5R": 0.0573
+     }
+    },
+    "not_in_survivor_file": 0
+   },
+   "a_fresh_low_uar": {
+    "uar_list": {
+     "n": 9445,
+     "mean": 0.2391,
+     "median": -1.0,
+     "win": 0.1482,
+     "avg_win": 8.067,
+     "avg_loss": -1.123,
+     "share_5r": 0.0554,
+     "share_le_-1.5R": 0.0573
+    },
+    "uar_list_halves": {
+     "2018-21": {
+      "n": 4075,
+      "mean": 0.2481,
+      "median": -1.0,
+      "win": 0.1548,
+      "avg_win": 7.67,
+      "avg_loss": -1.112,
+      "share_5r": 0.0613,
+      "share_le_-1.5R": 0.0508
+     },
+     "2022-26": {
+      "n": 5370,
+      "mean": 0.2322,
+      "median": -1.0,
+      "win": 0.1432,
+      "avg_win": 8.392,
+      "avg_loss": -1.132,
+      "share_5r": 0.0508,
+      "share_le_-1.5R": 0.0622
+     }
+    },
+    "by_bucket": {
+     "0-1": {
+      "n": 680,
+      "mean": -0.0504,
+      "median": -1.0,
+      "win": 0.1397,
+      "avg_win": 6.771,
+      "avg_loss": -1.158,
+      "share_5r": 0.0456,
+      "share_le_-1.5R": 0.0838
+     },
+     "1-2": {
+      "n": 928,
+      "mean": 0.2597,
+      "median": -1.0,
+      "win": 0.1584,
+      "avg_win": 7.73,
+      "avg_loss": -1.146,
+      "share_5r": 0.0496,
+      "share_le_-1.5R": 0.0571
+     },
+     "2-3": {
+      "n": 546,
+      "mean": -0.1811,
+      "median": -1.0,
+      "win": 0.1319,
+      "avg_win": 5.821,
+      "avg_loss": -1.093,
+      "share_5r": 0.044,
+      "share_le_-1.5R": 0.0549
+     },
+     "3-4": {
+      "n": 354,
+      "mean": -0.1078,
+      "median": -1.0,
+      "win": 0.1271,
+      "avg_win": 7.33,
+      "avg_loss": -1.191,
+      "share_5r": 0.0452,
+      "share_le_-1.5R": 0.065
+     },
+     "4+": {
+      "n": 329,
+      "mean": 1.3509,
+      "median": -1.0,
+      "win": 0.1429,
+      "avg_win": 16.421,
+      "avg_loss": -1.161,
+      "share_5r": 0.0821,
+      "share_le_-1.5R": 0.0608
+     },
+     "other": {
+      "n": 6608,
+      "mean": 0.2639,
+      "median": -1.0,
+      "win": 0.1504,
+      "avg_win": 8.041,
+      "avg_loss": -1.113,
+      "share_5r": 0.0574,
+      "share_le_-1.5R": 0.0542
+     }
+    },
+    "cut_halves": {
+     "2018-21": {
+      "n": 283,
+      "mean": 0.0094,
+      "median": -1.0,
+      "win": 0.159,
+      "avg_win": 6.079,
+      "avg_loss": -1.138,
+      "share_5r": 0.0565,
+      "share_le_-1.5R": 0.0636
+     },
+     "2022-26": {
+      "n": 397,
+      "mean": -0.0931,
+      "median": -1.0,
+      "win": 0.1259,
+      "avg_win": 7.394,
+      "avg_loss": -1.172,
+      "share_5r": 0.0378,
+      "share_le_-1.5R": 0.0982
+     }
+    },
+    "gap_R": -0.2895,
+    "stretches": {
+     "n": 70,
+     "ahead_of_uar_list": 18,
+     "mean_of_means": 0.1553
+    },
+    "cut_by_year": {
+     "2018": 0.098,
+     "2019": -0.613,
+     "2020": -0.094,
+     "2021": 0.305,
+     "2022": -0.479,
+     "2023": 1.282,
+     "2024": 1.859,
+     "2025": -0.884,
+     "2026": -0.894
+    },
+    "cut_stop_ge_0.1": {
+     "n": 670,
+     "mean": -0.0159,
+     "median": -1.0,
+     "win": 0.1418,
+     "avg_win": 6.771,
+     "avg_loss": -1.137,
+     "share_5r": 0.0463,
+     "share_le_-1.5R": 0.0806
+    },
+    "uar_stop_ge_0.1": {
+     "n": 9297,
+     "mean": 0.234,
+     "median": -1.0,
+     "win": 0.1498,
+     "avg_win": 7.796,
+     "avg_loss": -1.099,
+     "share_5r": 0.0557,
+     "share_le_-1.5R": 0.0545
+    },
+    "cut_surv_vs_gone": {
+     "survivor_names": {
+      "n": 680,
+      "mean": -0.0504,
+      "median": -1.0,
+      "win": 0.1397,
+      "avg_win": 6.771,
+      "avg_loss": -1.158,
+      "share_5r": 0.0456,
+      "share_le_-1.5R": 0.0838
+     },
+     "not_in_survivor_file": {
+      "n": 0
+     }
+    },
+    "bars": {
+     "gap_ge_0.3": false,
+     "n_ge_200": true,
+     "both_halves_behind": true,
+     "under_half_stretches_ahead": true
+    }
+   },
+   "b_same_bet": {
+    "lost": {
+     "dates": 2194,
+     "p_same": 0.84,
+     "p_diff": 0.7879,
+     "lift": 1.066,
+     "range95": [
+      1.032,
+      1.098
+     ],
+     "halves": {
+      "2018-21": 1.05,
+      "2022-26": 1.068
+     },
+     "by_year": {
+      "2018": 1.02,
+      "2019": 1.024,
+      "2020": 1.046,
+      "2021": 1.098,
+      "2022": 1.057,
+      "2023": 1.086,
+      "2024": 1.04,
+      "2025": 1.045,
+      "2026": 1.075
+     }
+    },
+    "won": {
+     "dates": 2194,
+     "p_same": 0.2478,
+     "p_diff": 0.1697,
+     "lift": 1.46,
+     "range95": [
+      1.218,
+      1.708
+     ],
+     "halves": {
+      "2018-21": 1.413,
+      "2022-26": 1.551
+     },
+     "by_year": {
+      "2018": 1.064,
+      "2019": 2.196,
+      "2020": 0.816,
+      "2021": 2.53,
+      "2022": 1.555,
+      "2023": 1.659,
+      "2024": 1.346,
+      "2025": 1.929,
+      "2026": 3.43
+     }
+    }
+   },
+   "c_report_week": {
+    "coverage": {
+     "trades": 32617,
+     "with_sec_dates": 29757,
+     "with_sec_dates_not_survivor": 0,
+     "filed_by_entry_day": 545,
+     "after_last_filing_counted_not_due": 755
+    },
+    "all": {
+     "due": {
+      "n": 4850,
+      "mean": 0.1784,
+      "median": -1.0,
+      "win": 0.1658,
+      "avg_win": 6.65,
+      "avg_loss": -1.108,
+      "share_5r": 0.0604,
+      "share_le_-1.5R": 0.0569
+     },
+     "not_due": {
+      "n": 24362,
+      "mean": 0.1162,
+      "median": -1.0,
+      "win": 0.1676,
+      "avg_win": 5.785,
+      "avg_loss": -1.025,
+      "share_5r": 0.054,
+      "share_le_-1.5R": 0.0255
+     },
+     "due_1.5R_loss_mean": -2.784,
+     "not_due_1.5R_loss_mean": -2.862,
+     "due_halves": {
+      "2018-21": {
+       "n": 2036,
+       "mean": 0.0007,
+       "median": -1.0,
+       "win": 0.1596,
+       "avg_win": 5.758,
+       "avg_loss": -1.093,
+       "share_5r": 0.055,
+       "share_le_-1.5R": 0.0516
+      },
+      "2022-26": {
+       "n": 2814,
+       "mean": 0.307,
+       "median": -1.0,
+       "win": 0.1702,
+       "avg_win": 7.255,
+       "avg_loss": -1.118,
+       "share_5r": 0.0643,
+       "share_le_-1.5R": 0.0608
+      }
+     },
+     "not_due_halves": {
+      "2018-21": {
+       "n": 11091,
+       "mean": 0.1816,
+       "median": -1.0,
+       "win": 0.1811,
+       "avg_win": 5.583,
+       "avg_loss": -1.013,
+       "share_5r": 0.0611,
+       "share_le_-1.5R": 0.0225
+      },
+      "2022-26": {
+       "n": 13271,
+       "mean": 0.0616,
+       "median": -1.0,
+       "win": 0.1564,
+       "avg_win": 5.981,
+       "avg_loss": -1.035,
+       "share_5r": 0.048,
+       "share_le_-1.5R": 0.0281
+      }
+     }
+    },
+    "pdh": {
+     "due": {
+      "n": 3455,
+      "mean": 0.0988,
+      "median": -1.0,
+      "win": 0.1742,
+      "avg_win": 5.679,
+      "avg_loss": -1.079,
+      "share_5r": 0.0593,
+      "share_le_-1.5R": 0.0489
+     },
+     "not_due": {
+      "n": 17253,
+      "mean": 0.0785,
+      "median": -1.0,
+      "win": 0.176,
+      "avg_win": 5.093,
+      "avg_loss": -0.993,
+      "share_5r": 0.0544,
+      "share_le_-1.5R": 0.0161
+     },
+     "due_1.5R_loss_mean": -2.641,
+     "not_due_1.5R_loss_mean": -2.496,
+     "due_halves": {
+      "2018-21": {
+       "n": 1476,
+       "mean": -0.0311,
+       "median": -1.0,
+       "win": 0.1653,
+       "avg_win": 5.149,
+       "avg_loss": -1.057,
+       "share_5r": 0.0522,
+       "share_le_-1.5R": 0.0467
+      },
+      "2022-26": {
+       "n": 1979,
+       "mean": 0.1956,
+       "median": -1.0,
+       "win": 0.1809,
+       "avg_win": 6.04,
+       "avg_loss": -1.095,
+       "share_5r": 0.0647,
+       "share_le_-1.5R": 0.0505
+      }
+     },
+     "not_due_halves": {
+      "2018-21": {
+       "n": 7940,
+       "mean": 0.1481,
+       "median": -1.0,
+       "win": 0.1907,
+       "avg_win": 4.955,
+       "avg_loss": -0.985,
+       "share_5r": 0.061,
+       "share_le_-1.5R": 0.014
+      },
+      "2022-26": {
+       "n": 9313,
+       "mean": 0.0191,
+       "median": -1.0,
+       "win": 0.1635,
+       "avg_win": 5.23,
+       "avg_loss": -1.0,
+       "share_5r": 0.0487,
+       "share_le_-1.5R": 0.0178
+      }
+     }
+    },
+    "uar": {
+     "due": {
+      "n": 1395,
+      "mean": 0.3755,
+      "median": -1.0,
+      "win": 0.1448,
+      "avg_win": 9.543,
+      "avg_loss": -1.177,
+      "share_5r": 0.0631,
+      "share_le_-1.5R": 0.0767
+     },
+     "not_due": {
+      "n": 7109,
+      "mean": 0.2078,
+      "median": -1.0,
+      "win": 0.1473,
+      "avg_win": 7.792,
+      "avg_loss": -1.102,
+      "share_5r": 0.053,
+      "share_le_-1.5R": 0.0485
+     },
+     "due_1.5R_loss_mean": -3.009,
+     "not_due_1.5R_loss_mean": -3.156,
+     "due_halves": {
+      "2018-21": {
+       "n": 560,
+       "mean": 0.0842,
+       "median": -1.0,
+       "win": 0.1446,
+       "avg_win": 7.593,
+       "avg_loss": -1.185,
+       "share_5r": 0.0625,
+       "share_le_-1.5R": 0.0643
+      },
+      "2022-26": {
+       "n": 835,
+       "mean": 0.5709,
+       "median": -1.0,
+       "win": 0.1449,
+       "avg_win": 10.848,
+       "avg_loss": -1.171,
+       "share_5r": 0.0635,
+       "share_le_-1.5R": 0.085
+      }
+     },
+     "not_due_halves": {
+      "2018-21": {
+       "n": 3151,
+       "mean": 0.266,
+       "median": -1.0,
+       "win": 0.1571,
+       "avg_win": 7.503,
+       "avg_loss": -1.083,
+       "share_5r": 0.0616,
+       "share_le_-1.5R": 0.0438
+      },
+      "2022-26": {
+       "n": 3958,
+       "mean": 0.1615,
+       "median": -1.0,
+       "win": 0.1395,
+       "avg_win": 8.052,
+       "avg_loss": -1.117,
+       "share_5r": 0.0462,
+       "share_le_-1.5R": 0.0523
+      }
+     }
+    },
+    "loss_rate_ratio": 2.231,
+    "size_for_0.5pct": 0.359,
+    "bars": {
+     "loss_rate_ratio_ge_1.5": true,
+     "avg_1.5R_loss_in_-2.5_to_-3.5": true
+    }
+   }
+  }
+ },
  "composite_list": {
   "dated_1B": {
    "trades": {
-    "n": 47856,
+    "n": 47848,
     "by_kind": {
      "pdh": {
-      "n": 33937,
-      "mean": 0.0235,
+      "n": 33932,
+      "mean": 0.0254,
       "median": -1.0,
-      "win": 0.1989,
-      "avg_win": 4.076,
+      "win": 0.1988,
+      "avg_win": 4.089,
       "avg_loss": -0.983,
-      "share_5r": 0.0451,
+      "share_5r": 0.0452,
       "share_le_-1.5R": 0.0206
      },
      "uar": {
-      "n": 13919,
-      "mean": 0.1588,
+      "n": 13916,
+      "mean": 0.1589,
       "median": -1.0,
       "win": 0.1874,
       "avg_win": 5.628,
       "avg_loss": -1.102,
-      "share_5r": 0.047,
-      "share_le_-1.5R": 0.0549
+      "share_5r": 0.0471,
+      "share_le_-1.5R": 0.055
      }
     },
-    "not_in_survivor_file": 14737
+    "not_in_survivor_file": 14704
    },
    "a_fresh_low_uar": {
     "uar_list": {
-     "n": 13919,
-     "mean": 0.1588,
+     "n": 13916,
+     "mean": 0.1589,
      "median": -1.0,
      "win": 0.1874,
      "avg_win": 5.628,
      "avg_loss": -1.102,
-     "share_5r": 0.047,
-     "share_le_-1.5R": 0.0549
+     "share_5r": 0.0471,
+     "share_le_-1.5R": 0.055
     },
     "uar_list_halves": {
      "2018-21": {
-      "n": 6126,
-      "mean": 0.1162,
+      "n": 6123,
+      "mean": 0.1165,
       "median": -1.0,
-      "win": 0.196,
+      "win": 0.1961,
       "avg_win": 5.08,
-      "avg_loss": -1.094,
-      "share_5r": 0.0488,
-      "share_le_-1.5R": 0.0517
+      "avg_loss": -1.095,
+      "share_5r": 0.049,
+      "share_le_-1.5R": 0.0519
      },
      "2022-26": {
       "n": 7793,
@@ -72,24 +1943,24 @@
       "share_le_-1.5R": 0.0768
      },
      "1-2": {
-      "n": 1103,
-      "mean": -0.133,
+      "n": 1102,
+      "mean": -0.1322,
       "median": -1.0,
-      "win": 0.2149,
+      "win": 0.2151,
       "avg_win": 3.475,
       "avg_loss": -1.12,
       "share_5r": 0.0272,
-      "share_le_-1.5R": 0.0553
+      "share_le_-1.5R": 0.0554
      },
      "2-3": {
-      "n": 706,
-      "mean": -0.1753,
+      "n": 705,
+      "mean": -0.1808,
       "median": -1.0,
-      "win": 0.1742,
-      "avg_win": 4.053,
+      "win": 0.173,
+      "avg_win": 4.056,
       "avg_loss": -1.067,
       "share_5r": 0.0397,
-      "share_le_-1.5R": 0.0453
+      "share_le_-1.5R": 0.0454
      },
      "3-4": {
       "n": 442,
@@ -112,14 +1983,14 @@
       "share_le_-1.5R": 0.0496
      },
      "other": {
-      "n": 10344,
-      "mean": 0.2201,
+      "n": 10343,
+      "mean": 0.2206,
       "median": -1.0,
-      "win": 0.1839,
-      "avg_win": 6.071,
+      "win": 0.184,
+      "avg_win": 6.07,
       "avg_loss": -1.098,
-      "share_5r": 0.0504,
-      "share_le_-1.5R": 0.0538
+      "share_5r": 0.0505,
+      "share_le_-1.5R": 0.0539
      }
     },
     "cut_halves": {
@@ -144,7 +2015,7 @@
       "share_le_-1.5R": 0.1002
      }
     },
-    "gap_R": -0.2635,
+    "gap_R": -0.2637,
     "stretches": {
      "n": 73,
      "ahead_of_uar_list": 17,
@@ -172,14 +2043,14 @@
      "share_le_-1.5R": 0.0688
     },
     "uar_stop_ge_0.1": {
-     "n": 13636,
-     "mean": 0.149,
+     "n": 13632,
+     "mean": 0.1492,
      "median": -1.0,
-     "win": 0.1884,
+     "win": 0.1885,
      "avg_win": 5.39,
      "avg_loss": -1.068,
      "share_5r": 0.0461,
-     "share_le_-1.5R": 0.051
+     "share_le_-1.5R": 0.0511
     },
     "cut_surv_vs_gone": {
      "survivor_names": {
@@ -213,104 +2084,104 @@
   },
   "dated_5B": {
    "trades": {
-    "n": 48955,
+    "n": 48950,
     "by_kind": {
      "pdh": {
-      "n": 35120,
-      "mean": 0.025,
+      "n": 35121,
+      "mean": 0.0289,
       "median": -1.0,
-      "win": 0.1929,
-      "avg_win": 4.365,
+      "win": 0.1932,
+      "avg_win": 4.376,
       "avg_loss": -1.012,
-      "share_5r": 0.0479,
+      "share_5r": 0.0481,
       "share_le_-1.5R": 0.0245
      },
      "uar": {
-      "n": 13835,
-      "mean": 0.192,
+      "n": 13829,
+      "mean": 0.1746,
       "median": -1.0,
-      "win": 0.1798,
-      "avg_win": 6.177,
+      "win": 0.1796,
+      "avg_win": 6.089,
       "avg_loss": -1.12,
       "share_5r": 0.0511,
-      "share_le_-1.5R": 0.0635
+      "share_le_-1.5R": 0.0637
      }
     },
-    "not_in_survivor_file": 10879
+    "not_in_survivor_file": 10743
    },
    "a_fresh_low_uar": {
     "uar_list": {
-     "n": 13835,
-     "mean": 0.192,
+     "n": 13829,
+     "mean": 0.1746,
      "median": -1.0,
-     "win": 0.1798,
-     "avg_win": 6.177,
+     "win": 0.1796,
+     "avg_win": 6.089,
      "avg_loss": -1.12,
      "share_5r": 0.0511,
-     "share_le_-1.5R": 0.0635
+     "share_le_-1.5R": 0.0637
     },
     "uar_list_halves": {
      "2018-21": {
-      "n": 6070,
-      "mean": 0.0715,
+      "n": 6063,
+      "mean": 0.032,
       "median": -1.0,
-      "win": 0.1801,
-      "avg_win": 5.466,
+      "win": 0.1796,
+      "avg_win": 5.262,
       "avg_loss": -1.113,
       "share_5r": 0.0473,
-      "share_le_-1.5R": 0.0593
+      "share_le_-1.5R": 0.0597
      },
      "2022-26": {
-      "n": 7765,
-      "mean": 0.2862,
+      "n": 7766,
+      "mean": 0.2859,
       "median": -1.0,
       "win": 0.1795,
       "avg_win": 6.735,
       "avg_loss": -1.125,
       "share_5r": 0.0541,
-      "share_le_-1.5R": 0.0667
+      "share_le_-1.5R": 0.0668
      }
     },
     "by_bucket": {
      "0-1": {
-      "n": 792,
-      "mean": 0.3845,
+      "n": 793,
+      "mean": 0.0758,
       "median": -1.0,
-      "win": 0.1995,
-      "avg_win": 6.509,
-      "avg_loss": -1.142,
-      "share_5r": 0.0341,
-      "share_le_-1.5R": 0.0896
+      "win": 0.198,
+      "avg_win": 5.002,
+      "avg_loss": -1.14,
+      "share_5r": 0.0328,
+      "share_le_-1.5R": 0.0895
      },
      "1-2": {
-      "n": 1115,
-      "mean": -0.1415,
+      "n": 1112,
+      "mean": -0.1396,
       "median": -1.0,
-      "win": 0.2224,
+      "win": 0.223,
       "avg_win": 3.315,
-      "avg_loss": -1.13,
-      "share_5r": 0.0377,
-      "share_le_-1.5R": 0.0655
+      "avg_loss": -1.131,
+      "share_5r": 0.0378,
+      "share_le_-1.5R": 0.0656
      },
      "2-3": {
-      "n": 690,
-      "mean": -0.1499,
+      "n": 689,
+      "mean": -0.1544,
       "median": -1.0,
-      "win": 0.1623,
-      "avg_win": 4.506,
-      "avg_loss": -1.052,
-      "share_5r": 0.0362,
-      "share_le_-1.5R": 0.0449
+      "win": 0.1611,
+      "avg_win": 4.513,
+      "avg_loss": -1.051,
+      "share_5r": 0.0363,
+      "share_le_-1.5R": 0.045
      },
      "3-4": {
-      "n": 470,
-      "mean": -0.0143,
+      "n": 472,
+      "mean": -0.0185,
       "median": -1.0,
-      "win": 0.1489,
+      "win": 0.1483,
       "avg_win": 6.476,
-      "avg_loss": -1.15,
-      "share_5r": 0.0553,
-      "share_le_-1.5R": 0.0745
+      "avg_loss": -1.149,
+      "share_5r": 0.0551,
+      "share_le_-1.5R": 0.0742
      },
      "4+": {
       "n": 486,
@@ -323,26 +2194,26 @@
       "share_le_-1.5R": 0.0617
      },
      "other": {
-      "n": 10282,
-      "mean": 0.2356,
+      "n": 10277,
+      "mean": 0.2363,
       "median": -1.0,
-      "win": 0.1781,
-      "avg_win": 6.499,
+      "win": 0.178,
+      "avg_win": 6.508,
       "avg_loss": -1.121,
-      "share_5r": 0.0543,
-      "share_le_-1.5R": 0.0621
+      "share_5r": 0.0544,
+      "share_le_-1.5R": 0.0624
      }
     },
     "cut_halves": {
      "2018-21": {
-      "n": 329,
-      "mean": 1.2424,
+      "n": 330,
+      "mean": 0.4981,
       "median": -1.0,
-      "win": 0.2705,
-      "avg_win": 7.496,
-      "avg_loss": -1.077,
-      "share_5r": 0.0426,
-      "share_le_-1.5R": 0.0578
+      "win": 0.2667,
+      "avg_win": 4.818,
+      "avg_loss": -1.073,
+      "share_5r": 0.0394,
+      "share_le_-1.5R": 0.0576
      },
      "2022-26": {
       "n": 463,
@@ -355,16 +2226,16 @@
       "share_le_-1.5R": 0.1123
      }
     },
-    "gap_R": 0.1925,
+    "gap_R": -0.0988,
     "stretches": {
      "n": 72,
      "ahead_of_uar_list": 16,
-     "mean_of_means": 0.955
+     "mean_of_means": 0.6663
     },
     "cut_by_year": {
-     "2018": -0.386,
+     "2018": -0.391,
      "2019": -0.466,
-     "2020": 6.21,
+     "2020": 3.05,
      "2021": 0.052,
      "2022": -0.789,
      "2023": -0.215,
@@ -373,45 +2244,45 @@
      "2026": -0.702
     },
     "cut_stop_ge_0.1": {
-     "n": 778,
-     "mean": -0.2044,
+     "n": 780,
+     "mean": -0.2053,
      "median": -1.0,
-     "win": 0.1992,
+     "win": 0.1987,
      "avg_win": 3.451,
-     "avg_loss": -1.114,
+     "avg_loss": -1.112,
      "share_5r": 0.0308,
-     "share_le_-1.5R": 0.0848
+     "share_le_-1.5R": 0.0846
     },
     "uar_stop_ge_0.1": {
-     "n": 13583,
-     "mean": 0.1708,
+     "n": 13577,
+     "mean": 0.1711,
      "median": -1.0,
-     "win": 0.1804,
-     "avg_win": 5.906,
+     "win": 0.1802,
+     "avg_win": 5.913,
      "avg_loss": -1.091,
-     "share_5r": 0.0501,
-     "share_le_-1.5R": 0.0601
+     "share_5r": 0.0502,
+     "share_le_-1.5R": 0.0603
     },
     "cut_surv_vs_gone": {
      "survivor_names": {
-      "n": 656,
-      "mean": -0.1487,
+      "n": 660,
+      "mean": -0.1526,
       "median": -1.0,
-      "win": 0.2043,
+      "win": 0.203,
       "avg_win": 3.631,
-      "avg_loss": -1.119,
-      "share_5r": 0.0366,
-      "share_le_-1.5R": 0.0899
+      "avg_loss": -1.116,
+      "share_5r": 0.0364,
+      "share_le_-1.5R": 0.0894
      },
      "not_in_survivor_file": {
-      "n": 136,
-      "mean": 2.9561,
+      "n": 133,
+      "mean": 1.2093,
       "median": -1.0,
-      "win": 0.1765,
-      "avg_win": 22.579,
-      "avg_loss": -1.249,
-      "share_5r": 0.0221,
-      "share_le_-1.5R": 0.0882
+      "win": 0.1729,
+      "avg_win": 12.987,
+      "avg_loss": -1.253,
+      "share_5r": 0.015,
+      "share_le_-1.5R": 0.0902
      }
     },
     "bars": {
@@ -424,59 +2295,59 @@
   },
   "dated_10B": {
    "trades": {
-    "n": 49235,
+    "n": 49245,
     "by_kind": {
      "pdh": {
-      "n": 35577,
-      "mean": -0.0304,
+      "n": 35596,
+      "mean": -0.0301,
       "median": -1.0,
-      "win": 0.1942,
-      "avg_win": 4.307,
+      "win": 0.1943,
+      "avg_win": 4.304,
       "avg_loss": -1.076,
       "share_5r": 0.0491,
       "share_le_-1.5R": 0.0307
      },
      "uar": {
-      "n": 13658,
-      "mean": 0.1482,
+      "n": 13649,
+      "mean": 0.1347,
       "median": -1.0,
-      "win": 0.1831,
-      "avg_win": 6.089,
+      "win": 0.1836,
+      "avg_win": 5.998,
       "avg_loss": -1.184,
-      "share_5r": 0.0527,
-      "share_le_-1.5R": 0.0743
+      "share_5r": 0.053,
+      "share_le_-1.5R": 0.0744
      }
     },
-    "not_in_survivor_file": 9396
+    "not_in_survivor_file": 9208
    },
    "a_fresh_low_uar": {
     "uar_list": {
-     "n": 13658,
-     "mean": 0.1482,
+     "n": 13649,
+     "mean": 0.1347,
      "median": -1.0,
-     "win": 0.1831,
-     "avg_win": 6.089,
+     "win": 0.1836,
+     "avg_win": 5.998,
      "avg_loss": -1.184,
-     "share_5r": 0.0527,
-     "share_le_-1.5R": 0.0743
+     "share_5r": 0.053,
+     "share_le_-1.5R": 0.0744
     },
     "uar_list_halves": {
      "2018-21": {
-      "n": 5992,
-      "mean": 0.0431,
+      "n": 5984,
+      "mean": 0.0122,
       "median": -1.0,
-      "win": 0.1774,
-      "avg_win": 5.478,
-      "avg_loss": -1.129,
-      "share_5r": 0.0479,
-      "share_le_-1.5R": 0.0624
+      "win": 0.1786,
+      "avg_win": 5.263,
+      "avg_loss": -1.13,
+      "share_5r": 0.0485,
+      "share_le_-1.5R": 0.0627
      },
      "2022-26": {
-      "n": 7666,
+      "n": 7665,
       "mean": 0.2304,
       "median": -1.0,
-      "win": 0.1876,
-      "avg_win": 6.541,
+      "win": 0.1875,
+      "avg_win": 6.545,
       "avg_loss": -1.227,
       "share_5r": 0.0565,
       "share_le_-1.5R": 0.0836
@@ -484,76 +2355,76 @@
     },
     "by_bucket": {
      "0-1": {
-      "n": 814,
-      "mean": 0.1096,
+      "n": 813,
+      "mean": -0.1908,
       "median": -1.0,
-      "win": 0.1892,
-      "avg_win": 5.462,
+      "win": 0.187,
+      "avg_win": 3.934,
       "avg_loss": -1.139,
-      "share_5r": 0.0246,
-      "share_le_-1.5R": 0.0995
+      "share_5r": 0.0234,
+      "share_le_-1.5R": 0.0996
      },
      "1-2": {
-      "n": 1046,
-      "mean": -0.214,
+      "n": 1043,
+      "mean": -0.2121,
       "median": -1.0,
-      "win": 0.2218,
+      "win": 0.2224,
       "avg_win": 3.147,
-      "avg_loss": -1.172,
-      "share_5r": 0.0315,
-      "share_le_-1.5R": 0.0784
+      "avg_loss": -1.173,
+      "share_5r": 0.0316,
+      "share_le_-1.5R": 0.0786
      },
      "2-3": {
-      "n": 635,
-      "mean": -0.0449,
+      "n": 638,
+      "mean": -0.0493,
       "median": -1.0,
-      "win": 0.189,
-      "avg_win": 4.236,
+      "win": 0.1912,
+      "avg_win": 4.151,
       "avg_loss": -1.042,
-      "share_5r": 0.0425,
-      "share_le_-1.5R": 0.0504
+      "share_5r": 0.0423,
+      "share_le_-1.5R": 0.0502
      },
      "3-4": {
-      "n": 476,
-      "mean": 0.0281,
+      "n": 477,
+      "mean": 0.0252,
       "median": -1.0,
-      "win": 0.1723,
+      "win": 0.1719,
       "avg_win": 5.614,
-      "avg_loss": -1.134,
-      "share_5r": 0.0546,
-      "share_le_-1.5R": 0.0714
+      "avg_loss": -1.135,
+      "share_5r": 0.0545,
+      "share_le_-1.5R": 0.0713
      },
      "4+": {
-      "n": 463,
-      "mean": 0.4177,
+      "n": 462,
+      "mean": 0.4208,
       "median": -1.0,
-      "win": 0.1339,
+      "win": 0.1342,
       "avg_win": 10.368,
       "avg_loss": -1.121,
-      "share_5r": 0.0605,
-      "share_le_-1.5R": 0.0626
+      "share_5r": 0.0606,
+      "share_le_-1.5R": 0.0628
      },
      "other": {
-      "n": 10224,
-      "mean": 0.1937,
+      "n": 10216,
+      "mean": 0.1997,
       "median": -1.0,
-      "win": 0.181,
-      "avg_win": 6.508,
-      "avg_loss": -1.202,
-      "share_5r": 0.0573,
-      "share_le_-1.5R": 0.074
+      "win": 0.1817,
+      "avg_win": 6.516,
+      "avg_loss": -1.203,
+      "share_5r": 0.0578,
+      "share_le_-1.5R": 0.0742
      }
     },
     "cut_halves": {
      "2018-21": {
-      "n": 331,
-      "mean": 1.3457,
+      "n": 330,
+      "mean": 0.6093,
       "median": -1.0,
-      "win": 0.2628,
-      "avg_win": 7.937,
+      "win": 0.2576,
+      "avg_win": 5.262,
       "avg_loss": -1.005,
-      "share_5r": 0.0393,
-      "share_le_-1.5R": 0.0483
+      "share_5r": 0.0364,
+      "share_le_-1.5R": 0.0485
      },
      "2022-26": {
       "n": 483,
@@ -566,17 +2437,17 @@
       "share_le_-1.5R": 0.1346
      }
     },
-    "gap_R": -0.0386,
+    "gap_R": -0.3255,
     "stretches": {
      "n": 72,
      "ahead_of_uar_list": 16,
-     "mean_of_means": 0.542
+     "mean_of_means": 0.2541
     },
     "cut_by_year": {
-     "2018": 0.02,
+     "2018": 0.011,
      "2019": -0.23,
-     "2020": 6.22,
-     "2021": -0.351,
+     "2020": 3.102,
+     "2021": -0.357,
      "2022": -0.961,
      "2023": -0.48,
      "2024": 0.507,
@@ -585,48 +2456,48 @@
     },
     "cut_stop_ge_0.1": {
      "n": 800,
-     "mean": -0.5085,
+     "mean": -0.51,
      "median": -1.0,
-     "win": 0.1875,
-     "avg_win": 2.126,
+     "win": 0.1862,
+     "avg_win": 2.14,
      "avg_loss": -1.117,
      "share_5r": 0.02,
      "share_le_-1.5R": 0.095
     },
     "uar_stop_ge_0.1": {
-     "n": 13415,
-     "mean": 0.1144,
+     "n": 13408,
+     "mean": 0.1185,
      "median": -1.0,
-     "win": 0.1839,
-     "avg_win": 5.743,
-     "avg_loss": -1.154,
-     "share_5r": 0.0517,
-     "share_le_-1.5R": 0.0712
+     "win": 0.1844,
+     "avg_win": 5.748,
+     "avg_loss": -1.155,
+     "share_5r": 0.0521,
+     "share_le_-1.5R": 0.0714
     },
     "cut_surv_vs_gone": {
      "survivor_names": {
-      "n": 682,
-      "mean": -0.4603,
+      "n": 685,
+      "mean": -0.4628,
       "median": -1.0,
-      "win": 0.1891,
+      "win": 0.1883,
       "avg_win": 2.365,
       "avg_loss": -1.119,
-      "share_5r": 0.0249,
-      "share_le_-1.5R": 0.0982
+      "share_5r": 0.0248,
+      "share_le_-1.5R": 0.0978
      },
      "not_in_survivor_file": {
-      "n": 132,
-      "mean": 3.0541,
+      "n": 128,
+      "mean": 1.265,
       "median": -1.0,
-      "win": 0.1894,
-      "avg_win": 21.445,
-      "avg_loss": -1.243,
-      "share_5r": 0.0227,
-      "share_le_-1.5R": 0.1061
+      "win": 0.1797,
+      "avg_win": 12.734,
+      "avg_loss": -1.247,
+      "share_5r": 0.0156,
+      "share_le_-1.5R": 0.1094
      }
     },
     "bars": {
-     "gap_ge_0.3": false,
+     "gap_ge_0.3": true,
      "n_ge_200": true,
      "both_halves_behind": false,
      "under_half_stretches_ahead": true
@@ -834,1873 +2705,6 @@
      "n_ge_200": true,
      "both_halves_behind": true,
      "under_half_stretches_ahead": true
-    }
-   }
-  }
- },
- "app_list": {
-  "dated_1B": {
-   "trades": {
-    "n": 31970,
-    "by_kind": {
-     "pdh": {
-      "n": 22714,
-      "mean": 0.1219,
-      "median": -1.0,
-      "win": 0.1794,
-      "avg_win": 5.287,
-      "avg_loss": -1.008,
-      "share_5r": 0.0581,
-      "share_le_-1.5R": 0.0228
-     },
-     "uar": {
-      "n": 9256,
-      "mean": 0.2327,
-      "median": -1.0,
-      "win": 0.1501,
-      "avg_win": 7.958,
-      "avg_loss": -1.131,
-      "share_5r": 0.0576,
-      "share_le_-1.5R": 0.0605
-     }
-    },
-    "not_in_survivor_file": 6245
-   },
-   "a_fresh_low_uar": {
-    "uar_list": {
-     "n": 9256,
-     "mean": 0.2327,
-     "median": -1.0,
-     "win": 0.1501,
-     "avg_win": 7.958,
-     "avg_loss": -1.131,
-     "share_5r": 0.0576,
-     "share_le_-1.5R": 0.0605
-    },
-    "uar_list_halves": {
-     "2018-21": {
-      "n": 4018,
-      "mean": 0.1435,
-      "median": -1.0,
-      "win": 0.1493,
-      "avg_win": 7.416,
-      "avg_loss": -1.133,
-      "share_5r": 0.0597,
-      "share_le_-1.5R": 0.058
-     },
-     "2022-26": {
-      "n": 5238,
-      "mean": 0.3011,
-      "median": -1.0,
-      "win": 0.1506,
-      "avg_win": 8.371,
-      "avg_loss": -1.13,
-      "share_5r": 0.0559,
-      "share_le_-1.5R": 0.0624
-     }
-    },
-    "by_bucket": {
-     "0-1": {
-      "n": 645,
-      "mean": 0.0019,
-      "median": -1.0,
-      "win": 0.1318,
-      "avg_win": 7.633,
-      "avg_loss": -1.156,
-      "share_5r": 0.0388,
-      "share_le_-1.5R": 0.0791
-     },
-     "1-2": {
-      "n": 892,
-      "mean": -0.0405,
-      "median": -1.0,
-      "win": 0.157,
-      "avg_win": 5.92,
-      "avg_loss": -1.15,
-      "share_5r": 0.0437,
-      "share_le_-1.5R": 0.0661
-     },
-     "2-3": {
-      "n": 545,
-      "mean": -0.0953,
-      "median": -1.0,
-      "win": 0.1284,
-      "avg_win": 6.556,
-      "avg_loss": -1.076,
-      "share_5r": 0.0514,
-      "share_le_-1.5R": 0.0459
-     },
-     "3-4": {
-      "n": 335,
-      "mean": -0.1218,
-      "median": -1.0,
-      "win": 0.1134,
-      "avg_win": 8.265,
-      "avg_loss": -1.195,
-      "share_5r": 0.0537,
-      "share_le_-1.5R": 0.0627
-     },
-     "4+": {
-      "n": 340,
-      "mean": 1.7487,
-      "median": -1.0,
-      "win": 0.1529,
-      "avg_win": 17.669,
-      "avg_loss": -1.126,
-      "share_5r": 0.1,
-      "share_le_-1.5R": 0.0676
-     },
-     "other": {
-      "n": 6499,
-      "mean": 0.2596,
-      "median": -1.0,
-      "win": 0.1545,
-      "avg_win": 7.853,
-      "avg_loss": -1.128,
-      "share_5r": 0.0599,
-      "share_le_-1.5R": 0.0586
-     }
-    },
-    "cut_halves": {
-     "2018-21": {
-      "n": 275,
-      "mean": -0.1609,
-      "median": -1.0,
-      "win": 0.1527,
-      "avg_win": 5.418,
-      "avg_loss": -1.166,
-      "share_5r": 0.0473,
-      "share_le_-1.5R": 0.0618
-     },
-     "2022-26": {
-      "n": 370,
-      "mean": 0.1228,
-      "median": -1.0,
-      "win": 0.1162,
-      "avg_win": 9.797,
-      "avg_loss": -1.149,
-      "share_5r": 0.0324,
-      "share_le_-1.5R": 0.0919
-     }
-    },
-    "gap_R": -0.2308,
-    "stretches": {
-     "n": 70,
-     "ahead_of_uar_list": 17,
-     "mean_of_means": 0.2102
-    },
-    "cut_by_year": {
-     "2018": 0.022,
-     "2019": -0.963,
-     "2020": -0.264,
-     "2021": 0.02,
-     "2022": -0.606,
-     "2023": 0.865,
-     "2024": 7.168,
-     "2025": -0.993,
-     "2026": -0.855
-    },
-    "cut_stop_ge_0.1": {
-     "n": 634,
-     "mean": 0.0508,
-     "median": -1.0,
-     "win": 0.1341,
-     "avg_win": 7.633,
-     "avg_loss": -1.123,
-     "share_5r": 0.0394,
-     "share_le_-1.5R": 0.0741
-    },
-    "uar_stop_ge_0.1": {
-     "n": 9109,
-     "mean": 0.227,
-     "median": -1.0,
-     "win": 0.1515,
-     "avg_win": 7.662,
-     "avg_loss": -1.101,
-     "share_5r": 0.0577,
-     "share_le_-1.5R": 0.0566
-    },
-    "cut_surv_vs_gone": {
-     "survivor_names": {
-      "n": 534,
-      "mean": 0.1364,
-      "median": -1.0,
-      "win": 0.1311,
-      "avg_win": 8.723,
-      "avg_loss": -1.159,
-      "share_5r": 0.0431,
-      "share_le_-1.5R": 0.0824
-     },
-     "not_in_survivor_file": {
-      "n": 111,
-      "mean": -0.6453,
-      "median": -1.0,
-      "win": 0.1351,
-      "avg_win": 2.547,
-      "avg_loss": -1.144,
-      "share_5r": 0.018,
-      "share_le_-1.5R": 0.0631
-     }
-    },
-    "bars": {
-     "gap_ge_0.3": false,
-     "n_ge_200": true,
-     "both_halves_behind": true,
-     "under_half_stretches_ahead": true
-    }
-   },
-   "b_same_bet": {
-    "lost": {
-     "dates": 2176,
-     "p_same": 0.8423,
-     "p_diff": 0.7858,
-     "lift": 1.072,
-     "range95": [
-      1.038,
-      1.104
-     ],
-     "halves": {
-      "2018-21": 1.059,
-      "2022-26": 1.072
-     },
-     "by_year": {
-      "2018": 1.057,
-      "2019": 1.028,
-      "2020": 1.036,
-      "2021": 1.117,
-      "2022": 1.037,
-      "2023": 1.095,
-      "2024": 1.058,
-      "2025": 1.08,
-      "2026": 1.072
-     }
-    },
-    "won": {
-     "dates": 2176,
-     "p_same": 0.269,
-     "p_diff": 0.1859,
-     "lift": 1.447,
-     "range95": [
-      1.235,
-      1.69
-     ],
-     "halves": {
-      "2018-21": 1.378,
-      "2022-26": 1.489
-     },
-     "by_year": {
-      "2018": 1.4,
-      "2019": 1.949,
-      "2020": 0.886,
-      "2021": 2.166,
-      "2022": 1.488,
-      "2023": 0.808,
-      "2024": 1.746,
-      "2025": 2.016,
-      "2026": 2.387
-     }
-    }
-   },
-   "c_report_week": {
-    "coverage": {
-     "trades": 31970,
-     "with_sec_dates": 23433,
-     "with_sec_dates_not_survivor": 0,
-     "filed_on_entry_day": 393
-    },
-    "all": {
-     "due": {
-      "n": 3845,
-      "mean": 0.1827,
-      "median": -1.0,
-      "win": 0.1745,
-      "avg_win": 6.269,
-      "avg_loss": -1.104,
-      "share_5r": 0.0616,
-      "share_le_-1.5R": 0.057
-     },
-     "not_due": {
-      "n": 19195,
-      "mean": 0.2045,
-      "median": -1.0,
-      "win": 0.1743,
-      "avg_win": 6.035,
-      "avg_loss": -1.026,
-      "share_5r": 0.0588,
-      "share_le_-1.5R": 0.0262
-     },
-     "due_1.5R_loss_mean": -2.737,
-     "not_due_1.5R_loss_mean": -2.806,
-     "due_halves": {
-      "2018-21": {
-       "n": 1523,
-       "mean": -0.1695,
-       "median": -1.0,
-       "win": 0.1589,
-       "avg_win": 4.712,
-       "avg_loss": -1.092,
-       "share_5r": 0.0506,
-       "share_le_-1.5R": 0.0525
-      },
-      "2022-26": {
-       "n": 2322,
-       "mean": 0.4136,
-       "median": -1.0,
-       "win": 0.1848,
-       "avg_win": 7.148,
-       "avg_loss": -1.112,
-       "share_5r": 0.0689,
-       "share_le_-1.5R": 0.0599
-      }
-     },
-     "not_due_halves": {
-      "2018-21": {
-       "n": 8436,
-       "mean": 0.2354,
-       "median": -1.0,
-       "win": 0.1853,
-       "avg_win": 5.766,
-       "avg_loss": -1.022,
-       "share_5r": 0.0646,
-       "share_le_-1.5R": 0.0252
-      },
-      "2022-26": {
-       "n": 10759,
-       "mean": 0.1803,
-       "median": -1.0,
-       "win": 0.1657,
-       "avg_win": 6.27,
-       "avg_loss": -1.029,
-       "share_5r": 0.0543,
-       "share_le_-1.5R": 0.027
-      }
-     }
-    },
-    "pdh": {
-     "due": {
-      "n": 2752,
-      "mean": 0.0861,
-      "median": -1.0,
-      "win": 0.186,
-      "avg_win": 5.162,
-      "avg_loss": -1.074,
-      "share_5r": 0.06,
-      "share_le_-1.5R": 0.0487
-     },
-     "not_due": {
-      "n": 13615,
-      "mean": 0.1701,
-      "median": -1.0,
-      "win": 0.1833,
-      "avg_win": 5.336,
-      "avg_loss": -0.989,
-      "share_5r": 0.0599,
-      "share_le_-1.5R": 0.0159
-     },
-     "due_1.5R_loss_mean": -2.572,
-     "not_due_1.5R_loss_mean": -2.324,
-     "due_halves": {
-      "2018-21": {
-       "n": 1104,
-       "mean": -0.1834,
-       "median": -1.0,
-       "win": 0.1667,
-       "avg_win": 4.198,
-       "avg_loss": -1.06,
-       "share_5r": 0.0471,
-       "share_le_-1.5R": 0.048
-      },
-      "2022-26": {
-       "n": 1648,
-       "mean": 0.2667,
-       "median": -1.0,
-       "win": 0.199,
-       "avg_win": 5.703,
-       "avg_loss": -1.084,
-       "share_5r": 0.0686,
-       "share_le_-1.5R": 0.0492
-      }
-     },
-     "not_due_halves": {
-      "2018-21": {
-       "n": 6037,
-       "mean": 0.2064,
-       "median": -1.0,
-       "win": 0.1958,
-       "avg_win": 5.105,
-       "avg_loss": -0.986,
-       "share_5r": 0.0649,
-       "share_le_-1.5R": 0.0151
-      },
-      "2022-26": {
-       "n": 7578,
-       "mean": 0.1411,
-       "median": -1.0,
-       "win": 0.1733,
-       "avg_win": 5.545,
-       "avg_loss": -0.991,
-       "share_5r": 0.056,
-       "share_le_-1.5R": 0.0166
-      }
-     }
-    },
-    "uar": {
-     "due": {
-      "n": 1093,
-      "mean": 0.4257,
-      "median": -1.0,
-      "win": 0.1455,
-      "avg_win": 9.834,
-      "avg_loss": -1.176,
-      "share_5r": 0.0659,
-      "share_le_-1.5R": 0.0778
-     },
-     "not_due": {
-      "n": 5580,
-      "mean": 0.2887,
-      "median": -1.0,
-      "win": 0.1525,
-      "avg_win": 8.083,
-      "avg_loss": -1.114,
-      "share_5r": 0.0561,
-      "share_le_-1.5R": 0.0513
-     },
-     "due_1.5R_loss_mean": -2.998,
-     "not_due_1.5R_loss_mean": -3.172,
-     "due_halves": {
-      "2018-21": {
-       "n": 419,
-       "mean": -0.1329,
-       "median": -1.0,
-       "win": 0.1384,
-       "avg_win": 6.344,
-       "avg_loss": -1.173,
-       "share_5r": 0.0597,
-       "share_le_-1.5R": 0.0644
-      },
-      "2022-26": {
-       "n": 674,
-       "mean": 0.773,
-       "median": -1.0,
-       "win": 0.1499,
-       "avg_win": 11.839,
-       "avg_loss": -1.177,
-       "share_5r": 0.0697,
-       "share_le_-1.5R": 0.0861
-      }
-     },
-     "not_due_halves": {
-      "2018-21": {
-       "n": 2399,
-       "mean": 0.3082,
-       "median": -1.0,
-       "win": 0.1588,
-       "avg_win": 7.818,
-       "avg_loss": -1.11,
-       "share_5r": 0.0638,
-       "share_le_-1.5R": 0.0509
-      },
-      "2022-26": {
-       "n": 3181,
-       "mean": 0.2739,
-       "median": -1.0,
-       "win": 0.1478,
-       "avg_win": 8.298,
-       "avg_loss": -1.117,
-       "share_5r": 0.0503,
-       "share_le_-1.5R": 0.0516
-      }
-     }
-    },
-    "loss_rate_ratio": 2.176,
-    "size_for_0.5pct": 0.365,
-    "bars": {
-     "loss_rate_ratio_ge_1.5": true,
-     "avg_1.5R_loss_in_-2.5_to_-3.5": true
-    }
-   }
-  },
-  "dated_5B": {
-   "trades": {
-    "n": 32471,
-    "by_kind": {
-     "pdh": {
-      "n": 23265,
-      "mean": 0.0799,
-      "median": -1.0,
-      "win": 0.1785,
-      "avg_win": 5.171,
-      "avg_loss": -1.026,
-      "share_5r": 0.0571,
-      "share_le_-1.5R": 0.0308
-     },
-     "uar": {
-      "n": 9206,
-      "mean": 0.1965,
-      "median": -1.0,
-      "win": 0.1539,
-      "avg_win": 7.726,
-      "avg_loss": -1.173,
-      "share_5r": 0.0603,
-      "share_le_-1.5R": 0.0732
-     }
-    },
-    "not_in_survivor_file": 4733
-   },
-   "a_fresh_low_uar": {
-    "uar_list": {
-     "n": 9206,
-     "mean": 0.1965,
-     "median": -1.0,
-     "win": 0.1539,
-     "avg_win": 7.726,
-     "avg_loss": -1.173,
-     "share_5r": 0.0603,
-     "share_le_-1.5R": 0.0732
-    },
-    "uar_list_halves": {
-     "2018-21": {
-      "n": 4094,
-      "mean": 0.0851,
-      "median": -1.0,
-      "win": 0.1517,
-      "avg_win": 6.994,
-      "avg_loss": -1.15,
-      "share_5r": 0.0591,
-      "share_le_-1.5R": 0.064
-     },
-     "2022-26": {
-      "n": 5112,
-      "mean": 0.2856,
-      "median": -1.0,
-      "win": 0.1557,
-      "avg_win": 8.297,
-      "avg_loss": -1.192,
-      "share_5r": 0.0612,
-      "share_le_-1.5R": 0.0806
-     }
-    },
-    "by_bucket": {
-     "0-1": {
-      "n": 680,
-      "mean": -0.2938,
-      "median": -1.0,
-      "win": 0.1221,
-      "avg_win": 5.774,
-      "avg_loss": -1.137,
-      "share_5r": 0.0324,
-      "share_le_-1.5R": 0.0897
-     },
-     "1-2": {
-      "n": 878,
-      "mean": -0.0137,
-      "median": -1.0,
-      "win": 0.156,
-      "avg_win": 6.613,
-      "avg_loss": -1.239,
-      "share_5r": 0.0524,
-      "share_le_-1.5R": 0.0923
-     },
-     "2-3": {
-      "n": 499,
-      "mean": -0.2348,
-      "median": -1.0,
-      "win": 0.1483,
-      "avg_win": 4.813,
-      "avg_loss": -1.114,
-      "share_5r": 0.0441,
-      "share_le_-1.5R": 0.0621
-     },
-     "3-4": {
-      "n": 356,
-      "mean": -0.0164,
-      "median": -1.0,
-      "win": 0.1348,
-      "avg_win": 7.9,
-      "avg_loss": -1.25,
-      "share_5r": 0.0674,
-      "share_le_-1.5R": 0.0758
-     },
-     "4+": {
-      "n": 308,
-      "mean": 0.5602,
-      "median": -1.0,
-      "win": 0.1104,
-      "avg_win": 14.558,
-      "avg_loss": -1.177,
-      "share_5r": 0.0682,
-      "share_le_-1.5R": 0.0617
-     },
-     "other": {
-      "n": 6485,
-      "mean": 0.3039,
-      "median": -1.0,
-      "win": 0.1605,
-      "avg_win": 8.004,
-      "avg_loss": -1.168,
-      "share_5r": 0.0648,
-      "share_le_-1.5R": 0.0702
-     }
-    },
-    "cut_halves": {
-     "2018-21": {
-      "n": 292,
-      "mean": -0.2999,
-      "median": -1.0,
-      "win": 0.137,
-      "avg_win": 4.627,
-      "avg_loss": -1.082,
-      "share_5r": 0.0411,
-      "share_le_-1.5R": 0.0685
-     },
-     "2022-26": {
-      "n": 388,
-      "mean": -0.2893,
-      "median": -1.0,
-      "win": 0.1108,
-      "avg_win": 6.841,
-      "avg_loss": -1.178,
-      "share_5r": 0.0258,
-      "share_le_-1.5R": 0.1057
-     }
-    },
-    "gap_R": -0.4903,
-    "stretches": {
-     "n": 72,
-     "ahead_of_uar_list": 13,
-     "mean_of_means": 0.07
-    },
-    "cut_by_year": {
-     "2018": -0.349,
-     "2019": -0.528,
-     "2020": 0.086,
-     "2021": -0.472,
-     "2022": -0.67,
-     "2023": -0.573,
-     "2024": 8.924,
-     "2025": -1.157,
-     "2026": -0.998
-    },
-    "cut_stop_ge_0.1": {
-     "n": 673,
-     "mean": -0.2775,
-     "median": -1.0,
-     "win": 0.1233,
-     "avg_win": 5.774,
-     "avg_loss": -1.129,
-     "share_5r": 0.0327,
-     "share_le_-1.5R": 0.0877
-    },
-    "uar_stop_ge_0.1": {
-     "n": 9055,
-     "mean": 0.2227,
-     "median": -1.0,
-     "win": 0.1558,
-     "avg_win": 7.608,
-     "avg_loss": -1.141,
-     "share_5r": 0.0607,
-     "share_le_-1.5R": 0.0687
-    },
-    "cut_surv_vs_gone": {
-     "survivor_names": {
-      "n": 598,
-      "mean": -0.3063,
-      "median": -1.0,
-      "win": 0.1137,
-      "avg_win": 6.011,
-      "avg_loss": -1.117,
-      "share_5r": 0.0318,
-      "share_le_-1.5R": 0.0853
-     },
-     "not_in_survivor_file": {
-      "n": 82,
-      "mean": -0.203,
-      "median": -1.0,
-      "win": 0.1829,
-      "avg_win": 4.697,
-      "avg_loss": -1.3,
-      "share_5r": 0.0366,
-      "share_le_-1.5R": 0.122
-     }
-    },
-    "bars": {
-     "gap_ge_0.3": true,
-     "n_ge_200": true,
-     "both_halves_behind": true,
-     "under_half_stretches_ahead": true
-    }
-   },
-   "b_same_bet": {
-    "lost": {
-     "dates": 2160,
-     "p_same": 0.8521,
-     "p_diff": 0.7875,
-     "lift": 1.082,
-     "range95": [
-      1.049,
-      1.11
-     ],
-     "halves": {
-      "2018-21": 1.046,
-      "2022-26": 1.099
-     },
-     "by_year": {
-      "2018": 1.128,
-      "2019": 1.04,
-      "2020": 1.014,
-      "2021": 1.017,
-      "2022": 1.097,
-      "2023": 1.112,
-      "2024": 1.073,
-      "2025": 1.056,
-      "2026": 1.075
-     }
-    },
-    "won": {
-     "dates": 2160,
-     "p_same": 0.3281,
-     "p_diff": 0.1995,
-     "lift": 1.644,
-     "range95": [
-      1.42,
-      1.927
-     ],
-     "halves": {
-      "2018-21": 1.563,
-      "2022-26": 1.678
-     },
-     "by_year": {
-      "2018": 2.795,
-      "2019": 1.526,
-      "2020": 1.308,
-      "2021": 1.148,
-      "2022": 1.753,
-      "2023": 1.351,
-      "2024": 1.338,
-      "2025": 1.857,
-      "2026": 2.617
-     }
-    }
-   },
-   "c_report_week": {
-    "coverage": {
-     "trades": 32471,
-     "with_sec_dates": 25098,
-     "with_sec_dates_not_survivor": 0,
-     "filed_on_entry_day": 448
-    },
-    "all": {
-     "due": {
-      "n": 4201,
-      "mean": 0.2372,
-      "median": -1.0,
-      "win": 0.1852,
-      "avg_win": 6.313,
-      "avg_loss": -1.144,
-      "share_5r": 0.0678,
-      "share_le_-1.5R": 0.0683
-     },
-     "not_due": {
-      "n": 20449,
-      "mean": 0.1413,
-      "median": -1.0,
-      "win": 0.173,
-      "avg_win": 5.734,
-      "avg_loss": -1.029,
-      "share_5r": 0.0591,
-      "share_le_-1.5R": 0.029
-     },
-     "due_1.5R_loss_mean": -2.911,
-     "not_due_1.5R_loss_mean": -2.746,
-     "due_halves": {
-      "2018-21": {
-       "n": 1829,
-       "mean": -0.0011,
-       "median": -1.0,
-       "win": 0.1629,
-       "avg_win": 5.546,
-       "avg_loss": -1.081,
-       "share_5r": 0.0618,
-       "share_le_-1.5R": 0.0519
-      },
-      "2022-26": {
-       "n": 2372,
-       "mean": 0.421,
-       "median": -1.0,
-       "win": 0.2024,
-       "avg_win": 6.789,
-       "avg_loss": -1.195,
-       "share_5r": 0.0725,
-       "share_le_-1.5R": 0.0809
-      }
-     },
-     "not_due_halves": {
-      "2018-21": {
-       "n": 9332,
-       "mean": 0.172,
-       "median": -1.0,
-       "win": 0.1829,
-       "avg_win": 5.486,
-       "avg_loss": -1.018,
-       "share_5r": 0.0616,
-       "share_le_-1.5R": 0.0256
-      },
-      "2022-26": {
-       "n": 11117,
-       "mean": 0.1156,
-       "median": -1.0,
-       "win": 0.1647,
-       "avg_win": 5.964,
-       "avg_loss": -1.038,
-       "share_5r": 0.057,
-       "share_le_-1.5R": 0.0318
-      }
-     }
-    },
-    "pdh": {
-     "due": {
-      "n": 3045,
-      "mean": 0.2131,
-      "median": -1.0,
-      "win": 0.1957,
-      "avg_win": 5.567,
-      "avg_loss": -1.09,
-      "share_5r": 0.0677,
-      "share_le_-1.5R": 0.0558
-     },
-     "not_due": {
-      "n": 14613,
-      "mean": 0.0981,
-      "median": -1.0,
-      "win": 0.1798,
-      "avg_win": 5.086,
-      "avg_loss": -0.996,
-      "share_5r": 0.0589,
-      "share_le_-1.5R": 0.0188
-     },
-     "due_1.5R_loss_mean": -2.598,
-     "not_due_1.5R_loss_mean": -2.424,
-     "due_halves": {
-      "2018-21": {
-       "n": 1338,
-       "mean": -0.0108,
-       "median": -1.0,
-       "win": 0.1741,
-       "avg_win": 4.99,
-       "avg_loss": -1.065,
-       "share_5r": 0.0658,
-       "share_le_-1.5R": 0.0486
-      },
-      "2022-26": {
-       "n": 1707,
-       "mean": 0.3886,
-       "median": -1.0,
-       "win": 0.2127,
-       "avg_win": 5.938,
-       "avg_loss": -1.11,
-       "share_5r": 0.0691,
-       "share_le_-1.5R": 0.0615
-      }
-     },
-     "not_due_halves": {
-      "2018-21": {
-       "n": 6728,
-       "mean": 0.1205,
-       "median": -1.0,
-       "win": 0.1897,
-       "avg_win": 4.863,
-       "avg_loss": -0.989,
-       "share_5r": 0.0602,
-       "share_le_-1.5R": 0.0159
-      },
-      "2022-26": {
-       "n": 7885,
-       "mean": 0.079,
-       "median": -1.0,
-       "win": 0.1715,
-       "avg_win": 5.296,
-       "avg_loss": -1.001,
-       "share_5r": 0.0578,
-       "share_le_-1.5R": 0.0213
-      }
-     }
-    },
-    "uar": {
-     "due": {
-      "n": 1156,
-      "mean": 0.3008,
-      "median": -1.0,
-      "win": 0.1574,
-      "avg_win": 8.755,
-      "avg_loss": -1.279,
-      "share_5r": 0.0683,
-      "share_le_-1.5R": 0.1012
-     },
-     "not_due": {
-      "n": 5836,
-      "mean": 0.2495,
-      "median": -1.0,
-      "win": 0.1559,
-      "avg_win": 7.605,
-      "avg_loss": -1.109,
-      "share_5r": 0.0596,
-      "share_le_-1.5R": 0.0543
-     },
-     "due_1.5R_loss_mean": -3.366,
-     "not_due_1.5R_loss_mean": -3.025,
-     "due_halves": {
-      "2018-21": {
-       "n": 491,
-       "mean": 0.0252,
-       "median": -1.0,
-       "win": 0.1324,
-       "avg_win": 7.541,
-       "avg_loss": -1.122,
-       "share_5r": 0.0509,
-       "share_le_-1.5R": 0.0611
-      },
-      "2022-26": {
-       "n": 665,
-       "mean": 0.5043,
-       "median": -1.0,
-       "win": 0.1759,
-       "avg_win": 9.43,
-       "avg_loss": -1.401,
-       "share_5r": 0.0812,
-       "share_le_-1.5R": 0.1308
-      }
-     },
-     "not_due_halves": {
-      "2018-21": {
-       "n": 2604,
-       "mean": 0.305,
-       "median": -1.0,
-       "win": 0.1655,
-       "avg_win": 7.331,
-       "avg_loss": -1.089,
-       "share_5r": 0.0653,
-       "share_le_-1.5R": 0.0507
-      },
-      "2022-26": {
-       "n": 3232,
-       "mean": 0.2047,
-       "median": -1.0,
-       "win": 0.1482,
-       "avg_win": 7.851,
-       "avg_loss": -1.126,
-       "share_5r": 0.0551,
-       "share_le_-1.5R": 0.0572
-      }
-     }
-    },
-    "loss_rate_ratio": 2.355,
-    "size_for_0.5pct": 0.344,
-    "bars": {
-     "loss_rate_ratio_ge_1.5": true,
-     "avg_1.5R_loss_in_-2.5_to_-3.5": true
-    }
-   }
-  },
-  "dated_10B": {
-   "trades": {
-    "n": 32845,
-    "by_kind": {
-     "pdh": {
-      "n": 23595,
-      "mean": 0.098,
-      "median": -1.0,
-      "win": 0.1802,
-      "avg_win": 5.235,
-      "avg_loss": -1.031,
-      "share_5r": 0.0587,
-      "share_le_-1.5R": 0.0341
-     },
-     "uar": {
-      "n": 9250,
-      "mean": 0.1789,
-      "median": -1.0,
-      "win": 0.1547,
-      "avg_win": 7.64,
-      "avg_loss": -1.187,
-      "share_5r": 0.0616,
-      "share_le_-1.5R": 0.0783
-     }
-    },
-    "not_in_survivor_file": 4168
-   },
-   "a_fresh_low_uar": {
-    "uar_list": {
-     "n": 9250,
-     "mean": 0.1789,
-     "median": -1.0,
-     "win": 0.1547,
-     "avg_win": 7.64,
-     "avg_loss": -1.187,
-     "share_5r": 0.0616,
-     "share_le_-1.5R": 0.0783
-    },
-    "uar_list_halves": {
-     "2018-21": {
-      "n": 4159,
-      "mean": 0.2342,
-      "median": -1.0,
-      "win": 0.1563,
-      "avg_win": 7.692,
-      "avg_loss": -1.147,
-      "share_5r": 0.062,
-      "share_le_-1.5R": 0.0649
-     },
-     "2022-26": {
-      "n": 5091,
-      "mean": 0.1337,
-      "median": -1.0,
-      "win": 0.1534,
-      "avg_win": 7.597,
-      "avg_loss": -1.219,
-      "share_5r": 0.0613,
-      "share_le_-1.5R": 0.0892
-     }
-    },
-    "by_bucket": {
-     "0-1": {
-      "n": 674,
-      "mean": -0.1822,
-      "median": -1.0,
-      "win": 0.135,
-      "avg_win": 6.105,
-      "avg_loss": -1.164,
-      "share_5r": 0.0386,
-      "share_le_-1.5R": 0.0831
-     },
-     "1-2": {
-      "n": 875,
-      "mean": -0.1676,
-      "median": -1.0,
-      "win": 0.1451,
-      "avg_win": 6.423,
-      "avg_loss": -1.287,
-      "share_5r": 0.048,
-      "share_le_-1.5R": 0.1029
-     },
-     "2-3": {
-      "n": 495,
-      "mean": 0.0057,
-      "median": -1.0,
-      "win": 0.1556,
-      "avg_win": 6.282,
-      "avg_loss": -1.15,
-      "share_5r": 0.0505,
-      "share_le_-1.5R": 0.0788
-     },
-     "3-4": {
-      "n": 376,
-      "mean": -0.1338,
-      "median": -1.0,
-      "win": 0.1383,
-      "avg_win": 6.386,
-      "avg_loss": -1.18,
-      "share_5r": 0.0585,
-      "share_le_-1.5R": 0.0824
-     },
-     "4+": {
-      "n": 328,
-      "mean": 0.3875,
-      "median": -1.0,
-      "win": 0.1341,
-      "avg_win": 10.831,
-      "avg_loss": -1.231,
-      "share_5r": 0.0823,
-      "share_le_-1.5R": 0.0732
-     },
-     "other": {
-      "n": 6502,
-      "mean": 0.2837,
-      "median": -1.0,
-      "win": 0.16,
-      "avg_win": 7.952,
-      "avg_loss": -1.176,
-      "share_5r": 0.0658,
-      "share_le_-1.5R": 0.0744
-     }
-    },
-    "cut_halves": {
-     "2018-21": {
-      "n": 284,
-      "mean": 0.5667,
-      "median": -1.0,
-      "win": 0.1655,
-      "avg_win": 8.64,
-      "avg_loss": -1.034,
-      "share_5r": 0.0528,
-      "share_le_-1.5R": 0.0352
-     },
-     "2022-26": {
-      "n": 390,
-      "mean": -0.7276,
-      "median": -1.0,
-      "win": 0.1128,
-      "avg_win": 3.398,
-      "avg_loss": -1.252,
-      "share_5r": 0.0282,
-      "share_le_-1.5R": 0.1179
-     }
-    },
-    "gap_R": -0.3611,
-    "stretches": {
-     "n": 73,
-     "ahead_of_uar_list": 19,
-     "mean_of_means": 1.3863
-    },
-    "cut_by_year": {
-     "2018": -0.375,
-     "2019": -0.318,
-     "2020": 0.885,
-     "2021": 3.652,
-     "2022": -0.594,
-     "2023": -0.319,
-     "2024": -0.832,
-     "2025": -1.341,
-     "2026": -0.745
-    },
-    "cut_stop_ge_0.1": {
-     "n": 667,
-     "mean": -0.3287,
-     "median": -1.0,
-     "win": 0.1349,
-     "avg_win": 5.0,
-     "avg_loss": -1.16,
-     "share_5r": 0.0375,
-     "share_le_-1.5R": 0.0825
-    },
-    "uar_stop_ge_0.1": {
-     "n": 9090,
-     "mean": 0.1977,
-     "median": -1.0,
-     "win": 0.1564,
-     "avg_win": 7.49,
-     "avg_loss": -1.155,
-     "share_5r": 0.0619,
-     "share_le_-1.5R": 0.0748
-    },
-    "cut_surv_vs_gone": {
-     "survivor_names": {
-      "n": 593,
-      "mean": -0.2392,
-      "median": -1.0,
-      "win": 0.1265,
-      "avg_win": 5.958,
-      "avg_loss": -1.137,
-      "share_5r": 0.0337,
-      "share_le_-1.5R": 0.0759
-     },
-     "not_in_survivor_file": {
-      "n": 81,
-      "mean": 0.2353,
-      "median": -1.0,
-      "win": 0.1975,
-      "avg_win": 6.794,
-      "avg_loss": -1.379,
-      "share_5r": 0.0741,
-      "share_le_-1.5R": 0.1358
-     }
-    },
-    "bars": {
-     "gap_ge_0.3": true,
-     "n_ge_200": true,
-     "both_halves_behind": false,
-     "under_half_stretches_ahead": true
-    }
-   },
-   "c_report_week": {
-    "coverage": {
-     "trades": 32845,
-     "with_sec_dates": 25641,
-     "with_sec_dates_not_survivor": 0,
-     "filed_on_entry_day": 436
-    },
-    "all": {
-     "due": {
-      "n": 4209,
-      "mean": -0.0456,
-      "median": -1.0,
-      "win": 0.1703,
-      "avg_win": 5.54,
-      "avg_loss": -1.192,
-      "share_5r": 0.0596,
-      "share_le_-1.5R": 0.0772
-     },
-     "not_due": {
-      "n": 20996,
-      "mean": 0.1588,
-      "median": -1.0,
-      "win": 0.1727,
-      "avg_win": 5.838,
-      "avg_loss": -1.027,
-      "share_5r": 0.0598,
-      "share_le_-1.5R": 0.0304
-     },
-     "due_1.5R_loss_mean": -3.196,
-     "not_due_1.5R_loss_mean": -2.62,
-     "due_halves": {
-      "2018-21": {
-       "n": 1766,
-       "mean": -0.1587,
-       "median": -1.0,
-       "win": 0.1586,
-       "avg_win": 4.981,
-       "avg_loss": -1.127,
-       "share_5r": 0.0515,
-       "share_le_-1.5R": 0.0549
-      },
-      "2022-26": {
-       "n": 2443,
-       "mean": 0.0362,
-       "median": -1.0,
-       "win": 0.1789,
-       "avg_win": 5.898,
-       "avg_loss": -1.241,
-       "share_5r": 0.0655,
-       "share_le_-1.5R": 0.0933
-      }
-     },
-     "not_due_halves": {
-      "2018-21": {
-       "n": 9831,
-       "mean": 0.252,
-       "median": -1.0,
-       "win": 0.1807,
-       "avg_win": 5.992,
-       "avg_loss": -1.013,
-       "share_5r": 0.0662,
-       "share_le_-1.5R": 0.0251
-      },
-      "2022-26": {
-       "n": 11165,
-       "mean": 0.0767,
-       "median": -1.0,
-       "win": 0.1658,
-       "avg_win": 5.691,
-       "avg_loss": -1.039,
-       "share_5r": 0.0541,
-       "share_le_-1.5R": 0.0351
-      }
-     }
-    },
-    "pdh": {
-     "due": {
-      "n": 3059,
-      "mean": -0.015,
-      "median": -1.0,
-      "win": 0.1805,
-      "avg_win": 4.983,
-      "avg_loss": -1.115,
-      "share_5r": 0.0595,
-      "share_le_-1.5R": 0.0634
-     },
-     "not_due": {
-      "n": 14981,
-      "mean": 0.1266,
-      "median": -1.0,
-      "win": 0.1793,
-      "avg_win": 5.256,
-      "avg_loss": -0.994,
-      "share_5r": 0.0591,
-      "share_le_-1.5R": 0.0198
-     },
-     "due_1.5R_loss_mean": -2.703,
-     "not_due_1.5R_loss_mean": -2.259,
-     "due_halves": {
-      "2018-21": {
-       "n": 1296,
-       "mean": -0.1961,
-       "median": -1.0,
-       "win": 0.1667,
-       "avg_win": 4.311,
-       "avg_loss": -1.097,
-       "share_5r": 0.0509,
-       "share_le_-1.5R": 0.0486
-      },
-      "2022-26": {
-       "n": 1763,
-       "mean": 0.1181,
-       "median": -1.0,
-       "win": 0.1906,
-       "avg_win": 5.415,
-       "avg_loss": -1.129,
-       "share_5r": 0.0658,
-       "share_le_-1.5R": 0.0743
-      }
-     },
-     "not_due_halves": {
-      "2018-21": {
-       "n": 7069,
-       "mean": 0.1846,
-       "median": -1.0,
-       "win": 0.1864,
-       "avg_win": 5.293,
-       "avg_loss": -0.986,
-       "share_5r": 0.0651,
-       "share_le_-1.5R": 0.0154
-      },
-      "2022-26": {
-       "n": 7912,
-       "mean": 0.0748,
-       "median": -1.0,
-       "win": 0.1729,
-       "avg_win": 5.219,
-       "avg_loss": -1.001,
-       "share_5r": 0.0538,
-       "share_le_-1.5R": 0.0238
-      }
-     }
-    },
-    "uar": {
-     "due": {
-      "n": 1150,
-      "mean": -0.1269,
-      "median": -1.0,
-      "win": 0.1435,
-      "avg_win": 7.405,
-      "avg_loss": -1.389,
-      "share_5r": 0.06,
-      "share_le_-1.5R": 0.1139
-     },
-     "not_due": {
-      "n": 6015,
-      "mean": 0.2389,
-      "median": -1.0,
-      "win": 0.1564,
-      "avg_win": 7.501,
-      "avg_loss": -1.108,
-      "share_5r": 0.0613,
-      "share_le_-1.5R": 0.0569
-     },
-     "due_1.5R_loss_mean": -3.924,
-     "not_due_1.5R_loss_mean": -2.933,
-     "due_halves": {
-      "2018-21": {
-       "n": 470,
-       "mean": -0.0557,
-       "median": -1.0,
-       "win": 0.1362,
-       "avg_win": 7.244,
-       "avg_loss": -1.206,
-       "share_5r": 0.0532,
-       "share_le_-1.5R": 0.0723
-      },
-      "2022-26": {
-       "n": 680,
-       "mean": -0.1762,
-       "median": -1.0,
-       "win": 0.1485,
-       "avg_win": 7.507,
-       "avg_loss": -1.516,
-       "share_5r": 0.0647,
-       "share_le_-1.5R": 0.1426
-      }
-     },
-     "not_due_halves": {
-      "2018-21": {
-       "n": 2762,
-       "mean": 0.4243,
-       "median": -1.0,
-       "win": 0.1658,
-       "avg_win": 8.0,
-       "avg_loss": -1.082,
-       "share_5r": 0.0692,
-       "share_le_-1.5R": 0.05
-      },
-      "2022-26": {
-       "n": 3253,
-       "mean": 0.0814,
-       "median": -1.0,
-       "win": 0.1485,
-       "avg_win": 7.027,
-       "avg_loss": -1.13,
-       "share_5r": 0.0547,
-       "share_le_-1.5R": 0.0627
-      }
-     }
-    },
-    "loss_rate_ratio": 2.539,
-    "size_for_0.5pct": 0.313,
-    "bars": {
-     "loss_rate_ratio_ge_1.5": true,
-     "avg_1.5R_loss_in_-2.5_to_-3.5": true
-    }
-   }
-  },
-  "survivor_names_1B": {
-   "trades": {
-    "n": 32840,
-    "by_kind": {
-     "pdh": {
-      "n": 23359,
-      "mean": 0.1308,
-      "median": -1.0,
-      "win": 0.1814,
-      "avg_win": 5.272,
-      "avg_loss": -1.009,
-      "share_5r": 0.0565,
-      "share_le_-1.5R": 0.0238
-     },
-     "uar": {
-      "n": 9481,
-      "mean": 0.2817,
-      "median": -1.0,
-      "win": 0.1537,
-      "avg_win": 8.058,
-      "avg_loss": -1.13,
-      "share_5r": 0.0591,
-      "share_le_-1.5R": 0.0614
-     }
-    },
-    "not_in_survivor_file": 0
-   },
-   "a_fresh_low_uar": {
-    "uar_list": {
-     "n": 9481,
-     "mean": 0.2817,
-     "median": -1.0,
-     "win": 0.1537,
-     "avg_win": 8.058,
-     "avg_loss": -1.13,
-     "share_5r": 0.0591,
-     "share_le_-1.5R": 0.0614
-    },
-    "uar_list_halves": {
-     "2018-21": {
-      "n": 4166,
-      "mean": 0.1999,
-      "median": -1.0,
-      "win": 0.1591,
-      "avg_win": 7.23,
-      "avg_loss": -1.131,
-      "share_5r": 0.0643,
-      "share_le_-1.5R": 0.0583
-     },
-     "2022-26": {
-      "n": 5315,
-      "mean": 0.3458,
-      "median": -1.0,
-      "win": 0.1494,
-      "avg_win": 8.75,
-      "avg_loss": -1.13,
-      "share_5r": 0.0549,
-      "share_le_-1.5R": 0.0638
-     }
-    },
-    "by_bucket": {
-     "0-1": {
-      "n": 685,
-      "mean": -0.009,
-      "median": -1.0,
-      "win": 0.127,
-      "avg_win": 7.775,
-      "avg_loss": -1.141,
-      "share_5r": 0.0423,
-      "share_le_-1.5R": 0.0774
-     },
-     "1-2": {
-      "n": 909,
-      "mean": 0.0665,
-      "median": -1.0,
-      "win": 0.1562,
-      "avg_win": 6.731,
-      "avg_loss": -1.167,
-      "share_5r": 0.0473,
-      "share_le_-1.5R": 0.0627
-     },
-     "2-3": {
-      "n": 548,
-      "mean": -0.1159,
-      "median": -1.0,
-      "win": 0.146,
-      "avg_win": 5.572,
-      "avg_loss": -1.088,
-      "share_5r": 0.0456,
-      "share_le_-1.5R": 0.0547
-     },
-     "3-4": {
-      "n": 344,
-      "mean": -0.2119,
-      "median": -1.0,
-      "win": 0.1105,
-      "avg_win": 7.815,
-      "avg_loss": -1.209,
-      "share_5r": 0.0436,
-      "share_le_-1.5R": 0.0756
-     },
-     "4+": {
-      "n": 321,
-      "mean": 1.5291,
-      "median": -1.0,
-      "win": 0.1464,
-      "avg_win": 16.963,
-      "avg_loss": -1.118,
-      "share_5r": 0.0935,
-      "share_le_-1.5R": 0.0623
-     },
-     "other": {
-      "n": 6674,
-      "mean": 0.3389,
-      "median": -1.0,
-      "win": 0.1593,
-      "avg_win": 8.061,
-      "avg_loss": -1.124,
-      "share_5r": 0.0626,
-      "share_le_-1.5R": 0.0593
-     }
-    },
-    "cut_halves": {
-     "2018-21": {
-      "n": 280,
-      "mean": -0.0998,
-      "median": -1.0,
-      "win": 0.1357,
-      "avg_win": 6.544,
-      "avg_loss": -1.143,
-      "share_5r": 0.0571,
-      "share_le_-1.5R": 0.0679
-     },
-     "2022-26": {
-      "n": 405,
-      "mean": 0.0538,
-      "median": -1.0,
-      "win": 0.121,
-      "avg_win": 8.729,
-      "avg_loss": -1.14,
-      "share_5r": 0.0321,
-      "share_le_-1.5R": 0.084
-     }
-    },
-    "gap_R": -0.2907,
-    "stretches": {
-     "n": 72,
-     "ahead_of_uar_list": 18,
-     "mean_of_means": 0.2762
-    },
-    "cut_by_year": {
-     "2018": 0.071,
-     "2019": -0.795,
-     "2020": -0.035,
-     "2021": -0.113,
-     "2022": -0.702,
-     "2023": 0.913,
-     "2024": 7.237,
-     "2025": -0.789,
-     "2026": -0.867
-    },
-    "cut_stop_ge_0.1": {
-     "n": 674,
-     "mean": 0.0274,
-     "median": -1.0,
-     "win": 0.1291,
-     "avg_win": 7.775,
-     "avg_loss": -1.121,
-     "share_5r": 0.043,
-     "share_le_-1.5R": 0.0742
-    },
-    "uar_stop_ge_0.1": {
-     "n": 9329,
-     "mean": 0.2831,
-     "median": -1.0,
-     "win": 0.1553,
-     "avg_win": 7.798,
-     "avg_loss": -1.099,
-     "share_5r": 0.0594,
-     "share_le_-1.5R": 0.0578
-    },
-    "cut_surv_vs_gone": {
-     "survivor_names": {
-      "n": 685,
-      "mean": -0.009,
-      "median": -1.0,
-      "win": 0.127,
-      "avg_win": 7.775,
-      "avg_loss": -1.141,
-      "share_5r": 0.0423,
-      "share_le_-1.5R": 0.0774
-     },
-     "not_in_survivor_file": {
-      "n": 0
-     }
-    },
-    "bars": {
-     "gap_ge_0.3": false,
-     "n_ge_200": true,
-     "both_halves_behind": true,
-     "under_half_stretches_ahead": true
-    }
-   },
-   "b_same_bet": {
-    "lost": {
-     "dates": 2177,
-     "p_same": 0.8437,
-     "p_diff": 0.7863,
-     "lift": 1.073,
-     "range95": [
-      1.043,
-      1.101
-     ],
-     "halves": {
-      "2018-21": 1.049,
-      "2022-26": 1.078
-     },
-     "by_year": {
-      "2018": 1.038,
-      "2019": 1.018,
-      "2020": 1.063,
-      "2021": 1.088,
-      "2022": 1.061,
-      "2023": 1.111,
-      "2024": 1.011,
-      "2025": 1.047,
-      "2026": 1.061
-     }
-    },
-    "won": {
-     "dates": 2177,
-     "p_same": 0.26,
-     "p_diff": 0.1854,
-     "lift": 1.403,
-     "range95": [
-      1.167,
-      1.651
-     ],
-     "halves": {
-      "2018-21": 1.419,
-      "2022-26": 1.414
-     },
-     "by_year": {
-      "2018": 1.392,
-      "2019": 2.175,
-      "2020": 0.9,
-      "2021": 2.299,
-      "2022": 1.555,
-      "2023": 0.821,
-      "2024": 1.105,
-      "2025": 2.148,
-      "2026": 2.145
-     }
-    }
-   },
-   "c_report_week": {
-    "coverage": {
-     "trades": 32840,
-     "with_sec_dates": 29692,
-     "with_sec_dates_not_survivor": 0,
-     "filed_on_entry_day": 501
-    },
-    "all": {
-     "due": {
-      "n": 4907,
-      "mean": 0.2013,
-      "median": -1.0,
-      "win": 0.1736,
-      "avg_win": 6.42,
-      "avg_loss": -1.105,
-      "share_5r": 0.0601,
-      "share_le_-1.5R": 0.0581
-     },
-     "not_due": {
-      "n": 24284,
-      "mean": 0.1798,
-      "median": -1.0,
-      "win": 0.1733,
-      "avg_win": 5.926,
-      "avg_loss": -1.025,
-      "share_5r": 0.0565,
-      "share_le_-1.5R": 0.0271
-     },
-     "due_1.5R_loss_mean": -2.713,
-     "not_due_1.5R_loss_mean": -2.74,
-     "due_halves": {
-      "2018-21": {
-       "n": 2102,
-       "mean": -0.0919,
-       "median": -1.0,
-       "win": 0.1598,
-       "avg_win": 5.106,
-       "avg_loss": -1.081,
-       "share_5r": 0.0519,
-       "share_le_-1.5R": 0.0519
-      },
-      "2022-26": {
-       "n": 2805,
-       "mean": 0.4211,
-       "median": -1.0,
-       "win": 0.184,
-       "avg_win": 7.275,
-       "avg_loss": -1.124,
-       "share_5r": 0.0663,
-       "share_le_-1.5R": 0.0627
-      }
-     },
-     "not_due_halves": {
-      "2018-21": {
-       "n": 11315,
-       "mean": 0.204,
-       "median": -1.0,
-       "win": 0.1874,
-       "avg_win": 5.523,
-       "avg_loss": -1.022,
-       "share_5r": 0.0632,
-       "share_le_-1.5R": 0.0263
-      },
-      "2022-26": {
-       "n": 12969,
-       "mean": 0.1586,
-       "median": -1.0,
-       "win": 0.1611,
-       "avg_win": 6.335,
-       "avg_loss": -1.027,
-       "share_5r": 0.0506,
-       "share_le_-1.5R": 0.0278
-      }
-     }
-    },
-    "pdh": {
-     "due": {
-      "n": 3504,
-      "mean": 0.0846,
-      "median": -1.0,
-      "win": 0.1846,
-      "avg_win": 5.21,
-      "avg_loss": -1.076,
-      "share_5r": 0.0576,
-      "share_le_-1.5R": 0.0494
-     },
-     "not_due": {
-      "n": 17228,
-      "mean": 0.1606,
-      "median": -1.0,
-      "win": 0.1817,
-      "avg_win": 5.339,
-      "avg_loss": -0.99,
-      "share_5r": 0.0568,
-      "share_le_-1.5R": 0.0167
-     },
-     "due_1.5R_loss_mean": -2.591,
-     "not_due_1.5R_loss_mean": -2.314,
-     "due_halves": {
-      "2018-21": {
-       "n": 1506,
-       "mean": -0.1545,
-       "median": -1.0,
-       "win": 0.168,
-       "avg_win": 4.269,
-       "avg_loss": -1.048,
-       "share_5r": 0.0471,
-       "share_le_-1.5R": 0.0445
-      },
-      "2022-26": {
-       "n": 1998,
-       "mean": 0.2648,
-       "median": -1.0,
-       "win": 0.1972,
-       "avg_win": 5.815,
-       "avg_loss": -1.098,
-       "share_5r": 0.0656,
-       "share_le_-1.5R": 0.0531
-      }
-     },
-     "not_due_halves": {
-      "2018-21": {
-       "n": 8084,
-       "mean": 0.1854,
-       "median": -1.0,
-       "win": 0.1964,
-       "avg_win": 4.989,
-       "avg_loss": -0.989,
-       "share_5r": 0.0623,
-       "share_le_-1.5R": 0.0166
-      },
-      "2022-26": {
-       "n": 9144,
-       "mean": 0.1387,
-       "median": -1.0,
-       "win": 0.1687,
-       "avg_win": 5.7,
-       "avg_loss": -0.99,
-       "share_5r": 0.0518,
-       "share_le_-1.5R": 0.0167
-      }
-     }
-    },
-    "uar": {
-     "due": {
-      "n": 1403,
-      "mean": 0.4929,
-      "median": -1.0,
-      "win": 0.1461,
-      "avg_win": 10.236,
-      "avg_loss": -1.174,
-      "share_5r": 0.0663,
-      "share_le_-1.5R": 0.0798
-     },
-     "not_due": {
-      "n": 7056,
-      "mean": 0.2266,
-      "median": -1.0,
-      "win": 0.1528,
-      "avg_win": 7.63,
-      "avg_loss": -1.109,
-      "share_5r": 0.0557,
-      "share_le_-1.5R": 0.0526
-     },
-     "due_1.5R_loss_mean": -2.902,
-     "not_due_1.5R_loss_mean": -3.07,
-     "due_halves": {
-      "2018-21": {
-       "n": 596,
-       "mean": 0.0662,
-       "median": -1.0,
-       "win": 0.1393,
-       "avg_win": 7.656,
-       "avg_loss": -1.162,
-       "share_5r": 0.0638,
-       "share_le_-1.5R": 0.0705
-      },
-      "2022-26": {
-       "n": 807,
-       "mean": 0.808,
-       "median": -1.0,
-       "win": 0.1512,
-       "avg_win": 11.99,
-       "avg_loss": -1.184,
-       "share_5r": 0.0682,
-       "share_le_-1.5R": 0.0867
-      }
-     },
-     "not_due_halves": {
-      "2018-21": {
-       "n": 3231,
-       "mean": 0.2507,
-       "median": -1.0,
-       "win": 0.1647,
-       "avg_win": 7.119,
-       "avg_loss": -1.103,
-       "share_5r": 0.0653,
-       "share_le_-1.5R": 0.0508
-      },
-      "2022-26": {
-       "n": 3825,
-       "mean": 0.2062,
-       "median": -1.0,
-       "win": 0.1427,
-       "avg_win": 8.129,
-       "avg_loss": -1.113,
-       "share_5r": 0.0476,
-       "share_le_-1.5R": 0.0541
-      }
-     }
-    },
-    "loss_rate_ratio": 2.144,
-    "size_for_0.5pct": 0.369,
-    "bars": {
-     "loss_rate_ratio_ge_1.5": true,
-     "avg_1.5R_loss_in_-2.5_to_-3.5": true
     }
    }
   }

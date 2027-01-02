@@ -67,9 +67,9 @@ None of the four had it. `scripts/rules_audit/top30_rereads.py` adds it on the s
 **Still short after this PR:**
 - **Rule 20, dated history.** All four ran on today's listed companies. Survivorship most flatters the high-vol end of VOL's quintiles and the
   Top 30 trades themselves (`timesfm-dated-2026-12.md`: names on today's lists +0.59R vs +0.32R on the same dated trades). Added to sprint
-  DATED-PANEL-ALL. **Run 2027-01-02 for the three Top 30 reads** (`dated-rereads-2027-01.md`). The fresh-low U&R cut holds at $5B+
-  (−0.49R gap) and is partial at $1B+ (−0.23R against a 0.3R bar). Same-bet winners hold (1.45×; 1.64× at $5B+). The report-week
-  loss rate holds (2.2×), and so does the one-third size. Still to run: VOL's quintiles and the bottom study's breadth panel.
+  DATED-PANEL-ALL. **Run 2027-01-02 for the three Top 30 reads** (`dated-rereads-2027-01.md`). The fresh-low U&R cut is partial at $1B+, where
+  the plan judges it (a 0.297R gap against a 0.3R bar), and holds at $5B+ and $10B+ on the app's list rule. Same-bet winners hold
+  (1.68×; 1.77× at $5B+). The report-week loss rate holds (2.2×), and so does the one-third size. Still to run: VOL's quintiles and the bottom study's breadth panel.
 - **Feature library.** The report-due flag, days to the report, a stock's trailing gap share and the index bounce are not yet library
   features (sprint FEATURE-LIB-2027-01).
 - **Nothing is in the app yet** (rule 17). EARN-LANDMINE and BOTTOM-ODDS stay the tasks; both are owner-tier app work.
