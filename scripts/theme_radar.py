@@ -58,6 +58,7 @@ import leader_health  # noqa: E402
 import vars_days  # noqa: E402
 import vars_switch  # noqa: E402
 import char_read  # noqa: E402
+import ndx_fresh_low  # noqa: E402
 import yahoo_splits  # noqa: E402
 from price_history import yahoo_symbol  # noqa: E402
 from theme_breadth import (  # noqa: E402
@@ -1438,7 +1439,7 @@ def waves_payload(payload: dict) -> dict:
     for k in ("emergence", "fallen"):   # LEADER-EDGES (schema 10); group_slope stays in radar_recent.json
         if payload.get(k) is not None:
             out[k] = payload[k]
-    for k in ("stack", "vars", "vars_switch", "character"):
+    for k in ("stack", "vars", "vars_switch", "character", "ndx_low"):
         if payload.get(k) is not None:
             out[k] = payload[k]
     return out
@@ -1472,13 +1473,13 @@ def rsl_names(payload: dict) -> dict | None:
 
 # ── Driver ──────────────────────────────────────────────────────────────────
 def fetch_bench(sym: str = RS_BENCH_SYMBOL, cache_dir: Path | None = None, get_json=_get_json,
-                throttle: Throttle | None = None) -> pd.DataFrame | None:
+                throttle: Throttle | None = None, what: str = "RS line fields") -> pd.DataFrame | None:
     """The RS line benchmark's bars (one more chart request). Never fatal: None + a warning,
     and the run writes the radar without the RS line fields."""
     payload = fetch_one(sym, get_json=get_json, cache_dir=cache_dir, throttle=throttle or Throttle())
     df = bars_from_chart(payload) if payload else None
     if df is None or not len(df):
-        print(f"::warning::theme_radar: {sym} didn't load; RS line fields left out this run")
+        print(f"::warning::theme_radar: {sym} didn't load; {what} left out this run")
         return None
     return df
 
@@ -1538,6 +1539,8 @@ def main(argv=None) -> int:
     bars = {s: drop_unsettled(b, now) for s, b in bars.items()}
     bench = fetch_bench(cache_dir=args.bars_cache, throttle=throttle)
     bench = drop_unsettled(bench, now) if bench is not None else None
+    ndx = fetch_bench("^NDX", cache_dir=args.bars_cache, throttle=throttle, what="the U&R fresh-low line")   # U&R-FRESH-LOW
+    ndx = drop_unsettled(ndx, now) if ndx is not None else None
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     prev_rested = None
     try:
@@ -1552,6 +1555,12 @@ def main(argv=None) -> int:
         lh_logged = None
     payload = build_payload(baskets, bars, generated_at=stamp, symbols_total=len(symbols), bench=bench,
                             prev_rested=prev_rested, lh_logged=lh_logged, lh_first_run=lh_first, caps=load_caps())
+    try:   # never fatal: without it the U&R fresh-low line is left out this run
+        nl = ndx_fresh_low.block(ndx)
+        if nl is not None:
+            payload["ndx_low"] = nl
+    except Exception as e:   # noqa: BLE001 - a display-only block must never stop the radar run
+        print(f"::warning::theme_radar: Nasdaq 100 fresh-low state not built: {e!r}")
     lh_new = payload.pop("_lh_new", None)   # None: the block failed or the log wasn't read; write nothing (keeps the catch-up)
     if not payload["dates"]:
         print("::error::theme_radar: no session left after dropping thin ones; keeping the old radar files")
