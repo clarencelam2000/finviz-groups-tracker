@@ -241,6 +241,7 @@
       <div id="market-tape" class="mb-3"></div>
       <div id="today-stack"></div>
       <div id="today-billboard"></div>
+      <div id="today-ndx-low"></div>
       <div id="today-market-state"></div>
       <div id="today-breadth"></div>
       <div id="today-rested"></div>
@@ -1979,6 +1980,9 @@
         { id: 'top_rs_uar', label: 'Top RS chip: U&R prior low', tabs: ['picks', 'morning'],
           oneLiner: "On Top RS names: the day traded under the prior day's low and closed above it, with whether the 9 and 21 EMAs are rising and the stop distance in ATR.",
           detail: ["9/21 rising = each EMA is above its value 5 sessions earlier, as of the prior close; otherwise the falling one shows (9EMA ↓ / 21EMA ↓).", "Stop = (close − the day's low) ÷ ATR(14). On Morning it uses the live price and the day's low so far. A fact only, no entry or exit rule."] },
+        { id: 'ndx_fresh_low', label: 'U&R near a fresh Nasdaq low', tabs: ['today', 'picks', 'morning'],
+          oneLiner: "Shown while the Nasdaq 100 sits within 1 ATR of a fresh pullback low: Top 30 U&Rs bought then made less than U&Rs in general.",
+          detail: ["Fresh low: 1 to 15 sessions after the lowest close of a 5%+ pullback from the 252-session closing high, with the close at most 1 ATR(14) above that low. The bottom study's rule.", "Tested on stocks as they were each day (the dated panel), the app's Top 30 rule, 50-day close exit, 2018–26: −0.30R vs +0.19R a trade at $5B+, behind in both halves; −0.16R vs +0.14R at $1B+, just short of the study's own 0.3R bar.", "On a Picks row it reads the close before the U&R day; on Morning and Today, the latest close. A fact beside the U&R, not a rule to skip it."] },
         { id: 'top_rs_checks', label: 'Top RS checklist', tabs: ['picks'],
           oneLiner: "The six study checks on Top RS rows: RS 98+, $175M+/day, ADR 3%+, a 1%+ stop on a U&R day, above the 21EMA or a first pullback, not crowded or stale.",
           detail: ["Met, not met or n/a (the stop check counts only on a U&R day). Last close.", "Crowded = 3+ Top RS names in one industry; stale = on the list 17+ of the last 20 days. Results in the Lab tab.", "Tiebreaks (+n/4): RS 99; stop 3.4%+ on a U&R day; template passing < 47 sessions in a row; market-wide template share up 0.5+ pts in 10 sessions."] },
@@ -2988,13 +2992,35 @@
     }
     const TREND_CHIP_CLS = 'pick-trend-chip text-[0.55rem] px-1 rounded bg-slate-700/60 text-slate-300 font-bold ml-1';
     const TREND_CHIP_TIP = 'U&R prior low: the day traded under the prior day\'s low and closed above it. 9/21 rising: the 9 and 21 EMAs are each above their value 5 sessions earlier. Stop = (close − day\'s low) ÷ ATR(14).';
+    // ── U&R-FRESH-LOW (DRAFT 2027-01-02, owner's yes to a display-only draft; wording ours) ── radar `ndx_low`
+    // {date, last, prev, tested} from scripts/ndx_fresh_low.py: is the Nasdaq 100 within 1 ATR of a fresh pullback low
+    // (1-15 sessions after the lowest close of a 5%+ pullback)? `last` = the latest close (a U&R tomorrow reads it),
+    // `prev` = the close before (today's U&R read it). Tested: knowledge/investigations/dated-rereads-2027-01.md (dated panel,
+    // the app's Top 30 rule, 50-day exit, 2018-26). A fact beside the U&R, never a skip.
+    function ndxLowBlock() { const ok = d => (d && d.ndx_low && d.ndx_low.last ? d.ndx_low : null); return ok(state.radarWaves) || ok(state.radarData); }
+    // Pure: one state → "3 sessions after a pullback low, 0.6 ATR above it" (or '' when not fresh).
+    function ndxLowState(st) {
+      if (!st || !st.fresh) return '';
+      return `${st.sessions_since_low} session${st.sessions_since_low === 1 ? '' : 's'} after a pullback low (${st.low_date}), ${Number(st.bounce_atr).toFixed(1)} ATR above it`;
+    }
+    function ndxLowTested(b) {
+      const T = (b && b.tested) || {}, f = v => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(2)}R`, t5 = T['5B'], t1 = T['1B'];
+      return t5 ? `Top 30 U&Rs bought the session after a close like this made ${f(t5[0])} vs ${f(t5[1])} for all Top 30 U&Rs at $5B+ (${t5[2]} trades, 2018–26, behind in both halves)${t1 ? `; ${f(t1[0])} vs ${f(t1[1])} at $1B+` : ''}. Dated stocks, 50-day exit.` : '';
+    }
+    const FRESH_LOW_CHIP_CLS = 'pick-freshlow-chip text-[0.55rem] px-1 rounded bg-amber-900/40 text-amber-200 font-bold ml-1';
+    // which: 'prev' for a U&R that closed on the last session, 'last' for one still forming (Morning card).
+    function freshLowChipHtml(which) {
+      const b = ndxLowBlock(), st = b && b[which], txt = ndxLowState(st);
+      if (!txt) return '';
+      return `<span class="${FRESH_LOW_CHIP_CLS}" title="${escapeHtml(`Nasdaq 100: ${txt}. ${ndxLowTested(b)}`)}">⚠ fresh Nasdaq low</span>`;
+    }
     // Picks row chip: Top RS rows only, when the last session was an undercut & rally of the prior low.
     function trendChipHtml(r) {
       if (!r || r.list_category !== 'top_rs') return '';
       const t = trendFor(r.Ticker || r.ticker);
       if (!t || !t.uar_pdl) return '';
       const parts = ['U&R prior low', ...trendEmaParts(t), `stop ${Number(t.stop_atr).toFixed(2)} ATR`];
-      return `<span class="${TREND_CHIP_CLS}" title="${escapeHtml(TREND_CHIP_TIP)}">${escapeHtml(parts.join(' · '))}</span>`;
+      return `<span class="${TREND_CHIP_CLS}" title="${escapeHtml(TREND_CHIP_TIP)}">${escapeHtml(parts.join(' · '))}</span>${freshLowChipHtml('prev')}`;
     }
     // ── DRENDEL-GAPS picks chip: how the last session met the unfilled gaps alive at the prior close
     // (trend_latest.json gap_ctx / gap_zone / gap_res_atr, scripts/drendel_gaps.py gap_context). Facts only.
@@ -3031,7 +3057,7 @@
       const parts = ['U&R prior low'];
       if (t && t.e9 != null) parts.push(...trendEmaParts(t));
       if (px > 0 && lo > 0 && a > 0) parts.push(`stop ${((px - lo) / a).toFixed(2)} ATR`);
-      return `<div class="mt-1"><span class="${TREND_CHIP_CLS.replace(' ml-1', '')}" title="${escapeHtml(TREND_CHIP_TIP)}">${escapeHtml(parts.join(' · '))}</span></div>`;
+      return `<div class="mt-1"><span class="${TREND_CHIP_CLS.replace(' ml-1', '')}" title="${escapeHtml(TREND_CHIP_TIP)}">${escapeHtml(parts.join(' · '))}</span>${freshLowChipHtml('last')}</div>`;
     }
 
     // ── TOP-RS-CHIP-FACTS (owner yes 2026-12-17): "RS 98 · $312M/day" on every Picks row + Morning card ──
@@ -3837,6 +3863,19 @@
         b.addEventListener('click', e => { e.stopPropagation(); openBillboardPopup(b.dataset.sign); });
         b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openBillboardPopup(b.dataset.sign); } });
       });
+    }
+    // U&R-FRESH-LOW (draft): one line on Today while the Nasdaq 100 sits within 1 ATR of a fresh pullback low.
+    function ndxLowTodayHtml(b) {
+      const txt = b && ndxLowState(b.last);
+      if (!txt) return '';
+      return `<div class="today-ndx-low mx-1 my-2 px-3 py-2 rounded bg-amber-900/20 border border-amber-800/40 text-xs text-amber-100">`
+        + `<span class="font-semibold">⚠ Nasdaq 100: ${escapeHtml(txt)}.</span> ${escapeHtml(ndxLowTested(b))} ${guideInfoBtn('ndx_fresh_low')}</div>`;
+    }
+    function renderTodayNdxLow() {
+      const el = document.getElementById('today-ndx-low');
+      if (!el) return;
+      if (state.radarWaves === null) { el.innerHTML = ''; loadRadarWaves().then(() => { if (state.tab === 'today' && state.radarWaves !== null) renderTodayNdxLow(); }); return; }
+      el.innerHTML = ndxLowTodayHtml(ndxLowBlock());
     }
     function renderTodayBillboard() {
       const el = document.getElementById('today-billboard');
@@ -5038,6 +5077,7 @@
       renderTodayGap();
       renderTodayStack();
       renderTodayBillboard();
+      renderTodayNdxLow();
       renderTodayBreadth();
       renderTodayRested();
       renderTodayReclaim();
@@ -29755,6 +29795,15 @@
           if (!b) return null;
           const t = varsBigThird(b, x.k);
           return { s: t === 3 ? 'on' : 'off', now: t === 3 ? `Top third, and the switch is ${(VS_WORD[b.state] || '—').toLowerCase()}` : t ? `${t === 2 ? 'Middle' : 'Bottom'} third of $5B+ leaders` : 'Not a $5B+ stock at RS 90+' };
+        } },
+      freshlow: { name: 'U&R near a fresh Nasdaq low', icon: '⚠', role: 'mark', aka: 'fresh low nasdaq 100 undercut and rally bottom pullback warning index', edges: [], lists: [], noSwitch: 'a market-wide state read at the close, not a list of stocks', blocks: ['ndx_low'], today: 'today-ndx-low', study: 'bottom-confirm-2027-01', guide: 'ndx_fresh_low',
+        what: 'The Nasdaq 100 within 1 ATR of a fresh pullback low: Top 30 U&Rs bought the next session made −0.30R vs +0.19R at $5B+ (dated, 2018–26).',
+        read(x) {
+          const b = x.block('ndx_low');
+          if (!b) return null;
+          const txt = ndxLowState(b.last);
+          if (!txt) return { s: 'off', now: 'The Nasdaq 100 isn\'t within 1 ATR of a fresh pullback low tonight' };
+          return x.st ? { s: 'on', now: `Nasdaq 100 ${txt}. A U&R here tomorrow: ${ndxLowTested(b)}` } : { s: 'off', now: `Nasdaq 100 ${txt}; not in the RS Top 30, where it was tested` };
         } },
       shares: { name: '10%+ new shares', icon: '◫', role: 'mark', aka: 'dilution share count issuance red flag', edges: [], lists: ['newshares'], blocks: ['growth'], today: 'today-growth', study: 'leader-fundamentals-2026-12', guide: 'new_shares',
         what: 'Fast sales growth with the share count up 10%+ in the year: 28% fell 40%+ within a year vs 12% of other stocks.',
