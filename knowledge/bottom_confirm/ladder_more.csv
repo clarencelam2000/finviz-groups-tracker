@@ -1,0 +1,9 @@
+,shallow,shallow,shallow,shallow,sectors,sectors,sectors,sectors,world2,world2,world2,world2
+,mean,mean,size,size,mean,mean,size,size,mean,mean,size,size
+per,locked,pre,locked,pre,locked,pre,locked,pre,locked,pre,locked,pre
+bb,,,,,,,,,,,,
+0-1,0.267,0.309,90,621,0.291,0.315,223,1208,0.255,0.296,110,794
+1-2,0.5,0.479,64,459,0.563,0.488,135,887,0.5,0.499,84,559
+2-3,0.647,0.642,34,299,0.683,0.696,101,608,0.667,0.634,54,415
+3-4,0.667,0.806,9,144,0.783,0.859,69,377,0.763,0.791,38,277
+4+,1.0,0.941,1,51,0.921,0.91,38,211,1.0,0.892,20,167

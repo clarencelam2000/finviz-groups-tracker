@@ -2,7 +2,7 @@
   "date": "2026-12-31",
   "model": "gemini-3.8-flash",
   "backend": "vertex_ai",
-  "captured_at": "2027-01-01T00:59:34Z",
+  "captured_at": "2027-01-02T03:51:12Z",
   "calls": {
     "sectors.note": {
       "input_blocks": "STRENGTH SIGNALS:\n  Breadth: 0 of 11 groups are all-green (positive across week, month, quarter, half, ytd).\n\nTOP GAINERS (rank improved most in 5 sessions):\n  Consumer Defensive: +1 spots, rank 2, momentum 0.80\n  Basic Materials: +0 spots, rank 7, momentum 0.28\n  Communication Services: +0 spots, rank 11, momentum 0.28\n  Consumer Cyclical: +0 spots, rank 10, momentum 0.38\n  Energy: +0 spots, rank 1, momentum 0.88\n  Financial: +0 spots, rank 9, momentum 0.32\n  Industrials: +0 spots, rank 5, momentum 0.45\n  Real Estate: +0 spots, rank 6, momentum 0.52\n\nTOP LOSERS (rank declined most in 5 sessions):\n  Healthcare: -1 spots, rank 3, momentum 0.82\n  Basic Materials: 0 spots, rank 7, momentum 0.28\n  Communication Services: 0 spots, rank 11, momentum 0.28\n  Consumer Cyclical: 0 spots, rank 10, momentum 0.38\n  Energy: 0 spots, rank 1, momentum 0.88\n  Financial: 0 spots, rank 9, momentum 0.32\n  Industrials: 0 spots, rank 5, momentum 0.45\n  Real Estate: 0 spots, rank 6, momentum 0.52\n\nMOMENTUM LEADERS (score 0=weakest, 1=strongest):\n  Energy: 0.883 (rank_ytd=1)\n  Healthcare: 0.817 (rank_ytd=3)\n  Consumer Defensive: 0.800 (rank_ytd=2)\n  Real Estate: 0.517 (rank_ytd=6)\n  Industrials: 0.450 (rank_ytd=5)\n\nMOMENTUM LAGGARDS (score 0=weakest, 1=strongest):\n  Basic Materials: 0.283 (rank_ytd=7)\n  Communication Services: 0.283 (rank_ytd=11)\n  Financial: 0.317 (rank_ytd=9)\n  Technology: 0.333 (rank_ytd=4)\n  Consumer Cyclical: 0.383 (rank_ytd=10)\n\nDIVERGENCES (early-warning):\n  Fading (strong momentum, rank slipping): Healthcare (momentum 0.82, rank -1 in 5d)\n  Fragile all-green (green but unstable rank): nan (agreement nan); nan (agreement nan); nan (agreement nan); nan (agreement nan); nan (agreement nan)",
@@ -162,23 +162,23 @@
       "generation_config": {
         "temperature": 0.4
       },
-      "raw_response": "## Relative Strength\nEnergy and Healthcare are decisively outperforming the S&P 500, both posting an rs_score of 1.00 and rs_confirmed of 1.00 while beating SPY across 6/6 timeframes. Consumer Defensive also leads by beating SPY on 5/6 timeframes (rs_score 0.83, rs_confirmed 0.28), while Healthcare, Real Estate, and Utilities have registered positive RS crosses versus the benchmark.\n\n## Risks\n- Healthcare exhibits a fading setup with strong momentum (0.82) undermined by an early-warning rank slip of -1 over the last 5 days.\n- Consumer Defensive reflects directional fragility, evidenced by a steep drop from an rs_score of 0.83 to an rs_confirmed of just 0.28 despite beating SPY on 5/6 timeframes.",
+      "raw_response": "## Relative Strength\nEnergy and Healthcare are decisively outperforming the S&P 500, both posting an rs_score of 1.00 and rs_confirmed of 1.00 while beating SPY across 6/6 timeframes, with Consumer Defensive also outpacing the market on 5/6 timeframes (rs_score 0.83, rs_confirmed 0.28). Recent RS crosses that just turned positive against SPY include Healthcare, Real Estate, and Utilities.\n\n## Risks\n- Healthcare exhibits a fading setup where strong momentum (0.82) is paired with a slipping rank (-1 over the last 5 days).\n- Consumer Defensive shows notable directional inconsistency despite beating SPY on 5 of 6 timeframes, evidenced by its rs_confirmed dropping sharply to 0.28 against an rs_score of 0.83.",
       "parsed_output": {
-        "relative_strength": "Energy and Healthcare are decisively outperforming the S&P 500, both posting an rs_score of 1.00 and rs_confirmed of 1.00 while beating SPY across 6/6 timeframes. Consumer Defensive also leads by beating SPY on 5/6 timeframes (rs_score 0.83, rs_confirmed 0.28), while Healthcare, Real Estate, and Utilities have registered positive RS crosses versus the benchmark.",
-        "risks": "- Healthcare exhibits a fading setup with strong momentum (0.82) undermined by an early-warning rank slip of -1 over the last 5 days.\n- Consumer Defensive reflects directional fragility, evidenced by a steep drop from an rs_score of 0.83 to an rs_confirmed of just 0.28 despite beating SPY on 5/6 timeframes."
+        "relative_strength": "Energy and Healthcare are decisively outperforming the S&P 500, both posting an rs_score of 1.00 and rs_confirmed of 1.00 while beating SPY across 6/6 timeframes, with Consumer Defensive also outpacing the market on 5/6 timeframes (rs_score 0.83, rs_confirmed 0.28). Recent RS crosses that just turned positive against SPY include Healthcare, Real Estate, and Utilities.",
+        "risks": "- Healthcare exhibits a fading setup where strong momentum (0.82) is paired with a slipping rank (-1 over the last 5 days).\n- Consumer Defensive shows notable directional inconsistency despite beating SPY on 5 of 6 timeframes, evidenced by its rs_confirmed dropping sharply to 0.28 against an rs_score of 0.83."
       },
       "usage": {
         "prompt_tokens": 511,
-        "output_tokens": 190,
+        "output_tokens": 188,
         "thoughts_tokens": null,
         "cached_tokens": null,
-        "total_tokens": 701,
+        "total_tokens": 699,
         "raw": {
-          "candidates_token_count": 190,
+          "candidates_token_count": 188,
           "candidates_tokens_details": [
             {
               "modality": "TEXT",
-              "token_count": 190
+              "token_count": 188
             }
           ],
           "prompt_token_count": 511,
@@ -188,11 +188,11 @@
               "token_count": 511
             }
           ],
-          "total_token_count": 701,
+          "total_token_count": 699,
           "traffic_type": "ON_DEMAND"
         }
       },
-      "latency_seconds": 3.51,
+      "latency_seconds": 2.79,
       "status": "ok"
     },
     "industries.brief": {
@@ -349,23 +349,23 @@
       "generation_config": {
         "temperature": 0.4
       },
-      "raw_response": "## Relative Strength\nSteel, Medical Care Facilities, Marine Shipping, Medical Distribution, Diagnostics & Research, and Publishing are genuinely beating the S&P 500, each posting an rs_score of 1.00, an rs_confirmed of 1.00, and outperforming SPY across 6/6 timeframes. Leadership is reinforced by 20-session RS new highs in Copper, Gambling, Health Information Services, Healthcare Plans, Medical Care Facilities, Medical Distribution, Publishing, and Software - Infrastructure, while groups like Beverages - Non-Alcoholic, Copper, and Credit Services just logged positive RS crosses versus SPY.\n\n## Risks\n* Metal Fabrication presents a fading profile, pairing a momentum score of 0.60 with a rank drop of -7 over the past 5 days.\n* Credit Services shows internal divergence, suffering a 5-day rank slip of -5 despite a 0.66 momentum reading and a recent positive RS cross.\n* Internet Retail is losing relative ground with a 5-day rank change of -5 against momentum of 0.63.\n* Drug Manufacturers - Specialty & Generic demonstrates fading strength with momentum at 0.66 but a rank deterioration of -4 in 5 days, even as it registered an RS cross.",
+      "raw_response": "## Relative Strength\nSteel, Medical Care Facilities, Marine Shipping, Medical Distribution, Diagnostics & Research, and Publishing are clearly outperforming the S&P 500, each posting an rs_score of 1.00, an rs_confirmed of 1.00, and beating SPY across 6/6 timeframes. Furthermore, Medical Care Facilities, Medical Distribution, and Publishing are among those hitting 20-session RS new highs (alongside Copper, Gambling, Health Information Services, Healthcare Plans, and Software - Infrastructure), while industries including Copper, Credit Services, and Beverages - Non-Alcoholic recently registered positive RS crosses against SPY.\n\n## Risks\n- Several industries show fading setups where strong momentum is accompanied by deteriorating ranks, led by Metal Fabrication (momentum 0.60, rank -7 in 5d) and Consumer Electronics (momentum 0.68, rank -3 in 5d).\n- Internet Retail is flashing momentum divergence as well, maintaining a momentum reading of 0.63 despite its rank falling by -5 over the past 5 days.\n- Both Credit Services (momentum 0.66, rank -5 in 5d) and Drug Manufacturers - Specialty & Generic (momentum 0.66, rank -4 in 5d) present fragile profiles, as their underlying rank degradation conflicts with their recent positive RS crosses.",
       "parsed_output": {
-        "relative_strength": "Steel, Medical Care Facilities, Marine Shipping, Medical Distribution, Diagnostics & Research, and Publishing are genuinely beating the S&P 500, each posting an rs_score of 1.00, an rs_confirmed of 1.00, and outperforming SPY across 6/6 timeframes. Leadership is reinforced by 20-session RS new highs in Copper, Gambling, Health Information Services, Healthcare Plans, Medical Care Facilities, Medical Distribution, Publishing, and Software - Infrastructure, while groups like Beverages - Non-Alcoholic, Copper, and Credit Services just logged positive RS crosses versus SPY.",
-        "risks": "* Metal Fabrication presents a fading profile, pairing a momentum score of 0.60 with a rank drop of -7 over the past 5 days.\n* Credit Services shows internal divergence, suffering a 5-day rank slip of -5 despite a 0.66 momentum reading and a recent positive RS cross.\n* Internet Retail is losing relative ground with a 5-day rank change of -5 against momentum of 0.63.\n* Drug Manufacturers - Specialty & Generic demonstrates fading strength with momentum at 0.66 but a rank deterioration of -4 in 5 days, even as it registered an RS cross."
+        "relative_strength": "Steel, Medical Care Facilities, Marine Shipping, Medical Distribution, Diagnostics & Research, and Publishing are clearly outperforming the S&P 500, each posting an rs_score of 1.00, an rs_confirmed of 1.00, and beating SPY across 6/6 timeframes. Furthermore, Medical Care Facilities, Medical Distribution, and Publishing are among those hitting 20-session RS new highs (alongside Copper, Gambling, Health Information Services, Healthcare Plans, and Software - Infrastructure), while industries including Copper, Credit Services, and Beverages - Non-Alcoholic recently registered positive RS crosses against SPY.",
+        "risks": "- Several industries show fading setups where strong momentum is accompanied by deteriorating ranks, led by Metal Fabrication (momentum 0.60, rank -7 in 5d) and Consumer Electronics (momentum 0.68, rank -3 in 5d).\n- Internet Retail is flashing momentum divergence as well, maintaining a momentum reading of 0.63 despite its rank falling by -5 over the past 5 days.\n- Both Credit Services (momentum 0.66, rank -5 in 5d) and Drug Manufacturers - Specialty & Generic (momentum 0.66, rank -4 in 5d) present fragile profiles, as their underlying rank degradation conflicts with their recent positive RS crosses."
       },
       "usage": {
         "prompt_tokens": 757,
-        "output_tokens": 271,
+        "output_tokens": 291,
         "thoughts_tokens": null,
         "cached_tokens": null,
-        "total_tokens": 1028,
+        "total_tokens": 1048,
         "raw": {
-          "candidates_token_count": 271,
+          "candidates_token_count": 291,
           "candidates_tokens_details": [
             {
               "modality": "TEXT",
-              "token_count": 271
+              "token_count": 291
             }
           ],
           "prompt_token_count": 757,
@@ -375,11 +375,11 @@
               "token_count": 757
             }
           ],
-          "total_token_count": 1028,
+          "total_token_count": 1048,
           "traffic_type": "ON_DEMAND"
         }
       },
-      "latency_seconds": 2.5,
+      "latency_seconds": 2.94,
       "status": "ok"
     }
   }

@@ -1,0 +1,24 @@
+{
+ "name": "plain6_s2",
+ "params": 4806658,
+ "layer_apps": 6,
+ "train_secs": 437,
+ "val2023": {
+  "vol_IC_own": 0.6783,
+  "vol_IC_vol60": 0.6275,
+  "vol_IC_own_plus_vol60": 0.6781,
+  "own_minus_vol60_t": 3.26,
+  "share_weeks_own_wins": 0.891,
+  "ret_IC_own": 0.0137,
+  "n_dates": 46
+ },
+ "test2024_26": {
+  "vol_IC_own": 0.7085,
+  "vol_IC_vol60": 0.6595,
+  "vol_IC_own_plus_vol60": 0.7093,
+  "own_minus_vol60_t": 5.85,
+  "share_weeks_own_wins": 0.83,
+  "ret_IC_own": -0.0097,
+  "n_dates": 147
+ }
+}

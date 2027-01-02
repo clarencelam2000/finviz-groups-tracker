@@ -1,0 +1,59 @@
+{
+ "pband20": {
+  "meanIC": 0.6288,
+  "meanIC_2024on": 0.6407
+ },
+ "vol20": {
+  "meanIC": 0.5631,
+  "meanIC_2024on": 0.5636
+ },
+ "vol60": {
+  "meanIC": 0.6467,
+  "meanIC_2024on": 0.654
+ },
+ "ewma": {
+  "meanIC": 0.6115,
+  "meanIC_2024on": 0.615
+ },
+ "blend": {
+  "meanIC": 0.6285,
+  "meanIC_2024on": 0.6327
+ },
+ "pband_minus_vol20": {
+  "mean": 0.0657,
+  "t_nonoverlap": 8.02,
+  "share_dates_pband_wins": 0.78
+ },
+ "pband_minus_vol60": {
+  "mean": -0.0179,
+  "t_nonoverlap": -3.43,
+  "share_dates_pband_wins": 0.356
+ },
+ "pband_minus_ewma": {
+  "mean": 0.0173,
+  "t_nonoverlap": 2.41,
+  "share_dates_pband_wins": 0.586
+ },
+ "pband_minus_blend": {
+  "mean": 0.0003,
+  "t_nonoverlap": -0.1,
+  "share_dates_pband_wins": 0.463
+ },
+ "rank_regression_coefs_ewma_pband": [
+  0.298,
+  0.385
+ ],
+ "by_year_pband_minus_ewma": {
+  "2018": 0.0389,
+  "2019": 0.0294,
+  "2020": -0.0098,
+  "2021": -0.0325,
+  "2022": 0.0056,
+  "2023": 0.0474,
+  "2024": 0.036,
+  "2025": 0.038,
+  "2026": 0.0009
+ },
+ "pooled_corr_log_band_vs_log_realized": 0.615,
+ "pooled_corr_log_ewma_vs_log_realized": 0.606
+}

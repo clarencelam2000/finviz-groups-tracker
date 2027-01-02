@@ -830,6 +830,11 @@ how it's a cool change or delightful change or fixes something that was not as g
 not let alpha be hidden. Champion it, track it, tell me how it matters, why it matters, how I can replicate these in my trading"*. A thin PR body is a defect: everything told in chat, found or fixed goes in it. A finding comes with its
 recipe (where to look, entry, stop, exit, what 10 trades looked like, where the app shows it). Template: `.github/PULL_REQUEST_TEMPLATE.md`; how: working agreement rule 19.
 
+**The value bar, the brief and table stakes (owner, 2027-01-02).** *"the work that you do should be high value, right? It should either be high value, have potential alpha, or be delightful, or be a cool surprise, or help me make better decisions, or make decisions earlier, or make decisions easier, or reduce my mental load, or some data that we can add into our processes"* *"Brief me as if I'm an executive … Tell me what needs me. Don't bury the lead. … Give options as well as your recommendations and why"* *"all our studies to be detailed enough and able to be replicated and assumptions and evals and criteria documented - table stakes … Please ensure to check those and follow all repo rules in future."* Our reading of it, in working agreement rule 24:
+- Every plan and PR names which item of his value bar it serves.
+- A status brief puts what needs him first, then done, doing, next and parked, then options with a recommendation.
+- Every repo study rule is read before a study's plan is written.
+
 **The surface check, and write-ups to read (owner, 2026-12-30).** *"keep going autonomously, maybe with high value changes, delightful additions, helping me make better or earlier decisions, cool surprises"* *"Do we surface everything? Champion and pitch to me the user in the app? Is it evident? Does it help my
 decisions? Anything else that can delight me?"* Every study answers those in a `## Surface check` table before its PR is ready: evident on Today, names with trigger and stop, known as early as it can be, shown where the stock is, a live record, one delight. He also asked for *"a separate sub tab or section for docs and stuff or
 dossiers and write ups … For some learning and reading for myself"*: **Lab → Reading**. New study or dossier (`knowledge/dossiers/`, plain-word stories): run `python3 scripts/build_reading.py`. Working agreement rule 22.
