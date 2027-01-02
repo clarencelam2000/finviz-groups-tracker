@@ -1,0 +1,34 @@
+{
+ "tfm_absret": {
+  "meanIC": 0.664,
+  "meanIC_2024on": 0.6862
+ },
+ "pband20": {
+  "meanIC": 0.6288,
+  "meanIC_2024on": 0.6407
+ },
+ "vol60": {
+  "meanIC": 0.6467,
+  "meanIC_2024on": 0.654
+ },
+ "blend": {
+  "meanIC": 0.6285,
+  "meanIC_2024on": 0.6327
+ },
+ "tfm_absret_minus_vol60": {
+  "mean": 0.0173,
+  "t_nonoverlap": 2.65,
+  "share_wins": 0.659
+ },
+ "tfm_absret_minus_blend": {
+  "mean": 0.0355,
+  "t_nonoverlap": 5.04,
+  "share_wins": 0.744
+ },
+ "combo_tfm_plus_vol60": {
+  "meanIC": 0.6801,
+  "minus_vol60": 0.0334,
+  "t_nonoverlap": 12.1,
+  "share_wins": 0.898
+ }
+}

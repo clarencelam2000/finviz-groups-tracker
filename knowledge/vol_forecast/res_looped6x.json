@@ -1,0 +1,24 @@
+{
+ "name": "looped6x",
+ "params": 4806658,
+ "layer_apps": 10,
+ "train_secs": 713,
+ "val2023": {
+  "vol_IC_own": 0.6574,
+  "vol_IC_vol60": 0.6248,
+  "vol_IC_own_plus_vol60": 0.6731,
+  "own_minus_vol60_t": 1.98,
+  "share_weeks_own_wins": 0.66,
+  "ret_IC_own": -0.0073,
+  "n_dates": 50
+ },
+ "test2024_26": {
+  "vol_IC_own": 0.7015,
+  "vol_IC_vol60": 0.6595,
+  "vol_IC_own_plus_vol60": 0.7097,
+  "own_minus_vol60_t": 4.93,
+  "share_weeks_own_wins": 0.803,
+  "ret_IC_own": -0.0063,
+  "n_dates": 147
+ }
+}
