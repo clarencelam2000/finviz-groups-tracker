@@ -16,7 +16,7 @@ Inputs (PF = the channel folder that holds the frozen copies; set PF and REPO be
 Sections: A report due within 15 days on Top 30 trades; B Nasdaq 100 bounce off a pullback low as a gate;
 C same-group trades stop out / win together; D 60-day ATR% quintiles and TimesFM vol IC by year; E step-2 R floor.
 Run: PYTHONPATH=scripts python3 scripts/rules_audit/top30_rereads.py   (about 30 seconds) -> results.json
-Check figures: A.all.due.mean 0.1377 (n 4,663) vs A.all.not_due.mean 0.2302; C["won|0.5"].lift 1.469; B.uar["0-1"].mean -0.4337.
+Check figures: A.all.due.mean 0.1377 (n 4,663) vs A.all.not_due.mean 0.2302; C["won|0.5"].lift 1.449; B.uar["0-1"].mean -0.4337.
 """
 import json, os, numpy as np, pandas as pd
 from eval_harness import distribution
@@ -109,8 +109,9 @@ from scipy.cluster.hierarchy import linkage, fcluster
 from scipy.spatial.distance import squareform
 rows = []
 T3 = T.dropna(subset=["prev"]).copy(); T3["lost"] = T3[APP] <= -0.9; T3["won"] = T3[APP] >= 2
+KIND_ORDER = {"pdh": 0, "uar": 1, "u21": 2}   # one trade per stock a day: a stock with two entries that day keeps pdh, then uar, then u21
 for d, g in T3.groupby("date"):
-    g = g.drop_duplicates("sym")
+    g = g.assign(_k=g.kind.map(KIND_ORDER)).sort_values(["sym", "_k"]).drop_duplicates("sym")
     syms = [s for s in g.sym if s in lr.columns]
     if len(syms) < 4 or g.prev.iloc[0] not in lr.index: continue
     i = lr.index.get_loc(g.prev.iloc[0])
@@ -158,7 +159,7 @@ for kind in ["all", "pdh", "uar", "u21"]:
     outD[kind]["cuts_atr60_pct"] = [round(float(x), 4) for x in d.atr60p.quantile([.2, .4, .6, .8])]
 # TimesFM band and trailing vol vs next-20-day vol: rank IC by year and halves (148 stocks)
 from eval_harness import rank_ic, ic_summary
-V = pd.read_parquet(f"{PF}/studies/timesfm_stocks/rows.parquet"); V = V[~V.tk.str.match(r"^(SPY|QQQ|IWM|SMH|XL.)$")]
+V = pd.read_parquet(f"{PF}/studies/timesfm_stocks/rows.parquet"); V = V[~V.tk.str.match(r"^(SPY|QQQ|IWM|SMH|XL[A-Z]{1,2})$")]   # all 15 ETFs out (XLRE, XLC included)
 V["date"] = pd.to_datetime(V.date)
 icd = {}
 for f in ["pband20", "vol20"]:

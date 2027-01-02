@@ -32,6 +32,7 @@ A low is only a low in hindsight. The evening after it, what a trader knows is h
 
 - **Rows:** a pullback starts at a close 5%+ under the 252-day closing high and ends at a new closing high. Candidate low = lowest close so far; a row is a day 1–15 sessions after it, closing above it. 1,930 lows, 15,036 rows.
 - **Markets:** S&P 500 (main), Nasdaq-100, Russell 2000, Dow, FTSE, DAX, Nikkei, Hang Seng (Yahoo, 1985–2026); US-only signs on the four US indexes; breadth from a frozen panel of 2,153 stocks listed today (2009 on, flatters crash lows).
+- **Counting the ladder (exactly):** bucket by `bounce_atr` (close minus the low's close, ÷ ATR14 at that day) into (0,1], (1,2], (2,3], (3,4], (4,99] (pandas `cut`, right edge included; no row sits exactly on an edge); each low counts once per bucket, at its first row in that bucket (lowest `j`); the period (1985–2022 or locked 2023–26) goes by the **low's date**, not the row's; held 20 = no close under the low's close in the 20 sessions after the row's date. Rows begin where each index's history allows a 252-day high: S&P 500 and Nasdaq 100 1986, Russell 2000 1988, Dow 1992 ("1985" in the tables is the download's start). Script: `price_odds.py` → `price_odds_per_low.csv`.
 - **Labels from price only:** held 20 (main), held 40, forward 20 / 60-session return, a trade (buy the close, stop 0.1 ATR14 under the low day's low, out at the stop or after 20 sessions, R on at least 0.5 ATR of risk, 0.02 ATR slippage a side, no cap).
 - **Years:** finding 1985–2008 on the S&P; checking 2009–22; signs with under 15 fired lows before 2009 (breadth, VIX3M, HYG) found on 2009–15 pooled US and checked on 2016–22; 2023–26 read once.
 - **Each sign alone:** the low is the unit; the first day a sign fires vs lows not yet lit at the same day count and depth tier; range from resampling calendar quarters; false-discovery cut at 10% across all signs; must also lower the log loss of the price-only fit (bounce in ATR, sessions since the low, depth, distance from the 50- and 200-day) in pullback-grouped cross-validation and point the same way in 5 of 8 markets (3 of 4 for US-only signs).
@@ -85,7 +86,9 @@ Fixed in the text above only where a number was wrong: the 3R+ share is 17.8%, a
 
 Harness § 4, market-wide gate: trades in vs out of the gate on the list the owner trades. `scripts/rules_audit/top30_rereads.py` section B:
 the saved Top 30 trades (32,740, 2018-02 to 2026-12, app exits `r_eng_no2c`) tagged with the Nasdaq 100's state at the prior close
-(rule 21): 1–15 sessions after a pullback low (this study's rows, `^NDX`), and the bounce off that low in ATR.
+(rule 21): the prior close is the previous session in the stock panel's calendar; a trade is "after a low" when this study's `^NDX` rows
+hold a row on that date (1–15 sessions after a pullback low, closing above it; if two rows share a date, the one with the larger `j`),
+and its bucket is that row's `bounce_atr` in (−1,1], (1,2], (2,3], (3,4], (4,99].
 
 | Nasdaq 100 at the prior close | All trades | R a trade | Win | 10R+ | 2018–21 / 2022–26 | Years + | Prior-day-high breaks | U&R prior low | 21EMA U&R |
 |---|---|---|---|---|---|---|---|---|---|
