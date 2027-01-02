@@ -557,6 +557,48 @@ what isn't settled, what it changed on screen. Charts and small tables welcome; 
 6. **Take a result from `alpha-register.md`, never from the card or Lab table that happens to be open.** The checklist's Lab table says +2.52R (today's companies); the register's later row says +1.24R, +0.29R without 2020. The old number nearly shipped on the new sheet.
 7. **Walk it as the user before calling it ready.** Pick three real tickers and one edge name and read every line on a phone-sized screen. That walk is what caught "Not in the Top 30" on a stock ranked #20.
 
+### 24. The value bar, the brief, and table stakes (owner, 2027-01-02)
+
+**His words (chat, 2027-01-02 05:04 UTC):**
+
+> *"What's the Kanban me? And then be very specific on what's next. Brief me as if I'm an executive, right? And then let's keep the ball rolling. Tell me what needs me. Don't bury the lead. If there's anything alpha, any potential alpha, anything that's good, pitch me, convince me, sell me on it, be optimistic. Make things clear, very clear. Give options as well as your recommendations and why you're recommending as such. … And obviously the work that you do should be high value, right? It should either be high value, have potential alpha, or be delightful, or be a cool surprise, or help me make better decisions, or make decisions earlier, or make decisions easier, or reduce my mental load, or some data that we can add into our processes. And you can note these down as well as my thoughts into the repo and make sure that future sessions also abide by this."*
+
+**His words (chat, 2027-01-02 03:28 UTC), after a rules audit found four studies run without reading this file:**
+
+> *"All of this is table stakes as / and I've also requested before for all our studies to be detailed enough and able to be replicated and assumptions and evals and criteria documented - table stakes and I'd hope you please follow and treat these as table stakes in the future. I think my repo also has study rules and guidelines as well - did we check those? Please ensure to check those and follow all repo rules in future."*
+
+The quotes are his. Everything below is ours, and he hasn't ruled on it.
+
+**The value bar.** Every piece of work (a study, a feature, a data pull, a compute run) names which of these it serves, in its plan and in its PR:
+1. high value;
+2. potential alpha;
+3. delightful;
+4. a cool surprise;
+5. better decisions;
+6. earlier decisions;
+7. easier decisions;
+8. less mental load;
+9. data we can add to his processes.
+
+Work that can name none of them isn't started. A run with no plan behind it ("throwing random stuff around", his words 2027-01-01) fails this bar, however cheap it is.
+
+**The brief.** Follow the `exec-brief` skill, in this order:
+1. What needs him, first, with the date if one is due.
+2. A Kanban when he asks where things stand: done, doing now, next (specific: what, in what order, what it needs), parked.
+3. Options with a recommendation and the reason for it. Leave no open question without one.
+4. Any alpha or potential alpha pitched with optimism, as rule 19 says: the number beside its baseline, why it works, what it changes for him, and the catch in one line.
+
+**Table stakes, before and during every study.** None of this is optional, and none waits to be asked for:
+1. Read this file, `eval-metrics-harness.md`, `owner-question-patterns.md`, the PR template and `OPS.md` § 2 before the study's plan is written.
+2. The plan names the rules that apply and how each is met. It also writes down the evals, pass bars and success criteria (rule 16) before any result is seen.
+3. The write-up is replication-grade (rules 13 and 18). Every assumption is listed, and each one is marked as his or ours.
+4. The study is read on his own list through entries (rules 8, 10 and 14).
+5. The study is run on dated history (rule 20).
+6. The study has a surface check (rule 22).
+7. A fresh-context reviewer rebuilds one headline number from the write-up alone before the PR is called ready. Whatever the reviewer couldn't rebuild at first goes in the write-up.
+
+The audit, with what each study missed, is `knowledge/investigations/rules-audit-2027-01-02.md` (added in PR 797).
+
 ### Where findings go: the setup ledger
 
 Every tested entry/exit/market combination goes into **`knowledge/setup-ledger.md`**: one row,
