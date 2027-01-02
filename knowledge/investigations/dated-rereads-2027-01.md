@@ -195,3 +195,39 @@ LIST=composite EL=/tmp/el PF=/mnt/project-files python3 -I scripts/rules_audit/d
   - It found four things: the member-only RS history, the stale composite figure, a headline that went past the plan's bars, and the 13,919 vs 14,014 count.
   - It also found the weekend-filing and after-last-filing handling.
   - All of them are fixed above or disclosed. It judged the look-ahead, the earnings join, the same-bet lift and the bars fine.
+
+## Lift sweep: same-group winners by cap and dollar volume (owner's ask, 2027-01-02)
+
+**His words:** *"For the lift, worth a quick check at stocks above 10B and or above 500mil dollar volume? Various dollar volumes?"*
+
+**Method (ours).**
+- Trades: the dated $1B+ list's trades, as above, with the 50-day exit. Each trade is kept only if the name's market cap and 50-day average dollar volume at the prior close clear the floor. Names admitted on dollar volume alone (no share count) drop out of the cap rows, which leaves 30,823 trades rather than 30,962.
+- Lift: the same method as (b). The groups are formed among the trades that clear the floor that day, and a day needs 4+ of them.
+- Counts with each lift:
+  - "pairs" is the number of same-group pairs where one trade won 2R+;
+  - "hits" is how many of those had the other trade win too.
+- `scripts/rules_audit/lift_sweep.py` produces `knowledge/rules_audit/lift_sweep.json`.
+
+| Floor at the prior close | Trades | Days | Winner pairs | Hits | Lift | 95% range | 2018–21 / 2022–26 | P(same) vs P(different) | Lost lift |
+|---|---|---|---|---|---|---|---|---|---|
+| $1B+ | 30,823 | 2,173 | 2,036 | 572 | 1.66 | 1.38–1.95 | 1.76 / 1.71 | 28% vs 17% | 1.07 |
+| $5B+ | 14,703 | 1,671 | 846 | 270 | 1.52 | 1.22–1.92 | 1.50 / 1.64 | 32% vs 21% | 1.08 |
+| $10B+ | 8,548 | 922 | 482 | 142 | 1.09 | 0.77–1.54 | 0.67 / 1.44 | 29% vs 27% | 1.09 |
+| $25B+ | 4,191 | 334 | 114 | 32 | 0.99 | 0.51–1.67 | 0.64 / 1.54 | 28% vs 28% | 1.12 |
+| $50B+ | 2,348 | 127 | 34 | 20 | 2.33 | 1.47–3.60 | 0.00 / 2.91 | 59% vs 25% | 1.18 |
+| $20M+ a day | 28,410 | 2,152 | 1,857 | 538 | 1.63 | 1.36–1.93 | 1.73 / 1.70 | 29% vs 18% | 1.07 |
+| $50M+ | 19,188 | 1,942 | 1,184 | 354 | 1.55 | 1.25–1.94 | 1.51 / 1.74 | 30% vs 19% | 1.08 |
+| $100M+ | 12,688 | 1,435 | 705 | 240 | 1.41 | 1.14–1.78 | 1.17 / 1.72 | 34% vs 24% | 1.07 |
+| $250M+ | 6,985 | 708 | 272 | 110 | 1.43 | 1.05–1.93 | 0.78 / 2.01 | 40% vs 28% | 1.10 |
+| $500M+ | 4,024 | 329 | 127 | 64 | 2.06 | 1.44–3.12 | 1.23 / 2.37 | 50% vs 24% | 1.07 |
+| $1B+ a day | 2,090 | 93 | 76 | 48 | 2.92 | 1.89–9.62 | — / 2.81 | 63% vs 22% | 1.10 |
+| $10B+ and $500M+ | 3,644 | 258 | 111 | 58 | 2.38 | 1.50–3.64 | 1.14 / 3.44 | 52% vs 22% | 1.11 |
+| $10B+ and $250M+ | 5,886 | 559 | 230 | 90 | 1.33 | 0.82–1.92 | 0.45 / 2.23 | 39% vs 29% | 1.12 |
+| $5B+ and $100M+ | 10,948 | 1,228 | 625 | 212 | 1.37 | 1.08–1.73 | 1.23 / 1.56 | 34% vs 25% | 1.07 |
+
+**What it says.**
+- **Broad, steady band:** the lift holds from $1B to $5B of cap, and from $20M to $100M a day, at about 1.4 to 1.7. It is above 1 in both halves, with plenty of pairs.
+- **$10B to $25B:** it fades to about 1, and the 2018–21 half is under 1 (482 and 114 winner pairs).
+- **The most traded names:** at $500M+ a day, and at $10B+ with $500M+, it jumps to 2.1–2.4×. Half of the winners' group-mates win too, against about a quarter across groups. But that rests on 111 to 127 winner pairs, nearly all from 2022–26: the large-cap themes of the last three years, not a steady law.
+- **Losses:** they barely cluster at any floor (1.07–1.18).
+- **Reading:** this is a fact about where the lift has shown up. It is not a cut to apply. The test that decides whether buying the group-mate pays is sprint SAME-GROUP-WINNERS. It should be run across these floors too.

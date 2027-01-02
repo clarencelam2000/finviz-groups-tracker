@@ -195,7 +195,7 @@ def read_b(D, cut=0.5):
     for evn, g in R3.groupby("event"):
         Sg = g[["s_num", "s_den", "d_num", "d_den"]].sum(); W = g.groupby(g.date.dt.strftime("%G-%V"))[["s_num", "s_den", "d_num", "d_den"]].sum().values
         bs = [((s[0] / s[1]) / (s[2] / s[3])) for s in (W[rng.integers(0, len(W), len(W))].sum(0) for _ in range(1000)) if s[1] > 0 and s[3] > 0 and s[2] > 0]
-        out[evn] = {"dates": int(g.date.nunique()), "p_same": round(float(Sg.s_num / Sg.s_den), 4), "p_diff": round(float(Sg.d_num / Sg.d_den), 4), "lift": round(lift(Sg), 3),
+        out[evn] = {"dates": int(g.date.nunique()), "pairs_same": int(Sg.s_den), "hits_same": int(Sg.s_num), "pairs_diff": int(Sg.d_den), "p_same": round(float(Sg.s_num / Sg.s_den), 4), "p_diff": round(float(Sg.d_num / Sg.d_den), 4), "lift": round(lift(Sg), 3),
                     "range95": [round(float(x), 3) for x in np.percentile(bs, [2.5, 97.5])],
                     "halves": {h: round(lift(g[(g.date.dt.year <= 2021) == (h == "2018-21")][["s_num", "s_den", "d_num", "d_den"]].sum()), 3) for h in ("2018-21", "2022-26")},
                     "by_year": {int(y): round(lift(h[["s_num", "s_den", "d_num", "d_den"]].sum()), 3) for y, h in g.groupby(g.date.dt.year) if h.s_den.sum() > 20}}
