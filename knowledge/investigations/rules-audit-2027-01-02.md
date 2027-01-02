@@ -74,13 +74,26 @@ None of the four had it. `scripts/rules_audit/top30_rereads.py` adds it on the s
 - **Lost own-model predictions (VOL).** The trained model's forecasts lived on the Colab VM and were lost; its 0.705–0.714 can be rebuilt
   only by retraining (about 7 minutes on a T4, a GPU run that waits for the owner's read of a plan, per the channel's rule).
 
+## The replication test (2027-01-02)
+
+A fresh Claude reviewer rebuilt one number per study from the write-ups alone, writing its own code before opening ours.
+
+| Study | Number | From the doc alone | What was missing (now written) |
+|---|---|---|---|
+| VOL | TimesFM band IC 0.6288 | Matched exactly | The ETF list (15, not 14: 147 stocks, not 148); the target's ddof. The by-year figures had scored XLRE as a stock (regex fixed; years 0.56–0.71, was 0.57–0.71) |
+| EARN | 53,253 entries at 5.37% | 52,601 at 5.49% | The setup grid (every 5th bar per ticker from bar 260 to n − 12, tickers under 400 bars skipped), Wilder ATR, the 0.2-ATR floor, and that the pooled table starts 2009-01-13, not 2010. With them: exact |
+| SAME-BET | won-2R+ lift 1.47 | 1.39 | Log returns, beta with missing days as 0 and no intercept, 55 of 60 returns, missing correlation as 0, pooling over pairs, and which trade a stock keeps when it has two that day (the script's choice was unstable: 1.44–1.49). Rule now fixed (pdh, then uar, then u21): **1.45** |
+| BOTTOM | ladder 2–3 ATR 70% on 411 lows; Top 30 fresh-low U&R −0.43R on 643 | 410 lows at 70.2% until the period went by the low's date, then exact; the U&R result exact | That the period goes by the low's date, the bucket edges, one row per low per bucket, and that the rows start 1986–92 |
+
+It also caught the audit table's "TimesFM band 0.686" (that was TimesFM on absolute returns, 2024+; the band is 0.629, 0.641 in 2024+).
+
 ## Who ran what
 
 - Studies and this audit: Claude (Opus 5.5), one thread session in the Google AI Pro channel, 2027-01-01 to 02.
 - Plan reviews: Antigravity CLI on the owner's AI Pro plan (the model calls itself Gemini Neon), three rounds on plan v2; transcripts in
   the channel folder `studies/plan_review/`.
 - Reviewers: fresh-context Claude subagents on PR 796, PR 797 round 1 and round 2 (comments on the PRs), and a replication reviewer on the
-  four study docs (2027-01-02, this PR). The main loop reran each number they questioned.
+  four study docs (2027-01-02, this PR; table above). The main loop reran each number they questioned.
 
 ## Rerun
 

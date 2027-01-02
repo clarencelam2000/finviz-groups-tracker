@@ -133,7 +133,7 @@ At cuts 0.4 and 0.6 the lifts are 1.33–1.43 on the older lists and 1.16 / 1.22
 | Won 2R+ | 0.6 | 24.0% | 16.7% | 1.44 (1.10–2.03) | 1.84 / 1.33 | 6 of 8 |
 
 Why the two differ (ours): with a 14% win rate, about three in four trades stop anyway, so a shared stop-out can't rise far above that
-base (the most it could read is 1.37). Winners are rarer and cluster when a group's story is working. What isn't tested: whether a
+base (the most it could read is about 1.36). Winners are rarer and cluster when a group's story is working. What isn't tested: whether a
 second name in a group that already has a winner is a better entry (the winner isn't known on the entry day); that is the actionable
 version (sprint SAME-GROUP-WINNERS).
 
@@ -164,7 +164,7 @@ The first event picked (a touch of the stop) hit a ceiling because 80% of names 
 
 Claude (Opus 5.5), one thread in the Google AI Pro channel, 2027-01-01 (both findings) and 2027-01-02 (rules audit, Top 30 rereads).
 Plan v2 reviewed by the Antigravity CLI (Gemini Neon) in three rounds before running. A fresh-context Claude reviewer on PR 796 found
-the tied-value cut in the model's top fifth (fixed, rerun). A replication reviewer rebuilt the check figures below from this doc (PR 797).
+the tied-value cut in the model's top fifth (fixed, rerun). A fresh replication reviewer (2027-01-02) first got 52,601 entries at 5.49% and a winners lift of 1.39 from this doc; the setup grid, Wilder ATR, the R floor, the 2009 start, and the same-bet grouping details and duplicate rule were missing. All are written above now; with them it got 53,253 at 5.37% exactly.
 
 ## Rerun
 

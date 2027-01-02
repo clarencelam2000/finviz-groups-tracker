@@ -123,7 +123,7 @@ bigger movers inside the gap trade's checks (`gap-trend-width-2026-12.md`).
 ## Who ran what
 
 Claude (Opus 5.5) in the Google AI Pro channel, 2027-01-01, on the owner's Colab T4 (about 1 compute unit for all training); plan and
-code reviewed by the Antigravity CLI (Gemini Neon) before the GPU runs; audit and Top 30 reread 2027-01-02.
+code reviewed by the Antigravity CLI (Gemini Neon) before the GPU runs; audit and Top 30 reread 2027-01-02. A fresh replication reviewer rebuilt the TimesFM band's 0.6288 from this doc alone; the ETF count and the target's ddof were added after it.
 
 ## Rerun
 

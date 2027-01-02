@@ -26,7 +26,7 @@ Owner's words that started it (2027-01-01): market bottoms, "be creative and try
 
 A low is only a low in hindsight. The evening after it, what a trader knows is how far price has run from it and what else moved with it. The hope was that breadth, VIX term structure, credit or leadership would say "this one is real" before price did. What the test shows is that price says it first: every other sign that raised the odds did so because it came with a bigger bounce.
 
-**The catch: confirmation costs R** (by day, 1985–2022). The further off the low, the further away a stop under the low sits. In 1985–2022 buying within 1 ATR of the low made +0.67R a trade though only a third of those lows held; at 4+ ATR, +0.10R. Counted by day, 2023–26 reversed (+0.19R early, +0.41R late); counted once per low (round 2) the early entry stays ahead (+0.46R vs +0.29R at 2–3 ATR and +0.37R at 4+).
+**The first read: confirmation costs R** (by day, 1985–2022; the round 2 review below replaces it with "R follows where the stop sits"). The further off the low, the further away a stop under the low sits. In 1985–2022 buying within 1 ATR of the low made +0.67R a trade though only a third of those lows held; at 4+ ATR, +0.10R. Counted by day, 2023–26 reversed (+0.19R early, +0.41R late); counted once per low (round 2) the early entry stays ahead (+0.46R vs +0.29R at 2–3 ATR and +0.37R at 4+).
 
 ## What was run (plan fixed before any result: `knowledge/bottom_confirm/plan.md`, one addendum written before results)
 
@@ -115,7 +115,7 @@ and its bucket is that row's `bounce_atr` in (−1,1], (1,2], (2,3], (3,4], (4,9
 
 | Finding (plain words) | Result vs its baseline | Floors and checks: passed / failed / not run | Where it goes | Told the owner |
 |---|---|---|---|---|
-| The bounce off a pullback low, in ATR, gives the odds the low holds (mostly distance: +4 to +9 points over a random walk) | lows 2–3 ATR off 70%, 4+ 89% vs under 1 ATR 33% (1985–2022); locked 67% / 96% vs 28% | Passed: both eras, locked years, AUC 0.75–0.80 out of sample. Not run: managed R on the Top RS list | Task BOTTOM-ODDS (the line on Today's market card) | 2027-01-01, chat |
+| The bounce off a pullback low, in ATR, gives the odds the low holds (mostly distance: +4 to +9 points over a random walk) | lows 2–3 ATR off 70%, 4+ 89% vs under 1 ATR 33% (1985–2022); locked 67% / 96% vs 28% | Passed: both eras, locked years, AUC 0.75–0.80 out of sample. Top 30 trades (2027-01-02): not an entry edge, see the rows below | Task BOTTOM-ODDS (the line on Today's market card) | 2027-01-01, chat |
 | Advancers 65%+ over 5 days and 5+ sectors above their 20-day raise the odds | lifts 1.42 and 1.34, locked 1.34 and 1.28 | Passed the sign bar; failed to add beyond the bounce in checking years; locked ranges cross 1 | Task BOTTOM-ODDS, shown as agreeing with the bounce | 2027-01-01, chat |
 | Hill-climbed and sparse combinations of 214 signs | AUC 0.70–0.77 vs the price path's 0.72–0.79 | Beat all three nulls in-sample; failed out of sample | Nowhere | 2027-01-01, chat |
 | R follows where the stop sits (near the low +0.64R vs 4+ ATR +0.07R, each low once; not better in price) | 1985–2022; locked +0.46R vs +0.37R | Passed on the per-low trade (round 2); the per-day read in round 1 reversed in the locked years | Task BOTTOM-ODDS (the trade line) | 2027-01-01, chat |
@@ -140,7 +140,7 @@ and its bucket is that row's `bounce_atr` in (−1,1], (1,2], (2,3], (3,4], (4,9
 
 ## Who ran what
 
-Claude (Opus 5.5), one thread in the Google AI Pro channel, 2027-01-01 (rounds 1 and 2) and 2027-01-02 (rules audit, Top 30 reread). Fresh-context Claude reviewers on PR 797 round 1 (found the leaky folds; rerun) and round 2 (the three corrections above; the main loop reran each, the shifted-series null adapted from the reviewer's script). A replication reviewer rebuilt the check figures from this doc (2027-01-02). Story for reading: `knowledge/dossiers/market-bottoms.md`.
+Claude (Opus 5.5), one thread in the Google AI Pro channel, 2027-01-01 (rounds 1 and 2) and 2027-01-02 (rules audit, Top 30 reread). Fresh-context Claude reviewers on PR 797 round 1 (found the leaky folds; rerun) and round 2 (the three corrections above; the main loop reran each, the shifted-series null adapted from the reviewer's script). A fresh replication reviewer (2027-01-02) rebuilt the ladder from this doc (exact once the period went by the low's date, now written under "Counting the ladder") and the Top 30 fresh-low U&R result (643 trades, −0.434R) exactly. Story for reading: `knowledge/dossiers/market-bottoms.md`.
 
 ## Rerun
 
