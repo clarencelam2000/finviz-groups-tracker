@@ -1,14 +1,25 @@
-# Two entry risks: earnings gaps through the stop, and Picks that are the same bet (ENTRY-RISK, 2027-01-01)
+# Two entry risks: earnings gaps through the stop, and Picks that are the same bet (ENTRY-RISK, 2027-01-01, audited 2027-01-02)
 
-**Short answer.** A breakout bought with an earnings report due within about two weeks is **5.6 times as likely to gap clean through its stop** as one with no report due: 5.4% of those
-entries lost 1.5R or more on an open below the stop, against 0.96% of the rest (296,270 entries, 2010–24). Those entries are 18% of all entries and hold **55% of all such gaps**. Within 5 days
-of the report the rate is 7.5%. When it happens the average loss is **2.6R** (median 2.0R, one in ten 4.2R or worse), so at 0.5% risk a trade costs about 1.3% instead of 0.5%. Once the earnings date is known, a 13-input model sorts no better than a 3-input rule (the date, the stock's own
-average overnight gap, the stop width). Without a report due, that rule still sorts some: its riskiest fifth has about 1.7 times the rate of the rest. The earnings dates are saved in
-the repo (135,773 dates, 1,921 companies, from SEC filings) so this and later studies don't pull them again.
+**Short answer, on his own list.** On the app's Top 30 trades (2018–26, prior-day-high breaks and U&Rs, app exits), **a report due within
+15 days doubles the chance of a 1.5R+ loss: 6.3% of those trades against 3.2%**, and costs about **0.09R a trade** (+0.14R vs +0.23R,
+4,663 vs 21,980 trades). The cost is the gap, not the winners: the win rate (13.9% vs 14.0%) and the average win (+7.5R both) are the
+same. It is concentrated before 2022 (2018–21 −0.11R vs +0.21R); **since 2022 report-due trades made +0.30R vs +0.25R**. It bites
+hardest on tight stops: under 0.1 ATR of stop, report-due trades lost 2.3–6.5R on average against 0.9–2.5R.
 
-Second, smaller: Picks that moved together over the last 60 days also lose together. When one of them closed 1 ATR under its entry within 10 sessions, a name in its own group did too 75–79%
-of the time against 53–57% for a name outside it (lift 1.38–1.41 on older Picks and a rule-free list). On the current selector (v4–v10) the lift is 1.19 over only 11 dates, under our own bar
-of 1.3, so the "same bet" badge was **not built** (owner 2027-01-01: "Maybe not yet then"). Recheck it as v10 days come in.
+On the broad panel the loss side is sharper: a breakout on 2,153 stocks (2010–24) with a report due gapped clean through its stop
+**5.6 times as often** (5.37% of 53,253 entries lost 1.5R+ on an open below the stop, against 0.96% of 243,017), and those entries
+held 55% of all such gaps. When it happens the average loss is 2.6R (median 2.0R, worst tenth 4.2R+). A 3-input rule (the date,
+the stock's own gap history, the stop width) sorts it as well as a 13-input model. The earnings dates are saved in the repo
+(135,773 dates, 1,921 companies, SEC filings).
+
+**Same bet.** On the Top 30 (2,124 days, 2018–26), trades in the same 60-day correlation group stop out together only a little more
+(79% vs 73%, lift 1.09), because most trades stop anyway. **They win together more: when one made 2R+, a same-group trade from the
+same day also did 24% of the time vs 17% for another group's (lift 1.47, both halves, 7 of 9 years).** The badge stays unbuilt (owner
+2027-01-01, "Maybe not yet then"); the readings above answer the "not enough dates" doubt that parked it (rule 1).
+
+Rules audit (2027-01-02): `knowledge/investigations/rules-audit-2027-01-02.md`. The first version of this doc measured the loss side
+only, on a broad panel, and the same-bet test bought every name at the close; both broke working agreement rules 8, 10 and 14. The
+Top 30 reads below are the main read now.
 
 ## Finding 1: the earnings landmine
 
@@ -49,12 +60,38 @@ is worth showing: it changes how big to buy, not whether the setup is good.
 - **What a landmine costs:** 5,190 landmines, average 2.57R lost, median 2.02R, worst tenth 4.18R. Across all entries with a report due, the gaps add about 0.07R of loss per trade over the
   same setup without one (5.4% × 1.6R extra vs 1.0% × 1.6R).
 
-**How to trade it.** This study measured the loss side only: with a report due, the tail is fatter. Whether the setup also pays less is not tested here. Two ways to keep the 0.5% risk rule true: size so that a 2.6R loss (or 4.2R, to be safe) is 0.5%,
+**How to trade it.** On the broad panel the tail is fatter with a report due; the Top 30 read below adds the win side. Two ways to keep the 0.5% risk rule true: size so that a 2.6R loss (or 4.2R, to be safe) is 0.5%,
 which means about two-fifths to a quarter of the usual size, or wait until after the report. The app already shows the date ("E next" on charts); it doesn't yet say what the date means for the
 stop.
 
-**Not proven:** calibration of B1's rates in each year (not checked); 2025–26 (locked, unread); names without SEC filings; R per trade and win rate with and without a report due, so
-whether skipping these entries costs more in missed winners than it saves; a split by market tape. The $5 floor uses split-adjusted prices (mild look-ahead on which names are in).
+**On his Top 30 trades, in managed R** (`scripts/rules_audit/top30_rereads.py` section A; 26,643 of 32,740 trades have SEC dates;
+report due = the next 8-K 2.02 within 15 calendar days of the prior close; app exits `r_eng_no2c`, 50-day close exit beside it):
+
+| Trades | Report due | n | R a trade | Win | Avg win | Avg loss | 5R+ | 10R+ | 1.5R+ loss | 2018–21 / 2022–26 | Years positive | 50-day exit |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| All | yes | 4,663 | +0.14 | 13.9% | +7.47 | −1.05 | 5.7% | 2.6% | 6.3% | −0.11 / +0.30 | 6/9 | +0.21 |
+| All | no | 21,980 | +0.23 | 14.0% | +7.51 | −0.95 | 5.2% | 2.9% | 3.2% | +0.21 / +0.25 | 5/9 | +0.26 |
+| Prior-day-high break | yes | 3,012 | +0.09 | 16.5% | +5.59 | −1.00 | 5.9% | 2.4% | 4.8% | −0.01 / +0.16 | 5/9 | +0.13 |
+| Prior-day-high break | no | 13,938 | +0.16 | 16.1% | +5.75 | −0.91 | 5.2% | 2.6% | 1.4% | +0.18 / +0.15 | 6/9 | +0.19 |
+| U&R prior low | yes | 1,154 | +0.13 | 9.0% | +12.60 | −1.10 | 4.8% | 2.8% | 9.5% | −0.33 / +0.44 | 3/9 | +0.31 |
+| U&R prior low | no | 5,874 | +0.32 | 9.8% | +12.52 | −1.01 | 5.3% | 3.4% | 6.2% | +0.30 / +0.34 | 5/9 | +0.38 |
+| 21EMA U&R | yes | 497 | +0.45 | 9.5% | +16.05 | −1.18 | 6.2% | 3.8% | 8.1% | −0.21 / +0.81 | 4/9 | +0.50 |
+| 21EMA U&R | no | 2,168 | +0.43 | 11.4% | +11.79 | −1.02 | 4.8% | 2.6% | 6.6% | +0.17 / +0.64 | 5/9 | +0.39 |
+
+- **By days to the report** (all kinds): 1–5 days +0.18R, 1.5R+ losses 10.1%; 6–10 days +0.23R, 5.7%; 11–15 days +0.02R, 3.9%; 16–30 days
+  +0.19R, 3.2%; 31–60 +0.29R, 3.6%; later or none +0.20R, 2.8%. The loss rate climbs steadily toward the report; R a trade doesn't.
+- **By stop width** (rule 7: main read unfloored; check run at stops ≥ 0.1 ATR: +0.17R vs +0.25R): 0–0.05 ATR −6.52R (7 trades) vs −2.47R
+  (69); 0.05–0.1 −2.26R (37) vs −0.85R (202); 0.1–0.25 +0.08 vs −0.04; 0.25–0.5 +0.48 vs +0.36; 0.5–1 +0.09 vs +0.25; 1+ ATR +0.16 vs +0.23.
+- **By tape** (QQQ vs its 200-day at the prior close): above +0.18R vs +0.35R (1.5R+ losses 6.9% vs 3.1%); below −0.05R vs −0.18R.
+- **By year**, report due vs not: 2018 −0.40 / −0.12, 2019 +0.04 / +0.19, 2020 +0.30 / +1.15, 2021 −0.35 / −0.24, 2022 −0.25 / −0.49,
+  2023 +0.29 / +0.51, 2024 +1.00 / +0.71, 2025 +0.44 / +1.21, 2026 +0.10 / −0.35. Worse in 6 of 9 years.
+
+What this changes: the broad-panel rate is a fact about the stop; on his list, the report costs about a tenth of an R a trade through the
+gap and nothing through the winners, with the recent era flat. So the finding is a sizing line for report weeks (what a gap costs at
+his size), not a "skip" line. The app shows facts, not advice (root `CLAUDE.md`).
+
+**Not proven:** calibration of B1's rates in each year (not checked); 2025–26 on the broad panel (locked, unread); names without SEC filings;
+dated history (rule 20, sprint DATED-PANEL-ALL); the report flag is not yet a feature-library feature (sprint FEATURE-LIB-2027-01). The $5 floor uses split-adjusted prices (mild look-ahead on which names are in).
 
 ## Finding 2: Picks that are the same bet
 
@@ -74,32 +111,67 @@ Lists: his logged Picks history by selector version, and a rule-free top 300 by 
 At cuts 0.4 and 0.6 the lifts are 1.33–1.43 on the older lists and 1.16 / 1.22 on v4–v10. The v4–v10 range comes from 11 dates in 3 weeks with overlapping
 10-session windows, so it is narrower than what it knows.
 
+**On his Top 30 trades, through his entries** (`top30_rereads.py` section C; rules 8 and 10): each day's Top 30 trades with 4+ names
+in the price panel (2,124 days, 11.9 names a day on average), grouped the same way at the prior close; "stopped" = the trade ended at
+−0.9R or worse under the app's exits, "won" = +2R or better.
+
+| Event | Cut | Same group | Other group | Lift (week-block range) | 2018–21 / 2022–26 | Years above 1 |
+|---|---|---|---|---|---|---|
+| Stopped | 0.4 | 77.3% | 72.6% | 1.06 (1.02–1.11) | 1.07 / 1.06 | 9 of 9 |
+| Stopped | 0.5 | 78.9% | 72.7% | 1.09 (1.04–1.13) | 1.09 / 1.09 | 9 of 9 |
+| Stopped | 0.6 | 81.1% | 72.8% | 1.12 (1.07–1.16) | 1.12 / 1.11 | 9 of 9 |
+| Won 2R+ | 0.4 | 22.5% | 16.4% | 1.37 (1.16–1.61) | 1.49 / 1.32 | 8 of 9 |
+| Won 2R+ | 0.5 | 24.3% | 16.6% | 1.47 (1.17–1.82) | 1.60 / 1.43 | 7 of 9 |
+| Won 2R+ | 0.6 | 24.4% | 16.8% | 1.45 (1.11–2.00) | 1.82 / 1.36 | 6 of 8 |
+
+Why the two differ (ours): with a 14% win rate, about three in four trades stop anyway, so a shared stop-out can't rise far above that
+base (the most it could read is 1.37). Winners are rarer and cluster when a group's story is working. What isn't tested: whether a
+second name in a group that already has a winner is a better entry (the winner isn't known on the entry day); that is the actionable
+version (sprint SAME-GROUP-WINNERS).
+
 The first event picked (a touch of the stop) hit a ceiling because 80% of names touched it, so no lift above 1.25 was possible; that was a design fault, fixed in the addendum before running it.
 
 ## Where each finding goes
 
 | Finding (plain words) | Result vs its baseline | Floors and checks: passed / failed / not run | Where it goes | Told the owner |
 |---|---|---|---|---|
-| A breakout with a report due within 15 days loses 1.5R+ on an open below the stop 5.6× as often | 5.37% vs 0.96%; 2.6R average when it happens | Passed: every era, 8 of 8 test years, both halves, rule as good as the model. Failed: model skill over the rule without earnings. Not run: calibration, 2025–26, missed-winner side | Task EARN-LANDMINE (the rate and the loss beside "E next" on charts and Picks); alpha register | 2027-01-01, chat |
-| Same-group Picks lose together | lift 1.38–1.41 on older Picks and rule-free; 1.19 on v4–v10 (11 dates) | Passed on older lists; failed our 1.3 bar on the current selector | Parked: not built, owner "Maybe not yet then"; recheck with more v10 days | 2027-01-01, chat |
+| A breakout with a report due within 15 days loses 1.5R+ on an open below the stop 5.6× as often (broad panel) | 5.37% vs 0.96%; 2.6R average when it happens | Passed: every era, 8 of 8 test years, both halves, rule as good as the model. Failed: model skill over the rule without earnings. Not run: calibration, 2025–26, dated panel | Task EARN-LANDMINE (the rate and the loss beside "E next"); alpha register | 2027-01-01, chat |
+| On his Top 30 trades a report due doubles 1.5R+ losses and costs about 0.09R a trade, all before 2022 | +0.14R vs +0.23R (4,663 / 21,980); 1.5R+ 6.3% vs 3.2%; win rate and average win the same; 2022–26 +0.30 vs +0.25R | Passed: loss rate every kind and both tapes. Failed: R gap in 2022–26 (eras disagree), worse in only 6 of 9 years. Not run: dated panel | EARN-LANDMINE shows the loss rate and its cost in R, not a skip | not yet |
+| Under 0.1 ATR of stop, a report due makes the loss far larger | −2.3 to −6.5R vs −0.9 to −2.5R (44 vs 271 trades) | Passed: both bins. Not run: years (too few) | EARN-LANDMINE line for tight stops | not yet |
+| Same-group Top 30 trades stop out together only slightly more | 78.9% vs 72.7%, lift 1.09; older Picks on a close-loss event 1.38–1.41 | Passed: 9 of 9 years, both halves, three cuts | Parked badge stays parked (owner 2027-01-01) | 2027-01-01 (Picks), not yet (Top 30) |
+| Same-group Top 30 trades win together | 2R+ 24.3% vs 16.6%, lift 1.47 | Passed: both halves, three cuts. Failed: 2 of 9 years under 1. Not run: an entry that uses it | Sprint SAME-GROUP-WINNERS (test the second-name entry) | not yet |
 
 ## Surface check
 
 | Question | Answer |
 |---|---|
 | Evident on Today? | No. The earnings date shows on charts ("E next"), not what it does to the stop. Task EARN-LANDMINE |
-| Pitched, with names and prices? | Not yet. EARN-LANDMINE puts "Report in N days: 5% of breakouts lost 1.5R+ on an open below the stop (1% without)" beside the date |
+| Pitched, with names and prices? | Not yet. EARN-LANDMINE puts "Report in N days: on Top 30 trades 6% lost 1.5R+ (3% without), about 0.1R a trade; 2.6R when it happens" beside the date |
 | Better or earlier? | Yes once shown: the size decision, the evening before the entry |
 | Where the stock is? | Charts have the date today; Picks and Lookup rows are part of EARN-LANDMINE |
-| Lives on? | The dates file (`knowledge/entry_risk/sec_8k_item202_dates.csv.gz`) and this rerun block |
+| Lives on? | The dates file (`knowledge/entry_risk/sec_8k_item202_dates.csv.gz`), this rerun block and `knowledge/rules_audit/top30_rereads.json` |
 | Delight? | The one-line size for a report week (two-fifths of normal keeps an average 2.6R gap at 0.5%) |
+
+## Who ran what
+
+Claude (Opus 5.5), one thread in the Google AI Pro channel, 2027-01-01 (both findings) and 2027-01-02 (rules audit, Top 30 rereads).
+Plan v2 reviewed by the Antigravity CLI (Gemini Neon) in three rounds before running. A fresh-context Claude reviewer on PR 796 found
+the tied-value cut in the model's top fifth (fixed, rerun). A replication reviewer rebuilt the check figures below from this doc (PR 797).
 
 ## Rerun
 
+Inputs: the daily panel (yfinance `auto_adjust=True`, 2,153 US common stocks listed today, 2008–26, pulled 2027-01-01, sha256
+`0c21d48a8178be64…`, not committed: raw Yahoo data; `scripts/vol_forecast/own_model_data.py` refetches it, close but not byte-identical);
+the SEC dates in `knowledge/entry_risk/sec_8k_item202_dates.csv.gz`; the Picks history in `data/picks/history/`.
+
 ```bash
 python3 scripts/entry_risk/sec_earnings.py tickers.txt         # SEC 8-K item 2.02 dates (generic User-Agent, <= 5 requests a second)
-python3 scripts/entry_risk/landmine_build.py                   # entries and labels from a daily price panel
+python3 scripts/entry_risk/landmine_build.py                   # entries and labels from the panel (as panel.parquet) -> rows.parquet
 python3 scripts/entry_risk/landmine_model.py                   # walk-forward B0 / B1 / LightGBM -> landmine_results.json
-python3 scripts/entry_risk/same_bet.py                         # same-bet lift -> same_bet_results.json
+ROWS=rows.parquet python3 scripts/entry_risk/landmine_pooled.py   # the pooled table by days to the report
+python3 scripts/entry_risk/same_bet.py                         # same-bet lift on Picks -> same_bet_results.json
+PYTHONPATH=scripts python3 scripts/rules_audit/top30_rereads.py   # Top 30 rereads, sections A (earnings) and C (same bet)
 ```
-The scripts were run outside the repo on a frozen yfinance panel; their input paths are that machine's. Results: `knowledge/entry_risk/*.json`.
+The first four scripts were run outside the repo; their input paths are that machine's. Check figures: pooled "within 15 days"
+53,253 entries at 5.37%; `landmine_results.json` `B1_share_of_M_lift` 1.14; `top30_rereads.json` `A_earnings_top30.all.due.mean`
+0.1377 and `C_same_bet_top30["won|0.5"].lift` 1.469.

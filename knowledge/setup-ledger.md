@@ -364,6 +364,14 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 298 | any of seven Live edges, newly on after being close in the 10 evenings before, $1B+ names as they were | each edge's own entry | none | each edge's own stop | each edge's own | Nasdaq 4–15% below its high | 5,263 | +0.58 (otherwise +0.13; 2008–17 +0.32 vs −0.11, 2002–07 +0.44 vs −0.08) | 24 | 5.66 | −0.99 | 3.8% | not run | [cn] |
 | 299 | close to the best Top 30 boxes, not on them yet | over the prior day's high within 5 sessions | none | prior-day-low stop | close < 50SMA once above it | any | 1,963 | +0.09 (same trade on an evening it was on +0.28) | 19 | not run | not run | not run | not run | [cn] |
 | 294 | same | MACD crosses over its signal line, bought at the close; eight more triggers in the source | none | that day's low | same | any | 86,145 | +0.08 | 19 | 5.38 | −1.14 | not run | last year −0.06 | [qt] |
+| 319 | Top 30 RS (saved trades) | over the prior day's high | none | the saved trade's stop (`stop_atr`) | app exits (`eng_no2c`) | SEC earnings report due within 15 days of the prior close | 3,012 | +0.09 | 16.5 | 5.59 | −1.00 | 2.4% | −0.01 / +0.16 | [er] |
+| 320 | same | same | none | same | same | no report due | 13,938 | +0.16 | 16.1 | 5.75 | −0.91 | 2.6% | +0.18 / +0.15 | [er] |
+| 321 | same | U&R of the prior low | none | same | same | report due within 15 days | 1,154 | +0.13 | 9.0 | 12.60 | −1.10 | 2.8% | −0.33 / +0.44 | [er] |
+| 322 | same | same | none | same | same | no report due | 5,874 | +0.32 | 9.8 | 12.52 | −1.01 | 3.4% | +0.30 / +0.34 | [er] |
+| 323 | same | U&R of the prior low | none | same | same | Nasdaq 100 within 1 ATR of a fresh pullback low (1–15 sessions after it) | 643 | −0.43 | 8.9 | 6.30 | −1.09 | 1.2% | −0.41 / −0.45 | [bc] |
+| 324 | same | all three saved entries | none | same | same | Nasdaq 100 4+ ATR off a pullback low (1–15 sessions after it) | 1,187 | +0.63 | 13.1 | 11.17 | −0.96 | 4.5% | −0.03 / +0.95 | [bc] |
+| 325 | Four US indexes (S&P, Nasdaq 100, Russell 2000, Dow) | buy the close, first day 1–15 sessions after a 5%+ pullback low that it is under 1 ATR off the low | none | 0.1 ATR under the low day's low | stop, or out after 20 sessions | any | 741 | +0.64 | 30 | 4.4 | −1.0 | not run (3R+ 17.8%) | 1985–2008 +0.60 / 2009–22 +0.72 | [bc] |
+| 326 | same | same, 2–3 ATR off the low | none | same | same | any | 411 | +0.22 | 58 | 1.0 | −0.85 | not run (3R+ 1%) | not run | [bc] |
 
 Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-sources/tune.py`,
 `tune_results.csv`). [b] same doc § Round 2 (`knowledge/picks-sources/exits.py` + `cuts*.py`,
@@ -384,6 +392,8 @@ Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-s
 [cw] `knowledge/weekly-character-study-2026-12.md` (rows 293–297; `scripts/analyze_char_week.py back`, `early`). Halves are 2018–21 / 2022–26; a day touching entry and stop counts as stopped.
 [vb] `knowledge/vars-bigcap-account-2026-12.md` (rows 288–290; `scripts/vars_rs/bigcap_entries.py`). Halves are 2003–14 / 2015–26. Every night a name is on the list is a trade; accounts are in the doc.
 [cg] `knowledge/calm-growers-2026-12.md` (rows 291–292; `scripts/leader_greens/fundamentals/calm_growers.py`). 2011–26; halves are 2011–17 / 2018–26. Sales read 105 days after the quarter's end.
+[er] `entry-risk-2027-01.md` (rows 319–322; `scripts/rules_audit/top30_rereads.py` section A, `knowledge/rules_audit/top30_rereads.json`). The saved Top 30 trades, 2018–26, today's companies; report dates from SEC 8-K item 2.02 filings.
+[bc] `bottom-confirm-2027-01.md` (rows 323–326; 323–324 `scripts/rules_audit/top30_rereads.py` section B, 325–326 `scripts/bottom_confirm/trades.py` → `knowledge/bottom_confirm/trades.json`, 0.02 ATR slippage a side, each low once). Index rows: halves are the study's eras, 1985–2022 before the locked years.
 [cn] `knowledge/close-names-2026-12.md` (rows 298–299; `scripts/analyze_close_names.py`, `knowledge/close_names/results.json`). 2018–26 unless the row says otherwise.
 [qt] `planning/quick-tests.md` (rows 293–294; `scripts/quick_tests.py`). Dec 2021–Dec 2026, every signal its own trade, today's stocks only.
 [gt] `gap-through-2026-12.md` (rows 295–296; `scripts/analyze_gap_through.py`). 2018–26, the saved Top 30 trades split by where the stock opened.

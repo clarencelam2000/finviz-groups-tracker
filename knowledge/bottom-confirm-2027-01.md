@@ -1,4 +1,4 @@
-# Confirming a market low after it's in: the bounce is the confirmation (BOTTOM-CONFIRM, 2027-01-01)
+# Confirming a market low after it's in: the bounce is the confirmation (BOTTOM-CONFIRM, 2027-01-01, audited 2027-01-02)
 
 **Short answer.** Once an index has made a pullback low (5%+ under its 252-day closing high), **how far it has come off that low, in ATR, gives the odds that the low holds**. The ladder's order, and roughly its levels, held in every era and in the 2023–26 years that the bottom timer study locked on 2026-12-19 (read at the end). Four US indexes, each low counted once on the first day it reaches the bounce, no close under the low in the next 20 sessions:
 
@@ -10,7 +10,13 @@
 | 3–4 ATR | 83% | 83% | 281 / 35 |
 | 4+ ATR | 89% | 96% | 172 / 24 |
 
-By day rather than by low (`price_odds.csv`, `price_odds_eras.csv`): 2–3 ATR 75% in 1985–2008 and 72% in 2009–22, 4+ 85% and 92%. None of the other 203 signs added anything once the bounce was known, and no combination beat the price path on years it hadn't seen. That repeats the bottom timer's round 2 (`bottom-timer-2026-12.md`: a price rule matched the credit/VIX model), now as confirmation after the low rather than picking the low day.
+By day rather than by low (`price_odds.csv`, `price_odds_eras.csv`): 2–3 ATR 75% in 1985–2008 and 72% in 2009–22, 4+ 85% and 92%. None of the other 203 signs added anything to the odds the low holds once the bounce was known, and no combination beat the price path on years it hadn't seen (judged on held odds and index trades; not on his list's trades, rule 16). That repeats the bottom timer's round 2 (`bottom-timer-2026-12.md`: a price rule matched the credit/VIX model), now as confirmation after the low rather than picking the low day.
+
+**On his Top 30 trades (rules audit 2027-01-02, the harness's main read for a market-wide gate).** The ladder is a fact about the index,
+not an entry edge on his list: Top 30 trades taken 1–15 sessions after a Nasdaq 100 pullback low made −0.04 / +0.13 / −0.05 / +0.26R at
+0–1 / 1–2 / 2–3 / 3–4 ATR off the low, against +0.26R on the other days. At 4+ ATR +0.63R, but only since 2022 (2018–21 −0.03R, 2022–26
++0.95R). **The bad end holds: U&Rs of the prior low within 1 ATR of a fresh Nasdaq 100 low lost −0.43R a trade against +0.31R for all
+Top 30 U&Rs** (643 trades; −0.41R and −0.45R by half; positive in 2 of 9 years). Section "On his Top 30 trades" below.
 
 **Corrected in review (PR 797), before the owner was told:** the first run grouped cross-validation folds by pullback, but the four US indexes sell off together, so one selloff sat in both folds. Folds are now grouped by calendar-overlapping selloffs (`calgroups.py`) and everything was rerun; the McClellan and high-yield signs dropped out, the conclusion stands. The locked years were read again for the corrected scores.
 
@@ -47,7 +53,7 @@ A low is only a low in hindsight. The evening after it, what a trader knows is h
 - **Sparse logistic:** fit on 1985–2008 it kept no sign, only the price inputs, and edged the plain price fit by about 0.01 AUC everywhere (a better-regularized price fit). Fit on 2009–15 it kept 16 signs: 0.765 vs 0.717 on the four indexes 2016–22, then lost on the S&P (0.758 vs 0.772) and in the locked years (0.751 vs 0.783). LightGBM lost everywhere. No combined score goes forward; the Top RS list test was conditional on one passing and did not run.
 - **Price-only fit:** AUC 0.72–0.78 in the checking years, 0.78 (four indexes) and 0.80 (S&P) in the locked years.
 
-**Not proven:** the locked years hold 7 S&P pullbacks and 31 across the four indexes; breadth is survivor-biased; the study judges whether a low holds, not how far the rally runs; no split by market tape; no win rate or average loss; entries on the owner's list in managed R were not run.
+**Not proven:** the locked years hold 7 S&P pullbacks and 31 across the four indexes; breadth is survivor-biased; the study judges whether a low holds, not how far the rally runs; no split by market tape; no win rate or average loss in round 1 (round 2 has them). Entries on the owner's list in managed R: added 2027-01-02, below.
 
 ## Round 2 (2027-01-01, plan in the Claude Doc written before results): the trade, more pullbacks, 45 new signs
 
@@ -70,10 +76,37 @@ Near the low is a 30% hit, high-payoff trade (tight stop); proof buys a ~60% hit
 ## Round 2 review (fresh-context reviewer, 2027-01-01): three corrections
 
 1. **The ladder is mostly distance.** A driftless random walk from each real row (500 paths, the index's own 60-day daily std, `ladder_rw.py`) holds 24 / 46 / 64 / 75 / 84% by bucket against real 33 / 50 / 70 / 83 / 89% (locked 25 / 47 / 66 / 79 / 87% vs 28 / 56 / 67 / 83 / 96%). Real lows hold 4–9 points more than distance alone, in both periods; no sign adds on top. Show the odds beside the random-walk figure.
-2. **The early entry's R is stop width, not a better trade in price.** Gain a trade in ATR: under 1 ATR +0.49, 2–3 ATR +0.59, 3–4 ATR +0.66 (locked +0.28 vs +0.76 / +0.73 / +1.70). Median risk 1.6% of price vs 6.8% at 4+ ATR. The top 5% of early trades make 85% of their R (mean without them +0.11R, median −1.03R); best trade RUT 1997-04-28 +32R on a 0.39% stop; pre-2006 RUT flatters R (without RUT +0.53R); 3.7 early trades per pullback; quarter-cluster range +0.32 to +1.01R. Locked, under 1 ATR (+0.46R) trails 1–2 ATR (+0.49R). "Confirmation costs R" is replaced by: R follows where the stop sits. VIX > 35 early −0.12R is driven by 2008–10 and 2020 (+0.10R without); the 7 locked trades are August 2024 and April 2025.
+2. **The early entry's R comes from its tight stop.** Gain a trade in ATR: under 1 ATR +0.49, 2–3 ATR +0.59, 3–4 ATR +0.66 (locked +0.28 vs +0.76 / +0.73 / +1.70). Median risk 1.6% of price vs 6.8% at 4+ ATR, so the same move in ATR is several times the R (rule 7: a tight stop known at entry is the trade, not an error). Shape: 30% win rate, average win +4.4R, 17.8% of trades 3R+, best trade RUT 1997-04-28 +32R on a 0.39% stop, 3.7 early trades per pullback, quarter-cluster range +0.32 to +1.01R; without RUT +0.53R (RUT's pre-2006 highs and lows are the data check). Locked, under 1 ATR (+0.46R) trails 1–2 ATR (+0.49R). "Confirmation costs R" is replaced by: R follows where the stop sits. VIX > 35 early −0.12R comes from 2008–10 and 2020 (+0.10R without); the 7 locked trades are August 2024 and April 2025.
 3. **The XLF lead is weaker.** The random-sign null fired iid per row; a fair null shifts the real XLF/SPY series by a year or more (300 runs, `eval2_shiftnull.py`): 95th percentiles +0.77R / +0.67R, and 2.3% of runs beat both real values (about 5 of 225 by chance). The locked +1.33R beats 98.7% of shifted runs but rests on 60 trades (7 on the S&P) and April 2024 gives 33R of 80R (+0.60R without the two best months). About a 30% chance it is real: a tracked lead, not a sign.
 
 Fixed in the text above only where a number was wrong: the 3R+ share is 17.8%, and 32 of 225 signs that could pass is 14%.
+
+## On his Top 30 trades (rules audit 2027-01-02)
+
+Harness § 4, market-wide gate: trades in vs out of the gate on the list the owner trades. `scripts/rules_audit/top30_rereads.py` section B:
+the saved Top 30 trades (32,740, 2018-02 to 2026-12, app exits `r_eng_no2c`) tagged with the Nasdaq 100's state at the prior close
+(rule 21): 1–15 sessions after a pullback low (this study's rows, `^NDX`), and the bounce off that low in ATR.
+
+| Nasdaq 100 at the prior close | All trades | R a trade | Win | 10R+ | 2018–21 / 2022–26 | Years + | Prior-day-high breaks | U&R prior low | 21EMA U&R |
+|---|---|---|---|---|---|---|---|---|---|
+| Not 1–15 sessions after a pullback low | 21,699 | +0.26 | 13.9% | 3.0% | +0.42 / +0.14 | 5/9 | +0.18 (13,296) | +0.39 (5,993) | +0.42 (2,410) |
+| 0–1 ATR off the low | 2,610 | −0.04 | 14.0% | 1.9% | −0.14 / +0.04 | 4/9 | +0.03 (1,684) | **−0.43** (643) | +0.49 (283) |
+| 1–2 ATR | 3,740 | +0.13 | 15.1% | 2.1% | +0.03 / +0.19 | 4/9 | +0.13 (2,601) | −0.02 (834) | +0.47 (305) |
+| 2–3 ATR | 2,231 | −0.05 | 12.8% | 1.7% | −0.24 / +0.09 | 4/9 | −0.02 (1,566) | −0.04 (525) | −0.40 (140) |
+| 3–4 ATR | 1,273 | +0.26 | 13.6% | 3.4% | +0.43 / +0.16 | 4/9 | +0.07 (878) | +0.50 (332) | +1.70 (63) |
+| 4+ ATR | 1,187 | +0.63 | 13.1% | 4.5% | −0.03 / +0.95 | 5/9 | +0.35 (797) | +1.56 (330) | −0.65 (60) |
+| The whole list | 32,740 | +0.21 | 13.9% | 2.8% | +0.27 / +0.17 | 5/9 | +0.14 | +0.31 | +0.40 |
+
+- **By stretch** (each pullback low is one stretch; rule 15): under 1 ATR, 18 of 76 stretches beat the list's average trade, the mean of stretch
+  means −0.05R, −0.32R with the best 3 and worst 3 out; 4+ ATR 7 of 14 ahead, +0.57R, +0.18R trimmed; 1–2, 2–3 and 3–4 ATR 18 of 56, 10 of 40
+  and 6 of 26.
+- **50-day close exit** gives the same order (under 1 ATR −0.01R, 4+ ATR +0.74R, other days +0.30R; U&R under 1 ATR −0.38R).
+- **What it means (ours).** Right after a fresh index low, a U&R of a leader's prior low is usually an undercut of a low that is still falling:
+  the index closes under that low within 20 sessions two times in three (the ladder: 33% of such lows held), and the U&R's stop goes with it. A 4+ ATR bounce helped only in
+  2022–26, so it isn't a steady edge. The fresh-low U&R result holds in both halves, most years and most stretches, and changes whether he'd
+  take a U&R that evening: it goes to BOTTOM-ODDS as a tested fact beside the odds (the app states results, not "skip").
+- **Not run:** MAE and the summed-R drawdown of trades under the gate; the 214 signs on these trades; the dated panel (the Top 30 trades are
+  today's companies, rule 20).
 
 ## Where each finding goes
 
@@ -83,10 +116,13 @@ Fixed in the text above only where a number was wrong: the 3R+ share is 17.8%, a
 | Advancers 65%+ over 5 days and 5+ sectors above their 20-day raise the odds | lifts 1.42 and 1.34, locked 1.34 and 1.28 | Passed the sign bar; failed to add beyond the bounce in checking years; locked ranges cross 1 | Task BOTTOM-ODDS, shown as agreeing with the bounce | 2027-01-01, chat |
 | Hill-climbed and sparse combinations of 214 signs | AUC 0.70–0.77 vs the price path's 0.72–0.79 | Beat all three nulls in-sample; failed out of sample | Nowhere | 2027-01-01, chat |
 | R follows where the stop sits (near the low +0.64R vs 4+ ATR +0.07R, each low once; not better in price) | 1985–2022; locked +0.46R vs +0.37R | Passed on the per-low trade (round 2); the per-day read in round 1 reversed in the locked years | Task BOTTOM-ODDS (the trade line) | 2027-01-01, chat |
-| Buying near the low is a 30% hit, +0.64R trade; at 2–3 ATR a 58% hit, +0.22R; in price no better | gain in ATR +0.49 vs +0.59; locked R +0.46 vs +0.49 (1–2 ATR) | Review: stop-width effect, top 5% of trades make 85% of R; range +0.32 to +1.01R | Task BOTTOM-ODDS (the trade line beside the odds) | 2027-01-01, chat |
+| Buying near the low is a 30% hit, +0.64R trade; at 2–3 ATR a 58% hit, +0.22R; in price no better | gain in ATR +0.49 vs +0.59; locked R +0.46 vs +0.49 (1–2 ATR) | Passed: both eras, locked years. Review: the R comes from the tighter stop (median 1.6% vs 6.8% of price); range +0.32 to +1.01R | Task BOTTOM-ODDS (the trade line beside the odds) | 2027-01-01, chat |
 | The ladder on 3–5% pullbacks, sector SPDRs and five more world indexes | 2–3 ATR 63–70% in every set | Passed the plan's bar in all three | Task BOTTOM-ODDS (same table) | 2027-01-01, chat |
 | Financials beating the S&P since the low add R | +0.55R, +0.52R, locked +1.33R vs matched lows | Fair null: in-sample not special (2.3%); locked beats 98.7% of shifted runs but rests on April 2024; ~30% real | Task BOTTOM-ODDS (Lab lead, tracked) | 2027-01-01, chat |
 | 45 new signs (bounce shape, cross-market, group behaviour) matched on the bounce | no held-odds pass; R passes at the random rate | Failed | Nowhere | 2027-01-01, chat |
+| U&Rs of the prior low within 1 ATR of a fresh Nasdaq 100 pullback low lose on his Top 30 | −0.43R vs +0.31R for all Top 30 U&Rs (643 trades) | Passed: both halves (−0.41 / −0.45), 18 of 76 stretches ahead, 50-day exit agrees. Failed: 2 of 9 years positive is the only dissent. Not run: dated panel | Task BOTTOM-ODDS (a tested line beside the odds on Today's market card) | not yet |
+| Top 30 trades after a 4+ ATR bounce made more, only since 2022 | +0.63R vs +0.26R on other days; 2018–21 −0.03R, 2022–26 +0.95R | Failed: eras disagree (rule 17); 7 of 14 stretches | Lab only | not yet |
+| The bounce off the index low does not lift Top 30 trades at 0–4 ATR | −0.05 to +0.26R vs +0.26R | Passed: all four buckets at or under the other days | Lab only (the ladder stays an index fact) | not yet |
 
 ## Surface check
 
@@ -99,6 +135,10 @@ Fixed in the text above only where a number was wrong: the 3R+ share is 17.8%, a
 | Lives on? | This study, its tables in `knowledge/bottom_confirm/`, and the rerun block |
 | Delight? | The two agreeing signs lit or not beside the bounce |
 
+## Who ran what
+
+Claude (Opus 5.5), one thread in the Google AI Pro channel, 2027-01-01 (rounds 1 and 2) and 2027-01-02 (rules audit, Top 30 reread). Fresh-context Claude reviewers on PR 797 round 1 (found the leaky folds; rerun) and round 2 (the three corrections above; the main loop reran each, the shifted-series null adapted from the reviewer's script). A replication reviewer rebuilt the check figures from this doc (2027-01-02). Story for reading: `knowledge/dossiers/market-bottoms.md`.
+
 ## Rerun
 
 ```bash
@@ -110,3 +150,4 @@ cp <repo>/knowledge/bottom_confirm/breadth_panel_2009_2026.parquet data/breadth.
 cp <repo>/scripts/bottom_confirm/*.py . && python3 build.py && python3 price_odds.py && python3 signs.py && python3 climb.py && python3 check.py && python3 holdout.py && python3 trades.py && python3 panel_daily.py && python3 signs2.py && PYTHONPATH=. python3 eval2.py && PYTHONPATH=. python3 eval2_null.py && PYTHONPATH=. python3 eval2_locked.py   # round 2; build_more.py with THR/DMIN/MARKETS/OUT for the extra pullback sets
 ```
 Check figures: `signs_table.csv` 11 rows with pass true; `climb.json` long gain 0.0255; `holdout.json` price-only AUC 0.778 (four indexes).
+Round 2 check figures: `trades.json` under 1 ATR 741 trades +0.64R (1985–2022); `ladder_rw.csv` 2–3 ATR random walk 0.64 vs real 0.70. Top 30 reread: `PYTHONPATH=scripts python3 scripts/rules_audit/top30_rereads.py` → `knowledge/rules_audit/top30_rereads.json` `B_bottom_gate_top30.uar["0-1"].mean` −0.4337.
